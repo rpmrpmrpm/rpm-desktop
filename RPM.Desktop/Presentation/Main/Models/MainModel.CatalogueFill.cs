@@ -28,9 +28,10 @@ namespace RPM.Desktop.Presentation.Main.Models;
 ///
 /// <para><b>Quiet.</b> Signed out, offline, a refusal: the pass stops without a word, and the records it did not
 /// reach are asked about after the next add. A catalogue search that is not answered stops only the searches: the
-/// rest of the records are still asked for their disc pictures, which another part of the API answers. A record
-/// the catalogue answered is not asked about again this session, whether or not a sure release was found, so a
-/// second add does not repeat the first one's requests. The only thing the user is told is how many records were filled, on the queue's status line.</para>
+/// rest of the records are still asked for their disc pictures and their explicit flags, which other parts of the
+/// API answer. A record the catalogue answered is not asked about again this session, whether or not a sure
+/// release was found, so a second add does not repeat the first one's requests. The only thing the user is told is
+/// how many records were filled, on the queue's status line.</para>
 ///
 /// <para><b>The rows are re-read at the moment of writing.</b> The answer arrives seconds after the record was
 /// read, and the user may have typed a genre in the meantime. The fill is applied to what the store holds then,
@@ -243,29 +244,34 @@ public sealed partial class MainModel
                     // Whether the catalogue gave an answer about this record. A record it did not answer for is not
                     // remembered as asked, so the next add, or the import follow-up, asks about it again.
                     var answered = album is null;
-                    if (album is not null && catalogueAnswers)
+                    if (album is not null)
                     {
-                        // Not answering is not an answer about this record. The rest of the records would get the
-                        // same silence, so the catalogue is not asked again in this round. The disc pictures go on:
-                        // they come from another part of the API, which may still answer.
-                        if (!(await CatalogueFill.FindAsync(catalogue, album, ct)).Answers(out var release, out _))
+                        if (catalogueAnswers)
                         {
-                            catalogueAnswers = false;
-                            Said.Line("import", "catalogue fill: the catalogue did not answer; disc pictures only from here");
+                            // Not answering is not an answer about this record. The rest of the records would get the
+                            // same silence, so the catalogue is not asked again in this round. The disc pictures and
+                            // the explicit flags go on: they come from other parts of the API, which may still answer.
+                            if (!(await CatalogueFill.FindAsync(catalogue, album, ct)).Answers(out var release, out _))
+                            {
+                                catalogueAnswers = false;
+                                Said.Line("import", "catalogue fill: the catalogue did not answer; explicit flags and disc pictures only from here");
+                            }
+                            else
+                            {
+                                answered = true;
+                                var took = release is not null
+                                           && await OnInterfaceAsync(() => ApplyCatalogueFill([.. rows.Select(r => r.Id)], release));
+                                if (took)
+                                    filled++;
+                            }
                         }
-                        else
-                        {
-                            answered = true;
-                            var took = release is not null
-                                       && await OnInterfaceAsync(() => ApplyCatalogueFill([.. rows.Select(r => r.Id)], release));
-                            if (took)
-                                filled++;
 
-                            // The songs the release gave no explicit flag are asked about song by song, but only
-                            // after every record in the queue has had its release fill. The song requests are seconds
-                            // apart, and genre, style and year must not wait behind them.
+                        // The songs the release gave no explicit flag (all of them, when the catalogue did not answer)
+                        // are asked about song by song, but only after every record in the queue has had its release
+                        // fill. The song requests are seconds apart, and genre, style and year must not wait behind
+                        // them. A record not answered is asked about again in a later round, so it is queued once.
+                        if (!bySongLater.Any(b => string.Equals(FillKey(b.Group.Artist, b.Group.Album), key, StringComparison.OrdinalIgnoreCase)))
                             bySongLater.Add((group, album));
-                        }
                     }
 
                     if (!answered && !wantsDisc)

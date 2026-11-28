@@ -26,8 +26,9 @@ namespace RPM.Desktop.Presentation.Main.Models;
 /// <para><b>Governed and quiet.</b> One album is one unit of work that asks the governor first, in the network lane,
 /// in the last wave: nobody waits for it. It never holds up the import, which is finished before it starts. Signed
 /// out, offline or refused, it stops without a word. When the catalogue does not answer, the rest of the albums are
-/// still asked for their disc pictures, and only the explicit flags wait for the next import. It follows the same
-/// setting as the fill.</para>
+/// still asked for their explicit flags, song by song, and their disc pictures: other parts of the API answer
+/// those. When the explicit flags are not answered, only the disc pictures go on. It follows the same setting as
+/// the fill.</para>
 /// </summary>
 public sealed partial class MainModel
 {
@@ -75,10 +76,14 @@ public sealed partial class MainModel
         int flagged = 0, discs = 0;
         var drained = false;
 
-        // False once the catalogue has not answered. The rest of the albums would get the same silence, so their
-        // explicit flags are not asked about in this round. Their disc pictures still are: another part of the API
-        // answers those.
+        // False once the catalogue has not answered. The rest of the albums would get the same silence, so the
+        // catalogue is not searched again in this round. Their explicit flags and disc pictures are still asked for:
+        // other parts of the API answer those.
         var catalogueAnswers = true;
+
+        // False once the explicit flags have not been answered. The rest of the albums are then asked for their disc
+        // pictures only.
+        var storeAnswers = true;
 
         try
         {
@@ -99,13 +104,18 @@ public sealed partial class MainModel
                 if (!slot.Go || !Still() || !_settings.ImportFillFromCatalogue)
                     break;
 
-                var (asked, ok) = await FollowUpOneAsync(db, root, next, catalogueAnswers, ct);
+                var (asked, ok) = await FollowUpOneAsync(db, root, next, catalogueAnswers, storeAnswers, ct);
                 flagged += ok.Flagged;
                 discs += ok.Discs;
-                if (!asked.Reached && catalogueAnswers)
+                if (!asked.CatalogueReached && catalogueAnswers)
                 {
                     catalogueAnswers = false;
-                    Said.Line("import", "follow-up: the catalogue did not answer; disc pictures only from here");
+                    Said.Line("import", "follow-up: the catalogue did not answer; explicit flags song by song from here");
+                }
+                if (!asked.StoreReached && storeAnswers)
+                {
+                    storeAnswers = false;
+                    Said.Line("import", "follow-up: the explicit flags were not answered; disc pictures only from here");
                 }
 
                 if (asked.Network && !await Cancellable.DelayAsync(FollowUpBreath, ct))
@@ -149,16 +159,18 @@ public sealed partial class MainModel
     }
 
     /// <summary>The follow-up for one album folder. Returns whether the network was used, whether the catalogue
-    /// answered, and what was written. With <paramref name="askCatalogue"/> false only the disc picture is asked
-    /// for.</summary>
-    private async Task<((bool Network, bool Reached) Asked, (int Flagged, int Discs) Done)> FollowUpOneAsync(
-        LibraryDatabase db, string root, FollowUpAlbum album, bool askCatalogue, CancellationToken ct)
+    /// answered, whether the explicit flags were answered, and what was written. With <paramref name="askCatalogue"/>
+    /// false the catalogue is not searched and the explicit flags are asked song by song only. With
+    /// <paramref name="askStore"/> false the explicit flags are not asked about at all.</summary>
+    private async Task<((bool Network, bool CatalogueReached, bool StoreReached) Asked, (int Flagged, int Discs) Done)>
+        FollowUpOneAsync(LibraryDatabase db, string root, FollowUpAlbum album, bool askCatalogue, bool askStore,
+                         CancellationToken ct)
     {
         var rows = db.QueryUnderFolder(album.Folder)
             .Where(r => string.Equals(FolderOf(r.RelativePath), album.Folder, StringComparison.OrdinalIgnoreCase))
             .ToList();
         if (rows.Count == 0)
-            return ((false, true), (0, 0));
+            return ((false, true, true), (0, 0));
 
         var network = false;
         int flagged = 0, discs = 0;
@@ -181,18 +193,28 @@ public sealed partial class MainModel
         }
 
         // The explicit flag, from the release the album is linked to or the one the catalogue is sure of. The songs
-        // the release gives no flag are then asked about song by song.
-        if (askCatalogue
-            && Catalog.Search.Providers.FirstOrDefault(p => p.Id == RpmMetadataProvider.ProviderId)
-                is { IsAvailable: true } catalogue)
+        // the release gives no flag are then asked about song by song. When the catalogue does not answer, or is not
+        // asked, every song still unknown is asked about song by song: those answers come from another part of the
+        // API.
+        var catalogueReached = true;
+        var storeReached = true;
+        if (askStore)
         {
             var meta = db.GetAlbumMeta(album.Folder);
             var releaseId = meta.ReleaseProvider == RpmMetadataProvider.ProviderId ? meta.ReleaseId : null;
             if (AdvisoryFill.AlbumOf(rows, releaseId) is { } record)
             {
                 network = true;
-                if (!(await CatalogueFill.FindAsync(catalogue, record, ct)).Answers(out var release, out _))
-                    return ((true, false), (flagged, discs));
+                ReleaseDetail? release = null;
+                if (askCatalogue
+                    && Catalog.Search.Providers.FirstOrDefault(p => p.Id == RpmMetadataProvider.ProviderId)
+                        is { IsAvailable: true } catalogue)
+                {
+                    if ((await CatalogueFill.FindAsync(catalogue, record, ct)).Answers(out var found, out _))
+                        release = found;
+                    else
+                        catalogueReached = false;
+                }
 
                 var plan = release is not null ? AdvisoryFill.Plan(rows, release, album.Leave) : [];
                 var planned = plan.Select(c => c.Row.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -221,12 +243,11 @@ public sealed partial class MainModel
                 }
 
                 flagged = AdvisoryFill.Write(db, root, plan, path => _playback.HoldsOpen(path));
-                if (!reached)
-                    return ((true, false), (flagged, discs));
+                storeReached = reached;
             }
         }
 
-        return ((network, true), (flagged, discs));
+        return ((network, catalogueReached, storeReached), (flagged, discs));
 
         static string FolderOf(string relativePath)
         {
