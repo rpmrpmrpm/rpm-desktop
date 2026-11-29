@@ -9,7 +9,8 @@ namespace RPM.Desktop.Presentation.Main.LeftPane;
 /// indented by how deep it answers, and the box to reply to the post at the foot. Reply on a reply opens
 /// a box under that reply. A reply can be voted on, deleted by its author or by the page's owner, and
 /// reported by anyone else. Six levels are shown; the answers under a reply on the sixth level wait behind
-/// a "Show more" key under it, which opens that branch.
+/// a "Show more" key under it, which opens that branch. A reply is sent with the check for words that may
+/// offend (<see cref="FeedMayOffend"/>), as a post is.
 ///
 /// <para>Out of order: replies are read again after a send or a delete, and an answer that arrives after a
 /// newer read started is dropped (<see cref="_reads"/>). A vote answer is applied only when it answers the
@@ -77,6 +78,9 @@ internal sealed class FeedThread
     /// <summary>The post changed here (a vote, a new reply). The lists that show it redraw it.</summary>
     public event Action<RpmPost>? PostChanged;
 
+    /// <summary>An @mention in the post or a reply was pressed, carrying the username it names.</summary>
+    public event Action<string>? MentionRequested;
+
     public async Task LoadAsync()
     {
         if (_post is null)
@@ -109,7 +113,8 @@ internal sealed class FeedThread
         }
         var votes = new VoteKeys(post.OwnerId != Auth.UserId, value => _ = VotePostAsync(value));
         votes.Show(post.Ups, post.Downs, post.MyVote);
-        _postHost.Child = FeedCards.Post(post, votes, id => PersonRequested?.Invoke(id), onOpen: null, onMenu: null);
+        _postHost.Child = FeedCards.Post(post, votes, id => PersonRequested?.Invoke(id), onOpen: null, onMenu: null,
+            onMention: name => MentionRequested?.Invoke(name));
     }
 
     private async Task VotePostAsync(int value)
@@ -232,7 +237,9 @@ internal sealed class FeedThread
         {
             try
             {
-                var reply = await Community.ReplyAsync(_ownerId, _postId, parentId, body);
+                if (await FeedMayOffend.SendAsync(Root.XamlRoot,
+                        check => Community.ReplyAsync(_ownerId, _postId, parentId, body, check)) is not { } reply)
+                    return FeedSent.Kept;
                 _replies.Add(reply);
                 _answering = null;
                 if (_post is { } post)
@@ -242,12 +249,12 @@ internal sealed class FeedThread
                     PostChanged?.Invoke(_post);
                 }
                 Draw();
-                return true;
+                return FeedSent.Sent;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
                                            or RpmCommunityRejectedException or InvalidOperationException)
             {
-                return false;
+                return FeedSent.Failed;
             }
         },
         offerSong: false);
@@ -261,7 +268,7 @@ internal sealed class FeedThread
         Action? open = reply.AuthorDeleted ? null : () => PersonRequested?.Invoke(reply.UserId);
 
         var text = new StackPanel { Spacing = 4 };
-        var by = FeedCards.Pressable(FeedCards.Byline(name, reply.CreatedAt, reply.AuthorSupporter), open, name);
+        var by = FeedCards.Pressable(FeedCards.Byline(name, reply.CreatedAt, reply.AuthorSupporter, reply.AuthorDeveloper), open, name);
         text.Children.Add(by);
         text.Children.Add(reply.Deleted
             ? new TextBlock
@@ -271,14 +278,7 @@ internal sealed class FeedThread
                 FontStyle = Windows.UI.Text.FontStyle.Italic,
                 Foreground = FeedCards.White(0x77),
             }
-            : new TextBlock
-            {
-                Text = reply.Body,
-                FontSize = FeedType.Body,
-                Foreground = FeedCards.White(0xE6),
-                TextWrapping = TextWrapping.Wrap,
-                IsTextSelectionEnabled = true,
-            });
+            : FeedCards.PostText(reply.Body, selectable: true, name => MentionRequested?.Invoke(name)));
 
         if (!reply.Deleted)
         {
@@ -321,13 +321,24 @@ internal sealed class FeedThread
         return row;
     }
 
+    /// <summary>A reply's corner menu: Delete reply on the reader's own or on their own page; Report reply
+    /// and Report user on someone else's. The person is reported with the post the reply is under.</summary>
     private MenuFlyout Menu(RpmReply reply, bool mine)
     {
         var menu = new MenuFlyout();
-        menu.Items.Add(mine
-            ? FeedCards.MenuItem("Rpm_Profile_DeleteReply", "\uf2ed", () => DeleteAsync(reply))
-            : FeedCards.MenuItem("Rpm_Profile_ReportReply", "\uf024",
-                () => FeedReport.AskAsync(Root.XamlRoot, note => Community.ReportPostAsync(_ownerId, _postId, reply.ReplyId, note))));
+        if (mine)
+        {
+            menu.Items.Add(FeedCards.MenuItem("Rpm_Profile_DeleteReply", "\uf2ed", () => DeleteAsync(reply)));
+            return menu;
+        }
+        menu.Items.Add(FeedCards.MenuItem("Rpm_Profile_ReportReply", "\uf024",
+            () => FeedReport.AskAsync(Root.XamlRoot, note => Community.ReportPostAsync(_ownerId, _postId, reply.ReplyId, note))));
+        if (!reply.AuthorDeleted)
+        {
+            menu.Items.Add(FeedCards.MenuItem("Feed_ReportUser", FeedReport.UserGlyph,
+                () => FeedReport.UserAsync(Root.XamlRoot, reply.AuthorName,
+                    () => Community.ReportUserAsync(reply.UserId, _ownerId, _postId))));
+        }
         return menu;
     }
 
@@ -370,9 +381,34 @@ internal sealed class FeedThread
     }
 }
 
-/// <summary>The report dialog for a post or a reply, as the artist wall asks it.</summary>
+/// <summary>The report dialog for a post or a reply, as the artist wall asks it, and the report of a
+/// person.</summary>
 internal static class FeedReport
 {
+    /// <summary>The icon of Report user in a menu: Font Awesome's user. Report post and Report reply have
+    /// the flag.</summary>
+    public const string UserGlyph = "\uf007";
+
+    /// <summary>Reports a person, with no note, as the phones do, then says thank you with their name. A
+    /// report that fails says so.</summary>
+    /// <param name="send">Sends the report.</param>
+    public static async Task UserAsync(XamlRoot? root, string name, Func<Task> send)
+    {
+        if (root is null)
+            return;
+        try
+        {
+            await send();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
+                                       or RpmCommunityRejectedException or InvalidOperationException)
+        {
+            await PromptDialog.ShowAsync(root, null, Loc.Get("Rpm_Profile_SendFailed"), closeText: Loc.Get("Common_OK"));
+            return;
+        }
+        await PromptDialog.ShowAsync(root, null, Loc.Format("Feed_ReportedUser", name), closeText: Loc.Get("Common_OK"));
+    }
+
     /// <param name="send">Sends the report with the reader's note.</param>
     public static async Task AskAsync(XamlRoot? root, Func<string?, Task> send)
     {

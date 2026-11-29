@@ -20,6 +20,8 @@ namespace RPM.Desktop.Presentation.Main.LeftPane;
 /// taken only when it is newer than the last mark (<see cref="_unreadAsked"/>).</item>
 /// <item>A close pressed twice while the edit page asks whether to apply: <see cref="_closing"/> holds the
 /// second press until the first is answered.</item>
+/// <item>An @mention pressed twice before the server says whose username it is: the first answer opens the
+/// page, and the second finds that page already on top (<see cref="OpenPerson"/>).</item>
 /// </list>
 /// </summary>
 internal sealed partial class FeedView : UserControl
@@ -150,6 +152,7 @@ internal sealed partial class FeedView : UserControl
                 OpenThread(post.OwnerId, post.PostId, post);
         };
         list.PostMenuRequested += ShowPostMenu;
+        list.MentionRequested += name => _ = OpenMentionAsync(name);
         list.Changed += entry =>
         {
             foreach (var page in _pages)
@@ -308,13 +311,15 @@ internal sealed partial class FeedView : UserControl
             {
                 try
                 {
-                    list.Prepend(await Community.CreatePostAsync(body, song));
-                    return true;
+                    if (await FeedMayOffend.SendAsync(XamlRoot, check => Community.CreatePostAsync(body, song, check)) is not { } post)
+                        return FeedSent.Kept;
+                    list.Prepend(post);
+                    return FeedSent.Sent;
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
                                                or RpmCommunityRejectedException or InvalidOperationException)
                 {
-                    return false;
+                    return FeedSent.Failed;
                 }
             }, offerSong: true);
             column.Children.Insert(0, parts.Box);
@@ -458,13 +463,14 @@ internal sealed partial class FeedView : UserControl
                 return Task.CompletedTask;
             }));
         }
-        else if (person.Blocked)
-        {
-            menu.Items.Add(FeedCards.MenuItem("Rpm_Profile_Unblock", "\uf4fc", () => ChangeAsync(parts, () => Community.UnblockAsync(person.UserId), readList: true)));
-        }
         else
         {
-            menu.Items.Add(FeedCards.MenuItem("Rpm_Profile_Block", "\uf05e", () => BlockAsync(parts, person)));
+            // The person, not one thing they wrote: the report names no post.
+            menu.Items.Add(FeedCards.MenuItem("Feed_ReportUser", FeedReport.UserGlyph,
+                () => FeedReport.UserAsync(XamlRoot, person.DisplayName, () => Community.ReportUserAsync(person.UserId))));
+            menu.Items.Add(person.Blocked
+                ? FeedCards.MenuItem("Rpm_Profile_Unblock", "\uf4fc", () => ChangeAsync(parts, () => Community.UnblockAsync(person.UserId), readList: true))
+                : FeedCards.MenuItem("Rpm_Profile_Block", "\uf05e", () => BlockAsync(parts, person)));
         }
         menu.ShowAt(MenuKey);
     }
@@ -490,8 +496,8 @@ internal sealed partial class FeedView : UserControl
         }
     }
 
-    /// <summary>A post's corner menu on a person's page: Delete post on the reader's own, Report on
-    /// someone else's.</summary>
+    /// <summary>A post's corner menu on a person's page: Delete post on the reader's own; Report and Report
+    /// user on someone else's. The person is reported with the post that led to it.</summary>
     private void ShowPostMenu(FeedList list, FeedEntry entry, FrameworkElement at)
     {
         if (entry.Item.Post is not { } post)
@@ -517,6 +523,12 @@ internal sealed partial class FeedView : UserControl
         {
             menu.Items.Add(FeedCards.MenuItem("Artists_WallReport", "\uf024", () =>
                 FeedReport.AskAsync(XamlRoot, note => Community.ReportPostAsync(post.OwnerId, post.PostId, null, note))));
+            if (!post.AuthorDeleted)
+            {
+                menu.Items.Add(FeedCards.MenuItem("Feed_ReportUser", FeedReport.UserGlyph, () =>
+                    FeedReport.UserAsync(XamlRoot, post.AuthorName,
+                        () => Community.ReportUserAsync(post.OwnerId, post.OwnerId, post.PostId))));
+            }
         }
         menu.ShowAt(at);
     }
@@ -527,6 +539,7 @@ internal sealed partial class FeedView : UserControl
     {
         var thread = new FeedThread(ownerId, postId, post);
         thread.PersonRequested += id => OpenPerson(id);
+        thread.MentionRequested += name => _ = OpenMentionAsync(name);
         thread.PostChanged += changed =>
         {
             _everyone.Update(changed);
@@ -535,6 +548,17 @@ internal sealed partial class FeedView : UserControl
         };
         Push(new Page { Root = thread.Root });
         _ = thread.LoadAsync();
+    }
+
+    // ── a pressed @mention ──
+
+    /// <summary>Opens the page of the person an @mention names: the server says whose username it is. A
+    /// name that is nobody's, or a server that cannot be asked, opens nothing.</summary>
+    private async Task OpenMentionAsync(string username)
+    {
+        var found = await Community.GetPersonByUsernameAsync(username);
+        if (found is { UserId.Length: > 0 } && XamlRoot is not null)
+            OpenPerson(found.UserId);
     }
 
     // ── notifications ──
@@ -555,8 +579,32 @@ internal sealed partial class FeedView : UserControl
 
     // ── the edit page ──
 
-    private void OpenEdit(PersonParts parts, RpmPersonProfile person)
+    /// <summary>Opens the edit page. The reader's own profile is read first: only it carries when the
+    /// display name last changed, which the name card needs. Without an answer the page opens with what
+    /// the page shows, and a change made too soon is refused by the server instead.</summary>
+    private async void OpenEdit(PersonParts parts, RpmPersonProfile person)
     {
+        var depth = _pages.Count;
+        try
+        {
+            if (await Community.GetOwnPersonAsync() is { } own)
+            {
+                person = person with
+                {
+                    Username = own.Username,
+                    DisplayNameChangedAt = own.DisplayNameChangedAt,
+                    DisplayName = own.DisplayName,
+                };
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
+                                       or RpmCommunityRejectedException or InvalidOperationException)
+        {
+            // The page shows what it has.
+        }
+        // Dropped when a page opened or closed while the profile was read.
+        if (_pages.Count != depth || !_pages.Any(p => p.Person == parts))
+            return;
         var edit = new FeedEdit(person, OwnBadges?.Invoke() ?? []);
         var page = new Page { Root = edit.Root, MayLeave = edit.MayLeaveAsync };
         edit.Saved += async () =>

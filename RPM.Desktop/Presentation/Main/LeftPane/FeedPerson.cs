@@ -10,8 +10,12 @@ namespace RPM.Desktop.Presentation.Main.LeftPane;
 
 /// <summary>
 /// The top of a person's page in the Feed view, as on the phones' profile page: the banner, the photo over
-/// its foot (a gold ring for a supporter), the name with the supporter's heart, the badge, the size of the
-/// collection, when they joined, and what they are playing. Sizes are the phone's (<c>ProfileScreen.kt</c>).
+/// its foot (a gold ring for a supporter), the name with the supporter's heart, the @username under it, the
+/// developers' pill for one of rpm's developers, the badge, the size of the collection, when they joined,
+/// and what they are playing. Sizes are the phone's (<c>ProfileScreen.kt</c>).
+///
+/// <para>A developer's name is drawn in the developers' colour with their mark after it, in place of the
+/// supporter's gold; a supporter who is a developer keeps the gold heart and ring.</para>
 /// </summary>
 internal static class FeedPerson
 {
@@ -43,13 +47,36 @@ internal static class FeedPerson
             Text = person.DisplayName,
             FontSize = FeedType.PageTitle,
             FontWeight = FontWeights.SemiBold,
-            Foreground = person.Supporter ? new SolidColorBrush(Gold) : FeedCards.White(0xFF),
+            Foreground = person.Developer ? new SolidColorBrush(FeedCards.Developer)
+                : person.Supporter ? new SolidColorBrush(Gold)
+                : FeedCards.White(0xFF),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         });
         if (person.Supporter)
             nameRow.Children.Add(FeedCards.Glyph("\uF004", 16, new SolidColorBrush(Gold)));
+        if (person.Developer)
+            nameRow.Children.Add(FeedCards.DeveloperMark(15));
         top.Children.Add(nameRow);
+
+        if (person.Username is { Length: > 0 } username)
+        {
+            top.Children.Add(new TextBlock
+            {
+                Text = "@" + username,
+                FontSize = FeedType.Body,
+                Foreground = FeedCards.White(0xAA),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                IsTextSelectionEnabled = true,
+            });
+        }
+
+        if (person.Developer)
+        {
+            var pill = DeveloperPill();
+            pill.Margin = new Thickness(0, 6, 0, 0);
+            top.Children.Add(pill);
+        }
 
         if (ProfileBadges.NameOf(person.Badge) is { } badge)
         {
@@ -199,6 +226,33 @@ internal static class FeedPerson
         var records = counts.Albums == 1 ? Loc.Get("Stats_AlbumsOne") : Loc.Format("Stats_Albums", counts.Albums.ToString("N0", culture));
         var tracks = counts.Tracks == 1 ? Loc.Get("Rpm_Profile_TracksOne") : Loc.Format("Rpm_Queue_Count", counts.Tracks.ToString("N0", culture));
         return Loc.Format("Rpm_Library_CountsJoin", records, tracks);
+    }
+
+    /// <summary>The pill under a developer's name: the code mark and "rpm developer" in the developers'
+    /// colour, on a faint wash of it, as the phones draw it (<c>DeveloperPill</c>).</summary>
+    private static FrameworkElement DeveloperPill()
+    {
+        var colour = FeedCards.Developer;
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7 };
+        row.Children.Add(FeedCards.Glyph("\uF121", 11, new SolidColorBrush(colour)));
+        row.Children.Add(new TextBlock
+        {
+            Text = Loc.Get("Profile_Developer"),
+            FontSize = FeedType.Body,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(colour),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        return new Border
+        {
+            CornerRadius = new CornerRadius(14),
+            Background = new SolidColorBrush(Color.FromArgb(0x24, colour.R, colour.G, colour.B)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x99, colour.R, colour.G, colour.B)),
+            BorderThickness = new Thickness(1),
+            Padding = new Thickness(12, 5, 12, 5),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Child = row,
+        };
     }
 
     /// <summary>A badge under the name: its name in italics on a pill in the badge's colour, lit along a

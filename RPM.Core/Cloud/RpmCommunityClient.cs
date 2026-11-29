@@ -6,10 +6,6 @@ using System.Text.Json.Serialization;
 
 namespace RPM.Core.Cloud;
 
-/// <summary>The name somebody asked for is already somebody else's.</summary>
-public sealed class RpmNameTakenException(string name)
-    : Exception($"The name “{name}” is taken.");
-
 /// <summary>The server refused the write and said why. The message is meant to be shown.</summary>
 public sealed class RpmCommunityRejectedException(string message) : Exception(message);
 
@@ -166,7 +162,19 @@ public sealed record RpmProfile(
     /// <summary>Whether this person supports rpm. It decides the mark beside their name. The default is
     /// false, so a server that does not send this field reports nobody as a supporter, rather than
     /// failing to parse.</summary>
-    [property: JsonPropertyName("supporter")] bool Supporter = false);
+    [property: JsonPropertyName("supporter")] bool Supporter = false,
+    /// <summary>The @username, lower case, without the "@". Empty or null until it is chosen; it never
+    /// changes after that. See <see cref="RpmUsername"/>.</summary>
+    [property: JsonPropertyName("username")] string? Username = null,
+    /// <summary>When the display name was last changed, in Unix ms; 0 when it never was. Only the
+    /// reader's own profile (<c>GET profile</c>) carries it.</summary>
+    [property: JsonPropertyName("displayNameChangedAt")] long DisplayNameChangedAt = 0,
+    /// <summary>One of rpm's developers. Only the admin site makes somebody one.</summary>
+    [property: JsonPropertyName("developer")] bool Developer = false)
+{
+    /// <summary>When the display name may be changed again, in Unix ms; 0 when it may be changed now.</summary>
+    public long NameNextChangeAt => RpmDisplayName.NextChangeAt(DisplayNameChangedAt);
+}
 
 /// <summary>A song attached to a post: what the author was playing when they wrote it.</summary>
 public sealed record RpmSong(
@@ -179,6 +187,8 @@ public sealed record RpmSong(
 /// <param name="MyVote">1, -1 or 0: how the signed-in reader voted. Always 0 when signed out.</param>
 /// <param name="AuthorDeleted">As on <see cref="RpmReview"/>.</param>
 /// <param name="AuthorSupporter">The author supports rpm. The app draws the name in gold.</param>
+/// <param name="AuthorDeveloper">The author is one of rpm's developers. The app draws the name in the
+/// developers' colour, with their mark.</param>
 public sealed record RpmPost(
     [property: JsonPropertyName("ownerId")] string OwnerId,
     [property: JsonPropertyName("postId")] string PostId,
@@ -193,10 +203,12 @@ public sealed record RpmPost(
     [property: JsonPropertyName("myVote")] int MyVote,
     [property: JsonPropertyName("replyCount")] int ReplyCount,
     [property: JsonPropertyName("authorDeleted")] bool AuthorDeleted = false,
-    [property: JsonPropertyName("authorSupporter")] bool AuthorSupporter = false);
+    [property: JsonPropertyName("authorSupporter")] bool AuthorSupporter = false,
+    [property: JsonPropertyName("authorDeveloper")] bool AuthorDeveloper = false);
 
 /// <summary>A review as a feed carries it: the review's own fields and the album's, in one object.</summary>
 /// <param name="Rating">Halves of a star, doubled: 1 to 10. Zero when the review has no rating.</param>
+/// <param name="AuthorDeveloper">As on <see cref="RpmPost"/>.</param>
 public sealed record RpmFeedReview(
     [property: JsonPropertyName("albumId")] string AlbumId,
     [property: JsonPropertyName("userId")] string UserId,
@@ -214,7 +226,8 @@ public sealed record RpmFeedReview(
     [property: JsonPropertyName("albumArtist")] string AlbumArtist = "",
     [property: JsonPropertyName("albumTitle")] string AlbumTitle = "",
     [property: JsonPropertyName("albumYear")] int AlbumYear = 0,
-    [property: JsonPropertyName("authorSupporter")] bool AuthorSupporter = false)
+    [property: JsonPropertyName("authorSupporter")] bool AuthorSupporter = false,
+    [property: JsonPropertyName("authorDeveloper")] bool AuthorDeveloper = false)
 {
     /// <summary>The rating as stars, halves included.</summary>
     public double Stars => Rating / 2d;
@@ -270,6 +283,10 @@ public sealed record RpmCollectionCounts(
 /// (the photo of the artist in <see cref="Listening"/>).</param>
 /// <param name="Badge">The badge shown under the name, by id, or empty.</param>
 /// <param name="BadgeColour">The badge's colour as <c>#RRGGBB</c>, or empty for the default.</param>
+/// <param name="Username">The @username, as on <see cref="RpmProfile"/>.</param>
+/// <param name="DisplayNameChangedAt">As on <see cref="RpmProfile"/>: only on the reader's own profile
+/// (<see cref="RpmCommunityClient.GetOwnPersonAsync"/>).</param>
+/// <param name="Developer">One of rpm's developers, as on <see cref="RpmProfile"/>.</param>
 public sealed record RpmPersonProfile(
     [property: JsonPropertyName("userId")] string UserId,
     [property: JsonPropertyName("displayName")] string DisplayName,
@@ -288,8 +305,14 @@ public sealed record RpmPersonProfile(
     [property: JsonPropertyName("badge")] string? Badge = null,
     [property: JsonPropertyName("badgeColour")] string? BadgeColour = null,
     [property: JsonPropertyName("sharesListening")] bool SharesListening = true,
-    [property: JsonPropertyName("pageGround")] string? PageGround = null)
+    [property: JsonPropertyName("pageGround")] string? PageGround = null,
+    [property: JsonPropertyName("username")] string? Username = null,
+    [property: JsonPropertyName("displayNameChangedAt")] long DisplayNameChangedAt = 0,
+    [property: JsonPropertyName("developer")] bool Developer = false)
 {
+    /// <summary>When the display name may be changed again, in Unix ms; 0 when it may be changed now.</summary>
+    public long NameNextChangeAt => RpmDisplayName.NextChangeAt(DisplayNameChangedAt);
+
     /// <summary>The banner shows the photo of the artist the person is playing, not an uploaded picture.</summary>
     public bool BannerFollowsListening =>
         string.Equals(BannerSource, "listening", StringComparison.OrdinalIgnoreCase);
@@ -299,6 +322,7 @@ public sealed record RpmPersonProfile(
 /// <param name="ParentId">The post id for a reply to the post itself, or the id of the reply it answers.</param>
 /// <param name="Deleted">The reply was deleted but has replies under it, so it keeps its place in the
 /// thread with no text.</param>
+/// <param name="AuthorDeveloper">As on <see cref="RpmPost"/>.</param>
 public sealed record RpmReply(
     [property: JsonPropertyName("postId")] string PostId,
     [property: JsonPropertyName("replyId")] string ReplyId,
@@ -314,7 +338,8 @@ public sealed record RpmReply(
     [property: JsonPropertyName("myVote")] int MyVote,
     [property: JsonPropertyName("authorDeleted")] bool AuthorDeleted = false,
     [property: JsonPropertyName("deleted")] bool Deleted = false,
-    [property: JsonPropertyName("authorSupporter")] bool AuthorSupporter = false);
+    [property: JsonPropertyName("authorSupporter")] bool AuthorSupporter = false,
+    [property: JsonPropertyName("authorDeveloper")] bool AuthorDeveloper = false);
 
 public sealed record RpmReplies(
     [property: JsonPropertyName("items")] IReadOnlyList<RpmReply>? Items);
@@ -398,8 +423,12 @@ public sealed record RpmNotice(
     public const string FriendReviewKind = "friendReview";
     public const string BadgeKind = "badge";
 
+    /// <summary>Somebody named the reader with "@" in a post or a reply. <see cref="OwnerId"/>,
+    /// <see cref="PostId"/> and <see cref="ReplyId"/> point at where.</summary>
+    public const string MentionKind = "mention";
+
     public bool Known => Kind is ReplyKind or VoteKind or FriendRequestKind or FriendAcceptedKind
-                              or FriendReviewKind or BadgeKind;
+                              or FriendReviewKind or BadgeKind or MentionKind;
 }
 
 /// <param name="Next">The <c>before</c> of the next page; null at the end.</param>
@@ -708,9 +737,15 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
 
     /// <summary>Writes a post on the reader's own page, with the song playing when <paramref name="song"/>
     /// is given. Needs a token.</summary>
-    public async Task<RpmPost> CreatePostAsync(string body, RpmSong? song, CancellationToken ct = default)
+    /// <param name="check">Ask the server to hold the post back when some of its words may offend. It then
+    /// posts nothing and this throws <see cref="RpmMayOffendException"/>; the writer decides, and "Post
+    /// anyway" calls again without the check.</param>
+    /// <exception cref="RpmMayOffendException">With <paramref name="check"/>: the post may offend, and was
+    /// not posted.</exception>
+    public async Task<RpmPost> CreatePostAsync(
+        string body, RpmSong? song, bool check = false, CancellationToken ct = default)
         => await SendAsync<RpmPost>(HttpMethod.Post, "profile/posts",
-               JsonContent.Create(new NewPostRequest(body, song), RpmCommunityJson.Default.NewPostRequest), true, ct)
+               JsonContent.Create(new NewPostRequest(body, song, check ? true : null), RpmCommunityJson.Default.NewPostRequest), true, ct)
            ?? throw new InvalidOperationException("Empty response from profile/posts.");
 
     /// <summary>Deletes one of the reader's own posts, with its replies.</summary>
@@ -727,10 +762,13 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
            ?.Items ?? [];
 
     /// <param name="parentId">The reply this answers; null for a reply to the post itself.</param>
+    /// <param name="check">As on <see cref="CreatePostAsync"/>.</param>
+    /// <exception cref="RpmMayOffendException">With <paramref name="check"/>: the reply may offend, and was
+    /// not posted.</exception>
     public async Task<RpmReply> ReplyAsync(
-        string ownerId, string postId, string? parentId, string body, CancellationToken ct = default)
+        string ownerId, string postId, string? parentId, string body, bool check = false, CancellationToken ct = default)
         => await SendAsync<RpmReply>(HttpMethod.Post, PostPath(ownerId, postId) + "/replies",
-               JsonContent.Create(new NewReplyRequest(body, parentId), RpmCommunityJson.Default.NewReplyRequest), true, ct)
+               JsonContent.Create(new NewReplyRequest(body, parentId, check ? true : null), RpmCommunityJson.Default.NewReplyRequest), true, ct)
            ?? throw new InvalidOperationException("Empty response from replies.");
 
     /// <summary>Deletes the reader's own reply, or any reply on the reader's own page.</summary>
@@ -752,6 +790,17 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
             JsonContent.Create(
                 new PostReportRequest(replyId is null ? "post" : "reply", ownerId, postId, replyId ?? postId, null, note),
                 RpmCommunityJson.Default.PostReportRequest), true, ct);
+
+    /// <summary>Reports a person, not one thing they wrote. Needs a token. The server refuses a report of
+    /// yourself (400).</summary>
+    /// <param name="ownerId">With <paramref name="postId"/>: the post that made the reader report them,
+    /// on <paramref name="ownerId"/>'s page. Both null when the report comes from the person's page.</param>
+    public async Task ReportUserAsync(
+        string userId, string? ownerId = null, string? postId = null, CancellationToken ct = default)
+        => await SendAsync<object>(HttpMethod.Post, "reports",
+            JsonContent.Create(
+                new UserReportRequest("user", userId, ownerId, postId, "user"),
+                RpmCommunityJson.Default.UserReportRequest), true, ct);
 
     // ── friends and blocks ──
 
@@ -874,25 +923,99 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
             : await SendAsync<RpmProfile>(
                 HttpMethod.Get, $"profiles/{Uri.EscapeDataString(userId)}", null, false, ct);
 
-    /// <exception cref="RpmNameTakenException">Another person already uses that name.</exception>
+    /// <summary>Changes the display name. Display names are not unique: anybody may share one. A name
+    /// changes at most once every 14 days (<see cref="RpmDisplayName"/>).</summary>
+    /// <exception cref="RpmNameRefusedException">409 when the name was changed less than 14 days ago
+    /// (with <see cref="RpmNameRefusedException.NextChangeAt"/>); 400 when it is not 2 to 40 characters or
+    /// is not allowed.</exception>
     public async Task<RpmProfile> SetDisplayNameAsync(string displayName, CancellationToken ct = default)
+        => await SendNameAsync("profile",
+               JsonContent.Create(new DisplayNameRequest(displayName), RpmCommunityJson.Default.DisplayNameRequest),
+               forUsername: false, ct);
+
+    /// <summary>Sets the reader's @username: once, for good. Send it normalised
+    /// (<see cref="RpmUsername.Normal"/>).</summary>
+    /// <exception cref="RpmNameRefusedException">409 when somebody has it, or the reader has a username
+    /// already; 400 when it is not a username or is not allowed.</exception>
+    public async Task<RpmProfile> SetUsernameAsync(string username, CancellationToken ct = default)
+        => await SendNameAsync("profile/username",
+               JsonContent.Create(new UsernameRequest(username), RpmCommunityJson.Default.UsernameRequest),
+               forUsername: true, ct);
+
+    /// <summary>Whether the reader could take <paramref name="username"/> now. Nothing is claimed:
+    /// <see cref="SetUsernameAsync"/> still decides.</summary>
+    /// <returns>Null when it could not be asked: no connection, or a server that has no such route yet. A
+    /// field then lets the save decide rather than block.</returns>
+    public async Task<RpmNameAvailability?> GetUsernameAvailabilityAsync(
+        string username, CancellationToken ct = default)
+    {
+        try
+        {
+            return await SendAsync<RpmNameAvailability>(HttpMethod.Get,
+                $"profile/username-available?username={Uri.EscapeDataString(username)}", null, true, ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or RpmCommunityRejectedException
+                                       or InvalidOperationException or System.Text.Json.JsonException
+                                   || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whose @username this is, for a pressed mention. Needs no token.</summary>
+    /// <returns>Null when nobody has it, or when it could not be asked.</returns>
+    public async Task<RpmPersonByUsername?> GetPersonByUsernameAsync(
+        string username, CancellationToken ct = default)
+    {
+        var normal = RpmUsername.Normal(username);
+        if (!RpmUsername.IsValid(normal))
+            return null;
+        try
+        {
+            return await SendAsync<RpmPersonByUsername>(HttpMethod.Get,
+                $"people/by-username/{Uri.EscapeDataString(normal)}", null, false, ct);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or RpmCommunityRejectedException
+                                       or System.Text.Json.JsonException
+                                   || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A write of a username or a display name. A 400 or a 409 is read for the server's reason
+    /// and thrown as <see cref="RpmNameRefusedException"/>, so the page can say which.</summary>
+    private async Task<RpmProfile> SendNameAsync(
+        string path, HttpContent payload, bool forUsername, CancellationToken ct)
     {
         var token = await RequireTokenAsync(ct);
 
-        using var req = new HttpRequestMessage(HttpMethod.Put, "profile")
-        {
-            Content = JsonContent.Create(
-                new DisplayNameRequest(displayName), RpmCommunityJson.Default.DisplayNameRequest),
-        };
+        using var req = new HttpRequestMessage(HttpMethod.Put, path) { Content = payload };
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         using var resp = await http.SendAsync(req, ct);
 
-        if (resp.StatusCode == HttpStatusCode.Conflict)
-            throw new RpmNameTakenException(displayName);
+        if (resp.StatusCode is HttpStatusCode.Conflict or HttpStatusCode.BadRequest)
+        {
+            var said = await ReadRefusalAsync(resp, ct);
+            throw new RpmNameRefusedException(forUsername, (int)resp.StatusCode, said?.Reason, said?.NextChangeAt ?? 0);
+        }
 
-        return await ReadAsync<RpmProfile>(resp, "profile", ct)
-               ?? throw new InvalidOperationException("Empty response from profile.");
+        return await ReadAsync<RpmProfile>(resp, path, ct)
+               ?? throw new InvalidOperationException($"Empty response from {path}.");
+    }
+
+    /// <summary>The reason in a refusal's body, or null when the body is not the JSON expected.</summary>
+    private static async Task<NameRefusal?> ReadRefusalAsync(HttpResponseMessage resp, CancellationToken ct)
+    {
+        try
+        {
+            return await resp.Content.ReadFromJsonAsync(RpmCommunityJson.Default.NameRefusal, ct);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Replaces the caller's avatar. The bytes are sent as they are. The client resizes the
@@ -1004,12 +1127,30 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
                             or HttpStatusCode.RequestEntityTooLarge)
             throw new RpmCommunityRejectedException(await resp.Content.ReadAsStringAsync(ct));
 
+        // A post or a reply sent with "check" that may offend. The body says so; a 422 without that is
+        // left to the general failure below.
+        if ((int)resp.StatusCode == RpmMayOffendException.Status
+            && await ReadMayOffendAsync(resp, ct) is { MayOffend: true } held)
+            throw new RpmMayOffendException(held.Words ?? []);
+
         resp.EnsureSuccessStatusCode();
 
         if (typeof(T) == typeof(object)) return default;
         if (resp.Content.Headers.ContentLength == 0) return default;
 
         return await resp.Content.ReadFromJsonAsync(Answer<T>(), ct);
+    }
+
+    private static async Task<MayOffendAnswer?> ReadMayOffendAsync(HttpResponseMessage resp, CancellationToken ct)
+    {
+        try
+        {
+            return await resp.Content.ReadFromJsonAsync(RpmCommunityJson.Default.MayOffendAnswer, ct);
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or NotSupportedException)
+        {
+            return null;
+        }
     }
     // ── request shapes ────────────────────────────────────────────────
     //
@@ -1060,9 +1201,32 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     private sealed record PostReportRequest(
         string TargetType, string OwnerId, string PostId, string TargetId, string? Reason, string? Note);
 
-    private sealed record NewPostRequest(string Body, RpmSong? Song);
+    /// <param name="Check">True asks the server to hold back a post that may offend. Left out when
+    /// false, as an older server expects.</param>
+    private sealed record NewPostRequest(
+        string Body, RpmSong? Song,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Check = null);
 
-    private sealed record NewReplyRequest(string Body, string? ParentId);
+    private sealed record NewReplyRequest(
+        string Body, string? ParentId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Check = null);
+
+    /// <summary>A report of a person. The post that led to it is left out when there is none.</summary>
+    private sealed record UserReportRequest(
+        string TargetType,
+        string TargetId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? OwnerId,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? PostId,
+        string Reason);
+
+    private sealed record UsernameRequest(string Username);
+
+    /// <summary>The body of a refused name: the server's reason, and for a display name changed too soon,
+    /// when it may be changed again.</summary>
+    private sealed record NameRefusal(string? Reason, long NextChangeAt = 0);
+
+    /// <summary>The body of a 422 for a checked post or reply.</summary>
+    private sealed record MayOffendAnswer(bool MayOffend, IReadOnlyList<string>? Words = null);
 
     private sealed record UpToRequest(string UpTo);
 
@@ -1095,6 +1259,12 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     [JsonSerializable(typeof(PostReportRequest))]
     [JsonSerializable(typeof(NewPostRequest))]
     [JsonSerializable(typeof(NewReplyRequest))]
+    [JsonSerializable(typeof(UserReportRequest))]
+    [JsonSerializable(typeof(UsernameRequest))]
+    [JsonSerializable(typeof(NameRefusal))]
+    [JsonSerializable(typeof(MayOffendAnswer))]
+    [JsonSerializable(typeof(RpmNameAvailability))]
+    [JsonSerializable(typeof(RpmPersonByUsername))]
     [JsonSerializable(typeof(UpToRequest))]
     [JsonSerializable(typeof(BannerSourceRequest))]
     [JsonSerializable(typeof(BadgesRequest))]

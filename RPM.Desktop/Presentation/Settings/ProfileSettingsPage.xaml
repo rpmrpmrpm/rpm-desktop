@@ -77,6 +77,13 @@
             <!-- The public name and picture. This is collapsed on its own when the wall cannot be
                  reached. The account above it is local and still worth showing. -->
             <StackPanel x:Name="WallPanel" Spacing="10">
+              <!-- The @username: chosen once, then shown with a lock. Built in code (UsernameField), the
+                   same as on the Feed's edit page. -->
+              <StackPanel Spacing="6">
+                <TextBlock Text="{loc:Str Key=Profile_Username}" FontSize="12" Foreground="#88FFFFFF" />
+                <Border x:Name="UsernameHost" />
+              </StackPanel>
+
               <StackPanel Spacing="6">
                 <TextBlock Text="{loc:Str Key=Profile_DisplayName}" FontSize="12" Foreground="#88FFFFFF" />
                 <Grid ColumnSpacing="8">
@@ -91,6 +98,8 @@
                     <TextBlock Text="{loc:Str Key=Details_Save}" VerticalAlignment="Center" />
                   </Button>
                 </Grid>
+                <!-- Once every two weeks, or the day it can change again. Set in code. -->
+                <TextBlock x:Name="NameNoteText" FontSize="12" Foreground="#88FFFFFF" TextWrapping="Wrap" />
                 <TextBlock x:Name="WallStatusText" FontSize="12" Foreground="#88FFFFFF"
                            TextWrapping="Wrap" Visibility="Collapsed" />
               </StackPanel>

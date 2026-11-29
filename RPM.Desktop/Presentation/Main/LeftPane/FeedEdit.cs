@@ -9,9 +9,15 @@ using Windows.UI;
 namespace RPM.Desktop.Presentation.Main.LeftPane;
 
 /// <summary>
-/// The reader's edit page, as on the phones: one column of cards (display name, profile photo, banner, what
-/// the page is drawn on, badge and its colour) with Save at the foot. Nothing is sent until Save. Leaving with changes asks "Apply
-/// changes" or "Discard" (<see cref="MayLeaveAsync"/>).
+/// The reader's edit page, as on the phones: one column of cards (username, display name, profile photo,
+/// banner, what the page is drawn on, badge and its colour) with Save at the foot. Nothing is sent until
+/// Save. Leaving with changes asks "Apply changes" or "Discard" (<see cref="MayLeaveAsync"/>).
+///
+/// <para>The username is chosen once (<see cref="UsernameField"/>); the field is optional, but a name typed
+/// in it must be free before Save can be pressed. The display name changes once every two weeks
+/// (<see cref="RpmDisplayName"/>): while it cannot, its box is shown disabled with the day it can. Save
+/// sends the username first, as it is the one that somebody else can take in the meantime, then the
+/// display name, then the rest.</para>
 ///
 /// <para>Pictures are cut to their shape and size here, as the phones do (<c>PicturePrep</c>): the photo to a
 /// 512 px square under 500 KB, the banner to 1500 by 500 under 1.9 MB, both JPEG. The server keeps what it
@@ -27,6 +33,7 @@ internal sealed class FeedEdit
 
     private readonly RpmPersonProfile _person;
     private readonly StackPanel _column = new() { Spacing = 12, Padding = new Thickness(16, 7, 16, 40) };
+    private readonly UsernameField _username;
     private readonly TextBox _name;
     private readonly AvatarPicture _photo = new() { CornerRadius = new CornerRadius(36) };
     private readonly Grid _photoPlate;
@@ -56,6 +63,8 @@ internal sealed class FeedEdit
     private RpmPageGround _ground;
     private bool _saving;
 
+    /// <param name="person">The reader's profile, with <see cref="RpmPersonProfile.DisplayNameChangedAt"/>
+    /// from their own profile (<see cref="RpmCommunityClient.GetOwnPersonAsync"/>).</param>
     /// <param name="unlockedHere">The badges this computer's collection unlocks
     /// (<see cref="RpmProfileBadges.Unlocked"/>).</param>
     public FeedEdit(RpmPersonProfile person, IReadOnlyList<string> unlockedHere)
@@ -70,10 +79,29 @@ internal sealed class FeedEdit
 
         _column.Children.Add(Title(Loc.Get("Rpm_Profile_EditPage")));
 
-        // Display name.
-        _name = new TextBox { Text = person.DisplayName, MaxLength = 40, FontSize = FeedType.Body };
+        // Username: chosen once.
+        _username = new UsernameField(person.Username, FeedType.Body, FeedType.Meta);
+        _username.Changed += Sync;
+        _column.Children.Add(Card(Loc.Get("Profile_Username"), _username.Root));
+
+        // Display name: once every two weeks. The first change, from the name the server made up, is free.
+        var locked = RpmDisplayName.Locked(person.DisplayNameChangedAt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        _name = new TextBox { Text = person.DisplayName, MaxLength = RpmDisplayName.Most, FontSize = FeedType.Body, IsEnabled = !locked };
         _name.TextChanged += (_, _) => Sync();
-        _column.Children.Add(Card(Loc.Get("Rpm_Profile_Name"), _name));
+        var nameBody = new StackPanel { Spacing = 6 };
+        nameBody.Children.Add(_name);
+        nameBody.Children.Add(new TextBlock
+        {
+            Text = locked
+                ? Loc.Format("Profile_NameNextChange", DateText.Long(
+                    DateTimeOffset.FromUnixTimeMilliseconds(person.NameNextChangeAt).LocalDateTime,
+                    System.Globalization.CultureInfo.CurrentCulture))
+                : Loc.Get("Profile_NameEvery"),
+            FontSize = FeedType.Meta,
+            Foreground = FeedCards.White(0x88),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        _column.Children.Add(Card(Loc.Get("Rpm_Profile_Name"), nameBody));
 
         // Profile photo.
         _photoPlate = new Grid { Width = 72, Height = 72, CornerRadius = new CornerRadius(36), Background = FeedCards.White(0x26) };
@@ -159,6 +187,7 @@ internal sealed class FeedEdit
 
     private bool Changed =>
         _name.Text.Trim() != _person.DisplayName
+        || _username.HasNew
         || _newPhoto is not null || _removePhoto
         || _newBanner is not null || _removeBanner
         || BannerFollows != _person.BannerFollowsListening
@@ -166,10 +195,14 @@ internal sealed class FeedEdit
         || _colour != (_person.BadgeColour ?? "")
         || _ground.Wire != RpmPageGround.Of(_person.PageGround).Wire;
 
-    private void Sync() => _save.IsEnabled = !_saving && Changed && _name.Text.Trim().Length >= 2;
+    /// <summary>The server takes a display name of 2 to 40 characters; the name there already always stands.</summary>
+    private bool NameValid => _name.Text.Trim() is var name && (name == _person.DisplayName || RpmDisplayName.IsValid(name));
+
+    private void Sync() => _save.IsEnabled = !_saving && Changed && NameValid && _username.MaySave;
 
     /// <summary>Asked before the page closes. Without changes it closes. With changes the reader chooses:
-    /// apply (save, and close only when saved), discard, or stay.</summary>
+    /// apply (save, and close only when saved), discard, or stay. Apply with a name the server would refuse,
+    /// or a username that is not free, stays, so it can be put right first.</summary>
     public async Task<bool> MayLeaveAsync()
     {
         if (!Changed || _saving)
@@ -184,7 +217,7 @@ internal sealed class FeedEdit
             defaultButton: ContentDialogButton.Primary);
         return answer switch
         {
-            ContentDialogResult.Primary => await SaveAsync(),
+            ContentDialogResult.Primary => NameValid && _username.MaySave && await SaveAsync(),
             ContentDialogResult.Secondary => true,
             _ => false,
         };
@@ -424,7 +457,10 @@ internal sealed class FeedEdit
 
     // ── saving ──
 
-    /// <summary>Sends what changed, one call at a time. Answers whether all of it was saved.</summary>
+    /// <summary>Sends what changed, one call at a time: the username first, then the display name, then the
+    /// rest. Answers whether all of it was saved. A refused name says why: a username taken, a display name
+    /// changed too soon, or a name not allowed. A username that was saved stays saved, and is shown locked,
+    /// when something after it fails.</summary>
     private async Task<bool> SaveAsync()
     {
         if (_saving)
@@ -434,6 +470,11 @@ internal sealed class FeedEdit
         Say(null);
         try
         {
+            if (_username.HasNew)
+            {
+                await Community.SetUsernameAsync(_username.Typed);
+                _username.MarkSaved();
+            }
             var name = _name.Text.Trim();
             if (name != _person.DisplayName)
                 await Community.SetDisplayNameAsync(name);
@@ -453,9 +494,9 @@ internal sealed class FeedEdit
             if (_badge != (_person.Badge ?? "") || _colour != (_person.BadgeColour ?? ""))
                 await Community.SetBadgesAsync(_held, _badge, _colour);
         }
-        catch (RpmNameTakenException)
+        catch (RpmNameRefusedException refused)
         {
-            return Failed(Loc.Get("Profile_NameTaken"));
+            return Failed(Loc.Get(refused.MessageKey));
         }
         catch (RpmCommunityRejectedException)
         {

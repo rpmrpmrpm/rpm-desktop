@@ -7,6 +7,7 @@ namespace RPM.Desktop.Presentation.Main.LeftPane;
 /// The box a post or a reply is written in, as on the phones' profile page: the text, the Post key at its
 /// right, and for a post the "Add the song I'm playing" switch while something plays. Post is pressable
 /// while there is text and nothing is being sent. A failed send keeps the text and says so under the box.
+/// A post the writer chose to change (<see cref="FeedSent.Kept"/>) keeps the text and says nothing.
 /// </summary>
 internal sealed partial class FeedComposer : UserControl
 {
@@ -16,14 +17,14 @@ internal sealed partial class FeedComposer : UserControl
     private readonly TextBlock? _songLine;
     private readonly FrameworkElement? _songRow;
     private readonly TextBlock _trouble;
-    private readonly Func<string, RpmSong?, Task<bool>> _post;
+    private readonly Func<string, RpmSong?, Task<FeedSent>> _post;
     private bool _sending;
 
     /// <param name="prompt">The placeholder text.</param>
-    /// <param name="post">Sends the text, with the song when the switch is on. Answers whether it was
-    /// sent; the box is emptied only then.</param>
+    /// <param name="post">Sends the text, with the song when the switch is on. Answers how it went; the
+    /// box is emptied only when it was sent.</param>
     /// <param name="offerSong">Show the switch that adds the song playing (posts only).</param>
-    public FeedComposer(string prompt, Func<string, RpmSong?, Task<bool>> post, bool offerSong)
+    public FeedComposer(string prompt, Func<string, RpmSong?, Task<FeedSent>> post, bool offerSong)
     {
         _post = post;
         var frame = new Border
@@ -123,18 +124,64 @@ internal sealed partial class FeedComposer : UserControl
         var song = _withSong?.IsOn == true ? FeedPlaying.Now() : null;
         var sent = await _post(body, song);
         _sending = false;
-        if (sent)
+        switch (sent)
         {
-            _text.Text = "";
-            if (_withSong is not null)
-                _withSong.IsOn = false;
-        }
-        else
-        {
-            _trouble.Text = Loc.Get("Rpm_Profile_SendFailed");
-            _trouble.Visibility = Visibility.Visible;
+            case FeedSent.Sent:
+                _text.Text = "";
+                if (_withSong is not null)
+                    _withSong.IsOn = false;
+                break;
+            case FeedSent.Failed:
+                _trouble.Text = Loc.Get("Rpm_Profile_SendFailed");
+                _trouble.Visibility = Visibility.Visible;
+                break;
+            case FeedSent.Kept:
+                FocusText();
+                break;
         }
         Sync();
+    }
+}
+
+/// <summary>How a post or a reply from a <see cref="FeedComposer"/> went.</summary>
+internal enum FeedSent
+{
+    /// <summary>It is posted.</summary>
+    Sent,
+
+    /// <summary>It could not be sent. The box says so.</summary>
+    Failed,
+
+    /// <summary>The server found words that may offend and the writer chose to change the text. Nothing
+    /// was posted, and the text stays in the box.</summary>
+    Kept,
+}
+
+/// <summary>
+/// Sends a post or a reply with the check for words that may offend, as the phones do. When the server
+/// holds it back (<see cref="RpmMayOffendException"/>), the writer is asked: "Post anyway" sends it again
+/// without the check, and "Edit my post" goes back to the box with the text kept.
+/// </summary>
+internal static class FeedMayOffend
+{
+    /// <param name="send">Sends the text; its argument is whether to ask for the check.</param>
+    /// <returns>The server's answer, or null when the writer chose to change the text.</returns>
+    public static async Task<T?> SendAsync<T>(XamlRoot? root, Func<bool, Task<T>> send) where T : class
+    {
+        try
+        {
+            return await send(true);
+        }
+        catch (RpmMayOffendException)
+        {
+            var anyway = await PromptDialog.AskDangerAsync(
+                root,
+                Loc.Get("Feed_MayOffendTitle"),
+                Loc.Get("Feed_MayOffendBody"),
+                Loc.Get("Feed_PostAnyway"),
+                Loc.Get("Feed_EditPost"));
+            return anyway ? await send(false) : null;
+        }
     }
 }
 

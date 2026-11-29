@@ -25,6 +25,13 @@ public sealed partial class ProfileSettingsPage : Page
     /// pressing Save with nothing changed does not write anything.</summary>
     private RpmProfile? _profile;
 
+    /// <summary>The @username field, built again with each profile shown. Null until one is shown.</summary>
+    private UsernameField? _username;
+
+    /// <summary>The display name was changed less than two weeks ago, and stays until the day the note
+    /// under the box says.</summary>
+    private bool _nameLocked;
+
     private readonly IServiceProvider _services;
 
     public ProfileSettingsPage(IServiceProvider services)
@@ -111,8 +118,23 @@ public sealed partial class ProfileSettingsPage : Page
         _settings.ProfileName = profile.DisplayName;
 
         DisplayNameBox.Text = profile.DisplayName;
-        SaveNameButton.IsEnabled = false;
         WallStatusText.Visibility = Visibility.Collapsed;
+
+        // The username is chosen once; the field becomes the name with a lock after that.
+        _username = new UsernameField(profile.Username, 13, 12);
+        _username.Changed += SyncSave;
+        UsernameHost.Child = _username.Root;
+
+        // The display name changes once every two weeks. The first change, from the name the server made
+        // up, is free.
+        _nameLocked = RpmDisplayName.Locked(profile.DisplayNameChangedAt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+        DisplayNameBox.IsEnabled = !_nameLocked;
+        NameNoteText.Text = _nameLocked
+            ? Loc.Format("Profile_NameNextChange", DateText.Long(
+                DateTimeOffset.FromUnixTimeMilliseconds(profile.NameNextChangeAt).LocalDateTime,
+                System.Globalization.CultureInfo.CurrentCulture))
+            : Loc.Get("Profile_NameEvery");
+        SyncSave();
 
         AvatarInitial.Text = profile.DisplayName is { Length: > 0 } n
             ? n[..1].ToUpperInvariant() : "?";
@@ -133,34 +155,59 @@ public sealed partial class ProfileSettingsPage : Page
         RemoveAvatarButton.Visibility = profile.HasAvatar ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void OnDisplayNameChanged(object sender, TextChangedEventArgs e)
+    private void OnDisplayNameChanged(object sender, TextChangedEventArgs e) => SyncSave();
+
+    /// <summary>Save is pressable when there is something to send: a new username that is free (or could
+    /// not be checked), or a new display name of 2 to 40 characters while it may change. The username is
+    /// optional, but one typed and not free holds the save back.</summary>
+    private void SyncSave()
     {
+        if (_profile is not { } profile || _username is not { } username)
+        {
+            SaveNameButton.IsEnabled = false;
+            return;
+        }
         var typed = DisplayNameBox.Text.Trim();
-        SaveNameButton.IsEnabled = typed.Length >= 2 && typed != _profile?.DisplayName;
+        var newName = !_nameLocked && typed != profile.DisplayName;
+        var nameOk = !newName || RpmDisplayName.IsValid(typed);
+        SaveNameButton.IsEnabled = (newName || username.HasNew) && nameOk && username.MaySave;
     }
 
+    /// <summary>Sends the username first, as somebody else can take it in the meantime, then the display
+    /// name. A username that was saved stays saved, and is shown locked, when the name after it is
+    /// refused.</summary>
     private async void OnSaveName(object sender, RoutedEventArgs e)
     {
+        if (_profile is not { } profile || _username is not { } username)
+            return;
         var typed = DisplayNameBox.Text.Trim();
-        if (typed.Length < 2) return;
+        var newName = !_nameLocked && typed != profile.DisplayName;
 
         SaveNameButton.IsEnabled = false;
 
         try
         {
-            ShowWallProfile(await _community.SetDisplayNameAsync(typed));
+            var saved = profile;
+            if (username.HasNew)
+            {
+                _profile = saved = await _community.SetUsernameAsync(username.Typed);
+                username.MarkSaved();
+            }
+            if (newName)
+                saved = await _community.SetDisplayNameAsync(typed);
+            ShowWallProfile(saved);
             ShowWallStatus(Loc.Get("Profile_NameSaved"));
         }
-        catch (RpmNameTakenException)
+        catch (RpmNameRefusedException refused)
         {
-            // The one failure here that is the user's to fix, so it is the one that gets its own words.
-            ShowWallStatus(Loc.Get("Profile_NameTaken"));
-            SaveNameButton.IsEnabled = true;
+            // A name taken, changed too soon or not allowed: the person's to fix, so it gets its own words.
+            ShowWallStatus(Loc.Get(refused.MessageKey));
+            SyncSave();
         }
         catch (Exception)
         {
             ShowWallStatus(Loc.Get("Album_CommunityOffline"));
-            SaveNameButton.IsEnabled = true;
+            SyncSave();
         }
     }
 

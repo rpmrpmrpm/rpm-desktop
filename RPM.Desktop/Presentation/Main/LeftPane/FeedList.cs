@@ -103,6 +103,9 @@ internal sealed class FeedList
     /// <summary>A post was pressed, or its reply key: open it with its replies.</summary>
     public event Action<FeedList, FeedEntry>? ThreadRequested;
 
+    /// <summary>An @mention in a post was pressed, carrying the username it names.</summary>
+    public event Action<string>? MentionRequested;
+
     /// <summary>A post's corner key was pressed: the entry, and the key to open the menu at.</summary>
     public event Action<FeedList, FeedEntry, FrameworkElement>? PostMenuRequested;
 
@@ -241,7 +244,7 @@ internal sealed class FeedList
             : null;
         entry.Votes.Clear();
         return FeedCards.Post(post, Votes(entry, enabled: post.OwnerId != me), person,
-            () => ThreadRequested?.Invoke(this, entry), menu);
+            () => ThreadRequested?.Invoke(this, entry), menu, name => MentionRequested?.Invoke(name));
     }
 
     /// <summary>A post changed somewhere else (its thread): the card is drawn again in its place.</summary>

@@ -152,14 +152,20 @@ internal sealed class FeedNotices
         RpmNotice.FriendAcceptedKind => Loc.Format("Rpm_Notify_FriendAccepted", n.FromName),
         RpmNotice.FriendReviewKind => Loc.Format("Rpm_Notify_FriendReview", n.FromName, n.AlbumTitle ?? ""),
         RpmNotice.BadgeKind => Loc.Format("Rpm_Notify_Badge", ProfileBadges.NameOf(n.BadgeId) ?? n.BadgeId ?? ""),
+        RpmNotice.MentionKind => Loc.Format("Rpm_Notify_Mention", n.FromName),
         _ => "",
     };
 
-    /// <summary>What a press on the notification opens.</summary>
+    /// <summary>What a press on the notification opens. A mention opens the post it is in, on whoever's
+    /// page that is; the mentioner's page when the post is not named.</summary>
     private void Open(RpmNotice n)
     {
         switch (n.Kind)
         {
+            case RpmNotice.MentionKind when n.PostId is { Length: > 0 } postId:
+                // A post is on its writer's own page; a reply can be on anybody's, which OwnerId names.
+                ThreadRequested?.Invoke(n.OwnerId is { Length: > 0 } where ? where : n.FromUserId, postId);
+                break;
             case RpmNotice.ReplyKind or RpmNotice.VoteKind when n.PostId is { Length: > 0 } postId:
                 ThreadRequested?.Invoke(n.OwnerId is { Length: > 0 } owner ? owner : Auth.UserId ?? "", postId);
                 break;

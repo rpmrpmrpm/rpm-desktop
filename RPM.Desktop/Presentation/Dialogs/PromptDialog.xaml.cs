@@ -114,6 +114,31 @@ public sealed partial class PromptDialog : ContentDialog
     }
 
     /// <summary>
+    /// A question whose yes is a step to think about twice, such as posting words that may offend: the yes
+    /// is the red button, and the other answer is the one that Enter picks. Escape answers no.
+    /// </summary>
+    /// <returns>True when the red button was pressed.</returns>
+    public static async Task<bool> AskDangerAsync(
+        XamlRoot? root, [Shown] string? title, [Shown] string? body, [Shown] string dangerText, [Shown] string closeText)
+    {
+        if (root is null)
+            return false;
+        var dialog = new PromptDialog { XamlRoot = root, _default = ContentDialogButton.Close };
+        if (string.IsNullOrEmpty(title))
+            dialog.TitleBand.Visibility = Visibility.Collapsed;
+        else
+            dialog.TitleText.Text = title;
+        dialog.BodyHost.Content = body is null ? null : BodyCopy(body);
+        dialog.CloseButton.Content = closeText;
+        dialog.CloseButton.Visibility = Visibility.Visible;
+        dialog.DangerButton.Content = dangerText;
+        dialog.DangerButton.Visibility = Visibility.Visible;
+        dialog.DangerButton.IsEnabled = true;
+        await DialogHost.ShowAsync(dialog);
+        return dialog._result == ContentDialogResult.Primary;
+    }
+
+    /// <summary>
     /// The "type it to confirm" question, for actions that cannot be undone, such as deleting an account.
     /// </summary>
     /// <remarks>
@@ -182,7 +207,17 @@ public sealed partial class PromptDialog : ContentDialog
             Windows.UI.Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)),
     };
 
-    private async void Danger_Click(object sender, RoutedEventArgs e) => await RunTypedAsync();
+    private async void Danger_Click(object sender, RoutedEventArgs e)
+    {
+        // Without a typed confirmation the red button is the yes of AskDangerAsync.
+        if (_typed is null)
+        {
+            _result = ContentDialogResult.Primary;
+            Hide();
+            return;
+        }
+        await RunTypedAsync();
+    }
 
     private async Task RunTypedAsync()
     {

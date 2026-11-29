@@ -4027,6 +4027,254 @@
     <value>Mi perfil</value>
     <comment>Phone Feed tab: accessibility label of the key at the top right that opens the reader's own profile page.</comment>
   </data>
+  <data name="FeedIntro_WelcomeTitle" xml:space="preserve">
+    <value>¡Bienvenido al groove!</value>
+    <comment>Feed tab, first page of the introduction shown the first time the feed opens.</comment>
+  </data>
+  <data name="FeedIntro_WelcomeBody" xml:space="preserve">
+    <value>El groove es donde se reúnen los coleccionistas de rpm. Mira lo que todos están escuchando, comparte tus hallazgos y habla de discos con gente que ama la música tanto como tú. ¡Ven a echar un vistazo!</value>
+    <comment>Feed introduction, first page: what the groove (the social side of rpm) is.</comment>
+  </data>
+  <data name="FeedIntro_Discover" xml:space="preserve">
+    <value>Enséñamelo</value>
+    <comment>Key on the first page of the feed introduction that goes on to the next page.</comment>
+  </data>
+  <data name="FeedIntro_FeedTitle" xml:space="preserve">
+    <value>Los hallazgos de todos, en un solo sitio</value>
+    <comment>Feed introduction, page about the feed itself.</comment>
+  </data>
+  <data name="FeedIntro_FeedBody" xml:space="preserve">
+    <value>Novedades reúne las publicaciones y reseñas de álbumes de todos los coleccionistas, de la más nueva a la más antigua. Dale un pulgar arriba a lo que te encante y toca una publicación para unirte a la conversación.</value>
+    <comment>Feed introduction, page about the feed itself.</comment>
+  </data>
+  <data name="FeedIntro_ReviewsTitle" xml:space="preserve">
+    <value>Reseñas para cada disco</value>
+    <comment>Feed introduction, page about album reviews.</comment>
+  </data>
+  <data name="FeedIntro_ReviewsBody" xml:space="preserve">
+    <value>Ponle estrellas a un disco y cuéntale a todos qué lo hace especial. Tu reseña aparece en la página del disco y en Novedades, y los demás pueden decirte que les ha sido útil.</value>
+    <comment>Feed introduction, page about album reviews.</comment>
+  </data>
+  <data name="FeedIntro_ProfileTitle" xml:space="preserve">
+    <value>Una página solo para ti</value>
+    <comment>Feed introduction, page about the profile page.</comment>
+  </data>
+  <data name="FeedIntro_ProfileBody" xml:space="preserve">
+    <value>Tu perfil luce tu banner, tus insignias, el tamaño de tu colección y lo que estás escuchando ahora mismo. Añade amigos y no te pierdas ninguna respuesta en tus notificaciones.</value>
+    <comment>Feed introduction, page about the profile page.</comment>
+  </data>
+  <data name="FeedIntro_SetupTitle" xml:space="preserve">
+    <value>¿Listo para unirte?</value>
+    <comment>Feed introduction, last page: the invitation to set up a profile.</comment>
+  </data>
+  <data name="FeedIntro_SetupBody" xml:space="preserve">
+    <value>Configura tu perfil en unos pocos pasos: elige un nombre, una foto y un banner, luce una insignia, escoge tu fondo y escribe tu primera publicación. Sin prisa, ¡siempre puedes hacerlo más tarde!</value>
+    <comment>Feed introduction, last page: the invitation to set up a profile.</comment>
+  </data>
+  <data name="FeedIntro_SetupGo" xml:space="preserve">
+    <value>Configurar mi perfil</value>
+    <comment>Key on the last page of the feed introduction that opens the profile setup.</comment>
+  </data>
+  <data name="FeedIntro_Later" xml:space="preserve">
+    <value>Quizás más tarde</value>
+    <comment>Key under 'Set up my profile' on the last page of the feed introduction: goes to the feed.</comment>
+  </data>
+  <data name="FeedIntro_Skip" xml:space="preserve">
+    <value>Saltar</value>
+    <comment>Key at the top of the feed introduction that goes straight to its last page.</comment>
+  </data>
+  <data name="ProfileSetup_NameTitle" xml:space="preserve">
+    <value>¿Quién eres en el groove?</value>
+    <comment>Profile setup, step 1: the username and the display name.</comment>
+  </data>
+  <data name="ProfileSetup_NameBody" xml:space="preserve">
+    <value>Tu @nombre de usuario es cómo la gente te encuentra y te etiqueta, y es tuyo para siempre, ¡así que elígelo bien! Tu nombre visible aparece en tus publicaciones y puedes cambiarlo cada dos semanas.</value>
+    <comment>Profile setup, step 1: the username and the display name.</comment>
+  </data>
+  <data name="ProfileSetup_PicturesTitle" xml:space="preserve">
+    <value>Muéstrate</value>
+    <comment>Profile setup, step 2: profile photo and banner.</comment>
+  </data>
+  <data name="ProfileSetup_PicturesBody" xml:space="preserve">
+    <value>Elige una foto de perfil y un banner para la parte de arriba de tu página. ¡Tu banner puede incluso seguir al artista que estás escuchando!</value>
+    <comment>Profile setup, step 2: profile photo and banner.</comment>
+  </data>
+  <data name="ProfileSetup_BadgeTitle" xml:space="preserve">
+    <value>Luce una insignia</value>
+    <comment>Profile setup, step 3: the badge under the name.</comment>
+  </data>
+  <data name="ProfileSetup_BadgeBody" xml:space="preserve">
+    <value>Tu colección desbloquea insignias a medida que crece. Elige la que aparece bajo tu nombre y dale un color que te encante.</value>
+    <comment>Profile setup, step 3: the badge under the name.</comment>
+  </data>
+  <data name="ProfileSetup_BackgroundTitle" xml:space="preserve">
+    <value>Prepara el escenario</value>
+    <comment>Profile setup, step 4: what the profile page is drawn on.</comment>
+  </data>
+  <data name="ProfileSetup_BackgroundBody" xml:space="preserve">
+    <value>Elige el fondo de tu página: uno de los fondos de rpm o un color propio. Lo verás enseguida detrás de este paso.</value>
+    <comment>Profile setup, step 4: what the profile page is drawn on.</comment>
+  </data>
+  <data name="ProfileSetup_PostTitle" xml:space="preserve">
+    <value>¡Saluda!</value>
+    <comment>Profile setup, last step: the first post.</comment>
+  </data>
+  <data name="ProfileSetup_PostBody" xml:space="preserve">
+    <value>La primera publicación siempre es la más difícil. ¿No sabes qué escribir? Toca una de las ideas de abajo para empezar.</value>
+    <comment>Profile setup, last step: the first post.</comment>
+  </data>
+  <data name="ProfileSetup_IdeaHello" xml:space="preserve">
+    <value>¡Hola a todos! Acabo de unirme al groove. </value>
+    <comment>An idea on the first-post step: tapping it puts these words in the post box, for the person to finish. Ends with a space.</comment>
+  </data>
+  <data name="ProfileSetup_IdeaSpinning" xml:space="preserve">
+    <value>Hoy en mi tocadiscos: </value>
+    <comment>An idea on the first-post step: tapping it puts these words in the post box, for the person to finish. Ends with a space.</comment>
+  </data>
+  <data name="ProfileSetup_IdeaAlways" xml:space="preserve">
+    <value>El álbum al que siempre vuelvo es </value>
+    <comment>An idea on the first-post step: tapping it puts these words in the post box, for the person to finish. Ends with a space.</comment>
+  </data>
+  <data name="ProfileSetup_PostAndFinish" xml:space="preserve">
+    <value>Publicar y terminar</value>
+    <comment>Key on the last step of the profile setup: sends the first post and ends the setup.</comment>
+  </data>
+  <data name="ProfileSetup_Finish" xml:space="preserve">
+    <value>Terminar</value>
+    <comment>Key on the last step of the profile setup while the post box is empty: ends the setup without posting.</comment>
+  </data>
+  <data name="ProfileSetup_Done" xml:space="preserve">
+    <value>¡Todo listo! Bienvenido al groove.</value>
+    <comment>The bar at the foot of the feed after the profile setup ends.</comment>
+  </data>
+  <data name="Feed_ReportUser" xml:space="preserve">
+    <value>Denunciar usuario</value>
+    <comment>Item in the ... menu of a post on the feed.</comment>
+  </data>
+  <data name="Feed_ReportPost" xml:space="preserve">
+    <value>Denunciar publicación</value>
+    <comment>Item in the ... menu of a post on the feed.</comment>
+  </data>
+  <data name="Feed_ShowLess" xml:space="preserve">
+    <value>Mostrar menos de este usuario</value>
+    <comment>Item in the ... menu of a post on the feed: fewer of this person's posts and reviews on the feed, on this phone.</comment>
+  </data>
+  <data name="Feed_Block" xml:space="preserve">
+    <value>Bloquear usuario</value>
+    <comment>Item in the ... menu of a post on the feed.</comment>
+  </data>
+  <data name="Feed_ReportedUser" xml:space="preserve">
+    <value>¡Gracias! Echaremos un vistazo a {0}.</value>
+    <comment>Bar at the foot of the feed after reporting a person. {0} is their name.</comment>
+  </data>
+  <data name="Feed_ReportedPost" xml:space="preserve">
+    <value>¡Gracias por avisarnos! Echaremos un vistazo a esta publicación.</value>
+    <comment>Bar at the foot of the feed after reporting a post.</comment>
+  </data>
+  <data name="Feed_ShownLess" xml:space="preserve">
+    <value>A partir de ahora verás menos de {0}.</value>
+    <comment>Bar at the foot of the feed after 'Show less from this user'. {0} is their name.</comment>
+  </data>
+  <data name="Feed_Blocked" xml:space="preserve">
+    <value>{0} está bloqueado. Ya no verás sus publicaciones.</value>
+    <comment>Bar at the foot of the feed after blocking a person. {0} is their name.</comment>
+  </data>
+  <data name="Feed_Undo" xml:space="preserve">
+    <value>Deshacer</value>
+    <comment>Key on the bar at the foot of the feed that takes back a block or a 'show less'.</comment>
+  </data>
+  <data name="Feed_Posted" xml:space="preserve">
+    <value>¡Publicado! Ya lo puede ver todo el mundo.</value>
+    <comment>Bar at the foot of the feed after sending a post from the feed's post box.</comment>
+  </data>
+  <data name="Feed_DeleteTitle" xml:space="preserve">
+    <value>¿Eliminar esta publicación?</value>
+    <comment>Title of the question asked before one of your own posts is deleted, on the feed, your profile page and the post's replies.</comment>
+  </data>
+  <data name="Feed_DeleteBody" xml:space="preserve">
+    <value>Desaparecerá para todos, con sus respuestas incluidas. No se puede deshacer.</value>
+    <comment>Under 'Delete this post?'.</comment>
+  </data>
+  <data name="Feed_Delete" xml:space="preserve">
+    <value>Eliminar</value>
+    <comment>The key that deletes the post, on the 'Delete this post?' question.</comment>
+  </data>
+  <data name="Feed_Deleted" xml:space="preserve">
+    <value>Tu publicación se ha eliminado.</value>
+    <comment>Bar at the foot of the feed or your profile page after deleting one of your own posts.</comment>
+  </data>
+  <data name="Profile_Username" xml:space="preserve">
+    <value>Nombre de usuario</value>
+    <comment>Heading of the username field, on the profile setup and the edit page.</comment>
+  </data>
+  <data name="Profile_DisplayName" xml:space="preserve">
+    <value>Nombre visible</value>
+    <comment>Heading of the display name field, on the profile setup and the edit page.</comment>
+  </data>
+  <data name="Profile_UsernameForGood" xml:space="preserve">
+    <value>Elige bien: tu nombre de usuario no se podrá cambiar después.</value>
+    <comment>Under the username field while it is still being chosen.</comment>
+  </data>
+  <data name="Profile_UsernameLocked" xml:space="preserve">
+    <value>Tu nombre de usuario es tuyo para siempre.</value>
+    <comment>Under the username once it is set: it cannot be changed.</comment>
+  </data>
+  <data name="Profile_UsernameRules" xml:space="preserve">
+    <value>De 3 a 15 letras, números, _ o .</value>
+    <comment>Under the username field when what is typed is not a username.</comment>
+  </data>
+  <data name="Profile_UsernameChecking" xml:space="preserve">
+    <value>Comprobando…</value>
+    <comment>Under the username field while the server is asked whether it is free.</comment>
+  </data>
+  <data name="Profile_UsernameFree" xml:space="preserve">
+    <value>¡@{0} es todo tuyo!</value>
+    <comment>Under the username field when it is free. {0} is the username.</comment>
+  </data>
+  <data name="Profile_UsernameTaken" xml:space="preserve">
+    <value>Alguien ya tiene @{0}. ¡Prueba otro!</value>
+    <comment>Under the username field when somebody else has it. {0} is the username.</comment>
+  </data>
+  <data name="Profile_NameNotAllowed" xml:space="preserve">
+    <value>Ese nombre no está permitido. Elige otro.</value>
+    <comment>Under a username or display name field when it carries a word rpm does not allow.</comment>
+  </data>
+  <data name="Profile_NameEvery" xml:space="preserve">
+    <value>Puedes cambiar tu nombre visible una vez cada dos semanas.</value>
+    <comment>Under the display name field while it can be changed.</comment>
+  </data>
+  <data name="Profile_NameNextChange" xml:space="preserve">
+    <value>Podrás cambiar tu nombre visible de nuevo el {0}.</value>
+    <comment>Under the display name field while it cannot be changed yet. {0} is a date.</comment>
+  </data>
+  <data name="Profile_NameTooSoon" xml:space="preserve">
+    <value>Tu nombre visible se cambió hace menos de dos semanas.</value>
+    <comment>Shown when saving a new display name is refused because the last change was less than two weeks ago.</comment>
+  </data>
+  <data name="Profile_Developer" xml:space="preserve">
+    <value>desarrollador de rpm</value>
+    <comment>Pill on a developer's profile page, beside their badge; also the accessibility label of the mark beside their name.</comment>
+  </data>
+  <data name="Rpm_Notify_Mention" xml:space="preserve">
+    <value>{0} te ha mencionado</value>
+    <comment>A notification: somebody named the reader with @ in a post or a reply. {0} is their name.</comment>
+  </data>
+  <data name="Feed_MayOffendTitle" xml:space="preserve">
+    <value>Esto podría resultar ofensivo</value>
+    <comment>Title of the question before a post that may offend goes out.</comment>
+  </data>
+  <data name="Feed_MayOffendBody" xml:space="preserve">
+    <value>Algunas palabras de tu publicación podrían molestar. ¿Quieres publicarla de todos modos?</value>
+    <comment>Under 'This might come across as offensive'.</comment>
+  </data>
+  <data name="Feed_PostAnyway" xml:space="preserve">
+    <value>Publicar de todos modos</value>
+    <comment>Key on the 'might come across as offensive' question that posts as it is.</comment>
+  </data>
+  <data name="Feed_EditPost" xml:space="preserve">
+    <value>Editar mi publicación</value>
+    <comment>Key on the 'might come across as offensive' question that goes back to the post box.</comment>
+  </data>
   <data name="Rpm_Profile_Heading" xml:space="preserve">
     <value>Perfil</value>
     <comment>Desktop Feed pane: the large heading over a person's page and over the edit page, in place of Feed.</comment>
@@ -4813,9 +5061,6 @@
   <data name="Profile_WallDetail" xml:space="preserve">
     <value>Tu nombre visible y tu imagen son públicos.</value>
     <comment>Settings, Profile page: line under the account, saying the display name and picture are public.</comment>
-  </data>
-  <data name="Profile_DisplayName" xml:space="preserve">
-    <value>Nombre visible</value>
   </data>
   <data name="Profile_NameTaken" xml:space="preserve">
     <value>Ese nombre ya está en uso.</value>

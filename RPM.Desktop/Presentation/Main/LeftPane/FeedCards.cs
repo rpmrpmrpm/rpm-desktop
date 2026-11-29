@@ -1,6 +1,7 @@
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using RPM.Core.Cloud;
 using Windows.Foundation;
@@ -42,6 +43,16 @@ internal static class FeedCards
     /// <summary>The supporter's gold for a name, the phone's <c>Ink.gold</c>.</summary>
     private static readonly Color Gold = Color.FromArgb(0xFF, 0xEB, 0xC6, 0x5A);
 
+    /// <summary>A developer's name and mark, the phones' <c>DEVELOPER</c>. Developers are made only on the
+    /// admin site.</summary>
+    internal static readonly Color Developer = Color.FromArgb(0xFF, 0x6C, 0xF0, 0xC2);
+
+    /// <summary>An @mention in a post or a reply, the phones' <c>MENTION</c>: rpm's cyan.</summary>
+    private static readonly Color Mention = Color.FromArgb(0xFF, 0x04, 0xC8, 0xFF);
+
+    /// <summary>The developers' mark beside the name: Font Awesome's code glyph.</summary>
+    private const string Code = "\uF121";
+
     internal static SolidColorBrush White(byte alpha) => new(Color.FromArgb(alpha, 0xFF, 0xFF, 0xFF));
 
     // ── a post ──
@@ -53,28 +64,24 @@ internal static class FeedCards
     /// <param name="onOpen">Opens the post with its replies, from the reply key and from a press on the card
     /// that is not a key; null where the post is already open.</param>
     /// <param name="onMenu">Opens the post's menu from the key in its corner; null draws no key.</param>
+    /// <param name="onMention">Opens the page of the person an @mention in the text names, by username;
+    /// null leaves the mentions coloured but not pressable.</param>
     public static FrameworkElement Post(
-        RpmPost post, VoteKeys votes, Action<string>? onPerson, Action? onOpen, Action<FrameworkElement>? onMenu)
+        RpmPost post, VoteKeys votes, Action<string>? onPerson, Action? onOpen, Action<FrameworkElement>? onMenu,
+        Action<string>? onMention = null)
     {
         var name = post.AuthorDeleted ? Loc.Get("Community_DeletedUser") : post.AuthorName;
         var open = post.AuthorDeleted || onPerson is null ? null : (Action)(() => onPerson(post.OwnerId));
 
         var text = new StackPanel { Spacing = 6 };
-        var by = Pressable(Byline(name, post.CreatedAt, post.AuthorSupporter), open, name);
+        var by = Pressable(Byline(name, post.CreatedAt, post.AuthorSupporter, post.AuthorDeveloper), open, name);
         // Room at the right for the corner key, so a long name ends before it.
         if (onMenu is not null)
             by.Margin = new Thickness(0, 0, 24, 0);
         text.Children.Add(by);
-        text.Children.Add(new TextBlock
-        {
-            Text = post.Body,
-            FontSize = FeedType.Body,
-            Foreground = White(0xE6),
-            TextWrapping = TextWrapping.Wrap,
-            // Selectable text takes the press for itself, so a card that opens its thread on a press keeps
-            // its text plain; once the thread is open the text can be selected.
-            IsTextSelectionEnabled = onOpen is null,
-        });
+        // Selectable text takes the press for itself, so a card that opens its thread on a press keeps its
+        // text plain; once the thread is open the text can be selected.
+        text.Children.Add(PostText(post.Body, selectable: onOpen is null, onMention));
         if (post.Song is { } song)
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
@@ -124,11 +131,81 @@ internal static class FeedCards
         {
             card.Tapped += (_, e) =>
             {
-                if (!InsideKey(e.OriginalSource as DependencyObject, card))
-                    onOpen();
+                if (InsideKey(e.OriginalSource as DependencyObject, card))
+                    return;
+                // A press on an @mention opens that person's page, not the thread. The mention's Click and
+                // the card's Tapped come from the same press, and their order is not fixed, so the thread
+                // opens a moment later and only when no mention took the press.
+                card.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                {
+                    if (!MentionJustPressed)
+                        onOpen();
+                });
             };
         }
         return card;
+    }
+
+    /// <summary>When an @mention was last pressed, as <see cref="Environment.TickCount64"/>.</summary>
+    private static long _mentionPressedAt = long.MinValue / 2;
+
+    /// <summary>An @mention was pressed within the last moment: the press that reached the card was its.</summary>
+    private static bool MentionJustPressed => Environment.TickCount64 - _mentionPressedAt < 400;
+
+    /// <summary>
+    /// The words of a post or a reply, with every @mention (<see cref="RpmMentions"/>) in the mention colour
+    /// and semibold. A press on a mention runs <paramref name="onMention"/> with its username; the rest of
+    /// the text passes its presses on, so the card under it still opens.
+    /// </summary>
+    internal static TextBlock PostText(string body, bool selectable, Action<string>? onMention)
+    {
+        var block = new TextBlock
+        {
+            FontSize = FeedType.Body,
+            Foreground = White(0xE6),
+            TextWrapping = TextWrapping.Wrap,
+            IsTextSelectionEnabled = selectable,
+        };
+        var mentions = RpmMentions.In(body);
+        if (mentions.Count == 0)
+        {
+            block.Text = body;
+            return block;
+        }
+        var at = 0;
+        foreach (var mention in mentions)
+        {
+            if (mention.Start > at)
+                block.Inlines.Add(new Run { Text = body[at..mention.Start] });
+            var shown = new Run { Text = body.Substring(mention.Start, mention.Length) };
+            if (onMention is null)
+            {
+                var span = new Span { Foreground = new SolidColorBrush(Mention), FontWeight = FontWeights.SemiBold };
+                span.Inlines.Add(shown);
+                block.Inlines.Add(span);
+            }
+            else
+            {
+                var link = new Hyperlink
+                {
+                    Foreground = new SolidColorBrush(Mention),
+                    FontWeight = FontWeights.SemiBold,
+                    UnderlineStyle = UnderlineStyle.None,
+                };
+                link.Inlines.Add(shown);
+                var username = mention.Username;
+                link.Click += (_, _) =>
+                {
+                    _mentionPressedAt = Environment.TickCount64;
+                    onMention(username);
+                };
+                block.Inlines.Add(link);
+            }
+            at = mention.Start + mention.Length;
+        }
+        if (at < body.Length)
+            block.Inlines.Add(new Run { Text = body[at..] });
+        return block;
     }
 
     /// <summary>The "more" key in a card's corner: three dots, 34 by 28, that open a menu at itself.</summary>
@@ -271,7 +348,7 @@ internal static class FeedCards
         var name = review.AuthorDeleted ? Loc.Get("Community_DeletedUser") : review.AuthorName;
         var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         row.Children.Add(Photo(review.AuthorDeleted ? null : review.UserId, review.HasAvatar, 0, name, 32));
-        var byline = Byline(name, review.CreatedAt, review.AuthorSupporter);
+        var byline = Byline(name, review.CreatedAt, review.AuthorSupporter, review.AuthorDeveloper);
         byline.VerticalAlignment = VerticalAlignment.Center;
         row.Children.Add(byline);
         var open = review.AuthorDeleted || onPerson is null ? null : (Action)(() => onPerson(review.UserId));
@@ -330,8 +407,9 @@ internal static class FeedCards
         Child = child,
     };
 
-    /// <summary>A name and when it wrote. A supporter's name is gold.</summary>
-    internal static StackPanel Byline(string name, long millis, bool gold)
+    /// <summary>A name and when it wrote. A supporter's name is gold. A developer's name is in the
+    /// developers' colour with their mark after it, in place of the gold.</summary>
+    internal static StackPanel Byline(string name, long millis, bool gold, bool developer = false)
     {
         var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         line.Children.Add(new TextBlock
@@ -339,10 +417,12 @@ internal static class FeedCards
             Text = name,
             FontSize = FeedType.Name,
             FontWeight = FontWeights.SemiBold,
-            Foreground = gold ? new SolidColorBrush(Gold) : White(0xFF),
+            Foreground = developer ? new SolidColorBrush(Developer) : gold ? new SolidColorBrush(Gold) : White(0xFF),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         });
+        if (developer)
+            line.Children.Add(DeveloperMark(FeedType.Glyph));
         line.Children.Add(new TextBlock
         {
             Text = Written(millis),
@@ -351,6 +431,15 @@ internal static class FeedCards
             VerticalAlignment = VerticalAlignment.Center,
         });
         return line;
+    }
+
+    /// <summary>The mark beside a developer's name: the code glyph in the developers' colour, read out as
+    /// "rpm developer".</summary>
+    internal static TextBlock DeveloperMark(double size)
+    {
+        var mark = Glyph(Code, size, new SolidColorBrush(Developer));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(mark, Loc.Get("Profile_Developer"));
+        return mark;
     }
 
     /// <summary>A person's photo in a circle, or the first letter of their name while they have none.</summary>
