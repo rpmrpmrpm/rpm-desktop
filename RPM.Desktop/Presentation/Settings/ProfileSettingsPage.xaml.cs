@@ -28,6 +28,9 @@ public sealed partial class ProfileSettingsPage : Page
     /// <summary>The @username field, built again with each profile shown. Null until one is shown.</summary>
     private UsernameField? _username;
 
+    /// <summary>The description field, built again with each profile shown. Null until one is shown.</summary>
+    private BioField? _bio;
+
     /// <summary>The display name was changed less than two weeks ago, and stays until the day the note
     /// under the box says.</summary>
     private bool _nameLocked;
@@ -125,6 +128,11 @@ public sealed partial class ProfileSettingsPage : Page
         _username.Changed += SyncSave;
         UsernameHost.Child = _username.Root;
 
+        // The description, saved by the same Save as the names, after them.
+        _bio = new BioField(profile.Bio, 13, 12);
+        _bio.Changed += SyncSave;
+        BioHost.Child = _bio.Root;
+
         // The display name changes once every two weeks. The first change, from the name the server made
         // up, is free.
         _nameLocked = RpmDisplayName.Locked(profile.DisplayNameChangedAt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -158,11 +166,11 @@ public sealed partial class ProfileSettingsPage : Page
     private void OnDisplayNameChanged(object sender, TextChangedEventArgs e) => SyncSave();
 
     /// <summary>Save is pressable when there is something to send: a new username that is free (or could
-    /// not be checked), or a new display name of 2 to 40 characters while it may change. The username is
-    /// optional, but one typed and not free holds the save back.</summary>
+    /// not be checked), a new display name of 2 to 40 characters while it may change, or a changed
+    /// description. The username is optional, but one typed and not free holds the save back.</summary>
     private void SyncSave()
     {
-        if (_profile is not { } profile || _username is not { } username)
+        if (_profile is not { } profile || _username is not { } username || _bio is not { } bio)
         {
             SaveNameButton.IsEnabled = false;
             return;
@@ -170,15 +178,15 @@ public sealed partial class ProfileSettingsPage : Page
         var typed = DisplayNameBox.Text.Trim();
         var newName = !_nameLocked && typed != profile.DisplayName;
         var nameOk = !newName || RpmDisplayName.IsValid(typed);
-        SaveNameButton.IsEnabled = (newName || username.HasNew) && nameOk && username.MaySave;
+        SaveNameButton.IsEnabled = (newName || username.HasNew || bio.HasNew) && nameOk && username.MaySave;
     }
 
     /// <summary>Sends the username first, as somebody else can take it in the meantime, then the display
-    /// name. A username that was saved stays saved, and is shown locked, when the name after it is
-    /// refused.</summary>
+    /// name, then the description when it changed. What was saved stays saved, and the username is shown
+    /// locked, when something after it is refused.</summary>
     private async void OnSaveName(object sender, RoutedEventArgs e)
     {
-        if (_profile is not { } profile || _username is not { } username)
+        if (_profile is not { } profile || _username is not { } username || _bio is not { } bio)
             return;
         var typed = DisplayNameBox.Text.Trim();
         var newName = !_nameLocked && typed != profile.DisplayName;
@@ -193,14 +201,25 @@ public sealed partial class ProfileSettingsPage : Page
                 _profile = saved = await _community.SetUsernameAsync(username.Typed);
                 username.MarkSaved();
             }
+            // Kept as the profile at once, so a description refused after it does not send the name
+            // again on the next Save: the server would refuse that as changed too soon.
             if (newName)
-                saved = await _community.SetDisplayNameAsync(typed);
+                _profile = saved = await _community.SetDisplayNameAsync(typed);
+            // An unchanged description is what is typed, cleaned; the name's answer may not carry it.
+            saved = saved with { Bio = bio.HasNew ? await _community.SetBioAsync(bio.Typed) : bio.Typed };
             ShowWallProfile(saved);
             ShowWallStatus(Loc.Get("Profile_NameSaved"));
         }
         catch (RpmNameRefusedException refused)
         {
             // A name taken, changed too soon or not allowed: the person's to fix, so it gets its own words.
+            ShowWallStatus(Loc.Get(refused.MessageKey));
+            SyncSave();
+        }
+        catch (RpmBioRefusedException refused)
+        {
+            // Words in the description that rpm does not allow: said as for a name. The names before it
+            // stay saved, and the description stays as typed, to be put right.
             ShowWallStatus(Loc.Get(refused.MessageKey));
             SyncSave();
         }

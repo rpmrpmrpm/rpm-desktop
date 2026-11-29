@@ -2285,7 +2285,7 @@ public sealed partial class AlbumDetailView : UserControl
     }
 
     private async void ReportAlbum_Click(object sender, RoutedEventArgs e)
-        => await ReportAsync("album", null, Loc.Get("Album_ReportAlbumPrompt"));
+        => await ReportAlbumAsync();
 
     // ── reviews ──
 
@@ -2397,7 +2397,7 @@ public sealed partial class AlbumDetailView : UserControl
         {
             var report = new MenuFlyoutItem { Text = Loc.Get("Album_ReportReview"), FontSize = 12 };
             report.Click += async (_, _) =>
-                await ReportAsync("review", row.UserId, Loc.Get("Album_ReportReviewPrompt"));
+                await ReportWordsAsync("review", row.UserId);
             flyout.Items.Add(report);
         }
 
@@ -2434,15 +2434,51 @@ public sealed partial class AlbumDetailView : UserControl
     }
 
     /// <summary>
-    /// Files a report, after asking what is actually wrong.
+    /// Reports a review or a comment, after asking why (<see cref="ReportDialog"/>), as every report of what a
+    /// person wrote is asked.
+    /// </summary>
+    /// <param name="targetType">"review" or "comment".</param>
+    /// <param name="targetId">The review author's id, or the comment id.</param>
+    private async Task ReportWordsAsync(string targetType, string targetId)
+    {
+        if (XamlRoot is null) return;
+        if (!await RequireSignInAsync()) return;
+        if (await EnsureAlbumAsync() is not { } album) return;
+
+        if (await ReportDialog.AskAsync(XamlRoot) is not { } answer) return;
+
+        if (Mock)
+        {
+            await Note(Loc.Get("Album_ReportSent"));
+            return;
+        }
+
+        try
+        {
+            await Community.ReportAsync(targetType, album.AlbumId, targetId, answer.Reason, answer.Note);
+
+            await Note(Loc.Get("Album_ReportSent"));
+        }
+        catch (Exception)
+        {
+            await Note(Loc.Get("Album_CommunityOffline"));
+        }
+    }
+
+    /// <summary>
+    /// Reports the album entry itself, after asking what is actually wrong with it: a wrong title, artist,
+    /// tracks or cover. These are facts, not somebody's words, so this report asks for a note rather than for
+    /// one of the reasons the other reports give, and sends "album" as its reason.
     ///
     /// <para>The note is the whole point. A queue of reports that say only "album 41 was reported" cannot be worked
     /// through. The note is optional all the same. Somebody who cannot put the problem into words should still be able
     /// to raise a hand.</para>
     /// </summary>
-    /// <param name="targetId">Null for the album itself. Otherwise it is the review author's id, or the comment id.</param>
-    private async Task ReportAsync(string targetType, string? targetId, string prompt)
+    private async Task ReportAlbumAsync()
     {
+        const string targetType = "album";
+        var prompt = Loc.Get("Album_ReportAlbumPrompt");
+
         if (XamlRoot is null) return;
         if (!await RequireSignInAsync()) return;
         if (await EnsureAlbumAsync() is not { } album) return;
@@ -2492,8 +2528,7 @@ public sealed partial class AlbumDetailView : UserControl
         try
         {
             await Community.ReportAsync(
-                targetType, album.AlbumId, targetId ?? album.AlbumId, reason: targetType,
-                note: note.Text.Trim());
+                targetType, album.AlbumId, album.AlbumId, reason: targetType, note: note.Text);
 
             await Note(Loc.Get("Album_ReportSent"));
         }
@@ -2559,7 +2594,7 @@ public sealed partial class AlbumDetailView : UserControl
         {
             var report = new MenuFlyoutItem { Text = Loc.Get("Album_ReportComment"), FontSize = 12 };
             report.Click += async (_, _) =>
-                await ReportAsync("comment", row.CommentId, Loc.Get("Album_ReportCommentPrompt"));
+                await ReportWordsAsync("comment", row.CommentId);
             flyout.Items.Add(report);
         }
 

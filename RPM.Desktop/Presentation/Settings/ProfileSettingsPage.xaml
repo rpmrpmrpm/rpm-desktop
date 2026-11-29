@@ -104,6 +104,13 @@
                            TextWrapping="Wrap" Visibility="Collapsed" />
               </StackPanel>
 
+              <!-- The description under the badge on the person's page. Built in code (BioField), the
+                   same as on the Feed's edit page, and saved by the Save beside the name, after the names. -->
+              <StackPanel Spacing="6">
+                <TextBlock Text="{loc:Str Key=Profile_Bio}" FontSize="12" Foreground="#88FFFFFF" />
+                <Border x:Name="BioHost" />
+              </StackPanel>
+
               <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button x:Name="ChooseAvatarButton" Click="OnChooseAvatar"
                         Style="{StaticResource GlassButtonStyle}">

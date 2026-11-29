@@ -363,7 +363,7 @@ internal sealed partial class FeedView : UserControl
         parts.Top = null;
         if (parts.Profile is not { } person)
             return;
-        parts.Top = FeedPerson.Top(person, Below(parts, person));
+        parts.Top = FeedPerson.Top(person, Below(parts, person), name => _ = OpenMentionAsync(name));
         parts.Column.Children.Insert(0, parts.Top);
     }
 
@@ -467,7 +467,8 @@ internal sealed partial class FeedView : UserControl
         {
             // The person, not one thing they wrote: the report names no post.
             menu.Items.Add(FeedCards.MenuItem("Feed_ReportUser", FeedReport.UserGlyph,
-                () => FeedReport.UserAsync(XamlRoot, person.DisplayName, () => Community.ReportUserAsync(person.UserId))));
+                () => FeedReport.UserAsync(XamlRoot, person.DisplayName,
+                    (reason, note) => Community.ReportUserAsync(person.UserId, reason, note))));
             menu.Items.Add(person.Blocked
                 ? FeedCards.MenuItem("Rpm_Profile_Unblock", "\uf4fc", () => ChangeAsync(parts, () => Community.UnblockAsync(person.UserId), readList: true))
                 : FeedCards.MenuItem("Rpm_Profile_Block", "\uf05e", () => BlockAsync(parts, person)));
@@ -522,12 +523,13 @@ internal sealed partial class FeedView : UserControl
         else
         {
             menu.Items.Add(FeedCards.MenuItem("Artists_WallReport", "\uf024", () =>
-                FeedReport.AskAsync(XamlRoot, note => Community.ReportPostAsync(post.OwnerId, post.PostId, null, note))));
+                FeedReport.PostAsync(XamlRoot,
+                    (reason, note) => Community.ReportPostAsync(post.OwnerId, post.PostId, null, reason, note))));
             if (!post.AuthorDeleted)
             {
                 menu.Items.Add(FeedCards.MenuItem("Feed_ReportUser", FeedReport.UserGlyph, () =>
                     FeedReport.UserAsync(XamlRoot, post.AuthorName,
-                        () => Community.ReportUserAsync(post.OwnerId, post.OwnerId, post.PostId))));
+                        (reason, note) => Community.ReportUserAsync(post.OwnerId, reason, note, post.OwnerId, post.PostId))));
             }
         }
         menu.ShowAt(at);

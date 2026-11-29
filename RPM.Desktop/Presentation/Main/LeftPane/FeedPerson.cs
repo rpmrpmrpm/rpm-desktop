@@ -11,8 +11,8 @@ namespace RPM.Desktop.Presentation.Main.LeftPane;
 /// <summary>
 /// The top of a person's page in the Feed view, as on the phones' profile page: the banner, the photo over
 /// its foot (a gold ring for a supporter), the name with the supporter's heart, the @username under it, the
-/// developers' pill for one of rpm's developers, the badge, the size of the collection, when they joined,
-/// and what they are playing. Sizes are the phone's (<c>ProfileScreen.kt</c>).
+/// developers' pill for one of rpm's developers, the badge, their description (bio), the size of the
+/// collection, when they joined, and what they are playing. Sizes are the phone's (<c>ProfileScreen.kt</c>).
 ///
 /// <para>A developer's name is drawn in the developers' colour with their mark after it, in place of the
 /// supporter's gold; a supporter who is a developer keeps the gold heart and ring.</para>
@@ -30,7 +30,9 @@ internal static class FeedPerson
 
     /// <param name="below">What stands under the rest: the friend keys on someone else's page, or the line
     /// that says they are blocked. Null for none.</param>
-    public static FrameworkElement Top(RpmPersonProfile person, FrameworkElement? below)
+    /// <param name="onMention">Opens the page of the person an @mention in the description names, by
+    /// username, as in a post.</param>
+    public static FrameworkElement Top(RpmPersonProfile person, FrameworkElement? below, Action<string>? onMention)
     {
         var top = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
         top.Children.Add(BannerAndPhoto(person));
@@ -84,6 +86,9 @@ internal static class FeedPerson
             pill.Margin = new Thickness(0, 6, 0, 0);
             top.Children.Add(pill);
         }
+
+        if (Bio(person.Bio, onMention) is { } bio)
+            top.Children.Add(bio);
 
         if (Counts(person.Counts) is { } counts)
         {
@@ -214,6 +219,22 @@ internal static class FeedPerson
         {
             // No photo: the plate stays plain.
         }
+    }
+
+    /// <summary>The description under the badge, centred: the post's text (<see cref="FeedCards.PostText"/>),
+    /// so an @mention in it is drawn and pressed as in a post, but a size larger, as the phones draw it. Null
+    /// when the person wrote none.</summary>
+    private static TextBlock? Bio(string? bio, Action<string>? onMention)
+    {
+        if (string.IsNullOrWhiteSpace(bio))
+            return null;
+        var text = FeedCards.PostText(bio, selectable: true, onMention);
+        text.FontSize = FeedType.Subject;
+        text.Foreground = FeedCards.White(0xD9);
+        text.TextAlignment = TextAlignment.Center;
+        text.HorizontalAlignment = HorizontalAlignment.Center;
+        text.Margin = new Thickness(16, 10, 16, 2);
+        return text;
     }
 
     /// <summary>"1,610 albums, 23,329 tracks", grouped as the reader's language groups thousands. Null

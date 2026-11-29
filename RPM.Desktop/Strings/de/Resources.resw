@@ -4187,6 +4187,70 @@
     <value>Gepostet! Jetzt sehen es alle.</value>
     <comment>Bar at the foot of the feed after sending a post from the feed's post box.</comment>
   </data>
+  <data name="Report_WhyPost" xml:space="preserve">
+    <value>Warum meldest du das?</value>
+    <comment>Title of the sheet that asks for a reason when a post, a reply, a review or a comment is reported.</comment>
+  </data>
+  <data name="Report_WhyPerson" xml:space="preserve">
+    <value>Warum meldest du {0}?</value>
+    <comment>Title of the sheet that asks for a reason when a person is reported. {0} is their display name.</comment>
+  </data>
+  <data name="Report_WhyBody" xml:space="preserve">
+    <value>Deine Meldung bleibt privat. Wir sehen sie uns an und handeln, wenn gegen die Regeln verstoßen wird.</value>
+    <comment>Under the title of the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonSpam" xml:space="preserve">
+    <value>Spam oder Betrug</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonHarassment" xml:space="preserve">
+    <value>Belästigung oder Mobbing</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonHate" xml:space="preserve">
+    <value>Hassrede oder Hasssymbole</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonSexual" xml:space="preserve">
+    <value>Nacktheit oder sexuelle Inhalte</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonViolence" xml:space="preserve">
+    <value>Gewalt oder Drohungen</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonImpersonation" xml:space="preserve">
+    <value>Gibt sich als jemand anderes aus</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonSelfHarm" xml:space="preserve">
+    <value>Selbstverletzung oder Suizid</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonOther" xml:space="preserve">
+    <value>Etwas anderes</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_NotePrompt" xml:space="preserve">
+    <value>Sonst noch etwas, das wir wissen sollten? (optional)</value>
+    <comment>Placeholder of the note box on the report sheet.</comment>
+  </data>
+  <data name="Report_Send" xml:space="preserve">
+    <value>Meldung senden</value>
+    <comment>The key that sends a report, once a reason is chosen.</comment>
+  </data>
+  <data name="Profile_Bio" xml:space="preserve">
+    <value>Über dich</value>
+    <comment>Heading of the description card on the edit page and the profile setup: a few lines shown under the badges.</comment>
+  </data>
+  <data name="Profile_BioPrompt" xml:space="preserve">
+    <value>Erzähl allen ein bisschen über dich und deine Musik</value>
+    <comment>Placeholder of the description field.</comment>
+  </data>
+  <data name="Profile_BioCount" xml:space="preserve">
+    <value>{0} von 160</value>
+    <comment>Under the description field: how many characters are used. {0} is a number.</comment>
+  </data>
   <data name="Feed_DeleteTitle" xml:space="preserve">
     <value>Diesen Beitrag löschen?</value>
     <comment>Title of the question asked before one of your own posts is deleted, on the feed, your profile page and the post's replies.</comment>

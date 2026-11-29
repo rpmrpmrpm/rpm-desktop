@@ -2512,46 +2512,14 @@ public sealed partial class ArtistDetailView : UserControl
         }
     }
 
+    /// <summary>Reports a line on the wall, after asking why (<see cref="ReportDialog"/>), as every report of
+    /// what a person wrote is asked.</summary>
     private async Task ReportWallPostAsync(RpmArtist entry, Models.WallRow row)
     {
         if (XamlRoot is null) return;
         if (!await RequireSignInAsync()) return;
 
-        var note = new TextBox
-        {
-            PlaceholderText = Loc.Get("Album_ReportPlaceholder"),
-            // Prose that a moderator reads, so spell checking is on. The implicit style turns it off for
-            // the name and path fields that make up the rest of the app.
-            IsSpellCheckEnabled = true,
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            Height = 110,
-            MaxLength = 2000,
-        };
-
-        var answer = await PromptDialog.ShowAsync(
-            XamlRoot,
-            Loc.Get("Album_ReportTitle"),
-            new StackPanel
-            {
-                Spacing = 12,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = Loc.Get("Album_ReportCommentPrompt"),
-                        TextWrapping = TextWrapping.Wrap,
-                        FontSize = 13,
-                        Foreground = new SolidColorBrush(Color.FromArgb(0xCC, 0xFF, 0xFF, 0xFF)),
-                    },
-                    note,
-                },
-            },
-            primaryText: Loc.Get("Album_ReportSubmit"),
-            closeText: Loc.Get("Common_Cancel"),
-            defaultButton: ContentDialogButton.Primary);
-
-        if (answer != ContentDialogResult.Primary) return;
+        if (await ReportDialog.AskAsync(XamlRoot) is not { } answer) return;
 
         if (Mock)
         {
@@ -2561,8 +2529,7 @@ public sealed partial class ArtistDetailView : UserControl
 
         try
         {
-            await Community.ReportWallPostAsync(
-                entry.ArtistId, row.EntryId, reason: "wallpost", note: note.Text.Trim());
+            await Community.ReportWallPostAsync(entry.ArtistId, row.EntryId, answer.Reason, answer.Note);
 
             await Note(Loc.Get("Album_ReportSent"));
         }

@@ -332,12 +332,13 @@ internal sealed class FeedThread
             return menu;
         }
         menu.Items.Add(FeedCards.MenuItem("Rpm_Profile_ReportReply", "\uf024",
-            () => FeedReport.AskAsync(Root.XamlRoot, note => Community.ReportPostAsync(_ownerId, _postId, reply.ReplyId, note))));
+            () => FeedReport.PostAsync(Root.XamlRoot,
+                (reason, note) => Community.ReportPostAsync(_ownerId, _postId, reply.ReplyId, reason, note))));
         if (!reply.AuthorDeleted)
         {
             menu.Items.Add(FeedCards.MenuItem("Feed_ReportUser", FeedReport.UserGlyph,
                 () => FeedReport.UserAsync(Root.XamlRoot, reply.AuthorName,
-                    () => Community.ReportUserAsync(reply.UserId, _ownerId, _postId))));
+                    (reason, note) => Community.ReportUserAsync(reply.UserId, reason, note, _ownerId, _postId))));
         }
         return menu;
     }
@@ -381,79 +382,40 @@ internal sealed class FeedThread
     }
 }
 
-/// <summary>The report dialog for a post or a reply, as the artist wall asks it, and the report of a
-/// person.</summary>
+/// <summary>A report from the Feed: the reason dialog (<see cref="ReportDialog"/>), the report sent with
+/// its answer, and a thank you. A report that fails says so.</summary>
 internal static class FeedReport
 {
     /// <summary>The icon of Report user in a menu: Font Awesome's user. Report post and Report reply have
     /// the flag.</summary>
     public const string UserGlyph = "\uf007";
 
-    /// <summary>Reports a person, with no note, as the phones do, then says thank you with their name. A
-    /// report that fails says so.</summary>
-    /// <param name="send">Sends the report.</param>
-    public static async Task UserAsync(XamlRoot? root, string name, Func<Task> send)
-    {
-        if (root is null)
-            return;
-        try
-        {
-            await send();
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
-                                       or RpmCommunityRejectedException or InvalidOperationException)
-        {
-            await PromptDialog.ShowAsync(root, null, Loc.Get("Rpm_Profile_SendFailed"), closeText: Loc.Get("Common_OK"));
-            return;
-        }
-        await PromptDialog.ShowAsync(root, null, Loc.Format("Feed_ReportedUser", name), closeText: Loc.Get("Common_OK"));
-    }
+    /// <summary>Reports a post or a reply.</summary>
+    /// <param name="send">Sends the report with the reason and the note.</param>
+    public static Task PostAsync(XamlRoot? root, Func<string, string?, Task> send)
+        => AskAndSendAsync(root, null, send, Loc.Get("Feed_ReportedPost"));
 
-    /// <param name="send">Sends the report with the reader's note.</param>
-    public static async Task AskAsync(XamlRoot? root, Func<string?, Task> send)
+    /// <summary>Reports a person, then says thank you with their name.</summary>
+    /// <param name="name">Their display name, in the dialog's title and in the thank you.</param>
+    /// <param name="send">Sends the report with the reason and the note.</param>
+    public static Task UserAsync(XamlRoot? root, string name, Func<string, string?, Task> send)
+        => AskAndSendAsync(root, name, send, Loc.Format("Feed_ReportedUser", name));
+
+    private static async Task AskAndSendAsync(
+        XamlRoot? root, string? person, Func<string, string?, Task> send, string thanks)
     {
-        if (root is null)
-            return;
-        var note = new TextBox
-        {
-            PlaceholderText = Loc.Get("Album_ReportPlaceholder"),
-            IsSpellCheckEnabled = true,
-            AcceptsReturn = true,
-            TextWrapping = TextWrapping.Wrap,
-            Height = 110,
-            MaxLength = 2000,
-        };
-        var answer = await PromptDialog.ShowAsync(
-            root,
-            Loc.Get("Album_ReportTitle"),
-            new StackPanel
-            {
-                Spacing = 12,
-                Children =
-                {
-                    new TextBlock
-                    {
-                        Text = Loc.Get("Album_ReportCommentPrompt"),
-                        TextWrapping = TextWrapping.Wrap,
-                        FontSize = 13,
-                        Foreground = FeedCards.White(0xCC),
-                    },
-                    note,
-                },
-            },
-            primaryText: Loc.Get("Album_ReportSubmit"),
-            closeText: Loc.Get("Common_Cancel"),
-            defaultButton: ContentDialogButton.Primary);
-        if (answer != ContentDialogResult.Primary)
+        if (await ReportDialog.AskAsync(root, person) is not { } answer || root is null)
             return;
         try
         {
-            await send(string.IsNullOrWhiteSpace(note.Text) ? null : note.Text.Trim());
+            await send(answer.Reason, answer.Note);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
                                        or RpmCommunityRejectedException or InvalidOperationException)
         {
             await PromptDialog.ShowAsync(root, null, Loc.Get("Rpm_Profile_SendFailed"), closeText: Loc.Get("Common_OK"));
+            return;
         }
+        await PromptDialog.ShowAsync(root, null, thanks, closeText: Loc.Get("Common_OK"));
     }
 }

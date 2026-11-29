@@ -139,6 +139,42 @@ public sealed partial class PromptDialog : ContentDialog
     }
 
     /// <summary>
+    /// A question whose main button waits for the body: it starts disabled, and <paramref name="gate"/> is
+    /// handed the switch that turns it on and off. The report dialog turns it on once a reason is picked.
+    /// Enter picks the main button only while it is on. Escape and the close button answer no.
+    /// </summary>
+    /// <param name="body">Placed as it is, as in <see cref="ShowAsync"/>.</param>
+    /// <param name="gate">Called once, before the dialog shows, with the switch for the main button.</param>
+    public static async Task<ContentDialogResult> ShowGatedAsync(
+        XamlRoot? root,
+        [Shown] string? title,
+        object body,
+        [Shown] string primaryText,
+        [Shown] string closeText,
+        Action<Action<bool>> gate)
+    {
+        if (root is null)
+            return ContentDialogResult.None;
+
+        var dialog = new PromptDialog { XamlRoot = root, _default = ContentDialogButton.Primary };
+        if (string.IsNullOrEmpty(title))
+            dialog.TitleBand.Visibility = Visibility.Collapsed;
+        else
+            dialog.TitleText.Text = title;
+        dialog.BodyHost.Content = body;
+
+        dialog.CloseButton.Content = closeText;
+        dialog.CloseButton.Visibility = Visibility.Visible;
+        dialog.PrimaryButton.Content = primaryText;
+        dialog.PrimaryButton.Visibility = Visibility.Visible;
+        dialog.PrimaryButton.IsEnabled = false;
+        gate(on => dialog.PrimaryButton.IsEnabled = on);
+
+        await DialogHost.ShowAsync(dialog);
+        return dialog._result;
+    }
+
+    /// <summary>
     /// The "type it to confirm" question, for actions that cannot be undone, such as deleting an account.
     /// </summary>
     /// <remarks>
@@ -263,9 +299,11 @@ public sealed partial class PromptDialog : ContentDialog
             LandingButton().Focus(FocusState.Programmatic);
     }
 
+    // A main button that is switched off (ShowGatedAsync) cannot take focus, so focus lands on the close
+    // button until it is on.
     private Button LandingButton() => _default switch
     {
-        ContentDialogButton.Primary when PrimaryButton.Visibility == Visibility.Visible => PrimaryButton,
+        ContentDialogButton.Primary when PrimaryButton.Visibility == Visibility.Visible && PrimaryButton.IsEnabled => PrimaryButton,
         ContentDialogButton.Secondary when SecondaryButton.Visibility == Visibility.Visible => SecondaryButton,
         _ when CloseButton.Visibility == Visibility.Visible => CloseButton,
         _ when PrimaryButton.Visibility == Visibility.Visible => PrimaryButton,
@@ -295,6 +333,11 @@ public sealed partial class PromptDialog : ContentDialog
 
         switch (e.Key)
         {
+            // The main button is the default but is still off: Enter waits for it rather than cancelling.
+            case VirtualKey.Enter when _default == ContentDialogButton.Primary
+                                       && PrimaryButton.Visibility == Visibility.Visible && !PrimaryButton.IsEnabled:
+                e.Handled = Typing() is not TextBox { AcceptsReturn: true };
+                break;
             case VirtualKey.Enter when Typing() is not TextBox { AcceptsReturn: true }:
                 e.Handled = true;
                 Answer(LandingButton());

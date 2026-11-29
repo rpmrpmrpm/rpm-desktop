@@ -9,15 +9,15 @@ using Windows.UI;
 namespace RPM.Desktop.Presentation.Main.LeftPane;
 
 /// <summary>
-/// The reader's edit page, as on the phones: one column of cards (username, display name, profile photo,
-/// banner, what the page is drawn on, badge and its colour) with Save at the foot. Nothing is sent until
-/// Save. Leaving with changes asks "Apply changes" or "Discard" (<see cref="MayLeaveAsync"/>).
+/// The reader's edit page, as on the phones: one column of cards (username, display name, description,
+/// profile photo, banner, what the page is drawn on, badge and its colour) with Save at the foot. Nothing is
+/// sent until Save. Leaving with changes asks "Apply changes" or "Discard" (<see cref="MayLeaveAsync"/>).
 ///
 /// <para>The username is chosen once (<see cref="UsernameField"/>); the field is optional, but a name typed
 /// in it must be free before Save can be pressed. The display name changes once every two weeks
 /// (<see cref="RpmDisplayName"/>): while it cannot, its box is shown disabled with the day it can. Save
 /// sends the username first, as it is the one that somebody else can take in the meantime, then the
-/// display name, then the rest.</para>
+/// display name, then the description (<see cref="BioField"/>) when it changed, then the rest.</para>
 ///
 /// <para>Pictures are cut to their shape and size here, as the phones do (<c>PicturePrep</c>): the photo to a
 /// 512 px square under 500 KB, the banner to 1500 by 500 under 1.9 MB, both JPEG. The server keeps what it
@@ -35,6 +35,7 @@ internal sealed class FeedEdit
     private readonly StackPanel _column = new() { Spacing = 12, Padding = new Thickness(16, 7, 16, 40) };
     private readonly UsernameField _username;
     private readonly TextBox _name;
+    private readonly BioField _bio;
     private readonly AvatarPicture _photo = new() { CornerRadius = new CornerRadius(36) };
     private readonly Grid _photoPlate;
     private readonly AvatarPicture _banner = new() { CornerRadius = new CornerRadius(12) };
@@ -63,6 +64,11 @@ internal sealed class FeedEdit
     private RpmPageGround _ground;
     private bool _saving;
 
+    /// <summary>The display name the server holds. A Save that fails after the name went through (a
+    /// description refused, say) does not send the name again on the next try: the server would refuse it
+    /// as changed too soon.</summary>
+    private string _savedName;
+
     /// <param name="person">The reader's profile, with <see cref="RpmPersonProfile.DisplayNameChangedAt"/>
     /// from their own profile (<see cref="RpmCommunityClient.GetOwnPersonAsync"/>).</param>
     /// <param name="unlockedHere">The badges this computer's collection unlocks
@@ -70,6 +76,7 @@ internal sealed class FeedEdit
     public FeedEdit(RpmPersonProfile person, IReadOnlyList<string> unlockedHere)
     {
         _person = person;
+        _savedName = person.DisplayName;
         var held = new HashSet<string>(person.Badges ?? [], StringComparer.Ordinal);
         held.UnionWith(unlockedHere);
         _held = RpmProfileBadges.All.Where(held.Contains).ToList();
@@ -102,6 +109,11 @@ internal sealed class FeedEdit
             TextWrapping = TextWrapping.Wrap,
         });
         _column.Children.Add(Card(Loc.Get("Rpm_Profile_Name"), nameBody));
+
+        // Description: up to 160 characters on up to 4 lines, under the badge on the page.
+        _bio = new BioField(person.Bio, FeedType.Body, FeedType.Meta);
+        _bio.Changed += Sync;
+        _column.Children.Add(Card(Loc.Get("Profile_Bio"), _bio.Root));
 
         // Profile photo.
         _photoPlate = new Grid { Width = 72, Height = 72, CornerRadius = new CornerRadius(36), Background = FeedCards.White(0x26) };
@@ -186,8 +198,9 @@ internal sealed class FeedEdit
     private bool BannerFollows => _bannerPlaying.IsChecked == true;
 
     private bool Changed =>
-        _name.Text.Trim() != _person.DisplayName
+        _name.Text.Trim() != _savedName
         || _username.HasNew
+        || _bio.HasNew
         || _newPhoto is not null || _removePhoto
         || _newBanner is not null || _removeBanner
         || BannerFollows != _person.BannerFollowsListening
@@ -196,7 +209,7 @@ internal sealed class FeedEdit
         || _ground.Wire != RpmPageGround.Of(_person.PageGround).Wire;
 
     /// <summary>The server takes a display name of 2 to 40 characters; the name there already always stands.</summary>
-    private bool NameValid => _name.Text.Trim() is var name && (name == _person.DisplayName || RpmDisplayName.IsValid(name));
+    private bool NameValid => _name.Text.Trim() is var name && (name == _savedName || RpmDisplayName.IsValid(name));
 
     private void Sync() => _save.IsEnabled = !_saving && Changed && NameValid && _username.MaySave;
 
@@ -458,8 +471,9 @@ internal sealed class FeedEdit
     // ── saving ──
 
     /// <summary>Sends what changed, one call at a time: the username first, then the display name, then the
-    /// rest. Answers whether all of it was saved. A refused name says why: a username taken, a display name
-    /// changed too soon, or a name not allowed. A username that was saved stays saved, and is shown locked,
+    /// description, then the rest. Answers whether all of it was saved. A refused name says why: a username
+    /// taken, a display name changed too soon, or a name not allowed; a refused description says its words
+    /// are not allowed, as a name does. A username that was saved stays saved, and is shown locked,
     /// when something after it fails.</summary>
     private async Task<bool> SaveAsync()
     {
@@ -476,8 +490,13 @@ internal sealed class FeedEdit
                 _username.MarkSaved();
             }
             var name = _name.Text.Trim();
-            if (name != _person.DisplayName)
+            if (name != _savedName)
+            {
                 await Community.SetDisplayNameAsync(name);
+                _savedName = name;
+            }
+            if (_bio.HasNew)
+                _bio.MarkSaved(await Community.SetBioAsync(_bio.Typed));
             if (_newPhoto is { } photo)
                 await Community.SetAvatarAsync(photo);
             else if (_removePhoto && _person.HasAvatar)
@@ -495,6 +514,10 @@ internal sealed class FeedEdit
                 await Community.SetBadgesAsync(_held, _badge, _colour);
         }
         catch (RpmNameRefusedException refused)
+        {
+            return Failed(Loc.Get(refused.MessageKey));
+        }
+        catch (RpmBioRefusedException refused)
         {
             return Failed(Loc.Get(refused.MessageKey));
         }

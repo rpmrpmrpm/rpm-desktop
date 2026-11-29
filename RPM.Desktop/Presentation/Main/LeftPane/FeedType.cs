@@ -5,8 +5,8 @@ namespace RPM.Desktop.Presentation.Main.LeftPane;
 /// same kind of text (the track pane beside the Feed, the artist page and its wall), so the Feed reads at
 /// the same size as everything around it. Every text on the Feed's pages takes its size from here, by what
 /// the text is. Two things are not page text and keep the app's own sizes: the menus
-/// (<see cref="FeedCards.MenuItem"/>, the app's menu size) and the report dialog (the artist page's
-/// report dialog).
+/// (<see cref="FeedCards.MenuItem"/>, the app's menu size) and the report dialog (<see cref="ReportDialog"/>,
+/// which every report in the app asks).
 /// </summary>
 internal static class FeedType
 {

@@ -4187,6 +4187,70 @@
     <value>已发布！大家现在都能看到了。</value>
     <comment>Bar at the foot of the feed after sending a post from the feed's post box.</comment>
   </data>
+  <data name="Report_WhyPost" xml:space="preserve">
+    <value>你为什么要举报这条内容？</value>
+    <comment>Title of the sheet that asks for a reason when a post, a reply, a review or a comment is reported.</comment>
+  </data>
+  <data name="Report_WhyPerson" xml:space="preserve">
+    <value>你为什么要举报 {0}？</value>
+    <comment>Title of the sheet that asks for a reason when a person is reported. {0} is their display name.</comment>
+  </data>
+  <data name="Report_WhyBody" xml:space="preserve">
+    <value>你的举报是保密的。我们会查看，如有违规会处理。</value>
+    <comment>Under the title of the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonSpam" xml:space="preserve">
+    <value>垃圾信息或诈骗</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonHarassment" xml:space="preserve">
+    <value>骚扰或欺凌</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonHate" xml:space="preserve">
+    <value>仇恨言论或符号</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonSexual" xml:space="preserve">
+    <value>裸露或色情内容</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonViolence" xml:space="preserve">
+    <value>暴力或威胁</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonImpersonation" xml:space="preserve">
+    <value>冒充他人</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonSelfHarm" xml:space="preserve">
+    <value>自残或自杀</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_ReasonOther" xml:space="preserve">
+    <value>其他原因</value>
+    <comment>A reason on the report sheet.</comment>
+  </data>
+  <data name="Report_NotePrompt" xml:space="preserve">
+    <value>还有什么需要告诉我们的吗？（可选）</value>
+    <comment>Placeholder of the note box on the report sheet.</comment>
+  </data>
+  <data name="Report_Send" xml:space="preserve">
+    <value>发送举报</value>
+    <comment>The key that sends a report, once a reason is chosen.</comment>
+  </data>
+  <data name="Profile_Bio" xml:space="preserve">
+    <value>关于你</value>
+    <comment>Heading of the description card on the edit page and the profile setup: a few lines shown under the badges.</comment>
+  </data>
+  <data name="Profile_BioPrompt" xml:space="preserve">
+    <value>向大家介绍一下你和你的音乐吧</value>
+    <comment>Placeholder of the description field.</comment>
+  </data>
+  <data name="Profile_BioCount" xml:space="preserve">
+    <value>{0} / 160</value>
+    <comment>Under the description field: how many characters are used. {0} is a number.</comment>
+  </data>
   <data name="Feed_DeleteTitle" xml:space="preserve">
     <value>删除这条帖子？</value>
     <comment>Title of the question asked before one of your own posts is deleted, on the feed, your profile page and the post's replies.</comment>

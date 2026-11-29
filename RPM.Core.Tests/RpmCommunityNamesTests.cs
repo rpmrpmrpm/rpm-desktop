@@ -282,11 +282,11 @@ public sealed class RpmCommunityNamesTests
     {
         var handler = new Answering(HttpStatusCode.NoContent, null);
 
-        await Client(handler, "t").ReportUserAsync("u9", ownerId: "u9", postId: "p1");
+        await Client(handler, "t").ReportUserAsync("u9", RpmReportReason.Harassment, ownerId: "u9", postId: "p1");
 
         Assert.Equal("POST", handler.Method);
         Assert.Equal("/reports", handler.Asked);
-        Assert.Equal("""{"targetType":"user","targetId":"u9","ownerId":"u9","postId":"p1","reason":"user"}""", handler.Sent);
+        Assert.Equal("""{"targetType":"user","targetId":"u9","ownerId":"u9","postId":"p1","reason":"harassment"}""", handler.Sent);
     }
 
     [Fact]
@@ -294,9 +294,9 @@ public sealed class RpmCommunityNamesTests
     {
         var handler = new Answering(HttpStatusCode.NoContent, null);
 
-        await Client(handler, "t").ReportUserAsync("u9");
+        await Client(handler, "t").ReportUserAsync("u9", RpmReportReason.Impersonation);
 
-        Assert.Equal("""{"targetType":"user","targetId":"u9","reason":"user"}""", handler.Sent);
+        Assert.Equal("""{"targetType":"user","targetId":"u9","reason":"impersonation"}""", handler.Sent);
     }
 
     // ── posts that may offend ──
