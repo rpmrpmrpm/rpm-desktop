@@ -1,4 +1,29 @@
+using RPM.Core.Library;
+
 namespace RPM.Core.Cloud;
+
+/// <summary>
+/// One copy of a recording that the account stores, with what adoption needs to know about it.
+/// </summary>
+/// <param name="RpmId">The id the copy is stored under.</param>
+/// <param name="Release">The album the copy is filed on, as a <see cref="CloudAdoption.ReleaseOf"/> key.
+/// Null when the catalogue names no album.</param>
+/// <param name="TrackNumber">The copy's place on that album. Zero when the catalogue does not say.</param>
+/// <param name="DiscNumber">The copy's disc. Zero when the catalogue does not say.</param>
+public sealed record StoredCopy(string RpmId, string? Release, int TrackNumber, int DiscNumber)
+{
+    /// <summary>The copy a catalogue row describes.</summary>
+    public static StoredCopy Of(CloudTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+
+        return new StoredCopy(
+            track.RpmId,
+            CloudAdoption.ReleaseOf(track.Tags?.AlbumArtist, track.Artist, track.Album),
+            track.Tags?.TrackNumber ?? 0,
+            track.Tags?.DiscNumber ?? 0);
+    }
+}
 
 /// <summary>
 /// Whether a track about to be uploaded should take over an identity that the account already
@@ -11,6 +36,17 @@ namespace RPM.Core.Cloud;
 /// listing that can be ten minutes old, and adopting marks the track as being in the cloud without
 /// sending a byte. A stale answer would therefore write a row that says "backed up" for music the
 /// store does not have.
+/// </para>
+///
+/// <para>
+/// <b>The same audio is not always the same track.</b> A label puts one master on the album and again
+/// on a compilation, a soundtrack or a box set, and the canonical hash of the two files is the same.
+/// The id is also the catalogue row, and the catalogue row carries the album, the album artist and the
+/// track number. Two files under one id therefore share one set of tags, and the next sync writes the
+/// other record's tags into this file: the album's opener becomes track 23 of the compilation. So an
+/// identity is taken over only from a copy of the same release (<see cref="CopyOfSameRelease"/>). Any
+/// other match is uploaded as itself. The store keeps the bytes once either way; the account is charged
+/// for the second id.
 /// </para>
 ///
 /// <para>
@@ -41,4 +77,54 @@ public static class CloudAdoption
     /// asked when the index has nothing to say.</summary>
     public static bool WorthVerifying(string? knownId, string? currentId)
         => knownId is { Length: > 0 } && !string.Equals(knownId, currentId, StringComparison.Ordinal);
+
+    /// <summary>
+    /// The album a track is filed on, as a key to compare: the album artist (the artist when there is
+    /// none) and the album name without its disc decoration, as <see cref="CloudAlbumGrouping"/> groups
+    /// rows by their tags. The path is not used, because two machines may file one album differently.
+    /// Null when there is no album name, because then nothing shows that two files are on one record.
+    /// </summary>
+    public static string? ReleaseOf(string? albumArtist, string? artist, string? album)
+        => string.IsNullOrWhiteSpace(album)
+            ? null
+            : CloudAlbumGrouping.KeyFor(relativePath: null, albumArtist, artist, album);
+
+    /// <summary>
+    /// The id to adopt for <paramref name="track"/>: a stored copy of the same audio on the same release,
+    /// or null when there is none.
+    ///
+    /// <para>The same release means the same album key, and the same track and disc number where both
+    /// sides state one. A number that one side does not know is not a difference. When the track's own
+    /// id is one of the copies, that id is returned, because this machine already uploaded the file and
+    /// there is nothing to take over.</para>
+    /// </summary>
+    /// <param name="copies">Every copy the hash index holds for the track's audio. Null or empty when the
+    /// account holds none.</param>
+    /// <param name="track">The track about to be uploaded, with its tags as the library read them.</param>
+    public static string? CopyOfSameRelease(IReadOnlyList<StoredCopy>? copies, LibraryTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        if (copies is not { Count: > 0 }) return null;
+
+        foreach (var copy in copies)
+        {
+            if (string.Equals(copy.RpmId, track.RpmId, StringComparison.Ordinal))
+                return copy.RpmId;
+        }
+
+        if (ReleaseOf(track.AlbumArtist, track.Artist, track.Album) is not { } release)
+            return null;
+
+        foreach (var copy in copies)
+        {
+            if (string.Equals(copy.Release, release, StringComparison.Ordinal)
+                && Agrees(copy.TrackNumber, (int)track.TrackNumber)
+                && Agrees(copy.DiscNumber, (int)track.DiscNumber))
+                return copy.RpmId;
+        }
+
+        return null;
+
+        static bool Agrees(int theirs, int mine) => theirs <= 0 || mine <= 0 || theirs == mine;
+    }
 }

@@ -244,28 +244,36 @@ public sealed partial class CloudMirrorService : IDisposable
     }
 
     /// <summary>
-    /// What the account already stores, by the hash of the audio: canonical SHA-256 → the id it is filed
-    /// under.
+    /// What the account already stores, by the hash of the audio: canonical SHA-256 → every copy filed
+    /// under it, in listing order.
     ///
     /// <para>The upload worker reads this before it sends anything. Two installs that rip the same CD
     /// produce the same canonical audio. If it were stored twice, there would be two catalogue rows, two
     /// quota charges, and one record drawn with every song on it twice. So the second machine takes the
-    /// first one's identity instead. See <see cref="KnownId"/>.</para>
+    /// first one's identity instead. See <see cref="KnownCopies"/>.</para>
+    ///
+    /// <para>One hash can have more than one copy: the same master on an album and on a compilation is
+    /// stored under one id per record. The upload adopts only the copy on its own record
+    /// (<see cref="CloudAdoption.CopyOfSameRelease"/>), so every copy is kept here.</para>
     /// </summary>
-    private Dictionary<string, string> _byHash = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, List<StoredCopy>> _byHash = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// The id the account already holds this exact audio under, or null when it holds none.
+    /// The first id the account holds this exact audio under, or null when it holds none.
     ///
     /// <para>This is as of the last catalogue read. It is the best answer available without a request per
     /// track. A stale "no" costs nothing except an upload that would have happened anyway.</para>
     /// </summary>
-    public string? KnownId(string? sha256)
+    public string? KnownId(string? sha256) => KnownCopies(sha256) is [var first, ..] ? first.RpmId : null;
+
+    /// <summary>Every copy the account holds this exact audio under, as of the last catalogue read. Null
+    /// when it holds none.</summary>
+    public IReadOnlyList<StoredCopy>? KnownCopies(string? sha256)
     {
         if (string.IsNullOrWhiteSpace(sha256)) return null;
 
         lock (_byHashGate)
-            return _byHash.TryGetValue(sha256.Trim(), out var id) ? id : null;
+            return _byHash.TryGetValue(sha256.Trim(), out var copies) ? copies : null;
     }
 
     private readonly object _byHashGate = new();
@@ -280,13 +288,17 @@ public sealed partial class CloudMirrorService : IDisposable
     /// on, not logged.</param>
     private void Apply(IReadOnlyList<CloudTrack> catalog, CancellationToken ct)
     {
-        var byHash = new Dictionary<string, string>(catalog.Count, StringComparer.OrdinalIgnoreCase);
+        var byHash = new Dictionary<string, List<StoredCopy>>(catalog.Count, StringComparer.OrdinalIgnoreCase);
         foreach (var track in catalog)
         {
-            // The first writer wins. The listing is stable, so a hash that the account holds twice always
-            // resolves to the same one of them.
-            if (!string.IsNullOrWhiteSpace(track.Sha256))
-                byHash.TryAdd(track.Sha256.Trim(), track.RpmId);
+            if (string.IsNullOrWhiteSpace(track.Sha256)) continue;
+
+            // Listing order. The listing is stable, so the first copy of a hash that the account holds
+            // twice is always the same one.
+            var key = track.Sha256.Trim();
+            if (!byHash.TryGetValue(key, out var copies))
+                byHash[key] = copies = new List<StoredCopy>(1);
+            copies.Add(StoredCopy.Of(track));
         }
 
         lock (_byHashGate) _byHash = byHash;

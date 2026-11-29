@@ -1,4 +1,5 @@
 using RPM.Core.Cloud;
+using RPM.Core.Library;
 
 namespace RPM.Core.Tests;
 
@@ -71,5 +72,106 @@ public class CloudAdoptionTests
         foreach (var knownId in new[] { Theirs, Mine, null, "" })
         foreach (var currentId in new[] { Mine, null })
             Assert.False(CloudAdoption.MayAdopt(knownId, currentId, storeVouches: false));
+    }
+
+    private const string Compilation = "33333333-3333-4333-8333-333333333333";
+
+    private static LibraryTrack StepIiOpener(string? id = null, string? album = "Step II", uint track = 1, uint disc = 1)
+        => new()
+        {
+            RelativePath = "Sylvester/Step II/01 - You Make Me Feel (Mighty Real).flac",
+            Folder = "Sylvester/Step II",
+            FileName = "01 - You Make Me Feel (Mighty Real).flac",
+            Extension = ".flac",
+            RpmId = id,
+            Title = "You Make Me Feel (Mighty Real)",
+            Artist = "Sylvester",
+            AlbumArtist = "Sylvester",
+            Album = album,
+            TrackNumber = track,
+            DiscNumber = disc,
+        };
+
+    private static StoredCopy Stored(string id, string album, string albumArtist, int track, int disc = 1)
+        => StoredCopy.Of(new CloudTrack(
+            id, "sha", RelativePath: null, OriginalSize: 1, Title: "You Make Me Feel (Mighty Real)",
+            Artist: "Sylvester", Album: album, AddedAt: 0,
+            Tags: new CloudTrackTags(TrackNumber: track, DiscNumber: disc, AlbumArtist: albumArtist)));
+
+    /// <summary>
+    /// The case adoption is for: another install ripped the same CD. Its copy is this track, so its id is
+    /// taken and nothing is sent twice.
+    /// </summary>
+    [Fact]
+    public void A_copy_on_the_same_record_is_adopted()
+        => Assert.Equal(Theirs, CloudAdoption.CopyOfSameRelease([Stored(Theirs, "Step II", "Sylvester", 1)], StepIiOpener()));
+
+    /// <summary>
+    /// The same master on a compilation has the same canonical hash. Taking its id would share its
+    /// catalogue row, and the next sync would retag the album's opener as track 23 of the compilation.
+    /// </summary>
+    [Fact]
+    public void The_same_audio_on_a_compilation_is_not_adopted()
+        => Assert.Null(CloudAdoption.CopyOfSameRelease(
+            [Stored(Compilation, "Soundtracking Pose", "Various Artists", 23)], StepIiOpener()));
+
+    /// <summary>When the account holds the audio on both records, the copy on this track's record is the
+    /// one taken, wherever it sits in the listing.</summary>
+    [Fact]
+    public void Where_the_audio_is_stored_twice_the_copy_on_this_record_is_taken()
+        => Assert.Equal(Theirs, CloudAdoption.CopyOfSameRelease(
+            [Stored(Compilation, "Soundtracking Pose", "Various Artists", 23), Stored(Theirs, "Step II", "Sylvester", 1)],
+            StepIiOpener()));
+
+    /// <summary>Two rips of one record differ in small ways: case, spaces, and the disc decoration that
+    /// the album grouping also removes.</summary>
+    [Theory]
+    [InlineData("step ii", "SYLVESTER")]
+    [InlineData(" Step II ", "Sylvester")]
+    [InlineData("Step II (Disc 1)", "Sylvester")]
+    public void Small_differences_in_the_album_tags_are_still_one_record(string album, string albumArtist)
+        => Assert.Equal(Theirs, CloudAdoption.CopyOfSameRelease([Stored(Theirs, album, albumArtist, 1)], StepIiOpener()));
+
+    /// <summary>One album name with the audio at another place is another record (a reissue with a new
+    /// running order, or two different albums that share a name).</summary>
+    [Fact]
+    public void Another_track_number_on_an_album_of_the_same_name_is_not_adopted()
+        => Assert.Null(CloudAdoption.CopyOfSameRelease([Stored(Theirs, "Step II", "Sylvester", 7)], StepIiOpener()));
+
+    [Fact]
+    public void Another_disc_is_not_adopted()
+        => Assert.Null(CloudAdoption.CopyOfSameRelease([Stored(Theirs, "Step II", "Sylvester", 1, disc: 2)], StepIiOpener()));
+
+    /// <summary>A number that one side does not know is not a difference: catalogue rows written before
+    /// the tags were stored carry zero.</summary>
+    [Fact]
+    public void A_track_number_one_side_does_not_know_is_not_a_difference()
+    {
+        Assert.Equal(Theirs, CloudAdoption.CopyOfSameRelease([Stored(Theirs, "Step II", "Sylvester", 0, disc: 0)], StepIiOpener()));
+        Assert.Equal(Theirs, CloudAdoption.CopyOfSameRelease([Stored(Theirs, "Step II", "Sylvester", 1)], StepIiOpener(track: 0, disc: 0)));
+    }
+
+    /// <summary>With no album name nothing shows that two files are on one record, so the track is sent
+    /// as itself.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    public void A_track_with_no_album_never_adopts(string? album)
+        => Assert.Null(CloudAdoption.CopyOfSameRelease([Stored(Theirs, "", "Sylvester", 1)], StepIiOpener(album: album)));
+
+    /// <summary>The track's own id among the copies is this machine's earlier upload. It is returned, so
+    /// that there is nothing to take over, even when a copy on the same record comes first.</summary>
+    [Fact]
+    public void A_track_already_stored_under_its_own_id_keeps_it()
+        => Assert.Equal(Mine, CloudAdoption.CopyOfSameRelease(
+            [Stored(Theirs, "Step II", "Sylvester", 1), Stored(Mine, "Soundtracking Pose", "Various Artists", 23)],
+            StepIiOpener(id: Mine)));
+
+    [Fact]
+    public void An_account_that_holds_none_of_the_audio_offers_nothing()
+    {
+        Assert.Null(CloudAdoption.CopyOfSameRelease(null, StepIiOpener()));
+        Assert.Null(CloudAdoption.CopyOfSameRelease([], StepIiOpener()));
     }
 }

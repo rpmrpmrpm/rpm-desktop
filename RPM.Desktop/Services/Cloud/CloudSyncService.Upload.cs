@@ -238,6 +238,11 @@ public sealed partial class CloudSyncService
     ///
     /// <para>Nothing is claimed that is not known. The hash comes from this machine's own transcode of its
     /// own file, and it is the store's key. A file that cannot be stamped is uploaded as itself.</para>
+    ///
+    /// <para>Only a copy on the same record is taken over. The same audio on another record (an album
+    /// track that is also on a compilation) is uploaded as itself. Sharing that copy's id would share its
+    /// catalogue row, and the next sync would write the other record's album and track number into this
+    /// file. See <see cref="CloudAdoption.CopyOfSameRelease"/>.</para>
     /// </summary>
     /// <returns>True when the row now stands as synced under somebody else's id and the upload
     /// is not needed.</returns>
@@ -245,7 +250,17 @@ public sealed partial class CloudSyncService
         LibraryDatabase db, LibraryTrack track, string path, string sha256, long canonicalSize,
         CancellationToken ct)
     {
-        var theirs = _mirror.KnownId(sha256);
+        var copies = _mirror.KnownCopies(sha256);
+        var theirs = CloudAdoption.CopyOfSameRelease(copies, track);
+
+        if (theirs is null && copies is [var other, ..])
+        {
+            _log.LogInformation(
+                "[Cloud] {File} has the same audio as {Id} on another record ({Count} stored), so it is sent as itself",
+                track.FileName, other.RpmId, copies.Count);
+            return false;
+        }
+
         if (!CloudAdoption.WorthVerifying(theirs, track.RpmId)) return false;
 
         // Asked before anything is written down, not only before a file is deleted.
