@@ -388,7 +388,15 @@ public sealed class MusicBrainzEncyclopedia(FetchJson fetch)
     public static IReadOnlyList<CatalogArtistMember> ParseBandMembers(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        if (!doc.RootElement.TryGetProperty("relations", out var relations)
+        return ReadBandMembers(doc.RootElement);
+    }
+
+    /// <summary>The members of a band from an artist in the lookup's shape, which is also the shape of
+    /// a line of MusicBrainz's artist dump. See <see cref="ParseBandMembers"/>.</summary>
+    public static IReadOnlyList<CatalogArtistMember> ReadBandMembers(JsonElement artistElement)
+    {
+        if (artistElement.ValueKind != JsonValueKind.Object
+            || !artistElement.TryGetProperty("relations", out var relations)
             || relations.ValueKind != JsonValueKind.Array)
             return [];
 
@@ -417,7 +425,10 @@ public sealed class MusicBrainzEncyclopedia(FetchJson fetch)
         return members;
     }
 
-    private static CatalogArtist ReadArtist(JsonElement e)
+    /// <summary>An artist in the lookup's or the search's shape, which is also the shape of a line of
+    /// MusicBrainz's artist dump. The members come from <see cref="ReadBandMembers"/>, and
+    /// <see cref="CatalogArtist.WikidataId"/> is not set here.</summary>
+    public static CatalogArtist ReadArtist(JsonElement e)
     {
         var (began, ended, hasEnded) = ReadLifeSpan(e);
         return new CatalogArtist(
@@ -462,7 +473,9 @@ public sealed class MusicBrainzEncyclopedia(FetchJson fetch)
             : null;
     }
 
-    private static CatalogAlbum ReadReleaseGroup(JsonElement e)
+    /// <summary>A release group in the lookup's or the search's shape, which is also the shape of a
+    /// line of MusicBrainz's release-group dump.</summary>
+    public static CatalogAlbum ReadReleaseGroup(JsonElement e)
     {
         var secondary = new List<string>();
         if (e.TryGetProperty("secondary-types", out var types) && types.ValueKind == JsonValueKind.Array)

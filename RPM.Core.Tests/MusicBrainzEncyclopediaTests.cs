@@ -1,3 +1,4 @@
+using System.Text.Json;
 using RPM.Fingerprint.Catalog;
 using RPM.Fingerprint.External;
 
@@ -261,5 +262,57 @@ public class MusicBrainzEncyclopediaTests
         Assert.Equal(
             ["https://www.wikidata.org/wiki/Q633317", "https://www.discogs.com/master/23934"],
             album.Links!.Select(l => l.Url));
+    }
+
+    // The element readers are what MusicBrainz's dumps are read with: a dump line is an entity in the
+    // lookup's shape, so it must read exactly as the text does.
+
+    private const string BandWithMembers = """
+    {
+      "id": "bd13909f-1c29-4c27-a874-d4aaf27c5b1a",
+      "name": "Fleetwood Mac",
+      "relations": [
+        { "type": "member of band", "direction": "backward", "artist": { "id": "m1", "name": "Stevie Nicks" } },
+        { "type": "member of band", "direction": "backward", "artist": { "id": "m2", "name": "Lindsey Buckingham" } },
+        { "type": "member of band", "direction": "backward", "artist": { "id": "m1", "name": "Stevie Nicks" } },
+        { "type": "member of band", "direction": "forward", "artist": { "id": "s1", "name": "A supergroup" } }
+      ]
+    }
+    """;
+
+    [Fact]
+    public void ReadArtist_matches_ParseArtist()
+    {
+        var read = MusicBrainzEncyclopedia.ReadArtist(JsonDocument.Parse(ArtistLookup).RootElement);
+
+        Assert.Equal(
+            JsonSerializer.Serialize(MusicBrainzEncyclopedia.ParseArtist(ArtistLookup), CatalogWireJson.Default.CatalogArtist),
+            JsonSerializer.Serialize(read, CatalogWireJson.Default.CatalogArtist));
+    }
+
+    [Fact]
+    public void ReadReleaseGroup_matches_ParseReleaseGroup()
+    {
+        var group = JsonDocument.Parse(ReleaseGroupSearch).RootElement.GetProperty("release-groups")[0];
+
+        var read = MusicBrainzEncyclopedia.ReadReleaseGroup(group);
+        var parsed = MusicBrainzEncyclopedia.ParseReleaseGroup(group.GetRawText())!;
+
+        Assert.Equal("Rumours Live", read.Title);
+        Assert.Equal(
+            (parsed.Title, parsed.Id, parsed.Artist, parsed.ArtistId, parsed.FirstReleased, parsed.PrimaryType),
+            (read.Title, read.Id, read.Artist, read.ArtistId, read.FirstReleased, read.PrimaryType));
+        Assert.Equal(parsed.SecondaryTypes, read.SecondaryTypes);
+        Assert.Equal(parsed.Genres, read.Genres);
+        Assert.Equal(parsed.Links, read.Links);
+    }
+
+    [Fact]
+    public void ReadBandMembers_matches_ParseBandMembers()
+    {
+        var read = MusicBrainzEncyclopedia.ReadBandMembers(JsonDocument.Parse(BandWithMembers).RootElement);
+
+        Assert.Equal(MusicBrainzEncyclopedia.ParseBandMembers(BandWithMembers), read);
+        Assert.Equal(["Stevie Nicks", "Lindsey Buckingham"], read.Select(m => m.Name));
     }
 }
