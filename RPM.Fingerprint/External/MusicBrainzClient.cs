@@ -319,9 +319,15 @@ public sealed class MusicBrainzClient
             return null;
 
         using var doc = JsonDocument.Parse(body);
-        var root = doc.RootElement;
+        var release = ReadRelease(doc.RootElement);
+        return release.Id.Length > 0 ? release : release with { Id = releaseId };
+    }
 
-        string id = root.GetProperty("id").GetString() ?? releaseId;
+    /// <summary>A release as <see cref="LookupReleaseAsync"/> reads it. The element is a release in the
+    /// web service's JSON, which is also the shape of a line of MusicBrainz's release dump.</summary>
+    public static ReleaseDetails ReadRelease(JsonElement root)
+    {
+        string id = root.TryGetProperty("id", out var idElement) ? idElement.GetString() ?? "" : "";
         string title = root.TryGetProperty("title", out var t) ? t.GetString() ?? "" : "";
         var credit = MusicBrainzRelations.ArtistCredit(root);
         string? artist = credit.Name ?? JoinArtistCredit(root);
@@ -537,37 +543,39 @@ public sealed class MusicBrainzClient
         if (!doc.RootElement.TryGetProperty("releases", out var releases))
             return [];
 
+        return [.. releases.EnumerateArray().SelectMany(ReadDvdCandidates)];
+    }
+
+    /// <summary>The DVD mediums of one release, each a candidate of its own.</summary>
+    public static IReadOnlyList<DvdCandidate> ReadDvdCandidates(JsonElement release)
+    {
         var found = new List<DvdCandidate>();
+        string id = release.TryGetProperty("id", out var rid) ? rid.GetString() ?? "" : "";
+        string title = release.TryGetProperty("title", out var rt) ? rt.GetString() ?? "" : "";
+        string? artist = JoinArtistCredit(release);
 
-        foreach (var release in releases.EnumerateArray())
+        uint year = 0;
+        if (release.TryGetProperty("date", out var date) && date.GetString() is { Length: >= 4 } ds
+            && uint.TryParse(ds[..4], out var y))
+            year = y;
+
+        if (!release.TryGetProperty("media", out var media))
+            return found;
+
+        // A release can contain a CD and a DVD. Only the DVD mediums are candidates, and each is
+        // offered separately, because the user has one disc, not the whole set.
+        foreach (var medium in media.EnumerateArray())
         {
-            string id = release.TryGetProperty("id", out var rid) ? rid.GetString() ?? "" : "";
-            string title = release.TryGetProperty("title", out var rt) ? rt.GetString() ?? "" : "";
-            string? artist = JoinArtistCredit(release);
-
-            uint year = 0;
-            if (release.TryGetProperty("date", out var date) && date.GetString() is { Length: >= 4 } ds
-                && uint.TryParse(ds[..4], out var y))
-                year = y;
-
-            if (!release.TryGetProperty("media", out var media))
+            var format = medium.TryGetProperty("format", out var mf) ? mf.GetString() : null;
+            if (format is null || !format.Contains("DVD", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            // A release can contain a CD and a DVD. Only the DVD mediums are candidates, and each is
-            // offered separately, because the user has one disc, not the whole set.
-            foreach (var medium in media.EnumerateArray())
-            {
-                var format = medium.TryGetProperty("format", out var mf) ? mf.GetString() : null;
-                if (format is null || !format.Contains("DVD", StringComparison.OrdinalIgnoreCase))
-                    continue;
+            int trackCount = medium.TryGetProperty("track-count", out var tc) && tc.TryGetInt32(out var tcv)
+                ? tcv : 0;
+            uint position = medium.TryGetProperty("position", out var mp) && mp.TryGetUInt32(out var mpv)
+                ? mpv : 1;
 
-                int trackCount = medium.TryGetProperty("track-count", out var tc) && tc.TryGetInt32(out var tcv)
-                    ? tcv : 0;
-                uint position = medium.TryGetProperty("position", out var mp) && mp.TryGetUInt32(out var mpv)
-                    ? mpv : 1;
-
-                found.Add(new DvdCandidate(id, title, artist, year, format, position, trackCount));
-            }
+            found.Add(new DvdCandidate(id, title, artist, year, format, position, trackCount));
         }
 
         return found;
@@ -697,44 +705,48 @@ public sealed class MusicBrainzClient
         if (!doc.RootElement.TryGetProperty("releases", out var releases))
             return [];
 
+        return [.. releases.EnumerateArray().SelectMany(ReadReleaseCandidates)];
+    }
+
+    /// <summary>One release as <see cref="SearchReleasesAsync"/> reads a hit: one candidate per medium.
+    /// <see cref="ReleaseCandidate.Score"/> is 0 where the JSON has no score, as in a dump line.</summary>
+    public static IReadOnlyList<ReleaseCandidate> ReadReleaseCandidates(JsonElement release)
+    {
         var found = new List<ReleaseCandidate>();
-        foreach (var release in releases.EnumerateArray())
+        string id = release.TryGetProperty("id", out var rid) ? rid.GetString() ?? "" : "";
+        string title = release.TryGetProperty("title", out var rt) ? rt.GetString() ?? "" : "";
+        string? credited = JoinArtistCredit(release);
+        string? date = release.TryGetProperty("date", out var dt) ? dt.GetString() : null;
+        uint year = date is { Length: >= 4 } ds && uint.TryParse(ds[..4], out var y) ? y : 0;
+
+        // "GB", "US", "XE" (Europe), "XW" (worldwide). On vinyl the pressing decides whether the
+        // track lengths will match.
+        string? country = release.TryGetProperty("country", out var c) ? c.GetString() : null;
+        string? disambiguation = release.TryGetProperty("disambiguation", out var dis)
+            ? Blank(dis.GetString()) : null;
+        double score = release.TryGetProperty("score", out var sc) && sc.TryGetDouble(out var scv)
+            ? scv : 0;
+
+        var (label, catalogNumber) = ReadLabel(release);
+
+        string? groupId = release.TryGetProperty("release-group", out var rg)
+                       && rg.TryGetProperty("id", out var rgid)
+            ? rgid.GetString() : null;
+
+        if (!release.TryGetProperty("media", out var media))
+            return found;
+
+        foreach (var medium in media.EnumerateArray())
         {
-            string id = release.TryGetProperty("id", out var rid) ? rid.GetString() ?? "" : "";
-            string title = release.TryGetProperty("title", out var rt) ? rt.GetString() ?? "" : "";
-            string? credited = JoinArtistCredit(release);
-            string? date = release.TryGetProperty("date", out var dt) ? dt.GetString() : null;
-            uint year = date is { Length: >= 4 } ds && uint.TryParse(ds[..4], out var y) ? y : 0;
+            string? format = medium.TryGetProperty("format", out var mf) ? mf.GetString() : null;
+            int trackCount = medium.TryGetProperty("track-count", out var tc) && tc.TryGetInt32(out var tcv)
+                ? tcv : 0;
+            uint position = medium.TryGetProperty("position", out var mp) && mp.TryGetUInt32(out var mpv)
+                ? mpv : 1;
 
-            // "GB", "US", "XE" (Europe), "XW" (worldwide). On vinyl the pressing decides whether the
-            // track lengths will match.
-            string? country = release.TryGetProperty("country", out var c) ? c.GetString() : null;
-            string? disambiguation = release.TryGetProperty("disambiguation", out var dis)
-                ? Blank(dis.GetString()) : null;
-            double score = release.TryGetProperty("score", out var sc) && sc.TryGetDouble(out var scv)
-                ? scv : 0;
-
-            var (label, catalogNumber) = ReadLabel(release);
-
-            string? groupId = release.TryGetProperty("release-group", out var rg)
-                           && rg.TryGetProperty("id", out var rgid)
-                ? rgid.GetString() : null;
-
-            if (!release.TryGetProperty("media", out var media))
-                continue;
-
-            foreach (var medium in media.EnumerateArray())
-            {
-                string? format = medium.TryGetProperty("format", out var mf) ? mf.GetString() : null;
-                int trackCount = medium.TryGetProperty("track-count", out var tc) && tc.TryGetInt32(out var tcv)
-                    ? tcv : 0;
-                uint position = medium.TryGetProperty("position", out var mp) && mp.TryGetUInt32(out var mpv)
-                    ? mpv : 1;
-
-                found.Add(new ReleaseCandidate(
-                    id, title, credited, year, date, country, format, position, trackCount,
-                    label, catalogNumber, disambiguation, score, groupId));
-            }
+            found.Add(new ReleaseCandidate(
+                id, title, credited, year, date, country, format, position, trackCount,
+                label, catalogNumber, disambiguation, score, groupId));
         }
         return found;
     }
@@ -750,7 +762,9 @@ public sealed class MusicBrainzClient
         foreach (var info in infos.EnumerateArray())
         {
             string? catalog = info.TryGetProperty("catalog-number", out var cn) ? Blank(cn.GetString()) : null;
-            string? name = info.TryGetProperty("label", out var lbl) && lbl.TryGetProperty("name", out var ln)
+            // A dump line writes a missing label as null; the web service leaves it out.
+            string? name = info.TryGetProperty("label", out var lbl) && lbl.ValueKind == JsonValueKind.Object
+                           && lbl.TryGetProperty("name", out var ln)
                 ? Blank(ln.GetString()) : null;
             if (catalog is not null || name is not null)
                 return (name, catalog);

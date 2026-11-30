@@ -114,41 +114,49 @@ public static class TrackPopularity
         try
         {
             using var doc = JsonDocument.Parse(releaseJson);
-            if (!doc.RootElement.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
-                return [];
-
-            var tracks = new List<ReleaseTrack>();
-            foreach (var disc in media.EnumerateArray())
-            {
-                if (!disc.TryGetProperty("tracks", out var list) || list.ValueKind != JsonValueKind.Array)
-                    continue;
-
-                foreach (var track in list.EnumerateArray())
-                {
-                    if (!track.TryGetProperty("recording", out var recording))
-                        continue;
-                    if (Id(recording) is not { Length: > 0 } mbid)
-                        continue;
-
-                    // The TRACK's title, not the recording's. They are the same on most records and
-                    // differ on exactly the ones this has to get right: a live take listed as "Lost on
-                    // You (live at Harvard and Stone)" on the sleeve is the recording "Lost on You"
-                    // underneath, and taking the recording's name would put two identical titles on the
-                    // list with no way to tell which the figures belong to.
-                    var title = Text(track, "title") ?? Text(recording, "title");
-                    if (title is not { Length: > 0 })
-                        continue;
-
-                    tracks.Add(new ReleaseTrack(Count(track, "position"), title, mbid));
-                }
-            }
-
-            return tracks;
+            return Tracks(doc.RootElement);
         }
         catch (JsonException)
         {
             return [];
         }
+    }
+
+    /// <summary>The tracks of a release, in the order they are pressed, from a release in the web
+    /// service's JSON or a line of MusicBrainz's release dump.</summary>
+    public static IReadOnlyList<ReleaseTrack> Tracks(JsonElement release)
+    {
+        if (release.ValueKind != JsonValueKind.Object
+            || !release.TryGetProperty("media", out var media) || media.ValueKind != JsonValueKind.Array)
+            return [];
+
+        var tracks = new List<ReleaseTrack>();
+        foreach (var disc in media.EnumerateArray())
+        {
+            if (!disc.TryGetProperty("tracks", out var list) || list.ValueKind != JsonValueKind.Array)
+                continue;
+
+            foreach (var track in list.EnumerateArray())
+            {
+                if (!track.TryGetProperty("recording", out var recording))
+                    continue;
+                if (Id(recording) is not { Length: > 0 } mbid)
+                    continue;
+
+                // The TRACK's title, not the recording's. They are the same on most records and
+                // differ on exactly the ones this has to get right: a live take listed as "Lost on
+                // You (live at Harvard and Stone)" on the sleeve is the recording "Lost on You"
+                // underneath, and taking the recording's name would put two identical titles on the
+                // list with no way to tell which the figures belong to.
+                var title = Text(track, "title") ?? Text(recording, "title");
+                if (title is not { Length: > 0 })
+                    continue;
+
+                tracks.Add(new ReleaseTrack(Count(track, "position"), title, mbid));
+            }
+        }
+
+        return tracks;
     }
 
     /// <summary>The body ListenBrainz is asked with: the recordings to report on, and nothing else.</summary>
