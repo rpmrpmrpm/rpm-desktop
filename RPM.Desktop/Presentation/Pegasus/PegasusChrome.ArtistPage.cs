@@ -856,7 +856,7 @@ public sealed partial class PegasusChrome
                 Content = row,
                 HorizontalContentAlignment = HorizontalAlignment.Stretch,
             };
-            var play = () => PlayFromDrawer(songs(), from, new SleeveInHand.None());
+            Action play = () => PlayFromDrawer(songs(), from, new SleeveInHand.None());
             key.Click += (_, _) => play();
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(key, title.Text);
             var line = RemoteLine.Around(key, play, () => PopularSongMenu(songs(), from));

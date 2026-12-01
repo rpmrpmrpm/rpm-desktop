@@ -208,7 +208,7 @@ public sealed partial class PegasusChrome
 
         if (!swiped)
         {
-            PlayFromDrawer(_albumTracks, index, AlbumSleeve());
+            PlayAlbumScreenFrom(_albumTracks, index);
             return;
         }
 

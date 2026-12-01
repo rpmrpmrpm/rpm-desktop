@@ -505,7 +505,7 @@ public sealed partial class PegasusChrome
             MinHeight = 0,
             Background = new SolidColorBrush(Color.FromArgb(0x2B, 0xFF, 0xFF, 0xFF)),
         };
-        play.Click += (_, _) => PlayFromDrawer(_albumTracks, 0, AlbumSleeve());
+        play.Click += (_, _) => PlayAlbumScreenFrom(_albumTracks, 0);
         Grid.SetColumn(play, 0);
         _detailPlayKey = play;   // where the remote's focus starts on this screen
 
@@ -573,7 +573,15 @@ public sealed partial class PegasusChrome
             var j = System.Random.Shared.Next(i + 1);
             (order[i], order[j]) = (order[j], order[i]);
         }
-        PlayFromDrawer(order, 0, AlbumSleeve());
+        PlayAlbumScreenFrom(order, 0);
+    }
+
+    /// <summary>Every press on this screen that starts music: through the drawer's one door, and where the
+    /// screen holds a list rather than a record, counted as a play of that list (see NoteListPlayed).</summary>
+    private void PlayAlbumScreenFrom(IReadOnlyList<TrackInfo> tracks, int from)
+    {
+        if (PlayFromDrawer(tracks, from, AlbumSleeve()))
+            NoteListPlayed(_albumEntry?.Cover);
     }
 
     /// <summary>
@@ -717,7 +725,7 @@ public sealed partial class PegasusChrome
         // untouched.
         return new RemoteLine(
             SwipeFrame(row, scale),
-            () => PlayFromDrawer(_albumTracks, index, AlbumSleeve()),
+            () => PlayAlbumScreenFrom(_albumTracks, index),
             () => index < _albumTracks.Count ? TrackMenu(_albumTracks[index]) : null,
             turn: null)
         {

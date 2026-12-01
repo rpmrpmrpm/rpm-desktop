@@ -1946,6 +1946,36 @@ public sealed partial class RpmCloudClient(
             answer.SafeUntil);
     }
 
+    // ── how often each list has been played ──
+    //
+    // The same shape as the play counts: one row per list per device, each the device's running total, written
+    // whole. A list is named by its shared key (see Library.ListPlayKeys). See
+    // RPM.Lambda.Api.Services.ListPlayStore.
+
+    /// <summary>The most rows one report may carry. The store refuses a larger report whole.</summary>
+    public const int ListPlaysPerReport = 200;
+
+    /// <summary>Sends this library's own totals for these lists, at most <see cref="ListPlaysPerReport"/>. Answers
+    /// with the stamp the store wrote them under.</summary>
+    /// <param name="rows">Each list's shared key, this device's total, and its last play in unix milliseconds.</param>
+    public async Task<long> PutListPlaysAsync(
+        string deviceId,
+        IReadOnlyList<(string Key, int Plays, long LastPlayedAt)> rows,
+        CancellationToken ct = default)
+        => (await SendAsync<ListPlaysResponse>(
+                HttpMethod.Put, "cloud/list-plays",
+                JsonContent.Create(
+                    new ListPlaysRequest(
+                        deviceId,
+                        [.. rows.Select(r => new ListPlaysEntry(r.Key, r.Plays, r.LastPlayedAt))]),
+                    RpmCloudJson.Default.ListPlaysRequest), ct)).Stamp;
+
+    /// <summary>Every list row this listener has on any device that the store wrote at or after
+    /// <paramref name="since"/> (0 for all of them), this device's own among them.</summary>
+    public async Task<IReadOnlyList<CloudListPlays>> ListListPlaysAsync(long since, CancellationToken ct = default)
+        => (await SendAsync<ListPlaysListResponse>(
+                HttpMethod.Get, $"cloud/list-plays?since={since}", null, ct)).Rows ?? [];
+
     /// <summary>Sends what the listener said about the generated lists in this library, whole: the verdicts on songs and
     /// the refusals of acts and records. The store keeps one copy per library (<paramref name="deviceId"/>) and its list
     /// builds keep to all of them. See <see cref="Library.LibraryDatabase.ListSayingsToSend"/>.</summary>
@@ -2294,6 +2324,10 @@ public sealed partial class RpmCloudClient(
 
     private sealed record ListensRequest(string DeviceId, IReadOnlyList<ListenEntry> Listens);
 
+    private sealed record ListPlaysEntry(string Key, long Plays, long LastPlayedAt);
+
+    private sealed record ListPlaysRequest(string DeviceId, IReadOnlyList<ListPlaysEntry> Lists);
+
     private sealed record ListVerdictEntry(string RpmId, string Kind, string Verdict, long At);
 
     private sealed record ListRefusalEntry(string Scope, string Subject, string Kind, long At);
@@ -2411,6 +2445,10 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(AlbumCatalogueRequest))]
     [JsonSerializable(typeof(ListensResponse))]
     [JsonSerializable(typeof(ListensListResponse))]
+    [JsonSerializable(typeof(ListPlaysRequest))]
+    [JsonSerializable(typeof(ListPlaysResponse))]
+    [JsonSerializable(typeof(ListPlaysListResponse))]
+    [JsonSerializable(typeof(CloudListPlays))]
     [JsonSerializable(typeof(CloudTrackPlays))]
     [JsonSerializable(typeof(StationListensRequest))]
     [JsonSerializable(typeof(StationListensResponse))]
@@ -2491,6 +2529,12 @@ public sealed partial class RpmCloudClient(
         [property: JsonPropertyName("listens")] IReadOnlyList<ListenRow>? Listens,
         [property: JsonPropertyName("page")] string? Page,
         [property: JsonPropertyName("safeUntil")] long SafeUntil = 0);
+
+    private sealed record ListPlaysResponse(
+        [property: JsonPropertyName("stamp")] long Stamp);
+
+    private sealed record ListPlaysListResponse(
+        [property: JsonPropertyName("rows")] IReadOnlyList<CloudListPlays>? Rows);
 
     private sealed record StationListensResponse(
         [property: JsonPropertyName("updatedAt")] long UpdatedAt);
@@ -2634,6 +2678,17 @@ public sealed record ListensPage(IReadOnlyList<Library.SharedListen> Listens, lo
 /// accepted. So which row is newer never depends on two computers agreeing about the time.</param>
 public sealed record CloudTrackPlays(
     [property: JsonPropertyName("rpmId")] string RpmId,
+    [property: JsonPropertyName("deviceId")] string DeviceId,
+    [property: JsonPropertyName("plays")] long Plays,
+    [property: JsonPropertyName("lastPlayedAt")] long LastPlayedAt,
+    [property: JsonPropertyName("updatedAt")] long UpdatedAt);
+
+/// <summary>One device's running total for one list, as <c>cloud/list-plays</c> lists it.</summary>
+/// <param name="Key">The list's shared key (see <see cref="Library.ListPlayKeys"/>).</param>
+/// <param name="LastPlayedAt">That device's own clock, in unix milliseconds.</param>
+/// <param name="UpdatedAt">The store's write stamp, in unix seconds: what the next read asks from.</param>
+public sealed record CloudListPlays(
+    [property: JsonPropertyName("key")] string Key,
     [property: JsonPropertyName("deviceId")] string DeviceId,
     [property: JsonPropertyName("plays")] long Plays,
     [property: JsonPropertyName("lastPlayedAt")] long LastPlayedAt,

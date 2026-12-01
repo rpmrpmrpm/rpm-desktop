@@ -1462,7 +1462,13 @@ public sealed partial class PegasusChrome
         //
         // Not a tab stop: the RemoteLine around it takes the focus, so OK, a held OK and the Menu key all
         // arrive on one element (see RemoteLine).
-        var play = () => PlayFromDrawer(songs, index, new SleeveInHand.None());
+        // A song of a list played from its page plays the list on from there: a start of the list, counted as
+        // one (see NoteListPlayed). A record's song is a record's.
+        Action play = () =>
+        {
+            if (PlayFromDrawer(songs, index, new SleeveInHand.None()) && inList)
+                NoteListPlayed(_recordList);
+        };
         var press = new Button
         {
             Style = (Style)Resources["PegasusPlainButton"],
@@ -1512,10 +1518,11 @@ public sealed partial class PegasusChrome
 
     /// <summary>The record in an order nobody chose, shuffled here and played straight, so the player's
     /// own shuffle switch is left alone. The same bargain the drawer's key strikes.</summary>
-    private void PlayShuffledList(List<TrackInfo> songs, SleeveInHand sleeve)
+    /// <returns>Whether anything was put on (see PlayFromDrawer).</returns>
+    private bool PlayShuffledList(List<TrackInfo> songs, SleeveInHand sleeve)
     {
         if (songs.Count == 0)
-            return;
+            return false;
 
         var order = songs.ToList();
         for (var i = order.Count - 1; i > 0; i--)
@@ -1523,7 +1530,7 @@ public sealed partial class PegasusChrome
             var j = System.Random.Shared.Next(i + 1);
             (order[i], order[j]) = (order[j], order[i]);
         }
-        PlayFromDrawer(order, 0, sleeve);
+        return PlayFromDrawer(order, 0, sleeve);
     }
 
     /// <summary>What the mini player is up for. Read off the tick (see OnRendering) and stated as one of

@@ -1576,19 +1576,19 @@ public sealed partial class PlaylistView : UserControl
     private void DetailPlay_Click(object sender, RoutedEventArgs e)
     {
         if (Model is { } m && _detailRows.Count > 0)
-            m.PlayRows(_detailRows, shuffle: false, OpenGenerated);
+            m.PlayRows(_detailRows, shuffle: false, OpenGenerated, _detailItem);
     }
 
     private void DetailShuffle_Click(object sender, RoutedEventArgs e)
     {
         if (Model is { } m && _detailRows.Count > 0)
-            m.PlayRows(_detailRows, shuffle: true, OpenGenerated);
+            m.PlayRows(_detailRows, shuffle: true, OpenGenerated, _detailItem);
     }
 
     private void DetailAutoMix_Click(object sender, RoutedEventArgs e)
     {
         if (Model is { } m && _detailRows.Count > 0)
-            m.AutoMixRows(_detailRows, OpenGenerated);
+            m.AutoMixRows(_detailRows, OpenGenerated, _detailItem);
     }
 
     /// <summary>
@@ -1781,7 +1781,7 @@ public sealed partial class PlaylistView : UserControl
             return;
         }
 
-        m.PlayRowInList(_detailRows, row, OpenGenerated);
+        m.PlayRowInList(_detailRows, row, OpenGenerated, _detailItem);
     }
 
     /// <summary>
@@ -1830,7 +1830,7 @@ public sealed partial class PlaylistView : UserControl
         // Starting the DJ on a row is an action on that row and not on the selection: the DJ gets this
         // track and everything after it in the open list, which is what the queue becomes.
         if (target.Count == 1)
-            flyout.Items.Add(Item(Loc.Get("Dj_StartHere"), GlyphDj, () => m.StartDjFromRow(_detailRows, row, OpenGenerated)));
+            flyout.Items.Add(Item(Loc.Get("Dj_StartHere"), GlyphDj, () => m.StartDjFromRow(_detailRows, row, OpenGenerated, _detailItem)));
 
         // A radio starts from one song, so it is offered on one row, like the DJ above.
         if (target.Count == 1)

@@ -785,6 +785,10 @@ public sealed partial class CloudSyncService
         // CloudSyncService.Listens.
         await SyncListensAsync(db, ct);
 
+        // How often each list has been played, beside the listening log and under the same device. See
+        // CloudSyncService.ListPlays.
+        await SyncListPlaysAsync(db, ct);
+
         // What the listener said about the generated lists here, for the lists the store cuts. See
         // CloudSyncService.ListSayings.
         await SyncListSayingsAsync(db, ct);

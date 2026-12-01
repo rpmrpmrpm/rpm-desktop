@@ -82,6 +82,11 @@ public sealed partial class LibraryDatabase
 
     /// <summary>The lists played most, most first. Ties go to the most recent play, so two lists with
     /// one play each are offered newest first, not in whatever order the table holds them.</summary>
+    /// <remarks>
+    /// The totals are the merged ones: this library's own plays plus what the listener's other devices
+    /// reported (see LibraryDatabase.PlaylistPlaysShared), and the last play is the latest of them. So a
+    /// list started on the phone this morning is the list played last here too.
+    /// </remarks>
     /// <param name="newestFirst">The lists played last first instead: the quick selection's order (Chivan,
     /// 2026-11-04: ranked by plays it was the same favourites month after month).</param>
     public IReadOnlyList<PlaylistPlayRow> QueryMostPlayedPlaylists(int count, bool newestFirst = false)
@@ -89,31 +94,20 @@ public sealed partial class LibraryDatabase
         if (count <= 0)
             return [];
 
+        List<PlaylistPlayRow> merged;
         using (ReadLock.Take())
-        {
-            using var cmd = Reader.CreateCommand();
-            cmd.CommandText =
-                """
-                SELECT kind, key, plays, last_played_utc_ticks
-                FROM playlist_play
-                WHERE plays > 0
-                ORDER BY CASE WHEN $newest THEN last_played_utc_ticks ELSE plays END DESC, last_played_utc_ticks DESC
-                LIMIT $n
-                """;
-            cmd.Parameters.AddWithValue("$n", count);
-            cmd.Parameters.AddWithValue("$newest", newestFirst);
+            merged = MergedPlaylistPlaysLocked();
 
-            using var reader = cmd.ExecuteReader();
-            var rows = new List<PlaylistPlayRow>();
-            while (reader.Read())
-                rows.Add(new PlaylistPlayRow(
-                    (PlaylistPlayKind)reader.GetInt64(0),
-                    reader.GetString(1),
-                    (int)reader.GetInt64(2),
-                    reader.GetInt64(3)));
-
-            return rows;
-        }
+        return
+        [
+            .. merged
+                .Where(r => r.Plays > 0)
+                .OrderByDescending(r => newestFirst ? r.LastPlayedUtcTicks : r.Plays)
+                .ThenByDescending(r => r.LastPlayedUtcTicks)
+                .ThenBy(r => r.Kind)
+                .ThenBy(r => r.Key, StringComparer.Ordinal)
+                .Take(count),
+        ];
     }
 
     /// <summary>The tracks played most, most first. This is the songs part of the home screen's quick

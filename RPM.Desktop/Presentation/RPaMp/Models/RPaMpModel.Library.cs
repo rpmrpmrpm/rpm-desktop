@@ -294,8 +294,14 @@ public partial class RPaMpModel
         var tracks = Listed();
         var start = tracks.FindIndex(t => string.Equals(t.FilePath, wanted, StringComparison.OrdinalIgnoreCase));
 
-        if (start >= 0)
-            PlayAlbumFrom(tracks, start);
+        if (start < 0)
+            return;
+
+        PlayAlbumFrom(tracks, start);
+
+        // A song of a playlist listed whole plays the playlist on from there: a start of that list.
+        if (WholePlaylistListed() is { } list)
+            ListPlayCounter.Kept(_library, list);
     }
 
     /// <summary>
@@ -331,10 +337,26 @@ public partial class RPaMpModel
             return;
 
         if (enqueue)
+        {
             AddTracks(tracks, startPlaying: false);
-        else
-            PlayAlbumFrom(tracks, 0);
+            return;
+        }
+
+        PlayAlbumFrom(tracks, 0);
+
+        // Play with nothing picked, on a playlist listed whole, is that list put on: counted as a play of it.
+        // A few songs picked out of it, or Add, is not.
+        if (rows.Count == _libTracks.Count && WholePlaylistListed() is { } list)
+            ListPlayCounter.Kept(_library, list);
     }
+
+    /// <summary>The playlist this pane is listing whole (a playlist picked in the tree, with no search and no
+    /// artist or album narrowing it), or null. What a start from the pane counts as a list's play.</summary>
+    private long? WholePlaylistListed() =>
+        LibPick is { Scope: AmpScope.Playlist, PlaylistId: > 0 } node
+        && string.IsNullOrWhiteSpace(_libSearch) && LibArtist is null && LibAlbum is null
+            ? node.PlaylistId
+            : null;
 
     /// <summary>How many songs are listed. What the pane counts off when nothing is picked.</summary>
     public int LibTrackCount => _libTracks.Count;

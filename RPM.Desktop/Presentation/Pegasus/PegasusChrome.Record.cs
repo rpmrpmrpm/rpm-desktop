@@ -407,6 +407,7 @@ public sealed partial class PegasusChrome
         var root = found.Root;
 
         _recordCard = card;
+        _recordList = null;   // a record, not a list: nothing played from here counts as a list's play
         _recordTracks = rows.Select(t => t.ToTrackInfo(root)).ToList();
 
         BuildRecord(card, rows, meta, scale);
@@ -1332,7 +1333,9 @@ public sealed partial class PegasusChrome
                     SaveRecordRating(card.Folder, given);
                     if (_recordStars is { } row)
                         row.Value = given;
-                }),
+                },
+                // Taken when the menu opens: the list it was opened on, whatever the screen holds by the press.
+                Played: card is null && _recordList is { } list ? () => NoteListPlayed(list) : null),
             withPlay: false);
 
         menu.Placement = Microsoft.UI.Xaml.Controls.Primitives.FlyoutPlacementMode.BottomEdgeAlignedLeft;
@@ -1451,6 +1454,8 @@ public sealed partial class PegasusChrome
     /// does with them.</param>
     /// <param name="ToggleFavorite">What Favourite album (or Remove from favourites) does.</param>
     /// <param name="Rate">What a choice under Rate album does with the stars chosen.</param>
+    /// <param name="Played">What Play and Shuffle do once the songs are on: a list on the record screen counts
+    /// as played (see NoteListPlayed). Null for a record. Add to queue and Play next are not plays.</param>
     private sealed record RecordMenuSubject(
         string Name,
         bool IsList,
@@ -1459,7 +1464,8 @@ public sealed partial class PegasusChrome
         int Stars,
         Action<Action<List<TrackInfo>, SleeveInHand>> WithSongs,
         Action ToggleFavorite,
-        Action<int> Rate);
+        Action<int> Rate,
+        Action? Played = null);
 
     /// <summary>The entries of a record's menu, at the desktop's menu size (see <see cref="ShowRecordMenu"/>),
     /// with Play first where <paramref name="withPlay"/> is set. The favourite entry and Rate album are
@@ -1471,9 +1477,17 @@ public sealed partial class PegasusChrome
 
         if (withPlay)
             menu.Items.Add(MenuEntry(Strings.Loc.Get("AlbumMenu_Play"),
-                                     () => on.WithSongs((songs, sleeve) => PlayFromDrawer(songs, 0, sleeve)), PlayGlyph));
+                                     () => on.WithSongs((songs, sleeve) =>
+                                     {
+                                         if (PlayFromDrawer(songs, 0, sleeve))
+                                             on.Played?.Invoke();
+                                     }), PlayGlyph));
         menu.Items.Add(MenuEntry(Strings.Loc.Get(on.IsList ? "AlbumMenu_Shuffle" : "AlbumGrid_Shuffle"),
-                                 () => on.WithSongs(PlayShuffledList), ShuffleGlyph));
+                                 () => on.WithSongs((songs, sleeve) =>
+                                 {
+                                     if (PlayShuffledList(songs, sleeve))
+                                         on.Played?.Invoke();
+                                 }), ShuffleGlyph));
         menu.Items.Add(MenuEntry(Strings.Loc.Get("Tv_Album_AddToQueue"),
                                  () => on.WithSongs((songs, _) => QueueSongs(songs, next: false, on.Name)), QueueGlyph));
         menu.Items.Add(MenuEntry(Strings.Loc.Get("AlbumMenu_PlayNext"),

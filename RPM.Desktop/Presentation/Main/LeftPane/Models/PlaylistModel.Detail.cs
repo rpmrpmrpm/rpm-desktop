@@ -438,7 +438,11 @@ public sealed partial class PlaylistModel
     /// <param name="generated">Which of the library's own lists this is, or null for a stored playlist,
     /// a folder or the queue. It has no default: it decides whether the transport shows its verdict
     /// keys, and a caller that forgot it would never show them.</param>
-    public void PlayRows(IReadOnlyList<PlaylistTrackRow> rows, bool shuffle, SmartPlaylistId? generated)
+    /// <param name="list">The row the page is open on, so a list started here is counted as played (see
+    /// <see cref="NoteListPlayed"/>; a folder or the queue is not a list and is not counted). No default, for
+    /// the same reason as <paramref name="generated"/>: a caller that forgot it would count nothing.</param>
+    public void PlayRows(
+        IReadOnlyList<PlaylistTrackRow> rows, bool shuffle, SmartPlaylistId? generated, PlaylistTreeItem? list)
     {
         if (rows.Count == 0)
             return;
@@ -447,6 +451,7 @@ public sealed partial class PlaylistModel
             tracks = tracks.OrderBy(_ => Random.Shared.Next()).ToList();
         _amp.AddTracks(tracks, play: true);
         NoteGenerated(generated);
+        NoteListPlayed(list);
     }
 
     /// <summary>Tells the deck that the queue it was just given is one of the library's own lists, if
@@ -460,13 +465,14 @@ public sealed partial class PlaylistModel
 
     /// <summary>Gives the whole detail list to the DJ, which orders it and plays it as one continuous
     /// beat-matched mix. The DJ decides the order, not the list. That is the purpose of the button.</summary>
-    public void AutoMixRows(IReadOnlyList<PlaylistTrackRow> rows, SmartPlaylistId? generated)
+    public void AutoMixRows(IReadOnlyList<PlaylistTrackRow> rows, SmartPlaylistId? generated, PlaylistTreeItem? list)
     {
         ArgumentNullException.ThrowIfNull(rows);
         if (rows.Count == 0)
             return;
         _amp.StartDjSet([.. rows.Select(r => r.Info)]);
         NoteGenerated(generated);
+        NoteListPlayed(list);
     }
 
     /// <summary>
@@ -477,9 +483,12 @@ public sealed partial class PlaylistModel
     /// track plays where it stands. The queue is a running order that someone built, and jumping inside
     /// it must not rewrite it. The track of a stored playlist makes the queue from that track down to
     /// the end of that playlist, which is what picking a track from a list asks for.</para>
+    ///
+    /// <para>Playing the list on from one of its songs starts the list, and is counted as a play of it.
+    /// A queued track played where it stands, or a row's record, is not.</para>
     /// </summary>
     public void PlayRowInList(
-        IReadOnlyList<PlaylistTrackRow> rows, PlaylistTrackRow row, SmartPlaylistId? generated)
+        IReadOnlyList<PlaylistTrackRow> rows, PlaylistTrackRow row, SmartPlaylistId? generated, PlaylistTreeItem? list)
     {
         if (row.QueueIndex is { } queued)
         {
@@ -497,6 +506,7 @@ public sealed partial class PlaylistModel
         }
         _amp.PlayTracksFrom([.. rows.Skip(at).Select(r => r.Info)]);
         NoteGenerated(generated);
+        NoteListPlayed(list);
     }
 
     /// <summary>
@@ -505,12 +515,13 @@ public sealed partial class PlaylistModel
     /// and a row of a stored playlist do the same thing here. This is what "here" means in a list.
     /// </summary>
     public void StartDjFromRow(
-        IReadOnlyList<PlaylistTrackRow> rows, PlaylistTrackRow row, SmartPlaylistId? generated)
+        IReadOnlyList<PlaylistTrackRow> rows, PlaylistTrackRow row, SmartPlaylistId? generated, PlaylistTreeItem? list)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(row);
         _amp.StartDjSet(AlbumTracklist.From([.. rows.Select(r => r.Info)], row.Info));
         NoteGenerated(generated);
+        NoteListPlayed(list);
     }
 
     /// <summary>"Start radio" on a row: that song plays and the queue fills with similar songs. The list

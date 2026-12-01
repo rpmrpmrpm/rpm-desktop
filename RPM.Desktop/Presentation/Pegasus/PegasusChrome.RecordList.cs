@@ -49,6 +49,29 @@ public sealed partial class PegasusChrome
             : ListCoverDoor;
     }
 
+    /// <summary>The list on the record screen, or null while a record is on it: what a play started from that
+    /// screen's list menu or from one of its songs is counted as (<see cref="NoteListPlayed"/>).</summary>
+    private ListCoverDoor? _recordList;
+
+    /// <summary>
+    /// Counts one play of a list started on these screens, through the app's one door for it
+    /// (<see cref="ListPlayCounter"/>). Called only where a press starts the list (its play key, Shuffle, a song
+    /// of it), never on opening it and never for Add to queue or Play next. A list read from a borrowed shelf is
+    /// somebody else's, and is not counted.
+    /// </summary>
+    private static void NoteListPlayed(ListCoverDoor? door)
+    {
+        switch (door)
+        {
+            case ListCoverDoor.Generated g:
+                ListPlayCounter.Generated(Library, g.Id);
+                break;
+            case ListCoverDoor.Kept { Shelf: PlaylistShelf.Own } k:
+                ListPlayCounter.Kept(Library, k.NodeId);
+                break;
+        }
+    }
+
     /// <summary>A stored list's cover for the record screen. A picture that could not be drawn is shown as
     /// none. The screen keeps nothing, so the next time it opens the list it asks again.</summary>
     private static async Task<PlaylistArt.Drawn> KeptCoverAsync(ListCoverDoor.Kept k)
@@ -97,6 +120,7 @@ public sealed partial class PegasusChrome
             return;
 
         _recordCard = null;
+        _recordList = cover;
         _recordTracks = rows.Select(t => t.ToTrackInfo(root)).ToList();
 
         BuildListRecord(entry, cover, rows, scale);
@@ -216,7 +240,11 @@ public sealed partial class PegasusChrome
         var height = 46 * scale;
 
         var play = RecordKey("", Strings.Loc.Get("Playlists_Play"), scale, height,
-                             () => PlayFromDrawer(_recordTracks, 0, RecordSleeve()), out _);
+                             () =>
+                             {
+                                 if (PlayFromDrawer(_recordTracks, 0, RecordSleeve()))
+                                     NoteListPlayed(cover);
+                             }, out _);
         play.HorizontalAlignment = HorizontalAlignment.Stretch;
         Grid.SetColumn(play, 0);
         _recordPlayKey = play;

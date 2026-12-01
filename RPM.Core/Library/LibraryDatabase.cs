@@ -1983,6 +1983,11 @@ public sealed partial class LibraryDatabase : IDisposable
         // a walk of the index.
         Execute("CREATE INDEX IF NOT EXISTS idx_playlist_play_plays ON playlist_play(plays DESC)");
 
+        // What the store has taken of each list's total, and the other devices' totals beside them (see
+        // LibraryDatabase.PlaylistPlaysShared). Created on every open and not behind a version step, for the
+        // same reason as release_type above.
+        CreateListPlayTables();
+
         // The primary key is one row per (track, kind). This index is the other direction: every song
         // that a list has been told to stop offering, which is what NotTurnedDown asks on every
         // generated list that is drawn.

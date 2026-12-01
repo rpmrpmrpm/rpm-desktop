@@ -485,47 +485,33 @@ public sealed partial class PlaylistModel
         if (play && item.Kind == PlaylistRowKind.Smart)
             _amp.NoteGenerated(item.SmartId);
 
-        // Only a row that started playing counts as a play. It is written here, because this is the one
-        // door that every way of starting a list goes through. The tree's own play, its menu and the detail
-        // view's button all reach Send. See LibraryDatabase.PlaylistPlays for why the count exists at all.
-        // Nothing recorded plays before, so "the lists you play most" had no answer.
+        // Only a row that started playing counts as a play. "Add to now playing" does not. The list's own
+        // page counts its Play, Shuffle, Mix and songs through the same door (see PlaylistModel.Detail).
         if (play)
             NoteListPlayed(item);
     }
 
     /// <summary>
-    /// Counts one play of a list, kept or generated.
+    /// Counts one play of a list, kept or generated, through the one door every surface uses
+    /// (<see cref="ListPlayCounter"/>).
     ///
-    /// <para>This is done quietly, after the tracks have gone to the player. A count is housekeeping, and a
-    /// list must never fail to play because the mirror could not be written. A row that is neither a
-    /// playlist nor a generated list (a folder, a song, or the now playing row) is not a list, and it is
-    /// not counted.</para>
+    /// <para>A row that is neither a playlist nor a generated list (a folder, a song, or the now playing row)
+    /// is not a list, and it is not counted. A nested reference to a playlist plays that playlist, so it counts
+    /// as that playlist.</para>
     /// </summary>
-    private void NoteListPlayed(PlaylistTreeItem item)
+    internal void NoteListPlayed(PlaylistTreeItem? item)
     {
-        if (!_library.IsOpen)
-            return;
-
-        var (kind, key) = item.Kind switch
+        switch (item)
         {
-            PlaylistRowKind.Smart
-                => (PlaylistPlayKind.Generated, LibraryDatabase.PlaylistKey(item.SmartId)),
-            PlaylistRowKind.Playlist when item.NodeId is { } node
-                => (PlaylistPlayKind.Kept,
-                    node.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            _ => (PlaylistPlayKind.Kept, ""),
-        };
-
-        if (key.Length == 0)
-            return;
-
-        try
-        {
-            _library.Shelf.NotePlaylistPlayed(kind, key, DateTime.UtcNow.Ticks);
-        }
-        catch
-        {
-            // A count that cannot be written is not a reason for a list not to play.
+            case { Kind: PlaylistRowKind.Smart }:
+                ListPlayCounter.Generated(_library, item.SmartId);
+                break;
+            case { Kind: PlaylistRowKind.Playlist, NodeId: { } node }:
+                ListPlayCounter.Kept(_library, node);
+                break;
+            case { Kind: PlaylistRowKind.Ref, RefPlaylistId: { } target }:
+                ListPlayCounter.Kept(_library, target);
+                break;
         }
     }
 

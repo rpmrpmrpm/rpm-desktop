@@ -3747,7 +3747,10 @@ public sealed partial class HomeView : UserControl
         // Three selections' worth of songs and records, because each record is offered once and the songs played
         // last are often several from one record.
         var songs = db.QueryMostPlayedTracks(QuickPicks.Count * 3, newestFirst: true);
-        var played = db.QueryMostPlayedPlaylists(QuickPicks.Count, newestFirst: true);
+        // The totals are merged with the listener's other devices (a list started on the phone is played last
+        // here too), so more are asked for than are shown: a list counted elsewhere that this collection draws no
+        // card for is stepped past below, and must not take a place one that it does draw would have had.
+        var played = db.QueryMostPlayedPlaylists(QuickPicks.Count * 3, newestFirst: true);
 
         // The records come from the same reading of the shelf the rows are drawn from, so the quick
         // selection and the Recently listened row agree about when a record was played.
@@ -3761,7 +3764,7 @@ public sealed partial class HomeView : UserControl
         // A played list this screen has no card for is stepped past and not drawn bare. The card is
         // where the name, the colour and the mark come from, and a list that has been deleted since it
         // was played has none of them.
-        var playlists = played.Select(r => r.Key).Where(byKey.ContainsKey).ToList();
+        var playlists = played.Select(r => r.Key).Where(byKey.ContainsKey).Take(QuickPicks.Count).ToList();
 
         // A radio on the song played last, and on the next one by somebody else. See QuickPicks.RadioSeeds.
         var radios = QuickPicks.RadioSeeds(

@@ -945,10 +945,12 @@ public sealed partial class PegasusChrome
     /// <param name="sleeve">The sleeve the screen already has decoded
     /// for what it plays, handed to the player for the moment before the header's own cover (see HandOver),
     /// or <see cref="SleeveInHand.None"/>. Not defaulted: each screen says which it is.</param>
-    private void PlayFromDrawer(IReadOnlyList<TrackInfo> tracks, int from, SleeveInHand sleeve)
+    /// <returns>Whether anything was put on: false with no player or nothing to play, so a screen that counts
+    /// a list's play (NoteListPlayed) counts only a start that happened.</returns>
+    private bool PlayFromDrawer(IReadOnlyList<TrackInfo> tracks, int from, SleeveInHand sleeve)
     {
         if (_amp is null || tracks.Count == 0)
-            return;
+            return false;
         _amp.PlayAlbumFrom(tracks, from);
 
         // Set before the composition comes up, so it comes up with the sleeve already on it.
@@ -963,6 +965,8 @@ public sealed partial class PegasusChrome
         // player shows what came on and is the way to the record (see PegasusChrome.Home).
         if (!HomeInFront)
             HideLibrary();
+
+        return true;
     }
 
     // The size of it.
