@@ -112,6 +112,23 @@ public class CoverOverlayTests : IDisposable
     /// <para>The picture behind is flat white, which no border in the palette is.</para>
     /// </remarks>
     [Fact]
+    public void Every_list_made_from_listening_stands_on_the_room_and_no_mood_list_does()
+    {
+        SmartPlaylistKind[] fromListening =
+        [
+            SmartPlaylistKind.RightNow, SmartPlaylistKind.OnRepeat, SmartPlaylistKind.FavoriteTracks,
+            SmartPlaylistKind.FirstListens, SmartPlaylistKind.LovedAndForgotten, SmartPlaylistKind.Rediscover,
+            SmartPlaylistKind.LateNight, SmartPlaylistKind.MostPlayed, SmartPlaylistKind.RecentlyAdded,
+            SmartPlaylistKind.RecentlyPlayed, SmartPlaylistKind.NeverPlayed, SmartPlaylistKind.PlayedNotLoved,
+            SmartPlaylistKind.KeepSkipping,
+        ];
+        foreach (var kind in fromListening)
+            Assert.True(CoverOverlay.Roomed(kind), $"{kind} should stand on the room");
+        foreach (var kind in SmartPlaylists.Moods)
+            Assert.False(CoverOverlay.Roomed(kind), $"{kind} keeps its photograph or figure");
+    }
+
+    [Fact]
     public void A_list_that_is_not_roomed_is_framed_over_its_own_picture()
     {
         Assert.False(CoverOverlay.Roomed(SmartPlaylistKind.Calm));

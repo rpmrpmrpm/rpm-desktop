@@ -315,22 +315,31 @@ internal static class CoverOverlay
     /// already wear.
     /// </summary>
     /// <remarks> <b>This is not the same question as whether a list is framed.</b> Every generated list is
-    /// framed now. These five have nothing else to put behind the window, so the room is drawn there. The
-    /// other lists already have a picture. That is a photograph, where one was kept for the list, or the
-    /// figure rolled from the list's own two numbers otherwise. The frame goes over that picture (<see
-    /// cref="Over"/>).
+    /// framed now. Every list made from listening (the thirteen kinds of <see cref="SmartPlaylists.Listening"/>
+    /// below) stands on the room: they have no photograph, and the room is the cover the user chose for them
+    /// (2026-12-01), in place of the figure they used to fall back to. The mood lists keep their photograph,
+    /// or the figure rolled from the list's own two numbers where none was kept. The frame goes over that
+    /// picture (<see cref="Over"/>).
     ///
     /// <para>This is a switch with a fallback arm. So adding a list to the room is one line. Forgetting to
     /// add one does not leave a list with no cover at all.</para>
     /// </remarks>
     internal static bool Roomed(SmartPlaylistKind kind) => kind switch
     {
-        // "Your mix" (Right now) comes first, then these four.
+        // "Your mix" (Right now) comes first, then the rest of the lists made from listening.
         SmartPlaylistKind.RightNow => true,
         SmartPlaylistKind.OnRepeat => true,
         SmartPlaylistKind.FavoriteTracks => true,
         SmartPlaylistKind.FirstListens => true,
         SmartPlaylistKind.LovedAndForgotten => true,
+        SmartPlaylistKind.Rediscover => true,
+        SmartPlaylistKind.LateNight => true,
+        SmartPlaylistKind.MostPlayed => true,
+        SmartPlaylistKind.RecentlyAdded => true,
+        SmartPlaylistKind.RecentlyPlayed => true,
+        SmartPlaylistKind.NeverPlayed => true,
+        SmartPlaylistKind.PlayedNotLoved => true,
+        SmartPlaylistKind.KeepSkipping => true,
         _ => false,
     };
 

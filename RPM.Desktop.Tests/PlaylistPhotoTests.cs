@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
 using RPM.Core.Library;
+using RPM.Core.Metadata;
 using RPM.Core.Metadata.Providers;
 using RPM.Desktop.Presentation.Common;
 using SkiaSharp;
@@ -81,6 +83,36 @@ public class PlaylistPhotoTests
             Assert.True(look is not null, $"{entry.GetProperty("file").GetString()}: no look at all");
             Assert.Equal(look!.Value.Query, entry.GetProperty("query").GetString());
         }
+    }
+
+    /// <summary>
+    /// Every mood list that can be shown has a photograph, whether or not this collection fills it: the
+    /// whole-collection lists and the decades, every genre row of a mood that is broken out by genre (the
+    /// tree offers the ones a collection fills; the genre pages show absorbed ones too, so only dropped
+    /// squares are left out), and every mood in every decade.
+    ///
+    /// <para>Without one a list falls back to its drawn figure, which the user asked never to see on a
+    /// mood list (2026-12-01). A genre or a mood added later fails here until it has its picture.</para>
+    /// </summary>
+    [Fact]
+    public void Every_mood_list_has_a_photograph()
+    {
+        var wanted = new List<SmartPlaylistId>();
+        foreach (var kind in SmartPlaylists.Moods)
+            wanted.Add(SmartPlaylistId.WholeShelf(kind));
+        foreach (var decade in SmartPlaylists.Decades)
+            wanted.Add(SmartPlaylistId.In(decade));
+        foreach (var kind in SmartPlaylists.BrokenOutByGenre)
+            foreach (var genre in Genres.All)
+                if (genre != Genres.Unknown && !MoodSets.IsDropped(kind, genre))
+                    wanted.Add(SmartPlaylistId.Within(kind, genre));
+        foreach (var kind in SmartPlaylists.BrokenOutByEra)
+            foreach (var decade in SmartPlaylists.Decades)
+                wanted.Add(SmartPlaylistId.InEra(kind, decade));
+
+        var missing = wanted.Where(id => PlaylistPhotos.For(id) is null).ToList();
+        Assert.True(missing.Count == 0,
+            $"{missing.Count} mood lists have no photograph:\n" + string.Join("\n", missing));
     }
 
     /// <summary>The generated table says what the JSON says. The two come apart the moment somebody
