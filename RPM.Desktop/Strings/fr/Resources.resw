@@ -8067,6 +8067,146 @@
     <value>Pochettes conservées sur ce téléphone pour un affichage instantané. Elles sont retéléchargées au besoin.</value>
     <comment>Explains the artwork cache on the iPhone profile, under its size.</comment>
   </data>
+  <data name="Rpm_Profile_TabAll" xml:space="preserve">
+    <value>Tous les messages</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with everything the person posted.</comment>
+  </data>
+  <data name="Rpm_Profile_TabReviews" xml:space="preserve">
+    <value>Critiques</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the person's album reviews.</comment>
+  </data>
+  <data name="Rpm_Profile_TabFavorites" xml:space="preserve">
+    <value>Favoris</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the songs, albums and stations the person hearted.</comment>
+  </data>
+  <data name="Rpm_Profile_TabReplies" xml:space="preserve">
+    <value>Réponses</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the replies the person wrote.</comment>
+  </data>
+  <data name="Rpm_Profile_TabRecommendations" xml:space="preserve">
+    <value>Recommandations</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the tab with the songs, albums and stations the person recommends.</comment>
+  </data>
+  <data name="Rpm_Profile_TabNotReady" xml:space="preserve">
+    <value>Cette partie de la page n'est pas encore prête. Réessayez un peu plus tard.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): shown in a tab whose server answer is not available yet.</comment>
+  </data>
+  <data name="Rpm_Profile_ReviewsEmptyOwn" xml:space="preserve">
+    <value>Vous n'avez encore critiqué aucun album. Ouvrez-en un que vous aimez et dites à tout le monde pourquoi.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Reviews tab on your own page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_ReviewsEmpty" xml:space="preserve">
+    <value>Pas encore de critiques.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Reviews tab on someone else's page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_RepliesEmptyOwn" xml:space="preserve">
+    <value>Vos réponses apparaissent ici. Lancez-vous dans une conversation sur le fil.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Replies tab on your own page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_RepliesEmpty" xml:space="preserve">
+    <value>Pas encore de réponses.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Replies tab on someone else's page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_RepliedTo" xml:space="preserve">
+    <value>A répondu à {0}</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a reply in the Replies tab; {0} is the name of the person replied to.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendationsEmptyOwn" xml:space="preserve">
+    <value>Partagez la musique que vous écoutez en boucle. Recommandez un morceau, un album ou une station et il apparaîtra ici.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Recommendations tab on your own page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendationsEmpty" xml:space="preserve">
+    <value>Pas encore de recommandations.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Recommendations tab on someone else's page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendSomething" xml:space="preserve">
+    <value>Recommander quelque chose</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the button on your own Recommendations tab that starts a recommendation.</comment>
+  </data>
+  <data name="Rpm_Profile_Recommend" xml:space="preserve">
+    <value>Recommander</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): menu item on a song, album or station that recommends it on your page.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendsSong" xml:space="preserve">
+    <value>Recommande un morceau</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a recommended song.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendsAlbum" xml:space="preserve">
+    <value>Recommande un album</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a recommended album.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendsStation" xml:space="preserve">
+    <value>Recommande une station</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line over a recommended radio station.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendNote" xml:space="preserve">
+    <value>Dites pourquoi (facultatif)</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): placeholder of the note under a recommendation.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendSend" xml:space="preserve">
+    <value>Recommander</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the button that sends a recommendation.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendSent" xml:space="preserve">
+    <value>C'est recommandé. C'est maintenant sur votre page.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the bar shown after a recommendation was sent.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendPick" xml:space="preserve">
+    <value>Que voulez-vous recommander ?</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): title of the panel that picks what to recommend.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendSearch" xml:space="preserve">
+    <value>Rechercher dans votre collection et vos stations</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): placeholder of the search in the recommend panel.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendPlaying" xml:space="preserve">
+    <value>En cours de lecture</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the recommend panel's shortcut to what is playing now.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendHowDesktop" xml:space="preserve">
+    <value>Faites un clic droit sur un morceau, un album ou une station et choisissez Recommander.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): desktop hint on your own Recommendations tab.</comment>
+  </data>
+  <data name="Rpm_Profile_RecommendFailed" xml:space="preserve">
+    <value>Votre recommandation n'a pas pu être envoyée. Vérifiez votre connexion et réessayez.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): shown when sending a recommendation failed.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesShare" xml:space="preserve">
+    <value>Afficher mes favoris sur ma page</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the switch on your own Favourites tab.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesShareHint" xml:space="preserve">
+    <value>Toute personne qui ouvre votre page voit les morceaux, albums et stations que vous avez aimés. Désactivez l'option et ils disparaissent de votre page.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the line under the switch on your own Favourites tab.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesEmptyOwn" xml:space="preserve">
+    <value>Aimez les morceaux, albums et stations que vous adorez et ils apparaîtront ici.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Favourites tab on your own page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesEmpty" xml:space="preserve">
+    <value>Pas encore de favoris.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Favourites tab on someone else's page when it is empty.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesHidden" xml:space="preserve">
+    <value>{0} n'a pas partagé ses favoris.</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the Favourites tab on someone's page who keeps favourites private; {0} is their name.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesSongs" xml:space="preserve">
+    <value>Morceaux</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): section heading in the Favourites tab.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesAlbums" xml:space="preserve">
+    <value>Albums</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): section heading in the Favourites tab.</comment>
+  </data>
+  <data name="Rpm_Profile_FavoritesStations" xml:space="preserve">
+    <value>Stations</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): section heading in the Favourites tab.</comment>
+  </data>
+  <data name="Rpm_Profile_ShowAll" xml:space="preserve">
+    <value>Tout afficher</value>
+    <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the link that opens a whole Favourites section.</comment>
+  </data>
   <data name="Rpm_Queue_ToComeOne" xml:space="preserve">
     <value>1 morceau à venir</value>
     <comment>Subtitle of the iPhone queue panel when one track is left after this one.</comment>
