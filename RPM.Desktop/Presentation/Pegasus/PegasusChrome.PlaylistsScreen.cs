@@ -214,7 +214,8 @@ public sealed partial class PegasusChrome
         PlaylistsSpinner.Spinning = !_playlistsKnown;
         var db = library.Shelf;
         var whose = library.IsPeerView ? PlaylistShelf.Borrowed : PlaylistShelf.Own;
-        var asked = await Task.Run(() => library.Read(db, "Pegasus's playlists", mirror => ReadPlaylistCards(mirror, whose)));
+        var owner = ListLineText.Owner(library.IsPeerView);   // asked here: the worker may not ask the services
+        var asked = await Task.Run(() => library.Read(db, "Pegasus's playlists", mirror => ReadPlaylistCards(mirror, whose, owner)));
         if (read != _playlistsRead)
             return;
         PlaylistsSpinner.Spinning = false;
@@ -239,14 +240,16 @@ public sealed partial class PegasusChrome
     /// holds and whether any is explicit). A generated list's totals are one query; a made list is flattened,
     /// because a list can hold other lists.
     /// </summary>
-    private static PlaylistsRead ReadPlaylistCards(LibraryDatabase db, PlaylistShelf whose)
+    /// <param name="owner">The name of the person whose collection this is, for the line under each list they
+    /// made (<see cref="ListLineText.Owner"/>), or null.</param>
+    private static PlaylistsRead ReadPlaylistCards(LibraryDatabase db, PlaylistShelf whose, string? owner)
     {
         var top = new List<PlaylistsShelf>();
 
-        if (MadeForYou(db, whose) is { Count: > 0 } generated)
+        if (MadeForYou(db, whose, owner) is { Count: > 0 } generated)
             top.Add(new PlaylistsShelf(Loc.Get("Home_MadeForYou"), generated));
 
-        if (OwnPlaces(db, whose) is { Count: > 0 } own)
+        if (OwnPlaces(db, whose, owner) is { Count: > 0 } own)
             top.Add(new PlaylistsShelf(Loc.Get("Playlists_Title"), own));
 
         return new PlaylistsRead(top);
@@ -257,7 +260,7 @@ public sealed partial class PegasusChrome
     /// inside it), then the lists about listening. A shelf with no moods has the decades' folder at the top
     /// instead.
     /// </summary>
-    private static List<PlaylistsCard> MadeForYou(LibraryDatabase db, PlaylistShelf whose)
+    private static List<PlaylistsCard> MadeForYou(LibraryDatabase db, PlaylistShelf whose, string? owner)
     {
         var now = DateTime.UtcNow.Ticks;
         var borrowed = whose == PlaylistShelf.Borrowed;
@@ -271,7 +274,7 @@ public sealed partial class PegasusChrome
             if (tracks < SmartPlaylists.LeastToShow(id))
                 continue;
             shown.Add((id, new ListCard(
-                GeneratedListEntry(db, id), new ListCoverDoor.Generated(id), SongsLine(tracks), isExplicit)));
+                GeneratedListEntry(db, id), new ListCoverDoor.Generated(id), CardLine(id, owner, tracks), isExplicit)));
         }
 
         var decades = shown.Where(s => s.Id.IsWithinDecade).Select(s => (PlaylistsCard)s.Card).ToList();
@@ -331,7 +334,7 @@ public sealed partial class PegasusChrome
     /// by name, because the tree's own order means little on a wall of cards. Every folder holds the same,
     /// one level down.
     /// </summary>
-    private static List<PlaylistsCard> OwnPlaces(LibraryDatabase db, PlaylistShelf whose)
+    private static List<PlaylistsCard> OwnPlaces(LibraryDatabase db, PlaylistShelf whose, string? owner)
     {
         var nodes = db.GetPlaylistNodes();
         var byId = nodes.ToDictionary(n => n.Id);
@@ -367,7 +370,10 @@ public sealed partial class PegasusChrome
                     if (tracks.Count == 0)
                         continue;   // a list with no songs opens onto nothing
                     var isExplicit = tracks.Any(t => t.Advisory == ContentAdvisory.Explicit);
-                    lists.Add(new ListCard(entry, (ListCoverDoor.Kept)entry.Cover!, SongsLine(tracks.Count), isExplicit));
+                    // A borrowed copy of the owner's generated list says what that list would say.
+                    var lent = node.Cover is PlaylistCover.Generated generated ? generated.Id : (SmartPlaylistId?)null;
+                    lists.Add(new ListCard(entry, (ListCoverDoor.Kept)entry.Cover!, CardLine(lent, owner, tracks.Count),
+                                           isExplicit));
                 }
             }
 
@@ -376,8 +382,14 @@ public sealed partial class PegasusChrome
         }
     }
 
-    private static string SongsLine(int songs) =>
-        songs == 1 ? Loc.Get("Stats_SongsOne") : Loc.Format("Stats_Songs", songs);
+    /// <summary>
+    /// The line under a list's name, as on the television's playlists screen (<c>listKindLine</c> there): what
+    /// kind of list it is (<see cref="RPM.Core.Library.ListLine"/>), or for a list about listening how many
+    /// songs it holds.
+    /// </summary>
+    /// <param name="generated">Which generated list it is, or is a copy of. Null for a list somebody made.</param>
+    private static string CardLine(SmartPlaylistId? generated, string? owner, int songs) =>
+        ListLineText.For(RPM.Core.Library.ListLine.Of(generated, owner)) ?? ListLineText.Songs(songs);
 
     private void PlaylistsLanded(int read, PlaylistsRead lists)
     {

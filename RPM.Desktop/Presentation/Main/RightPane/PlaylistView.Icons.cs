@@ -144,8 +144,15 @@ public sealed partial class PlaylistView
         // Every tile on the grid shares one measurement, so the slider writes a size once and all the tiles
         // follow. It is written on every rebuild, not once. The rows belong to the TREE, and a folder
         // opened for the first time hands over rows that have never been tiles.
+        //
+        // The line under each name is written here as well. It depends on whose collection is open and on the
+        // generated lists' sizes, and a change to either ends in a reload, which ends in a rebuild.
+        var owner = model.ShelfOwner();
         foreach (var item in wanted)
+        {
             item.Metrics = _tileMetrics;
+            item.TileLine = model.TileLineFor(item, owner);
+        }
 
         if (!SameTiles(wanted))
         {
@@ -403,9 +410,9 @@ public sealed partial class PlaylistView
     private const double TileChrome = 16;
 
     /// <summary>What a tile spends under its square: seven of air, the caption's room, and the ten that the
-    /// button pads its foot with. The caption's 38 is the wall's two lines: 16, then 7, then 15. The tile
-    /// keeps that room whether the name uses one line or two. That is what holds each row on one
-    /// line.</summary>
+    /// button pads its foot with. The caption's 38 is the wall's two lines: the name's 16, then 7, then the
+    /// 15 of the line under it. Both lines keep that room when they are empty. That is what holds each row
+    /// on one line.</summary>
     private const double TileCaption = 7 + 38 + 10;
 
     /// <summary>The scroller's left and right padding together. It is taken off before the columns are

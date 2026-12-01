@@ -1228,6 +1228,23 @@ public sealed partial class PlaylistTreeItem : INotifyPropertyChanged
     public Library.Models.AlbumTileMetrics Metrics { get; internal set; } =
         RightPane.PlaylistIcons.Unmeasured;
 
+    private string _tileLine = "";
+
+    /// <summary>
+    /// The quiet line under the name on the grid, where a record shows its artist: what kind of row this is
+    /// (<see cref="RPM.Core.Library.ListLine"/>). For example "Folder", "Playlist by Sam", "Jazz", "Mood
+    /// playlist", or how much a list about listening holds.
+    ///
+    /// <para>It is written when the tiles of the grid are built (<c>PlaylistView.RebuildTiles</c>, from
+    /// <see cref="PlaylistModel.TileLineFor"/>), because it depends on things the row does not hold: whose
+    /// collection is open, and the sizes of the generated lists. The list view does not show it.</para>
+    /// </summary>
+    public string TileLine
+    {
+        get => _tileLine;
+        internal set { if (_tileLine == value) return; _tileLine = value; OnChanged(); }
+    }
+
     // The folder glyph is azure, as in the library grid. Playlists and items are white. The folder of
     // the generated lists is cyan, the colour of the brand, and not azure, because it is a row of the
     // app and not one of the rows of the user.

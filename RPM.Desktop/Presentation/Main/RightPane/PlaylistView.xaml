@@ -437,11 +437,12 @@
                          to be two sizes. See PlaylistView.FitTiles, which is AlbumWallView.RecomputeLayout
                          asked about this scroller.
 
-                         It differs only in the writing, because there is less of it. A record has a title
-                         over an artist. A playlist has a name. So the name uses BOTH lines of room: 16, then
-                         7, then 15, which is what the card's caption block measures. The name wraps into as
-                         much of that room as it needs. The tile is the same height either way, and that is
-                         what keeps a row of tiles on one line. -->
+                         The writing is the record's too. The name takes the record's title line and the
+                         line under it takes the artist line, in the same type: 16, then 7, then 15, which is
+                         what the card's caption block measures. Both lines keep their height when they are
+                         empty, so every tile is the same height, and that is what keeps a row of tiles on
+                         one line. The phones and the television show the same line under a playlist's name
+                         (see PlaylistTreeItem.TileLine). -->
                     <StackPanel Spacing="7">
                       <Grid Width="{x:Bind Metrics.Art, Mode=OneWay}" Height="{x:Bind Metrics.Art, Mode=OneWay}"
                             HorizontalAlignment="Center">
@@ -493,11 +494,9 @@
                                     Opacity="{x:Bind CloudPulse, Mode=OneWay}"/>
                         </Border>
                       </Grid>
-                      <!-- Up to two lines, then an ellipsis, centred under the square, in the card's own
-                           title colour. Long names are normal for a playlist. A single line would leave most
-                           of them ending in a dot. The text stands at the TOP of its room. So a one-line name
-                           sits under its picture, and does not float in the middle. -->
-                      <Grid MinHeight="38">
+                      <!-- One line, then an ellipsis, centred under the square, in the card's own title
+                           colour. The whole name is in the tile's tooltip. -->
+                      <Grid MinHeight="16">
                         <!-- The name and its badge are centred as ONE thing. This is the album card's own
                              arrangement, and it has its own cost. With a badge showing, the group's centre is
                              the centre, so the NAME sits half a badge-width to the left of the tile's centre
@@ -505,20 +504,22 @@
 
                              The name's cap is Metrics.TitleRoom, not Metrics.Art. Metrics.Art is the art less
                              the badge and the gap in front of it. The cap stops a long name from pushing the
-                             E off the tile. It also lets the name WRAP at all. A horizontal StackPanel
-                             measures its children with unlimited width. Without a cap, the text would run on
-                             one line for ever. -->
-                        <StackPanel Orientation="Horizontal" Spacing="4"
-                                    HorizontalAlignment="Center" VerticalAlignment="Top">
+                             E off the tile. A horizontal StackPanel measures its children with unlimited
+                             width. Without a cap, nothing would ever be trimmed. -->
+                        <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
                           <TextBlock Text="{x:Bind DisplayName, Mode=OneWay}" FontSize="12" FontWeight="SemiBold"
                                      Foreground="#F2FFFFFF" MaxWidth="{x:Bind Metrics.TitleRoom, Mode=OneWay}"
-                                     TextAlignment="Center" TextWrapping="Wrap" MaxLines="2"
-                                     TextTrimming="CharacterEllipsis" VerticalAlignment="Top"/>
-                          <ctl:ExplicitBadge Width="12" Height="12" VerticalAlignment="Top" Margin="0,2,0,0"
+                                     TextTrimming="CharacterEllipsis" MaxLines="1" VerticalAlignment="Center"/>
+                          <ctl:ExplicitBadge Width="12" Height="12" VerticalAlignment="Center"
                                              IsExplicit="{x:Bind IsExplicit, Mode=OneWay}"
                                              ToolTipService.ToolTip="{loc:Str Key=Library_Explicit}"/>
                         </StackPanel>
                       </Grid>
+                      <!-- What kind of row this is, where a record shows its artist: the album card's artist
+                           line, in its size and its quiet colour (see PlaylistTreeItem.TileLine). -->
+                      <TextBlock Text="{x:Bind TileLine, Mode=OneWay}" FontSize="11" Foreground="#99FFFFFF"
+                                 MinHeight="15" TextTrimming="CharacterEllipsis" MaxLines="1"
+                                 TextAlignment="Center"/>
                     </StackPanel>
                   </Button>
                 </DataTemplate>
