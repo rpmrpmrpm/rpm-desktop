@@ -71,6 +71,9 @@ internal sealed partial class FeedView : UserControl
     private readonly List<Page> _pages = [];
     private readonly FeedList _everyone;
 
+    /// <summary>The post box at the top of everyone's feed, as on the phones' Feed tab. Shown while signed in.</summary>
+    private readonly FeedComposer _feedBox;
+
     private int _tickets;
     private bool _closing;
     private DateTimeOffset _unreadAsked;
@@ -83,6 +86,32 @@ internal sealed partial class FeedView : UserControl
         _everyone = new FeedList(Column, Scroller, QuietLine,
             before => Community.GetFeedAsync(before, PageSize), everyone: true, "Rpm_Feed_Empty", postMenus: false);
         Wire(_everyone);
+        // A post written here goes to the top of the feed and of the reader's own page, if it is open.
+        _feedBox = new FeedComposer(Loc.Get("Rpm_Profile_PostPrompt"), async (body, song) =>
+        {
+            try
+            {
+                if (await FeedMayOffend.SendAsync(XamlRoot, check => Community.CreatePostAsync(body, song, check)) is not { } post)
+                    return FeedSent.Kept;
+                _everyone.Prepend(post);
+                foreach (var page in _pages)
+                {
+                    if (page.Person is { } parts && parts.UserId == Auth.UserId)
+                        parts.Tabs.AllList.Prepend(post);
+                }
+                return FeedSent.Sent;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
+                                           or RpmCommunityRejectedException or InvalidOperationException)
+            {
+                return FeedSent.Failed;
+            }
+        }, offerSong: true)
+        {
+            Visibility = Visibility.Collapsed,
+        };
+        // Above the quiet line and the cards: the feed list adds its cards after what is already there.
+        Column.Children.Insert(0, _feedBox);
         // A recommendation's item, or a favourite, opens the reader's copy of its record.
         FeedRecommend.AlbumRequested += folder => AlbumRequested?.Invoke(folder);
         // A recommendation sent from a menu or from the reader's own page goes to the top of that page.
@@ -216,6 +245,7 @@ internal sealed partial class FeedView : UserControl
         Heading.Text = Loc.Get(_pages.Any(p => p.Person is not null) ? "Rpm_Profile_Heading" : "Rpm_Tab_Feed");
 
         var signedIn = Auth.UserId is { Length: > 0 };
+        _feedBox.Visibility = Vis(signedIn);
         ProfileKey.Visibility = Vis(top is null && signedIn);
         BackKey.Visibility = Vis(top is not null);
         MenuKey.Visibility = Vis(top?.Person is { Profile: not null } && signedIn);
