@@ -207,7 +207,79 @@ public sealed record RpmPost(
     [property: JsonPropertyName("replyCount")] int ReplyCount,
     [property: JsonPropertyName("authorDeleted")] bool AuthorDeleted = false,
     [property: JsonPropertyName("authorSupporter")] bool AuthorSupporter = false,
-    [property: JsonPropertyName("authorDeveloper")] bool AuthorDeveloper = false);
+    [property: JsonPropertyName("authorDeveloper")] bool AuthorDeveloper = false,
+    [property: JsonPropertyName("recommend")] RpmRecommend? Recommend = null);
+
+/// <summary>An album a recommendation names.</summary>
+/// <param name="Artist">The album artist.</param>
+/// <param name="Year">0 when not known.</param>
+/// <param name="AlbumId">The community's id for the album (<see cref="RpmAlbum.AlbumId"/>), when the app
+/// already knew it; left out otherwise.</param>
+/// <param name="AlbumKey">Set by the server (<see cref="AlbumArt.KeyFor"/>); what an app sends is
+/// replaced, so it sends none.</param>
+public sealed record RpmAlbumRef(
+    [property: JsonPropertyName("artist")] string Artist,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("year")] int Year = 0,
+    [property: JsonPropertyName("albumId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AlbumId = null,
+    [property: JsonPropertyName("albumKey"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AlbumKey = null);
+
+/// <summary>A playlist a recommendation names. In the contract and refused by the server for now, so no
+/// app sends one and a card of this kind is not drawn.</summary>
+public sealed record RpmPlaylistRef(
+    [property: JsonPropertyName("ownerId")] string OwnerId,
+    [property: JsonPropertyName("playlistId")] string PlaylistId,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("trackCount")] int TrackCount = 0);
+
+/// <summary>
+/// What a recommendation post recommends: a song, an album or a radio station, as <see cref="Kind"/> says.
+/// Only the field of that kind is set. A kind this build does not know (a playlist, while those are
+/// closed, or anything newer) is not drawn at all (<see cref="Drawable"/>): the feeds leave the whole post
+/// out, as they leave out every kind they do not know.
+/// </summary>
+public sealed record RpmRecommend(
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("song"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RpmSong? Song = null,
+    [property: JsonPropertyName("album"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RpmAlbumRef? Album = null,
+    [property: JsonPropertyName("station"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] CloudListenedStation? Station = null,
+    [property: JsonPropertyName("playlist"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RpmPlaylistRef? Playlist = null)
+{
+    public const string SongKind = "song";
+    public const string AlbumKind = "album";
+    public const string StationKind = "station";
+
+    /// <summary>In the contract; the server refuses it while playlists cannot be shared, and this build
+    /// draws none.</summary>
+    public const string PlaylistKind = "playlist";
+
+    public static RpmRecommend Of(RpmSong song) => new(SongKind, Song: song);
+
+    public static RpmRecommend Of(RpmAlbumRef album) => new(AlbumKind, Album: album);
+
+    public static RpmRecommend Of(CloudListenedStation station) => new(StationKind, Station: station);
+
+    /// <summary>Whether this build can draw it: a song, album or station with the field of its kind set and
+    /// named. A playlist, or a kind from a newer server, is not.</summary>
+    [JsonIgnore]
+    public bool Drawable => Kind switch
+    {
+        SongKind => Song is { Title.Length: > 0 },
+        AlbumKind => Album is { Title.Length: > 0 },
+        StationKind => Station is { Name.Length: > 0 },
+        _ => false,
+    };
+}
+
+/// <summary>What a person's page feed shows: the <c>show</c> of <see cref="RpmCommunityClient.GetPersonFeedAsync"/>.
+/// A server older than the profile tabs ignores it and answers everything, so a reader filters the answer
+/// too (<see cref="RpmFeedPage.Only"/>).</summary>
+public static class RpmFeedShow
+{
+    public const string All = "all";
+    public const string Reviews = "reviews";
+    public const string Recommendations = "recommendations";
+}
 
 /// <summary>A review as a feed carries it: the review's own fields and the album's, in one object.</summary>
 /// <param name="Rating">Halves of a star, doubled: 1 to 10. Zero when the review has no rating.</param>
@@ -240,14 +312,34 @@ public sealed record RpmFeedReview(
         this with { Ups = changed.Ups, Downs = changed.Downs, Score = changed.Score, MyVote = changed.MyVote };
 }
 
-/// <summary>One entry of a feed: a post or a review, as <see cref="Kind"/> says.</summary>
-/// <param name="Kind">"post" or "review". Read through <see cref="Post"/> and <see cref="Review"/>, so an
-/// entry of a kind this build does not know is left out rather than drawn wrongly.</param>
+/// <summary>One entry of a feed: a post, a recommendation or a review, as <see cref="Kind"/> says.</summary>
+/// <param name="Kind">"post", "recommendation" or "review". Read through <see cref="RpmFeedPage.Known"/>, so
+/// an entry of a kind this build does not know is left out rather than drawn wrongly.</param>
+/// <param name="Post">Set on a post and on a recommendation (a post with <see cref="RpmPost.Recommend"/>).</param>
 public sealed record RpmFeedItem(
     [property: JsonPropertyName("kind")] string Kind,
     [property: JsonPropertyName("createdAt")] long CreatedAt,
     [property: JsonPropertyName("post")] RpmPost? Post = null,
-    [property: JsonPropertyName("review")] RpmFeedReview? Review = null);
+    [property: JsonPropertyName("review")] RpmFeedReview? Review = null)
+{
+    public const string PostKind = "post";
+    public const string ReviewKind = "review";
+    public const string RecommendationKind = "recommendation";
+
+    /// <summary>The entry for a post this reader just wrote: a recommendation when it carries one.</summary>
+    public static RpmFeedItem Of(RpmPost post) =>
+        new(post.Recommend is null ? PostKind : RecommendationKind, post.CreatedAt, post);
+
+    public bool Is(string kind) => string.Equals(Kind, kind, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether this build can draw the entry. A post may carry a recommendation, and is then drawn
+    /// only when the recommendation is of a kind this build knows (<see cref="RpmRecommend.Drawable"/>).</summary>
+    [JsonIgnore]
+    public bool Drawable =>
+        (Is(PostKind) && Post is not null && (Post.Recommend is null || Post.Recommend.Drawable)) ||
+        (Is(RecommendationKind) && Post?.Recommend is { Drawable: true }) ||
+        (Is(ReviewKind) && Review is not null);
+}
 
 /// <summary>A page of a feed, newest first.</summary>
 /// <param name="Next">The <c>before</c> for the next page; null at the end. A page can be empty while this
@@ -256,12 +348,24 @@ public sealed record RpmFeedPage(
     [property: JsonPropertyName("items")] IReadOnlyList<RpmFeedItem>? Items,
     [property: JsonPropertyName("next")] long? Next = null)
 {
-    /// <summary>The entries this build can draw, in order: posts with a post and reviews with a review.</summary>
-    public IReadOnlyList<RpmFeedItem> Known =>
-        (Items ?? []).Where(i =>
-            (string.Equals(i.Kind, "post", StringComparison.OrdinalIgnoreCase) && i.Post is not null) ||
-            (string.Equals(i.Kind, "review", StringComparison.OrdinalIgnoreCase) && i.Review is not null))
-        .ToList();
+    /// <summary>The entries this build can draw, in order: posts, recommendations whose kind it knows, and
+    /// reviews. Any other kind is left out.</summary>
+    public IReadOnlyList<RpmFeedItem> Known => (Items ?? []).Where(i => i.Drawable).ToList();
+
+    /// <summary>
+    /// The page with only the entries of one kind, for a profile tab. A server older than the tabs ignores
+    /// <c>show</c> and answers the person's whole feed; filtered here, the tab still shows only its own
+    /// kind, and paging goes on through the whole feed.
+    /// </summary>
+    /// <param name="endWhenMixed">End the paging when the answer held other kinds: the server did not
+    /// understand <c>show</c>. For recommendations, which such a server cannot hold, so no later page has
+    /// one.</param>
+    public RpmFeedPage Only(string kind, bool endWhenMixed = false)
+    {
+        var all = Items ?? [];
+        var mine = all.Where(i => i.Is(kind)).ToList();
+        return new RpmFeedPage(mine, endWhenMixed && mine.Count < all.Count ? null : Next);
+    }
 }
 
 /// <summary>What a person is playing now, and since when (Unix milliseconds).</summary>
@@ -292,6 +396,11 @@ public sealed record RpmCollectionCounts(
 /// <param name="Developer">One of rpm's developers, as on <see cref="RpmProfile"/>.</param>
 /// <param name="Bio">The person's description, as on <see cref="RpmProfile"/>. The page shows it under the
 /// badge, above the counts.</param>
+/// <param name="SharesFavorites">The person shows their hearted songs, albums and stations on their page.
+/// Off until they turn it on. False from a server older than the profile tabs.</param>
+/// <param name="FavoritesSince">When the reader turned that on, Unix ms; 0 while it is off. Only the reader's
+/// own profile carries it. A device that published its favourites under another value publishes them all
+/// again (<see cref="RpmCommunityClient.SendFavoritesAsync"/>).</param>
 public sealed record RpmPersonProfile(
     [property: JsonPropertyName("userId")] string UserId,
     [property: JsonPropertyName("displayName")] string DisplayName,
@@ -314,7 +423,9 @@ public sealed record RpmPersonProfile(
     [property: JsonPropertyName("username")] string? Username = null,
     [property: JsonPropertyName("displayNameChangedAt")] long DisplayNameChangedAt = 0,
     [property: JsonPropertyName("developer")] bool Developer = false,
-    [property: JsonPropertyName("bio")] string? Bio = null)
+    [property: JsonPropertyName("bio")] string? Bio = null,
+    [property: JsonPropertyName("sharesFavorites")] bool SharesFavorites = false,
+    [property: JsonPropertyName("favoritesSince")] long FavoritesSince = 0)
 {
     /// <summary>When the display name may be changed again, in Unix ms; 0 when it may be changed now.</summary>
     public long NameNextChangeAt => RpmDisplayName.NextChangeAt(DisplayNameChangedAt);
@@ -349,6 +460,126 @@ public sealed record RpmReply(
 
 public sealed record RpmReplies(
     [property: JsonPropertyName("items")] IReadOnlyList<RpmReply>? Items);
+
+/// <summary>Who wrote the reply that a reply answers.</summary>
+public sealed record RpmReplyParent(
+    [property: JsonPropertyName("userId")] string UserId,
+    [property: JsonPropertyName("authorName")] string AuthorName,
+    [property: JsonPropertyName("authorDeleted")] bool AuthorDeleted = false);
+
+/// <summary>One reply a person wrote, as their Replies tab shows it: the reply, the post it is under (to
+/// quote it and to open the thread), and who wrote the reply it answers, when it answers one.</summary>
+/// <param name="OwnerId">The page the thread is on.</param>
+/// <param name="Parent">Set when the reply answers another reply. Null for a reply to the post, and when
+/// the reader and that reply's author block each other.</param>
+public sealed record RpmAuthoredReply(
+    [property: JsonPropertyName("reply")] RpmReply? Reply,
+    [property: JsonPropertyName("ownerId")] string OwnerId,
+    [property: JsonPropertyName("post")] RpmPost? Post,
+    [property: JsonPropertyName("parent")] RpmReplyParent? Parent = null)
+{
+    /// <summary>Who the reply answers, for "Replied to {0}": the parent reply's author, else the post's.
+    /// Empty for a deleted account; the caller writes its own word for that.</summary>
+    public string AnswersName => Parent is { } parent
+        ? (parent.AuthorDeleted ? "" : parent.AuthorName)
+        : Post is { AuthorDeleted: false } post ? post.AuthorName : "";
+}
+
+/// <param name="Next">The <c>before</c> of the next page; null at the end. A page can be short, or empty,
+/// while it is set: deleted replies and replies on hidden pages are left out after the read.</param>
+public sealed record RpmAuthoredReplyPage(
+    [property: JsonPropertyName("items")] IReadOnlyList<RpmAuthoredReply>? Items,
+    [property: JsonPropertyName("next")] long? Next = null)
+{
+    /// <summary>The replies this build can draw: a reply that is not deleted, under a post it has.</summary>
+    public IReadOnlyList<RpmAuthoredReply> Known =>
+        (Items ?? []).Where(i => i.Reply is { Deleted: false } && i.Post is not null).ToList();
+}
+
+// ── favourites on a person's page ──
+
+/// <summary>A song a person hearted, as their Favourites tab lists it.</summary>
+public sealed record RpmFavoriteSong(
+    [property: JsonPropertyName("artist")] string Artist,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("album")] string Album = "",
+    [property: JsonPropertyName("albumId")] string? AlbumId = null,
+    [property: JsonPropertyName("addedAt")] long AddedAt = 0);
+
+/// <summary>An album a person hearted.</summary>
+/// <param name="AlbumKey"><see cref="AlbumArt.KeyFor"/> of the artist and title.</param>
+public sealed record RpmFavoriteAlbum(
+    [property: JsonPropertyName("artist")] string Artist,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("year")] int Year = 0,
+    [property: JsonPropertyName("albumId")] string? AlbumId = null,
+    [property: JsonPropertyName("albumKey")] string? AlbumKey = null,
+    [property: JsonPropertyName("addedAt")] long AddedAt = 0);
+
+/// <summary>A radio station a person saved: the whole station, stream included, so it plays from here.</summary>
+public sealed record RpmFavoriteStation(
+    [property: JsonPropertyName("station")] CloudListenedStation? Station,
+    [property: JsonPropertyName("addedAt")] long AddedAt = 0);
+
+/// <summary>One section of a person's favourites, or one page of it. <see cref="Next"/> is the <c>before</c>
+/// of the next page; null at the end.</summary>
+public sealed record RpmFavoriteSongs(
+    [property: JsonPropertyName("items")] IReadOnlyList<RpmFavoriteSong>? Items,
+    [property: JsonPropertyName("next")] long? Next = null);
+
+/// <inheritdoc cref="RpmFavoriteSongs"/>
+public sealed record RpmFavoriteAlbums(
+    [property: JsonPropertyName("items")] IReadOnlyList<RpmFavoriteAlbum>? Items,
+    [property: JsonPropertyName("next")] long? Next = null);
+
+/// <inheritdoc cref="RpmFavoriteSongs"/>
+public sealed record RpmFavoriteStations(
+    [property: JsonPropertyName("items")] IReadOnlyList<RpmFavoriteStation>? Items,
+    [property: JsonPropertyName("next")] long? Next = null);
+
+/// <summary>A person's favourites: the first page of each section.</summary>
+/// <param name="Shown">False, with every section empty, while the person does not share their favourites,
+/// and when the reader and the person block each other.</param>
+public sealed record RpmFavorites(
+    [property: JsonPropertyName("shown")] bool Shown,
+    [property: JsonPropertyName("songs")] RpmFavoriteSongs? Songs = null,
+    [property: JsonPropertyName("albums")] RpmFavoriteAlbums? Albums = null,
+    [property: JsonPropertyName("stations")] RpmFavoriteStations? Stations = null)
+{
+    /// <summary>Whether a shown page holds nothing in any section.</summary>
+    public bool Empty =>
+        (Songs?.Items?.Count ?? 0) == 0 && (Albums?.Items?.Count ?? 0) == 0
+        && (Stations?.Items ?? []).All(s => s.Station is null);
+}
+
+/// <summary>One change to the reader's hearts, for <see cref="RpmCommunityClient.SendFavoritesAsync"/>.</summary>
+/// <param name="Kind"><see cref="SongKind"/> or <see cref="AlbumKind"/>.</param>
+/// <param name="On">False when the heart was taken off.</param>
+/// <param name="ChangedAt">When this device made the change, Unix ms. The newest change wins on the server.</param>
+/// <param name="AddedAt">When the item was hearted, Unix ms; it orders the page.</param>
+/// <param name="Artist">For an album, the album artist.</param>
+/// <param name="Album">A song's album; may be empty. Left out for an album.</param>
+public sealed record RpmFavoriteChange(
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("on")] bool On,
+    [property: JsonPropertyName("changedAt")] long ChangedAt,
+    [property: JsonPropertyName("addedAt")] long AddedAt,
+    [property: JsonPropertyName("artist")] string Artist,
+    [property: JsonPropertyName("title")] string Title,
+    [property: JsonPropertyName("album"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Album = null,
+    [property: JsonPropertyName("year")] int Year = 0,
+    [property: JsonPropertyName("albumId"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? AlbumId = null)
+{
+    public const string SongKind = "song";
+    public const string AlbumKind = "album";
+
+    /// <summary>What two changes to the same heart share, so a queue keeps only the newest: the kind and the
+    /// names folded as the server keys them (<see cref="AlbumArt.KeyFor"/>, <see cref="AlbumArt.SongKeyFor"/>).</summary>
+    [JsonIgnore]
+    public string Key => Kind == AlbumKind
+        ? "album#" + AlbumArt.KeyFor(Artist, Title)
+        : "song#" + AlbumArt.SongKeyFor(Artist, Title, Album);
+}
 
 /// <summary>
 /// The replies of one post as a tree, built from each reply's <see cref="RpmReply.ParentId"/>: every reply
@@ -715,13 +946,89 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     /// <summary>A person's own posts and album reviews, newest first. It needs no token.</summary>
     /// <param name="before">The <see cref="RpmFeedPage.Next"/> of the page before; null for the first
     /// page.</param>
+    /// <param name="show">One of <see cref="RpmFeedShow"/>; null or <see cref="RpmFeedShow.All"/> for the
+    /// whole feed. A server older than the profile tabs ignores it: filter the answer with
+    /// <see cref="RpmFeedPage.Only"/>.</param>
     /// <returns>Null when the server has no such feed.</returns>
     public async Task<RpmFeedPage?> GetPersonFeedAsync(
-        string userId, long? before, int limit, CancellationToken ct = default)
+        string userId, long? before, int limit, CancellationToken ct = default, string? show = null)
     {
         var url = $"profiles/{Uri.EscapeDataString(userId)}/feed?limit={Math.Clamp(limit, 1, LongestPersonFeedPage)}";
         if (before is { } b) url += $"&before={b}";
+        if (show is { Length: > 0 } && show != RpmFeedShow.All) url += $"&show={Uri.EscapeDataString(show)}";
         return await SendAsync<RpmFeedPage>(HttpMethod.Get, url, null, requireToken: false, ct);
+    }
+
+    /// <summary>The largest page the server gives for <see cref="GetPersonRepliesAsync"/>.</summary>
+    public const int LongestRepliesPage = 20;
+
+    /// <summary>The replies a person wrote, newest first, each with the post it is under. It needs no token.</summary>
+    /// <param name="before">The <see cref="RpmAuthoredReplyPage.Next"/> of the page before; null for the first.</param>
+    /// <returns>Null when the server has no such route (older than the profile tabs) or no such person.</returns>
+    public async Task<RpmAuthoredReplyPage?> GetPersonRepliesAsync(
+        string userId, long? before, int limit = LongestRepliesPage, CancellationToken ct = default)
+    {
+        var url = $"profiles/{Uri.EscapeDataString(userId)}/replies?limit={Math.Clamp(limit, 1, LongestRepliesPage)}";
+        if (before is { } b) url += $"&before={b}";
+        return await SendAsync<RpmAuthoredReplyPage>(HttpMethod.Get, url, null, requireToken: false, ct);
+    }
+
+    // ── favourites on a person's page ──
+
+    /// <summary>The most changes one <see cref="SendFavoritesAsync"/> carries; the server refuses a larger
+    /// send whole.</summary>
+    public const int LongestFavoritesSend = 200;
+
+    /// <summary>The largest page of one kind of favourite (<see cref="GetPersonFavoriteSongsAsync"/> and its
+    /// siblings).</summary>
+    public const int LongestFavoritesPage = 50;
+
+    /// <summary>A person's favourites: the first page of songs, albums and stations. It needs no token.</summary>
+    /// <returns>Null when the server has no such route (older than the profile tabs) or no such person.
+    /// <see cref="RpmFavorites.Shown"/> false while the person does not share them.</returns>
+    public async Task<RpmFavorites?> GetPersonFavoritesAsync(string userId, CancellationToken ct = default)
+        => await SendAsync<RpmFavorites>(
+            HttpMethod.Get, $"profiles/{Uri.EscapeDataString(userId)}/favorites", null, false, ct);
+
+    public async Task<RpmFavoriteSongs?> GetPersonFavoriteSongsAsync(
+        string userId, long? before, int limit = LongestFavoritesPage, CancellationToken ct = default)
+        => await SendAsync<RpmFavoriteSongs>(HttpMethod.Get, FavoritesPath(userId, "songs", before, limit), null, false, ct);
+
+    public async Task<RpmFavoriteAlbums?> GetPersonFavoriteAlbumsAsync(
+        string userId, long? before, int limit = LongestFavoritesPage, CancellationToken ct = default)
+        => await SendAsync<RpmFavoriteAlbums>(HttpMethod.Get, FavoritesPath(userId, "albums", before, limit), null, false, ct);
+
+    public async Task<RpmFavoriteStations?> GetPersonFavoriteStationsAsync(
+        string userId, long? before, int limit = LongestFavoritesPage, CancellationToken ct = default)
+        => await SendAsync<RpmFavoriteStations>(HttpMethod.Get, FavoritesPath(userId, "stations", before, limit), null, false, ct);
+
+    private static string FavoritesPath(string userId, string kind, long? before, int limit)
+    {
+        var url = $"profiles/{Uri.EscapeDataString(userId)}/favorites/{kind}?limit={Math.Clamp(limit, 1, LongestFavoritesPage)}";
+        return before is { } b ? url + $"&before={b}" : url;
+    }
+
+    /// <summary>Whether the reader's page shows their favourites. Off also takes every published favourite
+    /// off the page. Needs a token.</summary>
+    /// <returns>The reader's own profile, with <see cref="RpmPersonProfile.FavoritesSince"/>; null from a
+    /// server that has no such route.</returns>
+    public async Task<RpmPersonProfile?> SetSharesFavoritesAsync(bool on, CancellationToken ct = default)
+        => await SendAsync<RpmPersonProfile>(HttpMethod.Put, "profile/favorites-sharing",
+            JsonContent.Create(new FavoritesSharingRequest(on), RpmCommunityJson.Default.FavoritesSharingRequest), true, ct);
+
+    /// <summary>Sends changes to the reader's hearts for their page, at most
+    /// <see cref="LongestFavoritesSend"/> at a time. The server keeps nothing while the reader's switch is off.
+    /// Needs a token.</summary>
+    /// <returns>How many changes were newer than what the server held; 0 when it kept nothing.</returns>
+    public async Task<int> SendFavoritesAsync(IReadOnlyList<RpmFavoriteChange> changes, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        if (changes.Count == 0)
+            return 0;
+        if (changes.Count > LongestFavoritesSend)
+            throw new ArgumentOutOfRangeException(nameof(changes), $"At most {LongestFavoritesSend} changes a send.");
+        return (await SendAsync<FavoritesStored>(HttpMethod.Put, "profile/favorites",
+            JsonContent.Create(new FavoritesRequest(changes), RpmCommunityJson.Default.FavoritesRequest), true, ct))?.Stored ?? 0;
     }
 
     /// <summary>Where somebody's banner is drawn from, relative to the API base, stamped as the avatar
@@ -746,12 +1053,14 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     /// <param name="check">Ask the server to hold the post back when some of its words may offend. It then
     /// posts nothing and this throws <see cref="RpmMayOffendException"/>; the writer decides, and "Post
     /// anyway" calls again without the check.</param>
+    /// <param name="recommend">Makes the post a recommendation, with <paramref name="body"/> as its note,
+    /// which may then be empty. A post has a song or a recommendation, not both.</param>
     /// <exception cref="RpmMayOffendException">With <paramref name="check"/>: the post may offend, and was
     /// not posted.</exception>
     public async Task<RpmPost> CreatePostAsync(
-        string body, RpmSong? song, bool check = false, CancellationToken ct = default)
+        string body, RpmSong? song, bool check = false, CancellationToken ct = default, RpmRecommend? recommend = null)
         => await SendAsync<RpmPost>(HttpMethod.Post, "profile/posts",
-               JsonContent.Create(new NewPostRequest(body, song, check ? true : null), RpmCommunityJson.Default.NewPostRequest), true, ct)
+               JsonContent.Create(new NewPostRequest(body, song, check ? true : null, recommend), RpmCommunityJson.Default.NewPostRequest), true, ct)
            ?? throw new InvalidOperationException("Empty response from profile/posts.");
 
     /// <summary>Deletes one of the reader's own posts, with its replies.</summary>
@@ -1252,7 +1561,14 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     /// false, as an older server expects.</param>
     private sealed record NewPostRequest(
         string Body, RpmSong? Song,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Check = null);
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? Check = null,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RpmRecommend? Recommend = null);
+
+    private sealed record FavoritesSharingRequest(bool SharesFavorites);
+
+    private sealed record FavoritesRequest(IReadOnlyList<RpmFavoriteChange> Items);
+
+    private sealed record FavoritesStored(int Stored);
 
     private sealed record NewReplyRequest(
         string Body, string? ParentId,
@@ -1325,6 +1641,15 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     [JsonSerializable(typeof(BadgesRequest))]
     [JsonSerializable(typeof(SharingRequest))]
     [JsonSerializable(typeof(GroundRequest))]
+    [JsonSerializable(typeof(FavoritesSharingRequest))]
+    [JsonSerializable(typeof(FavoritesRequest))]
+    [JsonSerializable(typeof(FavoritesStored))]
+    [JsonSerializable(typeof(RpmAuthoredReplyPage))]
+    [JsonSerializable(typeof(RpmFavorites))]
+    [JsonSerializable(typeof(RpmFavoriteSongs))]
+    [JsonSerializable(typeof(RpmFavoriteAlbums))]
+    [JsonSerializable(typeof(RpmFavoriteStations))]
+    [JsonSerializable(typeof(RpmRecommend))]
     [JsonSerializable(typeof(RpmSong))]
     [JsonSerializable(typeof(RpmReply))]
     [JsonSerializable(typeof(RpmReplies))]

@@ -739,6 +739,12 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
 
         CtxLibAddPlaylist.Visibility = borrowed ? Visibility.Collapsed : Visibility.Visible;
 
+        // Recommend takes one song: a recommendation names one thing. It posts to the reader's page and
+        // changes nothing here, so a borrowed song may be recommended too.
+        CtxLibRecommend.Visibility = LeftPane.FeedRecommend.Available && rows.Count == 1
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+
         // The three repair actions follow the same rule as the editors: never on a borrowed shelf, because
         // all three rewrite files that do not belong to this machine.
         //
@@ -1082,6 +1088,13 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
         }
 
         amp.StartDjSet(tracks);
+    }
+
+    /// <summary>Recommend on a library row: the one song the menu acts on, in the compose step.</summary>
+    private void CtxLibRecommend_Click(object sender, RoutedEventArgs e)
+    {
+        if (LibraryMenuTracks() is [var track] && LeftPane.FeedRecommend.Of(track) is { } song)
+            LeftPane.FeedRecommend.ComposeOver(this, song);
     }
 
     /// <summary>"Start radio" on a library row: the right-clicked row, or the first selected one when the menu was

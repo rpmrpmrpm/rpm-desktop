@@ -136,6 +136,236 @@ public sealed class RpmCommunityFeedTests
         Assert.Equal("Tago Mago", changed.AlbumTitle);
     }
 
+    // ── the profile page's tabs ──
+
+    private const string PostFields =
+        """
+        "authorName": "Ann", "hasAvatar": false, "createdAt": 5, "ups": 0, "downs": 0, "score": 0,
+        "myVote": 0, "replyCount": 0
+        """;
+
+    [Fact]
+    public async Task A_recommendation_is_kept_and_a_kind_this_build_cannot_draw_is_left_out()
+    {
+        var handler = new Answering(
+            $$"""
+            { "items": [
+              { "kind": "recommendation", "createdAt": 5,
+                "post": { "ownerId": "u", "postId": "r1", "body": "", {{PostFields}},
+                          "recommend": { "kind": "album", "album": { "artist": "Can", "title": "Tago Mago", "year": 1971, "albumKey": "k" } } } },
+              { "kind": "recommendation", "createdAt": 4,
+                "post": { "ownerId": "u", "postId": "r2", "body": "Listen", {{PostFields}},
+                          "recommend": { "kind": "playlist", "playlist": { "ownerId": "u", "playlistId": "p", "name": "Mix", "trackCount": 3 } } } },
+              { "kind": "recommendation", "createdAt": 3,
+                "post": { "ownerId": "u", "postId": "r3", "body": "", {{PostFields}},
+                          "recommend": { "kind": "hologram" } } },
+              { "kind": "recommendation", "createdAt": 2,
+                "post": { "ownerId": "u", "postId": "r4", "body": "", {{PostFields}},
+                          "recommend": { "kind": "station", "station": { "uuid": "s", "name": "FIP", "streamUrl": "http://fip",
+                          "homepage": null, "favicon": "http://fip/logo.png", "country": "France", "countryCode": "FR",
+                          "language": null, "tags": [], "codec": "MP3", "bitrateKbps": 128, "isHls": false } } } },
+              { "kind": "recommendation", "createdAt": 1,
+                "post": { "ownerId": "u", "postId": "r5", "body": "no attachment", {{PostFields}} } }
+            ], "next": null }
+            """);
+
+        var page = await Client(handler).GetPersonFeedAsync("u", null, 20);
+
+        Assert.NotNull(page);
+        Assert.Equal(["r1", "r4"], page.Known.Select(i => i.Post!.PostId));
+        Assert.Equal("Tago Mago", page.Known[0].Post!.Recommend!.Album!.Title);
+        Assert.Equal(1971, page.Known[0].Post!.Recommend!.Album!.Year);
+        Assert.Equal("http://fip", page.Known[1].Post!.Recommend!.Station!.StreamUrl);
+    }
+
+    [Fact]
+    public async Task A_person_feed_names_the_tab_it_shows_and_leaves_all_out()
+    {
+        var handler = new Answering("""{ "items": [] }""");
+        var client = Client(handler);
+
+        await client.GetPersonFeedAsync("u", before: 9, limit: 20, show: RpmFeedShow.Reviews);
+        Assert.Equal("/profiles/u/feed?limit=20&before=9&show=reviews", handler.Asked);
+
+        await client.GetPersonFeedAsync("u", before: null, limit: 20, show: RpmFeedShow.Recommendations);
+        Assert.Equal("/profiles/u/feed?limit=20&show=recommendations", handler.Asked);
+
+        await client.GetPersonFeedAsync("u", before: null, limit: 20, show: RpmFeedShow.All);
+        Assert.Equal("/profiles/u/feed?limit=20", handler.Asked);
+    }
+
+    [Fact]
+    public void A_server_that_ignores_show_is_filtered_and_ends_the_recommendations()
+    {
+        var post = new RpmPost("u", "p", "Ann", false, "Hi", null, 3, 0, 0, 0, 0, 0);
+        var review = new RpmFeedReview("a", "u", "Ann", false, 8, "Good", 2, 2, 0, 0, 0, 0);
+        var mixed = new RpmFeedPage(
+            [new RpmFeedItem("post", 3, post), new RpmFeedItem("review", 2, Review: review)], Next: 2);
+
+        var reviews = mixed.Only(RpmFeedItem.ReviewKind);
+        Assert.Single(reviews.Known);
+        Assert.Equal(2, reviews.Next);
+
+        var recommendations = mixed.Only(RpmFeedItem.RecommendationKind, endWhenMixed: true);
+        Assert.Empty(recommendations.Known);
+        Assert.Null(recommendations.Next);
+
+        var only = new RpmFeedPage([RpmFeedItem.Of(post with { Recommend = RpmRecommend.Of(new RpmSong("Can", "Halleluwah", "Tago Mago")) })], Next: 1);
+        Assert.Equal(1, only.Only(RpmFeedItem.RecommendationKind, endWhenMixed: true).Next);
+        Assert.Equal(RpmFeedItem.RecommendationKind, only.Known[0].Kind);
+    }
+
+    [Fact]
+    public async Task A_recommendation_is_sent_with_its_note_and_no_song()
+    {
+        var handler = new Answering(
+            $$"""
+            { "ownerId": "u", "postId": "p", "body": "", {{PostFields}},
+              "recommend": { "kind": "song", "song": { "artist": "Can", "title": "Halleluwah", "album": "Tago Mago" } } }
+            """);
+
+        var post = await Client(handler, "t").CreatePostAsync("", null, check: true,
+            recommend: RpmRecommend.Of(new RpmSong("Can", "Halleluwah", "Tago Mago")));
+
+        Assert.Equal("/profile/posts", handler.Asked);
+        Assert.Contains("\"recommend\":{\"kind\":\"song\",\"song\":{\"artist\":\"Can\"", handler.Sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"album\":null", handler.Sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"station\"", handler.Sent, StringComparison.Ordinal);
+        Assert.Contains("\"check\":true", handler.Sent, StringComparison.Ordinal);
+        Assert.Equal("Halleluwah", post.Recommend?.Song?.Title);
+    }
+
+    [Fact]
+    public async Task A_plain_post_sends_no_recommendation()
+    {
+        var handler = new Answering($$"""{ "ownerId": "u", "postId": "p", "body": "Hi", {{PostFields}} }""");
+        var post = await Client(handler, "t").CreatePostAsync("Hi", null);
+
+        Assert.DoesNotContain("recommend", handler.Sent, StringComparison.Ordinal);
+        Assert.Null(post.Recommend);
+    }
+
+    [Fact]
+    public async Task A_person_replies_read_with_their_posts_and_leave_out_deleted_ones()
+    {
+        var handler = new Answering(
+            $$"""
+            { "items": [
+              { "ownerId": "o", "reply": { "postId": "p", "replyId": "r1", "parentId": "q", "userId": "u", "authorName": "Ann",
+                  "hasAvatar": false, "body": "Agreed", "createdAt": 9, "ups": 2, "downs": 0, "score": 2, "myVote": 1 },
+                "post": { "ownerId": "o", "postId": "p", "body": "New record", {{PostFields}} },
+                "parent": { "userId": "b", "authorName": "Bo", "authorDeleted": false } },
+              { "ownerId": "o", "reply": { "postId": "p", "replyId": "r2", "parentId": "p", "userId": "u", "authorName": "Ann",
+                  "hasAvatar": false, "body": "", "createdAt": 8, "ups": 0, "downs": 0, "score": 0, "myVote": 0, "deleted": true },
+                "post": { "ownerId": "o", "postId": "p", "body": "New record", {{PostFields}} } },
+              { "ownerId": "o", "reply": { "postId": "p", "replyId": "r3", "parentId": "p", "userId": "u", "authorName": "Ann",
+                  "hasAvatar": false, "body": "Yes", "createdAt": 7, "ups": 0, "downs": 0, "score": 0, "myVote": 0 },
+                "post": { "ownerId": "o", "postId": "p", "body": "New record", {{PostFields}} } }
+            ], "next": 7 }
+            """);
+
+        var page = await Client(handler).GetPersonRepliesAsync("a b", before: 10);
+
+        Assert.NotNull(page);
+        Assert.Equal("/profiles/a%20b/replies?limit=20&before=10", handler.Asked);
+        Assert.Equal(7, page.Next);
+        Assert.Equal(["r1", "r3"], page.Known.Select(i => i.Reply!.ReplyId));
+        Assert.Equal("Bo", page.Known[0].AnswersName);
+        Assert.Equal("Ann", page.Known[1].AnswersName);
+        Assert.Equal(1, page.Known[0].Reply!.MyVote);
+    }
+
+    [Fact]
+    public async Task A_server_without_the_tab_routes_answers_null()
+    {
+        var client = Client(new Answering(null));
+
+        Assert.Null(await client.GetPersonRepliesAsync("u", null));
+        Assert.Null(await client.GetPersonFavoritesAsync("u"));
+        Assert.Null(await client.GetPersonFavoriteSongsAsync("u", null));
+    }
+
+    [Fact]
+    public async Task Favourites_read_in_three_sections()
+    {
+        var handler = new Answering(
+            """
+            { "shown": true,
+              "songs": { "items": [ { "artist": "Can", "title": "Halleluwah", "album": "Tago Mago", "addedAt": 3 } ], "next": 3 },
+              "albums": { "items": [ { "artist": "Can", "title": "Ege Bamyasi", "year": 1972, "albumKey": "k", "addedAt": 2 } ], "next": null },
+              "stations": { "items": [ { "station": { "uuid": "s", "name": "FIP", "streamUrl": "http://fip", "homepage": null,
+                 "favicon": null, "country": "France", "countryCode": "FR", "language": null, "tags": null, "codec": null,
+                 "bitrateKbps": 0, "isHls": false }, "addedAt": 1 } ], "next": null } }
+            """);
+        var client = Client(handler);
+
+        var favorites = await client.GetPersonFavoritesAsync("u");
+
+        Assert.NotNull(favorites);
+        Assert.Equal("/profiles/u/favorites", handler.Asked);
+        Assert.True(favorites.Shown);
+        Assert.False(favorites.Empty);
+        Assert.Equal(3, favorites.Songs?.Next);
+        Assert.Equal(1972, favorites.Albums?.Items?[0].Year);
+        Assert.Equal("FIP", favorites.Stations?.Items?[0].Station?.ToStation()?.Name);
+
+        await client.GetPersonFavoriteSongsAsync("u", before: 3, limit: 500);
+        Assert.Equal($"/profiles/u/favorites/songs?limit={RpmCommunityClient.LongestFavoritesPage}&before=3", handler.Asked);
+    }
+
+    [Fact]
+    public async Task Hidden_favourites_read_as_not_shown()
+    {
+        var favorites = await Client(new Answering("""{ "shown": false }""")).GetPersonFavoritesAsync("u");
+
+        Assert.NotNull(favorites);
+        Assert.False(favorites.Shown);
+        Assert.True(favorites.Empty);
+    }
+
+    [Fact]
+    public async Task Favourite_changes_and_the_switch_are_sent()
+    {
+        var handler = new Answering("""{ "stored": 2 }""");
+        var client = Client(handler, "t");
+
+        var stored = await client.SendFavoritesAsync(
+        [
+            new RpmFavoriteChange(RpmFavoriteChange.SongKind, true, 10, 9, "Can", "Halleluwah", "Tago Mago"),
+            new RpmFavoriteChange(RpmFavoriteChange.AlbumKind, false, 11, 0, "Can", "Ege Bamyasi", Year: 1972),
+        ]);
+
+        Assert.Equal(2, stored);
+        Assert.Equal("PUT", handler.Method);
+        Assert.Equal("/profile/favorites", handler.Asked);
+        Assert.Contains("\"items\":[{\"kind\":\"song\",\"on\":true,\"changedAt\":10,\"addedAt\":9", handler.Sent, StringComparison.Ordinal);
+        Assert.DoesNotContain("albumId", handler.Sent, StringComparison.Ordinal);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => client.SendFavoritesAsync(
+            [.. Enumerable.Range(0, RpmCommunityClient.LongestFavoritesSend + 1)
+                .Select(i => new RpmFavoriteChange(RpmFavoriteChange.SongKind, true, i, i, "A", $"T{i}"))]));
+
+        var profile = new Answering(
+            """{ "userId": "u", "displayName": "Ann", "hasAvatar": false, "avatarUpdatedAt": 0, "createdAt": 0, "sharesFavorites": true, "favoritesSince": 77 }""");
+        var own = await Client(profile, "t").SetSharesFavoritesAsync(true);
+        Assert.Equal("/profile/favorites-sharing", profile.Asked);
+        Assert.Contains("\"sharesFavorites\":true", profile.Sent, StringComparison.Ordinal);
+        Assert.Equal(77, own?.FavoritesSince);
+    }
+
+    [Fact]
+    public void A_song_key_folds_case_and_space_as_the_album_key_does()
+    {
+        var key = AlbumArt.SongKeyFor(" Can ", "HALLELUWAH", "tago mago");
+
+        Assert.Equal(key, AlbumArt.SongKeyFor("can", "Halleluwah", "Tago Mago"));
+        Assert.Equal(32, key.Length);
+        Assert.NotEqual(key, AlbumArt.SongKeyFor("can", "Halleluwah", ""));
+        Assert.Equal(
+            new RpmFavoriteChange(RpmFavoriteChange.SongKind, true, 1, 1, "Can", "Halleluwah", "Tago Mago").Key,
+            new RpmFavoriteChange(RpmFavoriteChange.SongKind, false, 2, 1, "CAN", "halleluwah", "TAGO MAGO").Key);
+    }
+
     private static RpmCommunityClient Client(HttpMessageHandler handler, string? token = null) =>
         new(new HttpClient(handler) { BaseAddress = new Uri("https://api.test/") },
             _ => Task.FromResult(token));

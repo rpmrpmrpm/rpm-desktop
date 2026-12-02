@@ -1,8 +1,9 @@
 namespace RPM.Desktop.Presentation.Main;
 
 /// <summary>
-/// What this computer tells the reader's profile on its own: the song playing (<see cref="ListeningShare"/>)
-/// and the badges the collection unlocks (<see cref="BadgeReporter"/>). Attached after the first screen, with
+/// What this computer tells the reader's profile on its own: the song playing (<see cref="ListeningShare"/>),
+/// the badges the collection unlocks (<see cref="BadgeReporter"/>), and the hearts, while the reader shares
+/// their favourites (<see cref="FavoritesPublisher"/>). Attached after the first screen, with
 /// the other views that read the library.
 /// </summary>
 public sealed partial class MainPage
@@ -10,6 +11,7 @@ public sealed partial class MainPage
     private bool _profileHooked;
     private ListeningShare? _listening;
     private BadgeReporter? _badges;
+    private FavoritesPublisher? _favorites;
 
     private void AttachProfileReporters()
     {
@@ -31,6 +33,20 @@ public sealed partial class MainPage
         model.LibraryAlbumsChanged += OnAlbums;
         Unloaded += (_, _) => model.LibraryAlbumsChanged -= OnAlbums;
         badges.Note(model);
+
+        var favorites = _favorites = new FavoritesPublisher();
+        var library = App.Services.GetRequiredService<LibraryService>();
+        library.TrackFavoriteChanged += OnTrackHeart;
+        library.AlbumFavoriteChanged += OnAlbumHeart;
+        Unloaded += (_, _) =>
+        {
+            library.TrackFavoriteChanged -= OnTrackHeart;
+            library.AlbumFavoriteChanged -= OnAlbumHeart;
+        };
+        _ = favorites.CheckAsync();
+
+        void OnTrackHeart(string path, bool on) => DispatcherQueue.TryEnqueue(() => favorites.TrackChanged(path, on));
+        void OnAlbumHeart(string folder, bool on) => DispatcherQueue.TryEnqueue(() => favorites.AlbumChanged(folder, on));
 
         void OnAlbums() => DispatcherQueue.TryEnqueue(() => badges.Note(model));
     }

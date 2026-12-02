@@ -41,7 +41,45 @@ internal sealed partial class RailTabStrip : BorderBase
     }
 
     private readonly Dictionary<string, Button> _buttons = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, TextBlock> _labels = new(StringComparer.Ordinal);
     private readonly Dictionary<string, FrameworkElement> _panels = new(StringComparer.Ordinal);
+    private bool _compact;
+
+    /// <summary>
+    /// Shows the label on the chosen tab only, and the glyph alone on the others, as the phones' tab rows
+    /// do. Every tab then names itself in a tooltip and to a screen reader. For a strip with more tabs than
+    /// a narrow column has room to label: a person's page in the left pane has five, and "Recommendations"
+    /// alone is about 95 px.
+    /// </summary>
+    public bool Compact
+    {
+        get => _compact;
+        set
+        {
+            _compact = value;
+            foreach (var (key, button) in _buttons)
+            {
+                var name = _labels[key].Text;
+                ToolTipService.SetToolTip(button, value ? name : null);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
+            }
+            ShowLabels();
+        }
+    }
+
+    /// <summary>In compact mode, the chosen tab's label is shown and the others' are not. The glyph keeps
+    /// its place, so the strip grows only by the one label.</summary>
+    private void ShowLabels()
+    {
+        foreach (var (key, label) in _labels)
+        {
+            var shown = !_compact || string.Equals(key, Current, StringComparison.Ordinal);
+            label.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            if (_buttons[key].Content is StackPanel content)
+                content.Spacing = shown ? 8 : 0;
+            _buttons[key].Padding = shown ? new Thickness(14, 0, 14, 0) : new Thickness(12, 0, 12, 0);
+        }
+    }
 
     /// <summary>Which tab is up. Empty until the first <see cref="Select"/>.</summary>
     public string Current { get; private set; } = "";
@@ -75,8 +113,9 @@ internal sealed partial class RailTabStrip : BorderBase
         _row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
         foreach (var tab in tabs)
         {
-            var button = Build(tab);
+            var button = Build(tab, out var label);
             var key = tab.Id;
+            _labels[key] = label;
             button.Click += (_, _) => Select(key);
             _buttons[key] = button;
             _row.Children.Add(button);
@@ -107,7 +146,7 @@ internal sealed partial class RailTabStrip : BorderBase
         }
     }
 
-    private static Button Build(Tab tab)
+    private static Button Build(Tab tab, out TextBlock label)
     {
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         content.Children.Add(new FontIcon
@@ -116,13 +155,14 @@ internal sealed partial class RailTabStrip : BorderBase
             Style = DenseForm.Res<Style>("FaIcon"),
             FontSize = 13,
         });
-        content.Children.Add(new TextBlock
+        label = new TextBlock
         {
             Text = Loc.Get(tab.LabelKey),
             FontSize = 11.5,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
-        });
+        };
+        content.Children.Add(label);
 
         return new Button
         {
@@ -162,6 +202,8 @@ internal sealed partial class RailTabStrip : BorderBase
             panel.Visibility = string.Equals(name, key, StringComparison.Ordinal)
                 ? Visibility.Visible
                 : Visibility.Collapsed;
+        if (_compact)
+            ShowLabels();
 
         SelectionChanged?.Invoke(key);
     }

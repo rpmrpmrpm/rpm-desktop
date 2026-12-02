@@ -138,8 +138,16 @@ public static class AlbumMenuFactory
         if (place is AlbumMenuPlace.Collection)
             menu.Items.Add(Item("AlbumMenu_AlbumPage", "\uf51f", () => Invoke(AlbumMenuCommand.AlbumPage)));
 
+        // Recommend posts to the reader's own page and changes nothing about the record, so a borrowed record
+        // may be recommended too. Next to Write review on the reader's own records.
+        var recommend = state.CanRecommend
+            ? Item("Rpm_Profile_Recommend", "\uf0a1", () => Invoke(AlbumMenuCommand.Recommend))
+            : null;
+
         if (state.Borrowed)
         {
+            if (recommend is not null)
+                menu.Items.Add(recommend);
             menu.Items.Add(new MenuFlyoutSeparator());
             menu.Items.Add(Item("AlbumMenu_ShowInDiscogs", "\uf35d",
                 () => Invoke(AlbumMenuCommand.ShowInDiscogs), enabled: state.HasDiscogsId));
@@ -164,6 +172,8 @@ public static class AlbumMenuFactory
         menu.Items.Add(fav);
 
         menu.Items.Add(Item("AlbumMenu_WriteReview", "\uf044", () => Invoke(AlbumMenuCommand.WriteReview)));
+        if (recommend is not null)
+            menu.Items.Add(recommend);
 
         menu.Items.Add(new MenuFlyoutSeparator());
 

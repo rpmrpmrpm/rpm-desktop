@@ -37,7 +37,8 @@ public sealed partial class MainPage
                 // Their files are on their computer. There is nothing here to open, and the borrowed menu
                 // leaves the entry out instead of greying it out.
                 HasLocalFiles: false,
-                Borrowed: true);
+                Borrowed: true,
+                CanRecommend: LeftPane.FeedRecommend.Available);
         }
 
         var db = library.Db;
@@ -63,7 +64,8 @@ public sealed partial class MainPage
             // Read here rather than stored, because the menu is built on every open. A store that filled up,
             // a record removed from the cloud, or a supporter plan bought a moment ago all show in the next
             // right-click. No notification is needed.
-            CanUpload: App.Services.GetRequiredService<CloudSyncService>().CanUpload);
+            CanUpload: App.Services.GetRequiredService<CloudSyncService>().CanUpload,
+            CanRecommend: LeftPane.FeedRecommend.Available);
     }
 
     /// <summary>
@@ -202,6 +204,11 @@ public sealed partial class MainPage
 
             case AlbumMenuCommand.DeleteEverywhere:
                 await DeleteAlbumAsync(folder, DeleteReach.Everywhere);
+                break;
+
+            case AlbumMenuCommand.Recommend:
+                if (await LeftPane.FeedRecommend.OfFolderAsync(folder) is { } album)
+                    LeftPane.FeedRecommend.ComposeOver(this, album);
                 break;
 
             case AlbumMenuCommand.ShareAlbum:

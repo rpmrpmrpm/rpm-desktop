@@ -47,6 +47,11 @@
       <MenuFlyoutItem x:Name="CtxStartRadio" FontSize="12" Text="{loc:Str Key=Track_StartMixtape}" Click="CtxStartRadio_Click">
         <MenuFlyoutItem.Icon><FontIcon Style="{StaticResource FaMenuIcon}" Glyph="&#xf8ab;"/></MenuFlyoutItem.Icon>
       </MenuFlyoutItem>
+      <!-- Recommend the one right-clicked song on the reader's profile page, with the bullhorn the
+           Recommendations tab wears. Signed in and one row only (PrepareLibraryContextMenu). -->
+      <MenuFlyoutItem x:Name="CtxLibRecommend" FontSize="12" Text="{loc:Str Key=Rpm_Profile_Recommend}" Click="CtxLibRecommend_Click">
+        <MenuFlyoutItem.Icon><FontIcon Style="{StaticResource FaMenuIcon}" Glyph="&#xf0a1;"/></MenuFlyoutItem.Icon>
+      </MenuFlyoutItem>
 
       <MenuFlyoutSeparator/>
 

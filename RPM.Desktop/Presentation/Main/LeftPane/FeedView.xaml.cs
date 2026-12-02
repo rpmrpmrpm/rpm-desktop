@@ -63,6 +63,9 @@ internal sealed partial class FeedView : UserControl
         public RpmPersonProfile? Profile { get; set; }
         public FrameworkElement? Top { get; set; }
         public FrameworkElement? Box { get; set; }
+
+        /// <summary>The page's five tabs, their panels and their lists.</summary>
+        public required PersonTabs Tabs { get; init; }
     }
 
     private readonly List<Page> _pages = [];
@@ -80,6 +83,17 @@ internal sealed partial class FeedView : UserControl
         _everyone = new FeedList(Column, Scroller, QuietLine,
             before => Community.GetFeedAsync(before, PageSize), everyone: true, "Rpm_Feed_Empty", postMenus: false);
         Wire(_everyone);
+        // A recommendation's item, or a favourite, opens the reader's copy of its record.
+        FeedRecommend.AlbumRequested += folder => AlbumRequested?.Invoke(folder);
+        // A recommendation sent from a menu or from the reader's own page goes to the top of that page.
+        FeedRecommend.Posted += post =>
+        {
+            foreach (var page in _pages)
+            {
+                if (page.Person is { } parts && parts.UserId == Auth.UserId)
+                    parts.Tabs.Prepend(post);
+            }
+        };
         KeyDown += async (_, e) =>
         {
             if (e.Key == Windows.System.VirtualKey.Escape && _pages.Count > 0 && XamlRoot is { } root
@@ -183,6 +197,8 @@ internal sealed partial class FeedView : UserControl
             page.Root.Visibility = Vis(page == top);
             if (page.List is { } list)
                 list.Active = page == top;
+            if (page.Person is { } person)
+                person.Tabs.Active = page == top;
         }
         _everyone.Active = top is null;
 
@@ -274,7 +290,8 @@ internal sealed partial class FeedView : UserControl
 
     private PersonParts? PersonOnTop => _pages.Count > 0 ? _pages[^1].Person : null;
 
-    /// <summary>Opens a person's page over what is shown.</summary>
+    /// <summary>Opens a person's page over what is shown: the top, the five tabs (<see cref="PersonTabs"/>)
+    /// on All posts, and on the reader's own page the post box at the top of All posts.</summary>
     private void OpenPerson(string userId)
     {
         if (PersonOnTop?.UserId == userId)
@@ -285,25 +302,23 @@ internal sealed partial class FeedView : UserControl
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
         var column = new StackPanel { Spacing = 12, Padding = new Thickness(16, 7, 16, 40) };
-        var quiet = new TextBlock
-        {
-            FontSize = FeedType.Body,
-            Foreground = FeedCards.White(0x88),
-            TextWrapping = TextWrapping.Wrap,
-            Visibility = Visibility.Collapsed,
-        };
-        column.Children.Add(quiet);
         scroller.Content = column;
 
         var own = userId == Auth.UserId;
-        var parts = new PersonParts { UserId = userId, Column = column, Ticket = ++_tickets };
+        var tabs = new PersonTabs(userId, own, scroller);
+        column.Children.Add(tabs.Strip);
+        column.Children.Add(tabs.Body);
+        var parts = new PersonParts { UserId = userId, Column = column, Ticket = ++_tickets, Tabs = tabs };
         var page = new Page { Root = scroller, Person = parts };
-        var list = new FeedList(column, scroller, quiet,
-            before => Community.GetPersonFeedAsync(userId, before, RpmCommunityClient.LongestPersonFeedPage),
-            everyone: false, own ? "Rpm_Profile_FeedEmptyOwn" : "Rpm_Profile_FeedEmpty",
-            postMenus: true);
-        Wire(list);
-        page.List = list;
+        foreach (var tabList in tabs.FeedLists)
+            Wire(tabList);
+        tabs.RepliesList.PersonRequested += id => OpenPerson(id);
+        tabs.RepliesList.MentionRequested += name => _ = OpenMentionAsync(name);
+        tabs.RepliesList.ThreadRequested += item =>
+        {
+            if (item.Post is { } post)
+                OpenThread(item.OwnerId, post.PostId, post);
+        };
 
         if (own)
         {
@@ -313,7 +328,7 @@ internal sealed partial class FeedView : UserControl
                 {
                     if (await FeedMayOffend.SendAsync(XamlRoot, check => Community.CreatePostAsync(body, song, check)) is not { } post)
                         return FeedSent.Kept;
-                    list.Prepend(post);
+                    tabs.AllList.Prepend(post);
                     return FeedSent.Sent;
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
@@ -322,24 +337,25 @@ internal sealed partial class FeedView : UserControl
                     return FeedSent.Failed;
                 }
             }, offerSong: true);
-            column.Children.Insert(0, parts.Box);
+            tabs.AllPanel.Children.Insert(0, parts.Box);
         }
 
         Push(page);
-        _ = LoadPersonAsync(page, parts, list);
+        _ = LoadPersonAsync(page, parts);
     }
 
-    private async Task LoadPersonAsync(Page page, PersonParts parts, FeedList list)
+    private async Task LoadPersonAsync(Page page, PersonParts parts)
     {
         var profile = await ProfileAsync(parts.UserId);
         if (!_pages.Contains(page))
             return;
         parts.Profile = profile;
         DrawTop(parts);
+        parts.Tabs.Show(profile);
         Show();
         if (profile?.Blocked == true)
             return;
-        await list.ReadAsync();
+        await parts.Tabs.ReadShownAsync();
     }
 
     private static async Task<RpmPersonProfile?> ProfileAsync(string userId)
@@ -441,8 +457,12 @@ internal sealed partial class FeedView : UserControl
             return;
         DrawTop(parts);
         Show();
-        if (readList && parts.Profile?.Blocked != true && page.List is { } list)
-            await list.ReadAsync();
+        parts.Tabs.Show(parts.Profile);
+        if (readList && parts.Profile?.Blocked != true)
+        {
+            parts.Tabs.Reset();
+            await parts.Tabs.ReadShownAsync();
+        }
     }
 
     private void MenuKey_Click(object sender, RoutedEventArgs e)
@@ -488,12 +508,12 @@ internal sealed partial class FeedView : UserControl
         if (answer != ContentDialogResult.Primary)
             return;
         await ChangeAsync(parts, () => Community.BlockAsync(person.UserId));
-        // A blocked person's posts are left out: the page shows the blocked line alone.
-        if (parts.Profile?.Blocked == true && _pages.FirstOrDefault(p => p.Person == parts) is { } page)
+        // A blocked person's posts are left out: the page shows the blocked line alone, and every tab is
+        // read again if they are unblocked.
+        if (parts.Profile?.Blocked == true && _pages.Any(p => p.Person == parts))
         {
-            parts.Column.Children.Clear();
-            DrawTop(parts);
-            page.List = null;
+            parts.Tabs.Reset();
+            parts.Tabs.Show(parts.Profile);
         }
     }
 
@@ -512,6 +532,8 @@ internal sealed partial class FeedView : UserControl
                 {
                     await Community.DeletePostAsync(post.PostId);
                     list.Remove(entry);
+                    foreach (var page in _pages)
+                        page.Person?.Tabs.Remove(post.PostId);
                 }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException
                                                or RpmCommunityRejectedException or InvalidOperationException)
@@ -546,7 +568,10 @@ internal sealed partial class FeedView : UserControl
         {
             _everyone.Update(changed);
             foreach (var page in _pages)
+            {
                 page.List?.Update(changed);
+                page.Person?.Tabs.Update(changed);
+            }
         };
         Push(new Page { Root = thread.Root });
         _ = thread.LoadAsync();

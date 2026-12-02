@@ -107,6 +107,25 @@ public sealed partial class RadioView : UserControl
             _model?.ToggleFavorite(item);
     }
 
+    /// <summary>A station row's menu: Recommend, which opens the compose step with the station filled in. Only
+    /// for a reader who is signed in: a recommendation is a post on their page.</summary>
+    private void Station_ContextRequested(UIElement sender, Microsoft.UI.Xaml.Input.ContextRequestedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: RadioStationItem item } row || !FeedRecommend.Available)
+            return;
+        e.Handled = true;
+        var menu = new MenuFlyout();
+        menu.Items.Add(FeedCards.MenuItem("Rpm_Profile_Recommend", FeedRecommend.Bullhorn, () =>
+        {
+            FeedRecommend.Compose(row, FeedRecommend.Of(item.Station));
+            return Task.CompletedTask;
+        }));
+        if (e.TryGetPosition(row, out var at))
+            menu.ShowAt(row, at);
+        else
+            menu.ShowAt(row);
+    }
+
     /// <summary>
     /// The filter panel: a format, a kind of station, and whether it has ads. Each is a list with the one
     /// in force wearing a tick.

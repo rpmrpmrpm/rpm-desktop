@@ -79,10 +79,20 @@ internal static class FeedCards
         if (onMenu is not null)
             by.Margin = new Thickness(0, 0, 24, 0);
         text.Children.Add(by);
-        // Selectable text takes the press for itself, so a card that opens its thread on a press keeps its
-        // text plain; once the thread is open the text can be selected.
-        text.Children.Add(PostText(post.Body, selectable: onOpen is null, onMention));
-        if (post.Song is { } song)
+        if (post.Recommend is { } recommend)
+        {
+            // A recommendation: the item in place of the song line, then the note when there is one.
+            text.Children.Add(FeedRecommend.Block(recommend));
+            if (!string.IsNullOrWhiteSpace(post.Body))
+                text.Children.Add(PostText(post.Body, selectable: onOpen is null, onMention));
+        }
+        else
+        {
+            // Selectable text takes the press for itself, so a card that opens its thread on a press keeps
+            // its text plain; once the thread is open the text can be selected.
+            text.Children.Add(PostText(post.Body, selectable: onOpen is null, onMention));
+        }
+        if (post.Recommend is null && post.Song is { } song)
         {
             var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
             line.Children.Add(Glyph(Play, 9, White(0xAA)));
@@ -378,7 +388,7 @@ internal static class FeedCards
 
     /// <summary>The cover square: the record glyph, with the picture over it once there is one. The
     /// picture is <paramref name="cover"/>, which the caller fills when the cover is found.</summary>
-    private static FrameworkElement CoverFrame(Image cover, double edge)
+    internal static FrameworkElement CoverFrame(Image cover, double edge)
     {
         var frame = new Grid
         {
@@ -399,7 +409,7 @@ internal static class FeedCards
     // ── shared parts ──
 
     /// <summary>The card plate: round corners, a light wash, the phone's padding.</summary>
-    private static Border Card(UIElement child, Thickness padding) => new()
+    internal static Border Card(UIElement child, Thickness padding) => new()
     {
         CornerRadius = new CornerRadius(12),
         Background = White(0x12),
@@ -576,7 +586,7 @@ internal static class FeedCards
         string.IsNullOrWhiteSpace(body) ? "" : Loc.Format("Rpm_Profile_Quoted", body.Trim());
 
     /// <summary>"Title by Artist", as the phone writes a post's song.</summary>
-    private static string SongLine(RpmSong song) =>
+    internal static string SongLine(RpmSong song) =>
         string.IsNullOrEmpty(song.Artist) ? song.Title : Loc.Format("Rpm_Profile_NowPlaying", song.Title, song.Artist);
 
     /// <summary>When something was written: "just now" in the first minute, then minutes, hours and days

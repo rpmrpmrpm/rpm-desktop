@@ -96,6 +96,11 @@ public sealed partial class MainPage
                 await DeleteTracksAsync(DeleteReach.Everywhere, [track.FilePath]);
                 break;
 
+            case TrackMenuCommand.Recommend:
+                if (LeftPane.FeedRecommend.Of(track) is { } song)
+                    LeftPane.FeedRecommend.ComposeOver(this, song);
+                break;
+
             case TrackMenuCommand.KeepOnComputer:
                 // The song's file is not on this computer. It is downloaded here, and progress is shown
                 // on the deck's chip, like other cloud work. This is the album menu's entry for one
@@ -116,7 +121,13 @@ public sealed partial class MainPage
     /// built when its record was drawn. A song that has finished uploading since then would otherwise
     /// still be offered a trip to the cloud.</para>
     /// </summary>
-    private static TrackMenuState BuildTrackMenuState(TrackInfo track)
+    private static TrackMenuState BuildTrackMenuState(TrackInfo track) =>
+        BuildTrackMenuStateCore(track) with
+        {
+            CanRecommend = LeftPane.FeedRecommend.Available && !string.IsNullOrWhiteSpace(track.Title),
+        };
+
+    private static TrackMenuState BuildTrackMenuStateCore(TrackInfo track)
     {
         var settings = App.Services.GetRequiredService<SettingsService>();
 

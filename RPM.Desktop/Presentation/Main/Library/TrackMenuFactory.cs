@@ -40,6 +40,9 @@ public enum TrackMenuCommand
 
     /// <summary>Both, and the row with them.</summary>
     DeleteEverywhere,
+
+    /// <summary>Recommend the song on the reader's profile page: opens the compose step with it filled in.</summary>
+    Recommend,
 }
 
 /// <summary>
@@ -70,7 +73,11 @@ public sealed record TrackMenuState(
 
     /// <summary>This song is on somebody else's computer. Anything that writes to it, or to a row this
     /// library does not have, is left out.</summary>
-    bool Borrowed = false)
+    bool Borrowed = false,
+
+    /// <summary>Offer Recommend: a reader who is signed in, and a song with a title. It posts to the
+    /// reader's own page and changes nothing about the song, so a borrowed song may be recommended too.</summary>
+    bool CanRecommend = false)
 {
     /// <summary>The state for a song outside the library. A file previewed from somewhere else has
     /// nothing to offer the cloud.</summary>
@@ -199,6 +206,15 @@ public static class TrackMenuFactory
             };
             favorite.Click += (_, _) => Invoke(TrackMenuCommand.ToggleFavorite);
             menu.Items.Add(favorite);
+        }
+
+        // Recommend, beside the heart: both say what the listener thinks of the song. The bullhorn is the
+        // Recommendations tab's mark.
+        if (state.CanRecommend)
+        {
+            if (!state.InLibrary)
+                menu.Items.Add(new MenuFlyoutSeparator());
+            menu.Items.Add(Item("Rpm_Profile_Recommend", "\uf0a1", () => Invoke(TrackMenuCommand.Recommend)));
         }
 
         // Cloud, on the one song: the same pictures and words as the record's menu, for the same actions

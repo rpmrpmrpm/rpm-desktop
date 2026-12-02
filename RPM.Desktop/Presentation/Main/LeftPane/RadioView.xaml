@@ -230,7 +230,9 @@
         </ListView.ItemContainerStyle>
         <ListView.ItemTemplate>
           <DataTemplate>
-            <Grid ColumnSpacing="10" Padding="0,5">
+            <!-- A right-click on a row offers Recommend (RadioView.Station_ContextRequested). -->
+            <Grid ColumnSpacing="10" Padding="0,5" Background="Transparent"
+                  ContextRequested="Station_ContextRequested">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>   <!-- logo -->
                 <ColumnDefinition Width="*"/>      <!-- name over the detail line, then the call sign -->

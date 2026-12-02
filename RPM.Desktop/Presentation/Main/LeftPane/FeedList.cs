@@ -62,6 +62,7 @@ internal sealed class FeedList
     private readonly Func<long?, Task<RpmFeedPage?>> _read;
     private readonly bool _everyone;
     private readonly string _emptyKey;
+    private readonly string _failedKey;
     private readonly bool _postMenus;
 
     private readonly List<FeedEntry> _entries = [];
@@ -78,10 +79,13 @@ internal sealed class FeedList
     /// <param name="emptyKey">The string key of what an empty list says.</param>
     /// <param name="postMenus">Give every post the key in its corner that opens its menu (delete or
     /// report), as a person's page does.</param>
+    /// <param name="failedKey">The string key of what the list says when its first page could not be read:
+    /// the connection, or for a profile tab a server that does not have the tab yet.</param>
     public FeedList(Panel column, ScrollViewer scroller, TextBlock quiet, Func<long?, Task<RpmFeedPage?>> read,
-        bool everyone, string emptyKey, bool postMenus)
+        bool everyone, string emptyKey, bool postMenus, string failedKey = "Rpm_Profile_Offline")
     {
         _postMenus = postMenus;
+        _failedKey = failedKey;
         _column = column;
         _scroller = scroller;
         _quiet = quiet;
@@ -115,8 +119,38 @@ internal sealed class FeedList
     /// <summary>When the first page was last asked for.</summary>
     public DateTimeOffset ReadAt { get; private set; }
 
-    /// <summary>Whether the list is on screen. A list behind another screen asks for no pages.</summary>
-    public bool Active { get; set; }
+    /// <summary>Whether the list is on screen. A list behind another screen asks for no pages. Switched on,
+    /// it asks for the next page at once when the foot of the list is already near: a tab shown again
+    /// after its list grew short of the pane.</summary>
+    public bool Active
+    {
+        get => _active;
+        set
+        {
+            _active = value;
+            if (value)
+                MoreIfShort();
+        }
+    }
+
+    private bool _active;
+
+    /// <summary>Whether the first page was asked for since the list was made or emptied.</summary>
+    public bool Started => ReadAt != default || _entries.Count > 0;
+
+    /// <summary>Empties the list and forgets its pages, so the next show reads it again: the person was
+    /// blocked or unblocked. Answers still on their way are dropped.</summary>
+    public void Clear()
+    {
+        _newest++;
+        foreach (var entry in _entries)
+            _column.Children.Remove(entry.Card);
+        _entries.Clear();
+        _votesSent.Clear();
+        _next = null;
+        ReadAt = default;
+        Quiet(null);
+    }
 
     public async Task ReadAsync()
     {
@@ -127,7 +161,8 @@ internal sealed class FeedList
         {
             page = await _read(null);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RpmCommunityRejectedException)
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RpmCommunityRejectedException
+                                       or System.Text.Json.JsonException)
         {
             page = null;
         }
@@ -142,7 +177,7 @@ internal sealed class FeedList
             // Read again on the next show, not in a minute: there is nothing on screen to keep.
             ReadAt = default;
             if (_entries.Count == 0)
-                Quiet("Rpm_Profile_Offline");
+                Quiet(_failedKey);
             return;
         }
 
@@ -259,10 +294,12 @@ internal sealed class FeedList
             _column.Children[at] = entry.Card;
     }
 
-    /// <summary>A post just written, at the top of the list.</summary>
+    /// <summary>A post or a recommendation just written, at the top of the list.</summary>
     public void Prepend(RpmPost post)
     {
-        var item = new RpmFeedItem("post", post.CreatedAt, post);
+        if (_entries.Any(e => e.Item.Post?.PostId == post.PostId))
+            return;
+        var item = RpmFeedItem.Of(post);
         var entry = new FeedEntry(FeedEntry.KeyOf(item), item);
         entry.Card = PostCard(entry, post, Auth.UserId);
         var at = _entries.Count > 0 ? _column.Children.IndexOf(_entries[0].Card) : _column.Children.Count;
@@ -278,6 +315,13 @@ internal sealed class FeedList
         _column.Children.Remove(entry.Card);
         if (_entries.Count == 0 && _next is null)
             Quiet(_emptyKey);
+    }
+
+    /// <summary>A post deleted from another tab of the same page leaves this list too.</summary>
+    public void RemovePost(string postId)
+    {
+        if (_entries.FirstOrDefault(e => e.Item.Post?.PostId == postId) is { } entry)
+            Remove(entry);
     }
 
     /// <summary>Vote keys for an entry, drawn from its item and redrawn with it.</summary>
@@ -346,17 +390,22 @@ internal static class FeedCovers
 
     /// <summary>The record's folder in the collection on screen, or null when it is not there. Read off the
     /// UI thread.</summary>
-    public static async Task<string?> FolderOfAsync(RpmFeedReview review)
+    public static Task<string?> FolderOfAsync(RpmFeedReview review) =>
+        FolderOfAsync(review.AlbumArtist, review.AlbumTitle);
+
+    /// <summary>A record's folder in the collection on screen, by its artist and title, or null when it is
+    /// not there. Read off the UI thread.</summary>
+    public static async Task<string?> FolderOfAsync(string? artist, string? title)
     {
-        if (string.IsNullOrWhiteSpace(review.AlbumTitle) || Library.ShelfRoot is null)
+        if (string.IsNullOrWhiteSpace(title) || Library.ShelfRoot is null)
             return null;
         try
         {
             return await Task.Run(() =>
             {
                 var shelf = Library.Shelf;
-                return Library.Read(shelf, "a feed review's record",
-                        db => db.FindAlbumFolder(review.AlbumTitle, review.AlbumArtist))
+                return Library.Read(shelf, "a feed record",
+                        db => db.FindAlbumFolder(title, artist))
                     .Match<string?>(folder => folder, _ => null);
             });
         }
@@ -373,9 +422,17 @@ internal static class FeedCovers
     /// <para>The folder from the collection is relative to the library's root, as every wall holds it, so
     /// the cover is read through <see cref="AlbumCovers"/>, as every wall reads it: the picture beside the
     /// files, the art inside them, or the cloud library's.</para></summary>
-    public static async Task ShowAsync(Image target, RpmFeedReview review)
+    public static Task ShowAsync(Image target, RpmFeedReview review) =>
+        ShowAsync(target, review.AlbumArtist, review.AlbumTitle);
+
+    /// <summary>A record's cover by its artist and title, found as a review's is (see the overload above):
+    /// the reader's own copy first, then the cover search.</summary>
+    public static async Task ShowAsync(Image target, string artist, string title)
     {
-        if (await FolderOfAsync(review) is { } folder)
+        var review = new { AlbumArtist = artist ?? "", AlbumTitle = title ?? "" };
+        if (string.IsNullOrWhiteSpace(review.AlbumTitle))
+            return;
+        if (await FolderOfAsync(review.AlbumArtist, review.AlbumTitle) is { } folder)
         {
             byte[]? bytes = null;
             try

@@ -391,4 +391,64 @@ public sealed partial class LibraryDatabase
         }
         return credits;
     }
+
+    /// <summary>
+    /// Every hearted song with the names its owner's profile page shows, and when it was hearted
+    /// (<see cref="LibraryTrack.FavoritedUtcTicks"/>). The first publish of the listener's favourites reads
+    /// it (the desktop's <c>FavoritesPublisher</c>).
+    /// </summary>
+    public IReadOnlyList<(string Artist, string Title, string Album, long FavoritedUtcTicks)> FavoriteSongNames()
+    {
+        var songs = new List<(string, string, string, long)>();
+        using (ReadLock.Take())
+        {
+            using var cmd = Reader.CreateCommand();
+            cmd.CommandText =
+                "SELECT artist, album_artist, title, album, favorited_utc_ticks FROM tracks " +
+                "WHERE favorite = 1 AND title IS NOT NULL AND title <> ''";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                var artist = reader.IsDBNull(0) ? "" : reader.GetString(0);
+                if (artist.Length == 0 && !reader.IsDBNull(1))
+                    artist = reader.GetString(1);
+                songs.Add((artist, reader.GetString(2), reader.IsDBNull(3) ? "" : reader.GetString(3),
+                    reader.IsDBNull(4) ? 0 : reader.GetInt64(4)));
+            }
+        }
+        return songs;
+    }
+
+    /// <summary>
+    /// Every hearted record with its album artist, title and year as its tracks say them, and when the heart
+    /// was last changed. A folder that no longer holds a named track is left out. Read for the first
+    /// publish of the listener's favourites, as <see cref="FavoriteSongNames"/> is.
+    /// </summary>
+    public IReadOnlyList<(string Artist, string Title, int Year, long FavoritedUtcTicks)> FavoriteAlbumNames()
+    {
+        var albums = new List<(string, string, int, long)>();
+        using (ReadLock.Take())
+        {
+            using var cmd = Reader.CreateCommand();
+            cmd.CommandText =
+                """
+                SELECT m.favorite_edited_utc_ticks,
+                       (SELECT COALESCE(NULLIF(t.album_artist, ''), t.artist) FROM tracks t
+                        WHERE t.folder = m.folder AND t.album IS NOT NULL AND t.album <> '' LIMIT 1),
+                       (SELECT t.album FROM tracks t
+                        WHERE t.folder = m.folder AND t.album IS NOT NULL AND t.album <> '' LIMIT 1),
+                       (SELECT MAX(t.year) FROM tracks t WHERE t.folder = m.folder)
+                FROM album_meta m WHERE m.is_favorite = 1
+                """;
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+            {
+                if (reader.IsDBNull(2))
+                    continue;
+                albums.Add((reader.IsDBNull(1) ? "" : reader.GetString(1), reader.GetString(2),
+                    reader.IsDBNull(3) ? 0 : (int)reader.GetInt64(3), reader.IsDBNull(0) ? 0 : reader.GetInt64(0)));
+            }
+        }
+        return albums;
+    }
 }

@@ -211,7 +211,9 @@ public sealed partial class SettingsService
         bool LibraryDatabaseOffMusicDisk = false,
         IReadOnlyList<string>? LibraryDatabaseFoldersBefore = null,
         // The note that suggests the switch above for a music folder on a spinning disk was closed.
-        bool SpinningDiskNoteDismissed = false);
+        bool SpinningDiskNoteDismissed = false,
+        // The profile's favoritesSince that this computer last published its hearts under (FavoritesPublisher).
+        long FavoritesPublishedFor = 0);
 
     private Model _model = new(null);
 
@@ -1048,6 +1050,17 @@ public sealed partial class SettingsService
     {
         get => _model.ShareListening;
         set => Update(_model with { ShareListening = value }, notify: false);
+    }
+
+    /// <summary>
+    /// The <c>favoritesSince</c> of the reader's profile that this computer last sent all its hearted songs
+    /// and albums under. When the profile says another value (the switch was turned on again, here or on
+    /// another device), this computer sends them all again. 0 when it never did.
+    /// </summary>
+    public long FavoritesPublishedFor
+    {
+        get => _model.FavoritesPublishedFor;
+        set => Update(_model with { FavoritesPublishedFor = value }, notify: false);
     }
 
     /// <summary>

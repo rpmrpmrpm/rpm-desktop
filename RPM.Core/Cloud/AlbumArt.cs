@@ -83,6 +83,16 @@ public static class AlbumArt
     public static string DiscKeyForTrack(string? albumArtist, string? artist, string? album)
         => DiscKeyFor(string.IsNullOrWhiteSpace(albumArtist) ? artist : albumArtist, album);
 
+    /// <summary>The key a hearted song is published under on its owner's profile page (the server's
+    /// <c>RpmProfileFavorites</c> rows): the same hash and folding as <see cref="KeyFor"/>, over the
+    /// artist, the title and the album. Every device that hearts the song writes the same row by it. Like
+    /// the album key, it must never change.</summary>
+    public static string SongKeyFor(string? artist, string? title, string? album)
+    {
+        var normalized = $"{Normalize(artist)}|{Normalize(title)}|{Normalize(album)}";
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized)))[..32].ToLowerInvariant();
+    }
+
     private static string Normalize(string? value) => (value ?? "").Trim().ToLowerInvariant();
 
     /// <summary>The cover the library would show for a file: its embedded art, or failing that, the album

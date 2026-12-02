@@ -731,7 +731,8 @@ public sealed record AlbumMenuState(
     RPM.Core.Library.DeleteOffer Delete = default,
     bool IsCloudOnly = false,
     bool CanUpload = true,
-    bool Borrowed = false);
+    bool Borrowed = false,
+    bool CanRecommend = false);
 
 /// <summary>An action chosen from an album card's right-click menu. The wall raises it with the album's
 /// folder. The page does the work.</summary>
@@ -771,6 +772,10 @@ public enum AlbumMenuCommand
     /// <summary>Both, and the record with them. The only one of the three that always takes the record
     /// out of the library.</summary>
     DeleteEverywhere,
+
+    /// <summary>Recommend the record on the reader's profile page: opens the compose step with it filled in.
+    /// Offered while signed in (<see cref="AlbumMenuState.CanRecommend"/>).</summary>
+    Recommend,
 }
 
 /// <summary>One line of a tracklist: either a track, its number, title and length, over the TrackInfo
