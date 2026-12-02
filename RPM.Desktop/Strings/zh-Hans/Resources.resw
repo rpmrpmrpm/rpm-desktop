@@ -12304,6 +12304,10 @@
     <value>本地电台</value>
     <comment>Heading over the row of the listener's country's most played stations on the phone's radio home.</comment>
   </data>
+  <data name="Radio_HomeSavedStations" xml:space="preserve">
+    <value>你保存的电台</value>
+    <comment>Heading over the row of all the listener's saved (hearted) stations on the phone's radio home, drawn like the Local stations row (Radio_HomeLocal).</comment>
+  </data>
   <data name="Radio_HomePopular" xml:space="preserve">
     <value>最受欢迎</value>
     <comment>Heading over the row of the world's most played stations on the phone's radio home.</comment>
