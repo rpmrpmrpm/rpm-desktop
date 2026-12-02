@@ -7879,6 +7879,10 @@
     <value>Zur Playlist</value>
     <comment>Key in the drawer behind a track row on the iPhone: opens the playlist picker.</comment>
   </data>
+  <data name="Rpm_Track_Download" xml:space="preserve">
+    <value>Song herunterladen</value>
+    <comment>Long-press menu on a song of your own collection, iPhone and Android phone: downloads just this song so it plays without an internet connection. Once it is on the phone the item becomes Rpm_Download_Remove, and Rpm_Download_Stop while it downloads.</comment>
+  </data>
   <data name="Rpm_Playlist_AddSongs" xml:space="preserve">
     <value>Titel hinzufügen</value>
     <comment>Item in the menu at the top right of an open playlist on the iPhone: opens the song picker to add songs to the playlist.</comment>
@@ -9655,17 +9659,33 @@
     <value>Diese Playlist von deinem iPhone entfernen? Sie bleibt in deiner Cloud-Mediathek.</value>
     <comment>iPhone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone.</comment>
   </data>
+  <data name="Rpm_Download_RemoveSongQuestion" xml:space="preserve">
+    <value>Diesen Song vom iPhone entfernen? Er bleibt in deiner Cloud-Bibliothek.</value>
+    <comment>iPhone: title of the dialog on the downloads list that removes one song downloaded on its own.</comment>
+  </data>
   <data name="Rpm_Downloads_SummaryOnePlaylist" xml:space="preserve">
     <value>1 Playlist ({0})</value>
     <comment>iPhone downloads, when the only download is one playlist, with the space it uses, e.g. '1 playlist (240 MB)'. {0} = the size.</comment>
   </data>
+  <data name="Rpm_Downloads_SummaryOneSong" xml:space="preserve">
+    <value>1 Song ({0})</value>
+    <comment>iPhone and Android phone downloads, when the only download is one song downloaded on its own, with the space it uses, e.g. '1 song (9.4 MB)'. {0} = the size.</comment>
+  </data>
+  <data name="Rpm_Downloads_SummarySongs" xml:space="preserve">
+    <value>{0} Songs ({1})</value>
+    <comment>iPhone and Android phone downloads, when the only downloads are songs downloaded on their own: how many, then the space they use, e.g. '3 songs (28 MB)'. {0} = count, {1} = size.</comment>
+  </data>
+  <data name="Rpm_Downloads_SongBy" xml:space="preserve">
+    <value>Song • {0}</value>
+    <comment>iPhone and Android phone downloads list: second line of a song downloaded on its own, under its title. {0} = the artist.</comment>
+  </data>
   <data name="Rpm_Downloads_SummaryMixed" xml:space="preserve">
     <value>{0} Downloads ({1})</value>
-    <comment>iPhone downloads, when playlists are among them: how many albums and playlists in all, then the space they use, e.g. '14 downloads (3.2 GB)'. {0} = count, {1} = size.</comment>
+    <comment>iPhone and Android phone downloads, when playlists or songs downloaded on their own are among them: how many downloads in all, then the space they use, e.g. '14 downloads (3.2 GB)'. {0} = count, {1} = size.</comment>
   </data>
   <data name="Rpm_Downloads_RemoveMixedQuestion" xml:space="preserve">
     <value>{0} Downloads von deinem iPhone entfernen? Sie bleiben in deiner Cloud-Mediathek.</value>
-    <comment>iPhone: title of the dialog that removes several downloads from the phone when playlists are among them. {0} = how many.</comment>
+    <comment>iPhone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many.</comment>
   </data>
   <data name="Phone_Download_RemoveQuestion" xml:space="preserve">
     <value>Dieses Album vom Handy entfernen? Es bleibt in deiner Cloud-Bibliothek.</value>
@@ -9675,9 +9695,13 @@
     <value>Diese Playlist vom Handy entfernen? Sie bleibt in deiner Cloud-Mediathek.</value>
     <comment>Android phone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone. Rpm_Download_RemovePlaylistQuestion says iPhone.</comment>
   </data>
+  <data name="Phone_Download_RemoveSongQuestion" xml:space="preserve">
+    <value>Diesen Song vom Handy entfernen? Er bleibt in deiner Cloud-Bibliothek.</value>
+    <comment>Android phone: title of the dialog on the downloads list that removes one song downloaded on its own. Rpm_Download_RemoveSongQuestion says iPhone.</comment>
+  </data>
   <data name="Phone_Downloads_RemoveMixedQuestion" xml:space="preserve">
     <value>{0} Downloads vom Handy entfernen? Sie bleiben in deiner Cloud-Mediathek.</value>
-    <comment>Android phone: title of the dialog that removes several downloads from the phone when playlists are among them. {0} = how many. Rpm_Downloads_RemoveMixedQuestion says iPhone.</comment>
+    <comment>Android phone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many. Rpm_Downloads_RemoveMixedQuestion says iPhone.</comment>
   </data>
   <data name="Rpm_Downloads_Title" xml:space="preserve">
     <value>Downloads</value>
