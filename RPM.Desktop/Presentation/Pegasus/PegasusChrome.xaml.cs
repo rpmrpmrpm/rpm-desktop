@@ -1103,23 +1103,26 @@ public sealed partial class PegasusChrome : UserControl
         if (_lyricGlyphs[at] is not { } glyphs)
             return;
 
-        for (var k = 0; k < runs.Length && k < glyphs.Length; k++)
+        // The light arrives FINISHING on each letter's moment, over a window wider than one letter, so two or
+        // three letters are always part-way lit and the edge reads as a wipe. A held word is swept over its
+        // hold, and no letter lights ahead of the letters before it. See KaraokeLight. The runs are one per
+        // letter in reading order, which is the order KaraokeLight fills.
+        var letters = KaraokeLight.Letters(spans);
+        if (_wordStrengths.Length < letters)
+            _wordStrengths = new double[letters];
+        KaraokeLight.Light(spans, pos, _wordStrengths, fades: false);
+
+        for (var k = 0; k < runs.Length && k < glyphs.Length && k < letters; k++)
         {
-            var (word, c, _) = glyphs[k];
-            if (word >= spans.Length)
+            if (glyphs[k].Word >= spans.Length)
                 continue;
-
-            // The light arrives FINISHING on each letter's moment, over a window wider than one letter, so
-            // two or three letters are always part-way lit and the edge reads as a wipe. A held word is swept
-            // over its hold. See KaraokeLight. The first word may not reach back before the line's own first
-            // moment; any other word not past where the word before it ended.
-            var span = spans[word];
-            var earliest = word == 0 ? span.From : spans[word - 1].To;
-            var through = KaraokeLight.Through(span, c, word == spans.Length - 1, pos, earliest);
-
-            Light(runs[k], WordRest + (1 - WordRest) * through);
+            Light(runs[k], _wordStrengths[k]);
         }
     }
+
+    /// <summary>The strength of each letter of the sung line on this frame, kept between frames so a frame
+    /// allocates nothing. It is longer than the line when a longer line was sung before.</summary>
+    private double[] _wordStrengths = [];
 
     /// <summary>
     /// Whether ordinary swearing and named drugs are masked, as well as slurs. This is the listener's own

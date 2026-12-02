@@ -112,6 +112,38 @@ public class KaraokeLightTests
     }
 
     [Fact]
+    public void A_held_last_word_waits_for_the_light_to_reach_it()
+    {
+        // "to turn me on", with "on" held for 2.2 s. Swept a word at a time, the "o" of "on" started to arrive
+        // 1.1 s before its moment, so at 10.3 it was half lit while "me" was still unlit and "turn" not yet done.
+        var spans = new[]
+        {
+            new WordSpan(0, 2, 9.8, 10.0), new WordSpan(3, 4, 10.0, 10.5),
+            new WordSpan(8, 2, 10.5, 10.8), new WordSpan(11, 2, 10.8, 13.0),
+        };
+        var into = new double[KaraokeLight.Letters(spans)];
+
+        KaraokeLight.Light(spans, 10.3, into, fades: false);
+        Assert.Equal(KaraokeLight.Rest, into[6], Near);   // "me" is not reached yet
+        Assert.Equal(KaraokeLight.Rest, into[8], Near);   // so "on" waits
+
+        // Through the whole line, no letter is ever brighter than one before it, so no word starts to light
+        // before every letter of the words before it has.
+        for (var now = 9.5; now < 14.0; now += 0.01)
+        {
+            KaraokeLight.Light(spans, now, into, fades: false);
+            for (var k = 1; k < into.Length; k++)
+                Assert.True(into[k] <= into[k - 1] + Near, $"letter {k} is ahead of letter {k - 1} at {now}");
+        }
+
+        // And the light is not late for it: each letter of "on" is still fully lit on its moment.
+        KaraokeLight.Light(spans, 10.8, into, fades: false);
+        Assert.Equal(1, into[8], Near);
+        KaraokeLight.Light(spans, 11.9, into, fades: false);
+        Assert.Equal(1, into[9], Near);
+    }
+
+    [Fact]
     public void Light_fills_every_letter_from_rest_to_one()
     {
         var spans = LyricTiming.Sweep("so far away", 0.0, 2.0);

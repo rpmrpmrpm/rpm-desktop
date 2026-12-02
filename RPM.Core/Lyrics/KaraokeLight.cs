@@ -24,6 +24,16 @@ namespace RPM.Core.Lyrics;
 /// pause before it, so it eases in and still ends on its own moment, instead of sitting grey through the
 /// pause and then snapping on.</para>
 ///
+/// <para><b>The light keeps to reading order across the whole line</b> (<see cref="Light"/>). A letter's
+/// arrival starts before its moment, by as much as its own step, and the step of a held word or a line's last
+/// word is long: up to <see cref="LastGlyph"/>. Taken word by word, the first letter of a held last word began
+/// to light more than a second before its moment, while the words before it were still unlit, so the end of
+/// the line lit up ahead of the sweep. So no letter starts to arrive before the letter before it has started,
+/// and none finishes before the letter before it has finished. A letter held back this way arrives over a
+/// shorter time and still finishes on its own moment, so the light never falls behind the voice: it only stops
+/// the next word from starting early. The edge stays soft, as several letters are still part-way lit at once,
+/// and no letter is ever brighter than one before it.</para>
+///
 /// <para>Letters are counted in reading order over the spans, the gaps between words left out (<see
 /// cref="Letters"/>). Pure, and in Core, so tests can check the rule without a window.</para>
 /// </summary>
@@ -68,7 +78,8 @@ public static class KaraokeLight
 
     /// <summary>
     /// How far the light has arrived at letter <paramref name="c"/> of <paramref name="word"/> at
-    /// <paramref name="now"/>, from nought (not yet) to one (lit).
+    /// <paramref name="now"/>, from nought (not yet) to one (lit). This is the word on its own; the line keeps
+    /// its letters in reading order on top of it (<see cref="Light"/>).
     /// </summary>
     /// <param name="last">Whether the word ends the line, the only place a word is taken as a held
     /// note.</param>
@@ -76,28 +87,35 @@ public static class KaraokeLight
     /// it never reaches past this. For a line's first word, its own start.</param>
     public static double Through(WordSpan word, int c, bool last, double now, double earliest)
     {
-        var of = word.Length;
-
-        // A word too short to sweep starts earlier, into the pause before it, but never before the word
-        // before it ended.
-        var shortest = Math.Max(ShortestWord, of * SlowestGlyph);
-        double from;
-        if (last)
-            from = Math.Max(earliest, Math.Min(word.From, word.To - of * LastGlyph));
-        else if (word.To - word.From >= shortest)
-            from = word.From;
-        else
-            from = Math.Max(earliest, Math.Min(word.From, word.To - shortest));
-
-        var held = word.To - from;
-        var share = held / Math.Max(1, of);
-
-        // A word sung in its letters' time is crossed at its own rate. A held one is swept over its hold,
-        // no slower than the held rate.
-        var step = share > SlowestGlyph ? Math.Min(share, last ? LastGlyph : HeldGlyph) : share;
+        var from = SweptFrom(word, last, earliest);
+        var step = StepOf(word, last, from);
         var opens = from + step * c;
         var arriving = Math.Max(GlyphSoftness, step);
         return Math.Clamp((now - (opens - arriving)) / arriving, 0, 1);
+    }
+
+    /// <summary>Where a word starts to be swept. A word too short to sweep starts earlier, into the pause
+    /// before it, but never before <paramref name="earliest"/>, where the word before it ended.</summary>
+    private static double SweptFrom(WordSpan word, bool last, double earliest)
+    {
+        var of = word.Length;
+        var shortest = Math.Max(ShortestWord, of * SlowestGlyph);
+        if (last)
+            return Math.Max(earliest, Math.Min(word.From, word.To - of * LastGlyph));
+        if (word.To - word.From >= shortest)
+            return word.From;
+        return Math.Max(earliest, Math.Min(word.From, word.To - shortest));
+    }
+
+    /// <summary>How long the light takes from one letter of a word to the next, swept from
+    /// <paramref name="from"/>.</summary>
+    private static double StepOf(WordSpan word, bool last, double from)
+    {
+        var share = (word.To - from) / Math.Max(1, word.Length);
+
+        // A word sung in its letters' time is crossed at its own rate. A held one is swept over its hold,
+        // no slower than the held rate.
+        return share > SlowestGlyph ? Math.Min(share, last ? LastGlyph : HeldGlyph) : share;
     }
 
     /// <summary>
@@ -117,16 +135,32 @@ public static class KaraokeLight
             fade = 1 - (t * t * (3 - (2 * t)));
         }
 
+        // When the letter before started and finished arriving: no letter starts or finishes before it does.
+        var started = double.NegativeInfinity;
+        var finished = double.NegativeInfinity;
         var k = 0;
         for (var w = 0; w < spans.Count; w++)
         {
             var word = spans[w];
+            var last = w == spans.Count - 1;
+
+            // The first word may not reach back before the line's own first moment.
             var earliest = w == 0 ? word.From : spans[w - 1].To;
+            var from = SweptFrom(word, last, earliest);
+            var step = StepOf(word, last, from);
+            var arriving = Math.Max(GlyphSoftness, step);
             for (var c = 0; c < word.Length; c++)
             {
                 if (k >= into.Length)
                     return;
-                into[k++] = Rest + ((1 - Rest) * Through(word, c, w == spans.Count - 1, now, earliest) * fade);
+
+                // A letter starts strictly before it finishes, and so does the one before it, so finished is
+                // always after started.
+                var opens = from + step * c;
+                started = Math.Max(opens - arriving, started);
+                finished = Math.Max(opens, finished);
+                var lit = Math.Clamp((now - started) / (finished - started), 0, 1);
+                into[k++] = Rest + ((1 - Rest) * lit * fade);
             }
         }
     }
