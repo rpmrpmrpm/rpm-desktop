@@ -67,6 +67,61 @@ internal sealed partial class RailTabStrip : BorderBase
         }
     }
 
+    /// <summary>
+    /// Makes the strip as wide as the space it is given, with the tabs sharing that width. In compact mode the
+    /// chosen tab takes the width of its label and the other tabs share the rest equally. For a strip that sits
+    /// over a column of cards and lines up with their edges, as on a person's page in the left pane.
+    /// </summary>
+    public bool Fills
+    {
+        get => _grid is not null;
+        set
+        {
+            if (!value || _grid is not null)
+                return;
+
+            _grid = new Grid();
+            var buttons = _row.Children.OfType<Button>().ToList();
+            _row.Children.Clear();
+            for (var i = 0; i < buttons.Count; i++)
+            {
+                _grid.ColumnDefinitions.Add(new ColumnDefinition());
+                buttons[i].HorizontalAlignment = HorizontalAlignment.Stretch;
+                buttons[i].HorizontalContentAlignment = HorizontalAlignment.Center;
+                Grid.SetColumn(buttons[i], i);
+                _grid.Children.Add(buttons[i]);
+            }
+            Child = _grid;
+            HorizontalAlignment = HorizontalAlignment.Stretch;
+            SizeColumns();
+        }
+    }
+
+    private Grid? _grid;
+
+    /// <summary>The tabs in their order, in whichever panel holds them.</summary>
+    private IEnumerable<Button> Tabs => ((Panel?)_grid ?? _row).Children.OfType<Button>();
+
+    /// <summary>
+    /// Gives each tab of a filling strip its column width: none for a hidden tab, the label's width for the
+    /// chosen tab in compact mode, and an equal share of the rest for every other tab.
+    /// </summary>
+    private void SizeColumns()
+    {
+        if (_grid is null)
+            return;
+
+        foreach (var (key, button) in _buttons)
+        {
+            var column = _grid.ColumnDefinitions[Grid.GetColumn(button)];
+            column.Width = button.Visibility != Visibility.Visible
+                ? new GridLength(0)
+                : _compact && string.Equals(key, Current, StringComparison.Ordinal)
+                    ? GridLength.Auto
+                    : new GridLength(1, GridUnitType.Star);
+        }
+    }
+
     /// <summary>In compact mode, the chosen tab's label is shown and the others' are not. The glyph keeps
     /// its place, so the strip grows only by the one label.</summary>
     private void ShowLabels()
@@ -79,6 +134,7 @@ internal sealed partial class RailTabStrip : BorderBase
                 content.Spacing = shown ? 8 : 0;
             _buttons[key].Padding = shown ? new Thickness(14, 0, 14, 0) : new Thickness(12, 0, 12, 0);
         }
+        SizeColumns();
     }
 
     /// <summary>Which tab is up. Empty until the first <see cref="Select"/>.</summary>
@@ -133,7 +189,7 @@ internal sealed partial class RailTabStrip : BorderBase
     {
         const double r = 7;   // The strip's radius is 8, less its 1 px border
 
-        var shown = _row.Children.OfType<Button>()
+        var shown = Tabs
             .Where(b => b.Visibility == Visibility.Visible)
             .ToList();
 
@@ -219,5 +275,6 @@ internal sealed partial class RailTabStrip : BorderBase
         // Hiding an end tab removes the corner it carried. RoundEnds moves the corner to the tab that
         // is now at the end.
         RoundEnds();
+        SizeColumns();
     }
 }

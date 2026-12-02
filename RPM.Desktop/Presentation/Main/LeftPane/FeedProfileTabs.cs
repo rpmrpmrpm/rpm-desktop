@@ -46,6 +46,8 @@ internal sealed class PersonTabs
             new(Recommendations, "Rpm_Profile_TabRecommendations", FeedRecommend.Bullhorn))
         {
             Compact = true,
+            // As wide as the post cards under it, so the strip lines up with their edges.
+            Fills = true,
             Margin = new Thickness(0, 0, 0, 2),
         };
 
