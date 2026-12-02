@@ -8207,6 +8207,38 @@
     <value>Tout afficher</value>
     <comment>Profile page tabs (All posts, Reviews, Favourites, Replies, Recommendations): the link that opens a whole Favourites section.</comment>
   </data>
+  <data name="Rpm_Profile_PresenceOnline" xml:space="preserve">
+    <value>En ligne</value>
+    <comment>Profile page: what the green dot left of the name says to a screen reader and on hover.</comment>
+  </data>
+  <data name="Rpm_Profile_PresenceOffline" xml:space="preserve">
+    <value>Hors ligne</value>
+    <comment>Profile page: what the grey dot left of the name says to a screen reader and on hover.</comment>
+  </data>
+  <data name="Rpm_Settings_ShowOnline" xml:space="preserve">
+    <value>Indiquer quand je suis en ligne</value>
+    <comment>Settings, My account, and the profile setup: switch for the online dot on your profile.</comment>
+  </data>
+  <data name="Rpm_Settings_ShowOnlineHint" xml:space="preserve">
+    <value>Un point à côté de votre nom sur votre profil devient vert quand vous utilisez rpm.</value>
+    <comment>Settings, My account: hint under the Show when I'm online switch.</comment>
+  </data>
+  <data name="ProfileSetup_OnlineTitle" xml:space="preserve">
+    <value>Montrer quand vous êtes en ligne ?</value>
+    <comment>Profile setup: title of the step that turns on the online dot.</comment>
+  </data>
+  <data name="ProfileSetup_OnlineBody" xml:space="preserve">
+    <value>Un point à côté de votre nom devient vert quand vous utilisez rpm, pour que vos amis sachent que vous êtes là. Il reste désactivé tant que vous ne l'activez pas, et vous pouvez changer d'avis à tout moment dans les Réglages.</value>
+    <comment>Profile setup: words under the title of the online dot step.</comment>
+  </data>
+  <data name="Rpm_Settings_ProfileGlow" xml:space="preserve">
+    <value>Scintillement autour de ma photo</value>
+    <comment>Settings, My account: switch for the gold sparkles around a supporter's photo on their profile.</comment>
+  </data>
+  <data name="Rpm_Settings_ProfileGlowHint" xml:space="preserve">
+    <value>En tant que supporter, votre photo scintille de lumières dorées sur votre profil. Désactivez l'option et tout le monde ne verra que l'anneau doré.</value>
+    <comment>Settings, My account: hint under the Sparkle around my photo switch.</comment>
+  </data>
   <data name="Rpm_Queue_ToComeOne" xml:space="preserve">
     <value>1 morceau à venir</value>
     <comment>Subtitle of the iPhone queue panel when one track is left after this one.</comment>
