@@ -6,6 +6,7 @@ using RPM.Desktop.Services.Account;
 using RPM.Desktop.Services.Catalog;
 using RPM.Fingerprint.Catalog;
 using RPM.Fingerprint.External;
+using RPM.Fingerprint.Net;
 
 namespace RPM.Desktop.Tests;
 
@@ -52,7 +53,7 @@ public class PapersUnansweredTests : IDisposable
     {
         var asked = await Api(_ => Status(HttpStatusCode.ServiceUnavailable)).GetPapersAsync("Talk Talk", "Spirit of Eden", 6);
 
-        Assert.IsType<Asked<CatalogPapers>.Unanswered>(asked);
+        Assert.IsType<Asked<Reply<CatalogPapers>>.Unanswered>(asked);
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public class PapersUnansweredTests : IDisposable
         var asked = await Api(_ => throw new HttpRequestException("no route to host"))
             .GetPapersAsync("Talk Talk", "Spirit of Eden", 6);
 
-        Assert.IsType<Asked<CatalogPapers>.Unanswered>(asked);
+        Assert.IsType<Asked<Reply<CatalogPapers>>.Unanswered>(asked);
     }
 
     [Fact]
@@ -69,7 +70,7 @@ public class PapersUnansweredTests : IDisposable
     {
         var api = new RpmMetadataApi(TestSessions.Auth(_dir), http: null);
 
-        Assert.IsType<Asked<CatalogPapers>.Unanswered>(await api.GetPapersAsync("Talk Talk", null, 0));
+        Assert.IsType<Asked<Reply<CatalogPapers>>.Unanswered>(await api.GetPapersAsync("Talk Talk", null, 0));
         Assert.IsType<Asked<CatalogArtist?>.Unanswered>(await api.GetArtistAsync("mb-tt"));
         Assert.IsType<Asked<IReadOnlyList<CatalogArtist>>.Unanswered>(await api.GetArtistsNamedAsync("Talk Talk", 5));
     }
@@ -81,7 +82,7 @@ public class PapersUnansweredTests : IDisposable
     {
         var asked = await Api(_ => Status(HttpStatusCode.OK, "{}")).GetPapersAsync("Nobody", "Demo", 4);
 
-        Assert.True(Assert.IsType<Asked<CatalogPapers>.Answered>(asked).Value.IsEmpty);
+        Assert.True(Assert.IsType<Asked<Reply<CatalogPapers>>.Answered>(asked).Value.Value.IsEmpty);
     }
 
     /// <summary>On the papers route a 404 is not the server's answer (it never sends one), so it is a
@@ -91,7 +92,7 @@ public class PapersUnansweredTests : IDisposable
     {
         var api = Api(_ => Status(HttpStatusCode.NotFound));
 
-        Assert.IsType<Asked<CatalogPapers>.Unanswered>(await api.GetPapersAsync("Talk Talk", null, 0));
+        Assert.IsType<Asked<Reply<CatalogPapers>>.Unanswered>(await api.GetPapersAsync("Talk Talk", null, 0));
         Assert.Null(Assert.IsType<Asked<CatalogArtist?>.Answered>(await api.GetArtistAsync("mb-nobody")).Value);
     }
 
@@ -102,7 +103,7 @@ public class PapersUnansweredTests : IDisposable
     {
         var timedOut = await Api(_ => throw new TaskCanceledException("timed out"))
             .GetPapersAsync("Talk Talk", null, 0);
-        Assert.IsType<Asked<CatalogPapers>.Unanswered>(timedOut);
+        Assert.IsType<Asked<Reply<CatalogPapers>>.Unanswered>(timedOut);
 
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
@@ -123,17 +124,20 @@ public class PapersUnansweredTests : IDisposable
         /// <summary>Held until released, for the tests about two callers sharing one request.</summary>
         public TaskCompletionSource? Gate { get; set; }
 
+        /// <summary>When set, the papers are a partial answer and this is its re-ask.</summary>
+        public Task<Asked<Reply<CatalogPapers>>>? Rest { get; set; }
+
         public int PapersAsked;
 
         public bool IsAvailable => true;
 
-        public async Task<Asked<CatalogPapers>> GetPapersAsync(
+        public async Task<Asked<Reply<CatalogPapers>>> GetPapersAsync(
             string artist, string? album, int tracks, CancellationToken ct = default)
         {
             Interlocked.Increment(ref PapersAsked);
             if (Gate is { } gate)
                 await gate.Task;
-            return Papers();
+            return Papers().Then(papers => Rest is { } rest ? Reply.Part(papers, rest) : Reply.Whole(papers));
         }
 
         public Task<Asked<CatalogArtist?>> GetArtistAsync(string mbid, CancellationToken ct = default)
@@ -150,20 +154,20 @@ public class PapersUnansweredTests : IDisposable
         public Task<Asked<CatalogReleaseDetail?>> GetReleaseAsync(string releaseId, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogPlays>> GetPlaysAsync(string artist, string album, int tracks, string? releaseMbid,
+        public Task<Asked<Reply<CatalogPlays>>> GetPlaysAsync(string artist, string album, int tracks, string? releaseMbid,
             CancellationToken ct = default)
             => throw new NotSupportedException();
 
         public Task<Asked<CatalogDisc?>> LookupDiscAsync(string discId, string? toc, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<string?>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
+        public Task<Asked<Reply<string?>>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogSongCover>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
+        public Task<Asked<Reply<CatalogSongCover>>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogAdvisoryAnswer>> GetAdvisoryAsync(
+        public Task<Asked<Reply<CatalogAdvisoryAnswer>>> GetAdvisoryAsync(
             string artist, string? album, IReadOnlyList<(string Title, int Seconds)> songs, CancellationToken ct = default)
             => throw new NotSupportedException();
     }
@@ -199,6 +203,51 @@ public class PapersUnansweredTests : IDisposable
         api.Papers = () => Asked.Answer(CatalogPapers.Empty);
         Assert.IsType<Asked<TrackDossier>.Answered>(await service.GetAsync("Talk Talk", "Spirit of Eden", 6));
         Assert.Equal(2, api.PapersAsked);
+    }
+
+    /// <summary>A partial answer is shown and not written down. It is held while its re-ask runs, so a
+    /// second look does not ask again. The whole answer the re-ask brings is kept and announced.</summary>
+    [Fact]
+    public async Task A_partial_dossier_is_held_while_its_reask_runs_and_the_whole_one_is_kept()
+    {
+        var rest = new TaskCompletionSource<Asked<Reply<CatalogPapers>>>();
+        var api = new Catalogue { Rest = rest.Task };
+        var service = Service(api);
+        var arrived = new TaskCompletionSource<TrackInfoService.DossierArrived>();
+        service.WholeArrived += a => arrived.TrySetResult(a);
+
+        Assert.IsType<Asked<TrackDossier>.Answered>(await service.GetAsync("Nobody", "Demo", 4));
+        Assert.Null(service.Cached("Nobody", "Demo"));
+        Assert.Equal(0, Written);
+
+        Assert.IsType<Asked<TrackDossier>.Answered>(await service.GetAsync("Nobody", "Demo", 4));
+        Assert.Equal(1, api.PapersAsked);
+
+        rest.SetResult(Asked.Answer(Reply.Whole(CatalogPapers.Empty)));
+        var whole = await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.True(whole.IsAbout("NOBODY", "demo"));
+        Assert.NotNull(service.Cached("Nobody", "Demo"));
+        Assert.Equal(1, Written);
+    }
+
+    /// <summary>One re-ask only. When it is still partial, nothing is kept, and the next look asks
+    /// again.</summary>
+    [Fact]
+    public async Task A_reask_still_partial_keeps_nothing_and_the_next_look_asks_again()
+    {
+        var api = new Catalogue
+        {
+            Rest = Task.FromResult(Asked.Answer(Reply.LastPart(CatalogPapers.Empty))),
+        };
+        var service = Service(api);
+
+        Assert.IsType<Asked<TrackDossier>.Answered>(await service.GetAsync("Nobody", "Demo", 4));
+        Assert.Equal(0, Written);
+
+        await service.GetAsync("Nobody", "Demo", 4);
+        Assert.Equal(2, api.PapersAsked);
+        Assert.Equal(0, Written);
     }
 
     /// <summary>"The catalogues know nothing" is an answer, and it is written down.</summary>

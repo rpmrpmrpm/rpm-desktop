@@ -298,12 +298,32 @@ public class ReleaseSearchTests
         Assert.Equal("https://img.discogs.com/x.jpg", ranked[0].CoverUrl);
     }
 
+    [Fact]
+    public async Task A_partial_cover_answer_gives_the_reasks_whole_answer()
+    {
+        var art = new RpmReleaseArtProvider(new CoverApi(null) { Rest = Reply.Whole<string?>("https://art/later.jpg") });
+
+        var asked = await art.FrontCoverUrlAsync(new ReleaseRef(RpmMetadataProvider.ProviderId, "r1"));
+
+        Assert.Equal("https://art/later.jpg", Assert.IsType<Asked<string?>.Answered>(asked).Value);
+    }
+
+    /// <summary>No address in an answer that is still partial after its re-ask is not "no cover".</summary>
+    [Fact]
+    public async Task No_cover_in_an_answer_still_partial_is_unanswered()
+    {
+        var art = new RpmReleaseArtProvider(new CoverApi(null) { Rest = Reply.LastPart<string?>(null) });
+
+        Assert.IsType<Asked<string?>.Unanswered>(
+            await art.FrontCoverUrlAsync(new ReleaseRef(RpmMetadataProvider.ProviderId, "r1")));
+    }
+
     /// <summary>A catalogue API that answers about covers and nothing else.</summary>
     private sealed class CoverApi(string? url) : IRpmMetadataApi
     {
         public bool IsAvailable => true;
 
-    public Task<Asked<CatalogPapers>> GetPapersAsync(
+    public Task<Asked<Reply<CatalogPapers>>> GetPapersAsync(
         string artist, string? album, int tracks, CancellationToken ct = default)
         => throw new NotSupportedException();
 
@@ -314,7 +334,7 @@ public class ReleaseSearchTests
     public Task<Asked<CatalogArtist?>> GetArtistAsync(string mbid, CancellationToken ct = default)
         => throw new NotSupportedException();
 
-    public Task<Asked<CatalogPlays>> GetPlaysAsync(
+    public Task<Asked<Reply<CatalogPlays>>> GetPlaysAsync(
         string artist, string album, int tracks, string? releaseMbid, CancellationToken ct = default)
         => throw new NotSupportedException();
 
@@ -329,17 +349,22 @@ public class ReleaseSearchTests
         public Task<Asked<CatalogDisc?>> LookupDiscAsync(string discId, string? toc, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<string?>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
-            => Task.FromResult(Fails ? Asked.Failed<string?>("HTTP 502") : Asked.Answer(url));
+        public Task<Asked<Reply<string?>>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
+            => Task.FromResult(Fails ? Asked.Failed<Reply<string?>>("HTTP 502")
+                : Rest is { } rest ? Asked.Answer(Reply.Part(url, Task.FromResult(Asked.Answer(rest))))
+                : Asked.Answer(Reply.Whole(url)));
 
-        public Task<Asked<CatalogSongCover>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
+        public Task<Asked<Reply<CatalogSongCover>>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogAdvisoryAnswer>> GetAdvisoryAsync(
+        public Task<Asked<Reply<CatalogAdvisoryAnswer>>> GetAdvisoryAsync(
             string artist, string? album, IReadOnlyList<(string Title, int Seconds)> songs, CancellationToken ct = default)
             => throw new NotSupportedException();
 
         /// <summary>The cover request does not answer.</summary>
         public bool Fails { get; init; }
+
+        /// <summary>When set, the answer is partial and this is what its re-ask brings.</summary>
+        public Reply<string?>? Rest { get; init; }
     }
 }

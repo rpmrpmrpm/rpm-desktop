@@ -208,7 +208,7 @@ public class RpmMetadataProviderTests
     {
         public bool IsAvailable { get; init; } = true;
 
-    public Task<Asked<CatalogPapers>> GetPapersAsync(
+    public Task<Asked<Reply<CatalogPapers>>> GetPapersAsync(
         string artist, string? album, int tracks, CancellationToken ct = default)
         => throw new NotSupportedException();
 
@@ -219,7 +219,7 @@ public class RpmMetadataProviderTests
     public Task<Asked<CatalogArtist?>> GetArtistAsync(string mbid, CancellationToken ct = default)
         => throw new NotSupportedException();
 
-    public Task<Asked<CatalogPlays>> GetPlaysAsync(
+    public Task<Asked<Reply<CatalogPlays>>> GetPlaysAsync(
         string artist, string album, int tracks, string? releaseMbid, CancellationToken ct = default)
         => throw new NotSupportedException();
 
@@ -251,13 +251,13 @@ public class RpmMetadataProviderTests
         public Task<Asked<CatalogDisc?>> LookupDiscAsync(string discId, string? toc, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<string?>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
+        public Task<Asked<Reply<string?>>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogSongCover>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
+        public Task<Asked<Reply<CatalogSongCover>>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogAdvisoryAnswer>> GetAdvisoryAsync(
+        public Task<Asked<Reply<CatalogAdvisoryAnswer>>> GetAdvisoryAsync(
             string artist, string? album, IReadOnlyList<(string Title, int Seconds)> songs, CancellationToken ct = default)
             => throw new NotSupportedException();
     }

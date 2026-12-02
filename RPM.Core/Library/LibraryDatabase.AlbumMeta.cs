@@ -70,8 +70,12 @@ public sealed record AlbumMeta(
     /// <para>The RPM API's release ids are MusicBrainz ids. The app sees one provider and the server
     /// does not say which catalogue answered, but what comes back is an MBID. So an album linked
     /// through the release picker already has the id that the shared entry needs.</para>
+    ///
+    /// <para>The exception is a release rpm made itself ("rpm-..."): the album stays linked to it, but it is
+    /// not a MusicBrainz id and is never given out as one.</para>
     /// </summary>
-    public string? MusicBrainzReleaseId => Is(RpmMetadataProvider.ProviderId) ? ReleaseId : null;
+    public string? MusicBrainzReleaseId =>
+        Is(RpmMetadataProvider.ProviderId) ? RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(ReleaseId) : null;
 
     /// <summary>Whether RPM knows which pressing this is, as against which album. The album page's
     /// link control is for albums where this is false, for example vinyl rips and albums imported from

@@ -422,8 +422,12 @@ public static class TagReader
         // the ripper's best-effort catch. There it silently costs the file every tag, not only the one
         // being cleared. An empty string clears these properly in all three containers, so that is what is
         // used.
+        //
+        // These fields hold MusicBrainz ids only. An id of rpm's own ("rpm-...") is treated as no id: a full
+        // overwrite clears the field, any other write leaves the file's own id as it is.
         void SetId(string? value, Action<string> assign)
         {
+            value = RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(value);
             if (overwriteAll || !string.IsNullOrWhiteSpace(value))
                 assign(value?.Trim() ?? "");
         }

@@ -110,6 +110,46 @@ public class AdvisoryFillBySongTests
         Song("Flight 187", 251), Song("Man’s World", 171, artist: "50 Cent feat. Hayes"),
     ];
 
+    /// <summary>The album answer was partial and its re-ask brought the whole one: the whole one is used, and
+    /// the record counts as asked to the end.</summary>
+    [Fact]
+    public async Task A_partial_album_answer_is_replaced_by_the_whole_one_its_reask_brings()
+    {
+        var api = new AdvisoryApi
+        {
+            ByAlbum = songs => new bool?[songs.Count],
+            Partial = album => album is null ? null : first => Reply.Whole(first with
+            {
+                Songs = [.. first.Songs.Select(s => s with { Explicit = true })],
+            }),
+        };
+
+        var asked = await AdvisoryFill.AskStoreAsync(api, "50 Cent", "Before I Self Destruct", BeforeISelfDestruct,
+            (_, _) => Task.FromResult(true));
+
+        Assert.True(asked.Answers(out var store, out _));
+        Assert.True(store.Whole);
+        Assert.Equal([true, true, null, true, true], store.Explicit);   // Stretch is already explicit, so not asked
+    }
+
+    /// <summary>The re-ask was still partial: what it says is used, but the record is not counted as asked to
+    /// the end, so a later pass asks again.</summary>
+    [Fact]
+    public async Task An_answer_still_partial_after_its_reask_is_not_whole()
+    {
+        var api = new AdvisoryApi
+        {
+            ByAlbum = songs => [.. songs.Select(_ => (bool?)true)],
+            Partial = album => album is null ? null : Reply.LastPart,
+        };
+
+        var asked = await AdvisoryFill.AskStoreAsync(api, "50 Cent", "Before I Self Destruct", BeforeISelfDestruct,
+            (_, _) => Task.FromResult(true));
+
+        Assert.True(asked.Answers(out var store, out _));
+        Assert.False(store.Whole);
+    }
+
     [Fact]
     public async Task The_record_is_asked_about_first_and_the_songs_it_left_unknown_one_by_one()
     {
@@ -228,19 +268,26 @@ public class AdvisoryFillBySongTests
         public Func<string, (string Title, int Seconds), bool?> BySong { get; init; } = (_, _) => null;
         public Func<string?, bool> Fails { get; init; } = _ => false;
 
+        /// <summary>Which asks are answered in part, with the re-ask's answer: the album (non-null) or the
+        /// song (null). Null for a whole answer.</summary>
+        public Func<string?, Func<CatalogAdvisoryAnswer, Reply<CatalogAdvisoryAnswer>>?> Partial { get; init; } = _ => null;
+
         public List<(string Artist, string? Album, IReadOnlyList<(string Title, int Seconds)> Songs)> Calls { get; } = [];
 
         public bool IsAvailable => true;
 
-        public Task<Asked<CatalogAdvisoryAnswer>> GetAdvisoryAsync(
+        public Task<Asked<Reply<CatalogAdvisoryAnswer>>> GetAdvisoryAsync(
             string artist, string? album, IReadOnlyList<(string Title, int Seconds)> songs, CancellationToken ct = default)
         {
             Calls.Add((artist, album, songs));
             if (Fails(album))
-                return Task.FromResult(Asked.Failed<CatalogAdvisoryAnswer>("HTTP 503"));
+                return Task.FromResult(Asked.Failed<Reply<CatalogAdvisoryAnswer>>("HTTP 503"));
             var answers = album is null ? [BySong(artist, songs[0])] : ByAlbum(songs);
-            return Task.FromResult(Asked.Answer(new CatalogAdvisoryAnswer(
-                [.. answers.Select((a, i) => new CatalogAdvisorySong(songs[Math.Min(i, songs.Count - 1)].Title, 0, a))])));
+            var answer = new CatalogAdvisoryAnswer(
+                [.. answers.Select((a, i) => new CatalogAdvisorySong(songs[Math.Min(i, songs.Count - 1)].Title, 0, a))]);
+            return Task.FromResult(Asked.Answer(Partial(album) is { } rest
+                ? Reply.Part(answer, Task.FromResult(Asked.Answer(rest(answer))))
+                : Reply.Whole(answer)));
         }
 
         public Task<Asked<IReadOnlyList<CatalogRelease>>> SearchAsync(
@@ -251,7 +298,7 @@ public class AdvisoryFillBySongTests
         public Task<Asked<CatalogReleaseDetail?>> GetReleaseAsync(string releaseId, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogPapers>> GetPapersAsync(string artist, string? album, int tracks, CancellationToken ct = default)
+        public Task<Asked<Reply<CatalogPapers>>> GetPapersAsync(string artist, string? album, int tracks, CancellationToken ct = default)
             => throw new NotSupportedException();
 
         public Task<Asked<IReadOnlyList<CatalogArtist>>> GetArtistsNamedAsync(string name, int limit, CancellationToken ct = default)
@@ -260,17 +307,17 @@ public class AdvisoryFillBySongTests
         public Task<Asked<CatalogArtist?>> GetArtistAsync(string mbid, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogPlays>> GetPlaysAsync(
+        public Task<Asked<Reply<CatalogPlays>>> GetPlaysAsync(
             string artist, string album, int tracks, string? releaseMbid, CancellationToken ct = default)
             => throw new NotSupportedException();
 
         public Task<Asked<CatalogDisc?>> LookupDiscAsync(string discId, string? toc, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<string?>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
+        public Task<Asked<Reply<string?>>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default)
             => throw new NotSupportedException();
 
-        public Task<Asked<CatalogSongCover>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
+        public Task<Asked<Reply<CatalogSongCover>>> GetSongCoverAsync(string artist, string title, int size, CancellationToken ct = default)
             => throw new NotSupportedException();
     }
 }

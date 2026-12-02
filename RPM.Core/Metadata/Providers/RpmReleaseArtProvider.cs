@@ -29,9 +29,20 @@ public sealed class RpmReleaseArtProvider(IRpmMetadataApi api) : IReleaseArtProv
     public bool Owns(ReleaseRef release) =>
         string.Equals(release.Provider, RpmMetadataProvider.ProviderId, StringComparison.Ordinal);
 
+    /// <remarks>A partial answer is waited out once (its re-ask). An address in a partial answer is a real
+    /// cover and is used. No address in a partial answer is not "no cover": it is reported as not answered, so
+    /// nobody writes it down.</remarks>
     public async Task<Asked<string?>> FrontCoverUrlAsync(
         ReleaseRef release, int maxSize = 250, CancellationToken ct = default)
-        => Owns(release) && !string.IsNullOrWhiteSpace(release.Id)
-            ? await api.GetCoverUrlAsync(release.Id, maxSize, ct)
-            : Asked.Answer<string?>(null);
+    {
+        if (!Owns(release) || string.IsNullOrWhiteSpace(release.Id))
+            return Asked.Answer<string?>(null);
+
+        if (!(await (await api.GetCoverUrlAsync(release.Id, maxSize, ct)).LastAsync(ct)).Answers(out var reply, out var why))
+            return Asked.Failed<string?>(why);
+
+        return reply.Whole || reply.Value is not null
+            ? Asked.Answer(reply.Value)
+            : Asked.Failed<string?>("the cover was still being looked up");
+    }
 }

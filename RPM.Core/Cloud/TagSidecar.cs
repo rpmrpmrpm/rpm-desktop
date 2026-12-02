@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using RPM.Core.Metadata;
 using RPM.Core.Models;
+using RPM.Fingerprint.Catalog;
 
 namespace RPM.Core.Cloud;
 
@@ -233,11 +234,12 @@ public sealed partial record TagSidecar
             Media = info.Media,
             ReleaseType = info.ReleaseType is { } releaseType ? Library.ReleaseTypes.ToStored(releaseType) : null,
             OriginalYear = info.OriginalYear,
-            MusicBrainzRecordingId = info.MusicBrainzRecordingId,
-            MusicBrainzReleaseId = info.MusicBrainzReleaseId,
-            MusicBrainzReleaseGroupId = info.MusicBrainzReleaseGroupId,
-            MusicBrainzArtistId = info.MusicBrainzArtistId,
-            MusicBrainzReleaseArtistId = info.MusicBrainzReleaseArtistId,
+            // MusicBrainz ids only: a restore writes these into the file's MusicBrainz tags.
+            MusicBrainzRecordingId = EntryIds.MusicBrainzOnly(info.MusicBrainzRecordingId),
+            MusicBrainzReleaseId = EntryIds.MusicBrainzOnly(info.MusicBrainzReleaseId),
+            MusicBrainzReleaseGroupId = EntryIds.MusicBrainzOnly(info.MusicBrainzReleaseGroupId),
+            MusicBrainzArtistId = EntryIds.MusicBrainzOnly(info.MusicBrainzArtistId),
+            MusicBrainzReleaseArtistId = EntryIds.MusicBrainzOnly(info.MusicBrainzReleaseArtistId),
             Channels = info.Channels ?? 0,
             SampleRate = info.SampleRate ?? 0,
             BitsPerSample = info.BitsPerSample ?? 0,
@@ -306,11 +308,12 @@ public sealed partial record TagSidecar
             Media = info.Media,
             ReleaseType = info.ReleaseType is { } releaseType ? Library.ReleaseTypes.ToStored(releaseType) : null,
             OriginalYear = info.OriginalYear,
-            MusicBrainzRecordingId = info.MusicBrainzRecordingId,
-            MusicBrainzReleaseId = info.MusicBrainzReleaseId,
-            MusicBrainzReleaseGroupId = info.MusicBrainzReleaseGroupId,
-            MusicBrainzArtistId = info.MusicBrainzArtistId,
-            MusicBrainzReleaseArtistId = info.MusicBrainzReleaseArtistId,
+            // MusicBrainz ids only: a restore writes these into the file's MusicBrainz tags.
+            MusicBrainzRecordingId = EntryIds.MusicBrainzOnly(info.MusicBrainzRecordingId),
+            MusicBrainzReleaseId = EntryIds.MusicBrainzOnly(info.MusicBrainzReleaseId),
+            MusicBrainzReleaseGroupId = EntryIds.MusicBrainzOnly(info.MusicBrainzReleaseGroupId),
+            MusicBrainzArtistId = EntryIds.MusicBrainzOnly(info.MusicBrainzArtistId),
+            MusicBrainzReleaseArtistId = EntryIds.MusicBrainzOnly(info.MusicBrainzReleaseArtistId),
             // An empty pending picture is a removal, as it is for a file (see TagReader.Write).
             Art = info.PendingArt is { } picture ? (picture.Length == 0 ? null : picture) : Art,
             ArtMime = info.PendingArt is { } set ? (set.Length == 0 ? null : info.PendingArtMime) : ArtMime,

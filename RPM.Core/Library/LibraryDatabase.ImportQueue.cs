@@ -1668,11 +1668,11 @@ public sealed partial class LibraryDatabase
         Text(cmd, "$c_catalog_number", c.CatalogNumber);
         Text(cmd, "$c_media", c.Media);
         Text(cmd, "$c_release_type", c.ReleaseType is { } cType ? ReleaseTypes.ToStored(cType) : null);
-        Text(cmd, "$c_mb_recording", c.MusicBrainzRecordingId);
-        Text(cmd, "$c_mb_release", c.MusicBrainzReleaseId);
-        Text(cmd, "$c_mb_release_group", c.MusicBrainzReleaseGroupId);
-        Text(cmd, "$c_mb_artist", c.MusicBrainzArtistId);
-        Text(cmd, "$c_mb_release_artist", c.MusicBrainzReleaseArtistId);
+        Text(cmd, "$c_mb_recording", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(c.MusicBrainzRecordingId));
+        Text(cmd, "$c_mb_release", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(c.MusicBrainzReleaseId));
+        Text(cmd, "$c_mb_release_group", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(c.MusicBrainzReleaseGroupId));
+        Text(cmd, "$c_mb_artist", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(c.MusicBrainzArtistId));
+        Text(cmd, "$c_mb_release_artist", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(c.MusicBrainzReleaseArtistId));
 
         BindWantedLocked(cmd, row.Wanted);
     }
@@ -1707,11 +1707,11 @@ public sealed partial class LibraryDatabase
         Text(cmd, "$w_catalog_number", w.CatalogNumber);
         Text(cmd, "$w_media", w.Media);
         Text(cmd, "$w_release_type", w.ReleaseType is { } wType ? ReleaseTypes.ToStored(wType) : null);
-        Text(cmd, "$w_mb_recording", w.MusicBrainzRecordingId);
-        Text(cmd, "$w_mb_release", w.MusicBrainzReleaseId);
-        Text(cmd, "$w_mb_release_group", w.MusicBrainzReleaseGroupId);
-        Text(cmd, "$w_mb_artist", w.MusicBrainzArtistId);
-        Text(cmd, "$w_mb_release_artist", w.MusicBrainzReleaseArtistId);
+        Text(cmd, "$w_mb_recording", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(w.MusicBrainzRecordingId));
+        Text(cmd, "$w_mb_release", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(w.MusicBrainzReleaseId));
+        Text(cmd, "$w_mb_release_group", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(w.MusicBrainzReleaseGroupId));
+        Text(cmd, "$w_mb_artist", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(w.MusicBrainzArtistId));
+        Text(cmd, "$w_mb_release_artist", RPM.Fingerprint.Catalog.EntryIds.MusicBrainzOnly(w.MusicBrainzReleaseArtistId));
 
         cmd.Parameters.AddWithValue("$w_track", w.TrackNumber);
         cmd.Parameters.AddWithValue("$w_track_count", w.TrackCount);

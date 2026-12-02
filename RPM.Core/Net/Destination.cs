@@ -66,5 +66,7 @@ public readonly struct Destination
 
         client.DefaultRequestHeaders.Remove(RpmApi.KeyHeader);
         client.DefaultRequestHeaders.Add(RpmApi.KeyHeader, RpmApi.Key);
+        client.DefaultRequestHeaders.Remove(RpmApi.EntriesHeader);
+        client.DefaultRequestHeaders.Add(RpmApi.EntriesHeader, "rpm");
     }
 }

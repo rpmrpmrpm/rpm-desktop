@@ -74,9 +74,13 @@ public static partial class AdvisoryFill
         if (asked.Count == 0 || string.IsNullOrWhiteSpace(artist))
             return Asked.Answer(new StoreAnswers(answers, true));
 
-        if (!(await api.GetAdvisoryAsync(artist, album, [.. asked.Select(i => Wire(songs[i]))], ct))
-                .Answers(out var byAlbum, out var why))
+        // A partial answer is waited out once (its re-ask). If it is still partial, what it says is used, and
+        // the record is reported as not asked to the end, so it is asked again on a later pass.
+        if (!(await (await api.GetAdvisoryAsync(artist, album, [.. asked.Select(i => Wire(songs[i]))], ct)).LastAsync(ct))
+                .Answers(out var albumReply, out var why))
             return Asked.Failed<StoreAnswers>(why);
+        var byAlbum = albumReply.Value;
+        var whole = albumReply.Whole;
 
         // One answer per song asked, in the order asked. A different count is not an answer to this question.
         if (byAlbum.Songs.Count == asked.Count)
@@ -95,12 +99,14 @@ public static partial class AdvisoryFill
 
             searched++;
             var who = string.IsNullOrWhiteSpace(songs[i].Artist) ? artist : songs[i].Artist!;
-            if (!(await api.GetAdvisoryAsync(who, null, [Wire(songs[i])], ct)).Answers(out var one, out _))
+            if (!(await (await api.GetAdvisoryAsync(who, null, [Wire(songs[i])], ct)).LastAsync(ct)).Answers(out var oneReply, out _))
                 return Asked.Answer(new StoreAnswers(answers, false));
+            var one = oneReply.Value;
+            whole &= oneReply.Whole;
             answers[i] = one.Songs.Count == 1 ? one.Songs[0].Explicit : null;
         }
 
-        return Asked.Answer(new StoreAnswers(answers, true));
+        return Asked.Answer(new StoreAnswers(answers, whole));
 
         static (string Title, int Seconds) Wire(Song song)
             => (song.Title!.Trim(), song.Seconds > 0 ? (int)Math.Round(song.Seconds) : 0);

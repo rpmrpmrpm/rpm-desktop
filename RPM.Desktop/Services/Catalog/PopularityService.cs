@@ -83,9 +83,12 @@ public sealed class PopularityService(RPM.Core.Metadata.Providers.IRpmMetadataAp
 
         try
         {
-            // Null means no answer. It is never saved; see the summary.
-            return (await api.GetPlaysAsync(artist, album, trackCount, releaseMbid, ct)).Answers(out var plays, out _)
-                ? plays
+            // Null means no answer. It is never saved; see the summary. A partial answer (the API is still
+            // counting) is waited out once, its re-ask. One still partial after that is not an answer to save
+            // either: null, so the record is asked again on a later visit.
+            return (await (await api.GetPlaysAsync(artist, album, trackCount, releaseMbid, ct)).LastAsync(ct))
+                    .Answers(out var plays, out _) && plays.Whole
+                ? plays.Value
                 : null;
         }
         // A page change is not a failed lookup. It is passed through unchanged.

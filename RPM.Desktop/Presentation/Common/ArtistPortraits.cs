@@ -405,11 +405,18 @@ public static class ArtistPortraits
         if (Services.Art.ArtistChoices.For(artist, from) is { } kept)
             return Asked.Answer(kept.Url is { } url ? Settle(artist, url) : null);
 
-        if (!(await CandidatesAsync(artist, album, saved, ct)).Answers(out var candidates, out var why))
+        if (!(await CandidatesAsync(artist, album, saved, ct)).Answers(out var found, out var why))
             return Asked.Failed<string?>(why);
+        var candidates = found.Urls;
 
+        // A choice made from a partial answer is shown and not kept, in memory or on disk: the source that is
+        // still being asked may have a better photograph, or the only one.
+        // No photograph in a partial answer is not "no photograph": it is not answered yet, so nobody (the genre
+        // wall keeps a face for 90 days) writes it down as none.
         if (candidates.Count == 0)
         {
+            if (!found.Whole)
+                return Asked.Failed<string?>("the photographs are still being looked up");
             Services.Art.ArtistChoices.Keep(artist, from, null);
             return Asked.Answer<string?>(null);
         }
@@ -418,6 +425,8 @@ public static class ArtistPortraits
         // choose between. A fetch made only to measure a picture that will be shown anyway is wasted.
         if (candidates.Count == 1)
         {
+            if (!found.Whole)
+                return Asked.Answer<string?>(candidates[0]);
             Services.Art.ArtistChoices.Keep(artist, from, candidates[0]);
             return Asked.Answer<string?>(Settle(artist, candidates[0]));
         }
@@ -464,6 +473,9 @@ public static class ArtistPortraits
         var keep = best is not null || !considered.Any(Measurable);
 
         best ??= candidates.Count > 1 ? candidates[1] : candidates[0];
+
+        if (!found.Whole)
+            return Asked.Answer<string?>(best);
 
         if (keep)
             Services.Art.ArtistChoices.Keep(artist, from, best);
@@ -546,10 +558,14 @@ public static class ArtistPortraits
                 // artist would wear a backdrop for the whole session, even though they have a square.
                 if (!(await App.Services.GetRequiredService<ArtworkService>()
                                         .GetAsync(artist, album).ConfigureAwait(false))
-                        .Answers(out var art, out var why))
+                        .Answers(out var reply, out var why))
                     return Asked.Failed<string?>(why);
 
-                var square = art.Thumbs.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
+                var square = reply.Value.Thumbs.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
+
+                // A partial answer with no square is not "no square": fanart.tv may still be being asked. The
+                // backdrop shown in its place is not settled, so the next asker looks again.
+                var settles = reply.Whole || square is not null;
 
                 // ChooseAsync is called outside the lock above, because it takes its own lock. If it were
                 // called while SquareSettled is held, and one artist were being decided for a box and a
@@ -558,7 +574,7 @@ public static class ArtistPortraits
                     ? Asked.Answer<string?>(square)
                     : await ChooseAsync(artist, album).ConfigureAwait(false);
 
-                if (answer is Asked<string?>.Answered { Value: { } address })
+                if (settles && answer is Asked<string?>.Answered { Value: { } address })
                 {
                     lock (SquareSettled)
                         SquareSettled[artist] = address;
@@ -592,7 +608,7 @@ public static class ArtistPortraits
             return Asked.Answer<IReadOnlyList<string>>([]);
 
         return (await App.Services.GetRequiredService<ArtworkService>().GetAsync(artist, album, ct: ct))
-            .Then(art => OnePerPicture(art.Thumbs.Where(u => !string.IsNullOrWhiteSpace(u)).ToList()));
+            .Then(reply => OnePerPicture(reply.Value.Thumbs.Where(u => !string.IsNullOrWhiteSpace(u)).ToList()));
     }
 
     /// <summary>
@@ -637,28 +653,34 @@ public static class ArtistPortraits
 
     /// <summary>The artist's photographs to choose between: the order the app has saved for them, or the
     /// catalogues' if nothing is saved, with one entry per picture.</summary>
-    private static Task<Asked<IReadOnlyList<string>>> CandidatesAsync(
+    private static Task<Asked<Candidates>> CandidatesAsync(
         string artist, string? album, CancellationToken ct)
         => CandidatesAsync(artist, album, SavedBackdrops(artist), ct);
 
+    /// <summary>The photographs to choose between, and whether the list is whole. A saved order is whole; a
+    /// list from a partial artwork answer is not, and nothing chosen from it is kept.</summary>
+    private sealed record Candidates(IReadOnlyList<string> Urls, bool Whole);
+
     /// <summary>The same, with the saved order already read.</summary>
-    private static async Task<Asked<IReadOnlyList<string>>> CandidatesAsync(
+    private static async Task<Asked<Candidates>> CandidatesAsync(
         string artist, string? album, IReadOnlyList<string> saved, CancellationToken ct)
     {
         var candidates = saved;
+        var whole = true;
         if (candidates.Count == 0)
         {
             if (!(await App.Services.GetRequiredService<ArtworkService>().GetAsync(artist, album, ct: ct))
-                    .Answers(out var art, out var why))
-                return Asked.Failed<IReadOnlyList<string>>(why);
-            candidates = art.Backgrounds;
+                    .Answers(out var reply, out var why))
+                return Asked.Failed<Candidates>(why);
+            candidates = reply.Value.Backgrounds;
+            whole = reply.Whole;
         }
 
         // The same picture can reach this list twice. The catalogues mirror each other, so one photograph
         // can come from fanart.tv and again from theaudiodb, with the same file name on a different host.
         // If it is left in, it uses a place in the list, and only the first few places are ever looked at.
         // For one real artist, two of the first four candidates were the same picture.
-        return Asked.Answer(OnePerPicture(candidates));
+        return Asked.Answer(new Candidates(OnePerPicture(candidates), whole));
     }
 
     /// <summary>
@@ -681,8 +703,9 @@ public static class ArtistPortraits
            || !RPM.Fingerprint.External.CatalogueReach.Refuses(address);
 
     /// <summary>An artist's photographs, in the order that suits one surface's shape. It also says whether
-    /// that order is a ranking, or just the order the photographs arrived in.</summary>
-    public sealed record Framing(IReadOnlyList<string> Urls, bool Ranked);
+    /// that order is a ranking, or just the order the photographs arrived in, and whether the list is whole.
+    /// An order from a partial artwork answer is shown and never written down.</summary>
+    public sealed record Framing(IReadOnlyList<string> Urls, bool Ranked, bool Whole);
 
     /// <summary>
     /// An artist's photographs in the order that suits a given shape, best first. The home screen's banner
@@ -719,25 +742,26 @@ public static class ArtistPortraits
         string artist, string? album, ArtScene scene, int most, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(artist))
-            return Asked.Answer(new Framing([], false));
+            return Asked.Answer(new Framing([], false, true));
 
         // The saved order is used as the shortlist to rank, not as the answer. It holds this artist's
         // photographs, already matched with what the sources still offer and with what the user has hidden.
         // Ranking this list costs no extra candidates.
         IReadOnlyList<string> candidates;
+        var whole = true;
         if (SavedBackdrops(artist) is { Count: > 0 } saved)
             candidates = saved;
         else if (!(await CandidatesAsync(artist, album, ct)).Answers(out var asked, out var why))
             return Asked.Failed<Framing>(why);
         else
-            candidates = asked;
+            (candidates, whole) = (asked.Urls, asked.Whole);
 
         if (candidates.Count < 2 || ct.IsCancellationRequested)
-            return Asked.Answer(new Framing(candidates, false));
+            return Asked.Answer(new Framing(candidates, false, whole));
 
         var askable = candidates.Take(Math.Max(2, most)).Where(Measurable).ToList();
         if (askable.Count < 2)
-            return Asked.Answer(new Framing(candidates, false));
+            return Asked.Answer(new Framing(candidates, false, whole));
 
         try
         {
@@ -749,7 +773,7 @@ public static class ArtistPortraits
                 // The ranked ones first, then whatever could not be measured, in the order it arrived.
                 var order = ranked.Select(r => r.Url).ToList();
                 order.AddRange(candidates.Where(url => !order.Contains(url, StringComparer.Ordinal)));
-                return Asked.Answer(new Framing(order, true));
+                return Asked.Answer(new Framing(order, true, whole));
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -758,7 +782,7 @@ public static class ArtistPortraits
             // That is the order that the surfaces use when there is no ranking.
         }
 
-        return Asked.Answer(new Framing(candidates, false));
+        return Asked.Answer(new Framing(candidates, false, whole));
     }
 
     private static string Settle(string artist, string url)

@@ -40,6 +40,18 @@ public class DestinationTests
 
     /// <summary>Another host on the same domain is a different service and is not refused: the
     /// accounts service is reached this way, and is not behind the app key.</summary>
+    /// <summary>The app tells rpm's own ids from MusicBrainz ids and keeps them out of MusicBrainz tags, so it
+    /// says so to the API, which then answers with rpm's own records too.</summary>
+    [Fact]
+    public void The_api_is_told_the_app_understands_rpm_entries()
+    {
+        using var client = Fresh();
+        RpmApi.At("https://api.rpmrpmrpm.com")!.Value.Aim(client);
+        RpmApi.At("https://api.rpmrpmrpm.com")!.Value.Aim(client);
+
+        Assert.Equal("rpm", Assert.Single(client.DefaultRequestHeaders.GetValues(RpmApi.EntriesHeader)));
+    }
+
     [Fact]
     public void A_neighbouring_service_is_not_the_api()
     {
@@ -48,6 +60,7 @@ public class DestinationTests
 
         Assert.Equal(new Uri("https://accounts.rpmrpmrpm.com/"), client.BaseAddress);
         Assert.False(client.DefaultRequestHeaders.Contains(RpmApi.KeyHeader));
+        Assert.False(client.DefaultRequestHeaders.Contains(RpmApi.EntriesHeader));
     }
 
     /// <summary>Unaddressed leaves the client without a base address: every request names its own

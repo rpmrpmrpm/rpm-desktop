@@ -49,14 +49,19 @@ public sealed partial class ArtworkService
 {
     private readonly AuthService _auth;
     private readonly HttpClient? _http;
-    /// <summary>What was answered this run, and until when it stands. A whole answer stands for the run. A partial
-    /// answer and a failure stand for a short while. Then the art arrives on a later look, without every arrow key
-    /// asking the server again. A failure is held AS a failure. A caller asking inside the hold is told the lookup did
-    /// not answer, not that there is no art.</summary>
-    private readonly Dictionary<string, (Asked<Artwork> Art, DateTime Until)> _memory = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>How long a partial answer or a failure is held before the server is asked again. The server finishes
-    /// a partial answer in the background, usually within seconds.</summary>
+    /// <summary>The wait before the one re-ask after a partial answer. <see cref="SecondAsk.Delay"/>, or a
+    /// test's own.</summary>
+    private readonly Func<TimeSpan, Task> _wait;
+
+    /// <summary>What was answered this run, and until when it stands. A whole answer stands for the run. A partial
+    /// answer stands while its re-ask runs, and is then replaced by the re-ask's answer, or dropped when that is
+    /// still partial. A failure stands for a short while, so a server that is down is not asked on every arrow key.
+    /// A failure is held AS a failure. A caller asking inside the hold is told the lookup did not answer, not that
+    /// there is no art.</summary>
+    private readonly Dictionary<string, (Asked<Reply<Artwork>> Art, DateTime Until)> _memory = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>How long a failure is held before the server is asked again.</summary>
     internal static readonly TimeSpan HoldBriefly = TimeSpan.FromSeconds(30);
 
     /// <summary>
@@ -72,16 +77,30 @@ public sealed partial class ArtworkService
     public ArtworkService(AuthService auth, IOptions<RPM.Desktop.Models.AppConfig> config)
     {
         _auth = auth;
+        _wait = SecondAsk.Delay;
 
         if (RPM.Core.Net.RpmApi.At(config.Value.IdentificationApiUrl) is { } api)
             _http = AppCache.Client(Answers, api, TimeSpan.FromSeconds(15));
     }
 
-    public async Task<Asked<Artwork>> GetAsync(string? artist, string? album, string? artistMbid = null,
-                                               bool forceRefresh = false, CancellationToken ct = default)
+    /// <summary>For the tests: the client and the wait before a re-ask stated.</summary>
+    internal ArtworkService(AuthService auth, HttpClient? http, Func<TimeSpan, Task> wait)
+    {
+        _auth = auth;
+        _http = http;
+        _wait = wait;
+    }
+
+    /// <summary>
+    /// The art for one artist and album. A partial reply (the API is still asking a source) is for showing only:
+    /// keep a value only when <see cref="Reply{T}.Whole"/> is true, and wait on <see cref="Reply{T}.Later"/> for
+    /// the rest. A caller asking again while the re-ask runs gets the same reply, with the same re-ask.
+    /// </summary>
+    public async Task<Asked<Reply<Artwork>>> GetAsync(string? artist, string? album, string? artistMbid = null,
+                                                      bool forceRefresh = false, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(artist))
-            return Asked.Answer(Artwork.None);
+            return Asked.Answer(Reply.Whole(Artwork.None));
 
         var key = CacheKey(artist, album);
 
@@ -97,33 +116,57 @@ public sealed partial class ArtworkService
             }
         }
 
-        var (fetched, partial) = await FetchAsync(artist, album, artistMbid, forceRefresh, ct);
+        var asked = await FetchAsync(artist, album, artistMbid, forceRefresh, ArtAsk.First, ct);
 
         // A lookup that failed is not an answer. If it were remembered as one, it would blank the art for as long as
         // the row lives, long after the fault was over. So it is held briefly. A server that is down is not asked
-        // again on every arrow key, and it is asked again after the hold. The server answers "not yet" with a 503
-        // while its own lookup is still running. That is the second reason the hold is short. The web cache follows
-        // the same rule. It stores an answer, including "this artist has none". It never stores a response from a
-        // server that was unwell.
-        if (fetched is null)
+        // again on every arrow key, and it is asked again after the hold. The web cache follows the same rule. It
+        // stores an answer, including "this artist has none". It never stores a response from a server that was
+        // unwell.
+        if (!asked.Answers(out var reply, out _))
         {
-            var failed = Asked.Failed<Artwork>($"artwork lookup for \"{artist}\" did not answer");
-            lock (_memory) _memory[key] = (failed, DateTime.UtcNow + HoldBriefly);
-            return failed;
+            lock (_memory) _memory[key] = (asked, DateTime.UtcNow + HoldBriefly);
+            return asked;
         }
 
-        // Part of an answer is shown and held briefly. The web cache does not store it either (see HttpCacheHandler).
-        // The next look after the hold gets the rest.
-        var answer = Asked.Answer(fetched);
-        lock (_memory) _memory[key] = (answer, partial ? DateTime.UtcNow + HoldBriefly : DateTime.MaxValue);
-        return answer;
+        // Part of an answer is shown and held while its re-ask runs. The web cache does not store it either (see
+        // HttpCacheHandler). The re-ask's answer then takes its place.
+        lock (_memory) _memory[key] = (asked, DateTime.MaxValue);
+        if (reply.Later is { } later)
+            _ = SettleAsync(key, asked, later);
+        return asked;
     }
 
-    private async Task<(Artwork? Art, bool Partial)> FetchAsync(
-        string artist, string? album, string? artistMbid, bool forceRefresh, CancellationToken ct)
+    /// <summary>Puts the re-ask's answer in the place of the partial one it follows: kept for the run when it is
+    /// whole, dropped when it is still partial or not answered, so the next look asks again.</summary>
+    private async Task SettleAsync(string key, Asked<Reply<Artwork>> first, Task<Asked<Reply<Artwork>>> later)
+    {
+        var second = await later.ConfigureAwait(false);
+        lock (_memory)
+        {
+            // Only the entry this re-ask belongs to. A "look again" may have put a newer answer there since.
+            if (!_memory.TryGetValue(key, out var held) || !ReferenceEquals(held.Art, first))
+                return;
+
+            if (second.Answers(out var reply, out _) && reply.Whole)
+                _memory[key] = (second, DateTime.MaxValue);
+            else
+                _memory.Remove(key);
+        }
+    }
+
+    /// <summary>Which ask this is. The first may start the one re-ask; the re-ask may not start another.</summary>
+    private enum ArtAsk
+    {
+        First,
+        Second,
+    }
+
+    private async Task<Asked<Reply<Artwork>>> FetchAsync(
+        string artist, string? album, string? artistMbid, bool forceRefresh, ArtAsk ask, CancellationToken ct)
     {
         if (_http is null)
-            return (Nothing(artist, "no api url configured"), false);
+            return Nothing(artist, "no api url configured");
 
         try
         {
@@ -141,23 +184,29 @@ public sealed partial class ArtworkService
             // when there is a session, but it is not required.
             if (await _auth.GetAccessTokenAsync() is { Length: > 0 } token)
                 request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-            if (forceRefresh)
+            if (forceRefresh || ask == ArtAsk.Second)
                 request.Refresh();   // Past the app's own cache as well as the server's.
 
             using var response = await _http.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
-                return (Nothing(
+                return Nothing(
                     artist,
                     RPM.Core.Net.OnlineGateHandler.WasRefused(response)
                         ? "the gate refused it, the app believes it is offline"
-                        : $"HTTP {(int)response.StatusCode}"), false);
+                        : $"HTTP {(int)response.StatusCode}");
 
-            return (await response.Content.ReadFromJsonAsync(ArtworkServiceJson.Default.Artwork, ct),
-                    response.Headers.Contains(RpmMetadataApi.PartialHeader));
+            if (await response.Content.ReadFromJsonAsync(ArtworkServiceJson.Default.Artwork, ct) is not { } art)
+                return Nothing(artist, "the answer had no body");
+
+            var marks = AnswerMarks.Of(response);
+            return Asked.Answer(!marks.Partial ? Reply.Whole(art)
+                              : ask == ArtAsk.Second ? Reply.LastPart(art)
+                              : Reply.Part(art, SecondAsk.After(
+                                    marks, c => FetchAsync(artist, album, artistMbid, false, ArtAsk.Second, c), _wait)));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            return (Nothing(artist, $"{ex.GetType().Name}: {ex.Message}"), false);   // Optional. Never show this to the user.
+            return Nothing(artist, $"{ex.GetType().Name}: {ex.Message}");   // Optional. Never show this to the user.
         }
     }
 
@@ -174,12 +223,12 @@ public sealed partial class ArtworkService
     /// Release, and <c>Debug.WriteLine</c> compiles to nothing there. Read it with
     /// <c>rpmscope log --channel net</c>.</para>
     /// </remarks>
-    private static Artwork? Nothing(string artist, string why)
+    private static Asked<Reply<Artwork>> Nothing(string artist, string why)
     {
         if (RPM.Core.Diagnostics.Scope.On)
             RPM.Core.Diagnostics.Scope.Said("net", $"artwork \"{artist}\": {why}");
 
-        return null;
+        return Asked.Failed<Reply<Artwork>>(why);
     }
 
     /// <summary>
@@ -197,9 +246,11 @@ public sealed partial class ArtworkService
             return null;
 
         // A lookup that did not answer, and an album with no cover, both return null here. An import then writes
-        // the album without a sleeve.
-        if ((await GetAsync(artist, album, ct: ct)).Match(found => found, _ => Artwork.None).Cover
-                is not { Length: > 0 } url)
+        // the album without a sleeve. A partial answer with no cover yet is waited out once (its re-ask).
+        var asked = await GetAsync(artist, album, ct: ct);
+        if (asked.Answers(out var first, out _) && first.Value.Cover is null)
+            asked = await asked.LastAsync(ct);
+        if (asked.Match(found => found.Value, _ => Artwork.None).Cover is not { Length: > 0 } url)
             return null;
 
         try
@@ -239,19 +290,32 @@ public sealed partial class ArtworkService
         try
         {
             var query = $"artwork/disc?artist={Uri.EscapeDataString(artist)}&album={Uri.EscapeDataString(album)}";
-            using var request = new HttpRequestMessage(HttpMethod.Get, query);
-            if (await _auth.GetAccessTokenAsync() is { Length: > 0 } token)
-                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
-            using var response = await _http.SendAsync(request, ct);
-            if (!response.IsSuccessStatusCode)
-                return NoDisc(
-                    artist, album,
-                    RPM.Core.Net.OnlineGateHandler.WasRefused(response)
-                        ? "the gate refused it, the app believes it is offline"
-                        : $"HTTP {(int)response.StatusCode}");
+            string? url = null;
 
-            var disc = await response.Content.ReadFromJsonAsync(ArtworkServiceJson.Default.DiscResult, ct);
-            if (disc?.Disc is not { Length: > 0 } url)
+            // A partial answer with no disc yet (the API is still asking) is asked once more after its wait.
+            for (var ask = ArtAsk.First; ; ask = ArtAsk.Second)
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, query);
+                if (await _auth.GetAccessTokenAsync() is { Length: > 0 } token)
+                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                if (ask == ArtAsk.Second)
+                    request.Refresh();
+                using var response = await _http.SendAsync(request, ct);
+                if (!response.IsSuccessStatusCode)
+                    return NoDisc(
+                        artist, album,
+                        RPM.Core.Net.OnlineGateHandler.WasRefused(response)
+                            ? "the gate refused it, the app believes it is offline"
+                            : $"HTTP {(int)response.StatusCode}");
+
+                var disc = await response.Content.ReadFromJsonAsync(ArtworkServiceJson.Default.DiscResult, ct);
+                url = disc?.Disc is { Length: > 0 } found ? found : null;
+                var marks = AnswerMarks.Of(response);
+                if (url is not null || !marks.Partial || ask == ArtAsk.Second)
+                    break;
+                await _wait(marks.RetryAfter).WaitAsync(ct);
+            }
+            if (url is null)
                 return null;   // The API knows no disc picture for this album. That is ordinary.
 
             byte[]? bytes;

@@ -10,6 +10,11 @@ public static partial class RpmApi
     /// <summary>The header the API reads the key from. Matches AppKeyHandler.HeaderName.</summary>
     public const string KeyHeader = "X-RPM-Key";
 
+    /// <summary>Sent with every request to the API: this app tells rpm's own ids ("rpm-...") from MusicBrainz
+    /// ids and never writes them into MusicBrainz tags (see <c>EntryIds</c>), so the API may answer with
+    /// rpm's own records too.</summary>
+    public const string EntriesHeader = "X-RPM-Entries";
+
     /// <summary>
     /// The key compiled into this build, or empty when it has none. The source holds no key: it comes
     /// from the build (<c>RpmAppKey</c> in RPM.Core.csproj). A release carries the official key, and a

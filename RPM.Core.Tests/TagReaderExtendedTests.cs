@@ -39,6 +39,42 @@ public class TagReaderExtendedTests : IDisposable
         return path;
     }
 
+    /// <summary>rpm's own records have ids that start "rpm-". They are not MusicBrainz ids, and a MusicBrainz
+    /// tag never holds one.</summary>
+    [Fact]
+    public void An_rpm_id_is_never_written_into_a_musicbrainz_tag()
+    {
+        var path = CreateMp3();
+        TagReader.WriteAll(path, new TrackInfo
+        {
+            FilePath = path,
+            Extension = ".mp3",
+            Title = "Halo",
+            MusicBrainzReleaseId = "rpm-0f3c9a",
+            MusicBrainzReleaseGroupId = "RPM-77aa",
+            MusicBrainzRecordingId = "8e1b9c2d-0000-4000-8000-000000000001",
+        });
+
+        var read = TagReader.Read(path);
+        Assert.True(string.IsNullOrEmpty(read.MusicBrainzReleaseId));
+        Assert.True(string.IsNullOrEmpty(read.MusicBrainzReleaseGroupId));
+        Assert.Equal("8e1b9c2d-0000-4000-8000-000000000001", read.MusicBrainzRecordingId);
+    }
+
+    /// <summary>A file that already names a MusicBrainz release keeps it when a write that is not a full
+    /// overwrite brings an rpm id for the same field.</summary>
+    [Fact]
+    public void An_rpm_id_leaves_the_files_own_musicbrainz_id_alone()
+    {
+        var path = CreateMp3();
+        const string Mb = "11111111-2222-4333-8444-555555555555";
+        TagReader.WriteAll(path, new TrackInfo { FilePath = path, Extension = ".mp3", Title = "Halo", MusicBrainzReleaseId = Mb });
+
+        TagReader.Write(path, new TrackInfo { FilePath = path, Extension = ".mp3", Title = "Halo", MusicBrainzReleaseId = "rpm-0f3c9a" });
+
+        Assert.Equal(Mb, TagReader.Read(path).MusicBrainzReleaseId);
+    }
+
     [Fact]
     public void WriteAll_then_Read_roundtrips_every_field()
     {

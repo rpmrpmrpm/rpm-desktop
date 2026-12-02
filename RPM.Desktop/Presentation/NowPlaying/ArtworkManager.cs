@@ -666,7 +666,7 @@ internal sealed class ArtworkManager : IArtController
             // an empty list would write the order back with only the user's own pictures in it. A curated
             // order and its hidden photos would be lost to one failed lookup.
             if (!(await _artwork.GetAsync(artist, track.Album, forceRefresh: forceRefresh, ct: ct))
-                    .Answers(out var art, out _))
+                    .Answers(out var reply, out _))
             {
                 if (gen != _gen) return;
                 await ShowSavedOrderAsync(gen, artist, ct);
@@ -678,6 +678,7 @@ internal sealed class ArtworkManager : IArtController
                 return;
             }
             if (gen != _gen) return;
+            var art = reply.Value;
 
             // Nobody has photographed the credit as it is WRITTEN. It may still name somebody who has been
             // photographed. "Aretha Franklin, The Royal Philharmonic Orchestra" is a pairing that no
@@ -698,9 +699,10 @@ internal sealed class ArtworkManager : IArtController
                 // photographs of the credit as written". That is the same as before this second guess.
                 if ((await _artwork.GetAsync(lead, track.Album, forceRefresh: forceRefresh, ct: ct))
                         .Answers(out var leads, out _)
-                    && leads.Backgrounds.Count > 0)
+                    && leads.Value.Backgrounds.Count > 0)
                 {
-                    art = leads;
+                    reply = leads;
+                    art = leads.Value;
                     artist = lead;
                 }
                 if (gen != _gen) return;
@@ -709,7 +711,11 @@ internal sealed class ArtworkManager : IArtController
             // The chooser decides which backdrop shows first. A saved order applies at once. When there is
             // none, or the photo set has changed, the photos are ranked before anything is shown. So the
             // first backdrop the user sees is already the best one.
-            var (plan, stored) = PlanBackdrops(artist, art.Backgrounds);
+            // A partial answer is shown and not saved or ranked. Its re-ask shows the track again when it
+            // brings the rest, and that pass saves.
+            var (plan, stored) = PlanBackdrops(artist, art.Backgrounds, reply.Whole);
+            if (reply.Later is { } later)
+                ShowAgainWhenWhole(track, reasks, gen, later);
             var order = plan.DisplayUrls;
 
             if (plan.NeedsRank)
@@ -968,6 +974,23 @@ internal sealed class ArtworkManager : IArtController
         reasks < MaxReasks ? ArtworkService.HoldBriefly + TimeSpan.FromSeconds(2) : null;
 
     /// <summary>
+    /// Shows the track again when the re-ask after a partial answer has finished, if nothing newer has been
+    /// asked of the header by then. The artwork service then answers from what the re-ask brought.
+    /// </summary>
+    private void ShowAgainWhenWhole(TrackRef track, int reasks, int gen, Task<Asked<Reply<Artwork>>> later)
+    {
+        _ = AfterAsync();
+
+        async Task AfterAsync()
+        {
+            if (!(await later).Answers(out var rest, out _) || !rest.Whole)
+                return;   // still partial: what is shown stays, and nothing is saved
+            if (gen == _gen && Same(_displayed, track))
+                StartShow(track, forceRefresh: false, reasks);
+        }
+    }
+
+    /// <summary>
     /// Shows the track again after <see cref="ReaskAfter"/>, if nothing newer has been asked of the
     /// header by then (another track, a step, a refresh). A newer request bumps the generation, and
     /// that request owns the header.
@@ -1173,7 +1196,11 @@ internal sealed class ArtworkManager : IArtController
     /// <remarks>A saved order that could not be read is reconciled as if there were none, for what is
     /// SHOWN. Nothing is saved or ranked in that case. Reconciled against nothing, the source's order would
     /// be saved over the artist's curated one, including its own pictures and hidden photos.</remarks>
-    private (ArtistArtPlan Plan, ArtistArtOrder? Stored) PlanBackdrops(string artist, IReadOnlyList<string> candidates)
+    /// <param name="whole">False for the list in a partial artwork answer. It is shown, reconciled against the
+    /// saved order, and never saved or ranked: saved, it would stand in for the whole list until the rank
+    /// version changes.</param>
+    private (ArtistArtPlan Plan, ArtistArtOrder? Stored) PlanBackdrops(
+        string artist, IReadOnlyList<string> candidates, bool whole)
     {
         if (!ReadStoredOrder(artist).Answers(out var stored, out _))
         {
@@ -1182,6 +1209,8 @@ internal sealed class ArtworkManager : IArtController
         }
 
         var plan = ArtistArtReconciler.Reconcile(stored, candidates, BackdropRanker.RankVersion);
+        if (!whole)
+            return (plan with { NeedsRank = false, Changed = false }, stored);
 
         if (plan.Changed && !plan.NeedsRank)
             SaveOrder(artist, plan.Merged, stored?.Curated ?? false);

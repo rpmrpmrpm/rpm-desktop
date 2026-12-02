@@ -61,6 +61,23 @@ public sealed partial class TrackInfoService
     /// <summary>Answers only. A failure is never put here: see the class note.</summary>
     private readonly Dictionary<string, TrackDossier> _memory = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>Dossiers built from a partial answer, held only while its re-ask runs. Never written to disk. A
+    /// second look in that time gets this one and does not ask again.</summary>
+    private readonly Dictionary<string, TrackDossier> _partial = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>A dossier first shown from a partial answer is now whole and kept. Raised on a worker thread;
+    /// a screen showing that record moves to the UI thread and updates in place.</summary>
+    public event Action<DossierArrived>? WholeArrived;
+
+    /// <summary>The whole dossier for one record, after a partial one was shown.</summary>
+    public sealed record DossierArrived(string Artist, string? Album, TrackDossier Dossier)
+    {
+        /// <summary>Whether this is the record named, by the same key the service files it under.</summary>
+        public bool IsAbout(string? artist, string? album) =>
+            !string.IsNullOrWhiteSpace(artist)
+            && string.Equals(CacheKey(Artist, Album), CacheKey(artist, album), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>Requests in flight, keyed the same way as the caches. When shuffling, the first three
     /// tracks of an album arrive within a second of each other, and they all ask the same
     /// question.</summary>
@@ -154,6 +171,8 @@ public sealed partial class TrackInfoService
         {
             if (_memory.TryGetValue(key, out var hit))
                 return Asked.Answer(hit);
+            if (_partial.TryGetValue(key, out var part))
+                return Asked.Answer(part);
 
             _running.TryGetValue(key, out fetch);
         }
@@ -407,8 +426,77 @@ public sealed partial class TrackInfoService
         // for ninety days, for everyone. So the cost falls on the first listener to play the record, and on
         // nobody after them.
         if (!(await _api.GetPapersAsync(artist, album, tracks, CancellationToken.None))
-                .Answers(out var papers, out var why))
+                .Answers(out var reply, out var why))
             return Unanswered(artist, album, "the papers", why);
+
+        var built = await DossierAsync(artist, album, tracks, reply.Value);
+        if (!built.Answers(out var dossier, out _))
+            return built;
+
+        // Part of an answer is shown but never written down. The API is still asking a source; the re-ask
+        // after its Retry-After brings the rest (RestAsync). If the partial answer were kept, it would stand
+        // for thirty days in place of the whole answer.
+        if (!reply.Whole)
+        {
+            if (reply.Later is { } later)
+            {
+                lock (_memory) _partial[key] = dossier;
+                _ = RestAsync(key, artist, album, tracks, later);
+            }
+            return built;
+        }
+
+        Keep(key, dossier);
+        return built;
+    }
+
+    /// <summary>The re-ask after a partial answer. Its whole answer is kept and announced. When it is still
+    /// partial or not answered, nothing is kept and the record is asked again the next time it is opened.</summary>
+    private async Task RestAsync(
+        string key, string artist, string? album, int tracks, Task<Asked<Reply<CatalogPapers>>> later)
+    {
+        TrackDossier? whole = null;
+        try
+        {
+            if ((await later.ConfigureAwait(false)).Answers(out var reply, out _) && reply.Whole
+                && (await DossierAsync(artist, album, tracks, reply.Value).ConfigureAwait(false)).Answers(out var dossier, out _))
+                whole = dossier;
+        }
+        catch (Exception)
+        {
+            // Not an answer. The partial dossier is dropped below, so the next look asks again.
+        }
+
+        if (whole is null)
+        {
+            lock (_memory) _partial.Remove(key);
+            return;
+        }
+
+        Keep(key, whole);
+        WholeArrived?.Invoke(new DossierArrived(artist, album, whole));
+    }
+
+    /// <summary>A whole dossier: kept in memory and on disk, in place of any partial one.</summary>
+    private void Keep(string key, TrackDossier dossier)
+    {
+        lock (_memory)
+        {
+            _memory[key] = dossier;
+            _partial.Remove(key);
+        }
+
+        // Written whether or not anything was found. An empty answer is still an answer. The artist may
+        // really not be in MusicBrainz. It is also the answer that costs the most to ask again, since an
+        // answer that finds nothing has tried every request there is. It keeps its own short clock. See
+        // BlankTtl and ReadDisk.
+        WriteDisk(key, dossier);
+    }
+
+    /// <summary>The dossier made from the papers: the record's own artist settled, then the articles.</summary>
+    private async Task<Asked<TrackDossier>> DossierAsync(string artist, string? album, int tracks, CatalogPapers papers)
+    {
+        string? why;
 
         // The two halves of one answer can name two different people. The RECORD is the half worth
         // believing. It was matched on the act's name, a title and a track count. The artist was matched on
@@ -431,21 +519,6 @@ public sealed partial class TrackInfoService
         if (!(await _lookup.ArticlesForAsync(papers, Languages(), CancellationToken.None))
                 .Answers(out var dossier, out why))
             return Unanswered(artist, album, "Wikipedia", why);
-
-        // Part of an answer is shown but never kept. The API may say that a source is still answering, or
-        // cannot be asked. The record is then asked again the next time it is opened, and that request
-        // fills in the rest. If the partial answer were kept, it would stand for thirty days in place of
-        // the whole answer.
-        if (papers.Partial)
-            return Asked.Answer(dossier);
-
-        lock (_memory) _memory[key] = dossier;
-
-        // Written whether or not anything was found. An empty answer is still an answer. The artist may
-        // really not be in MusicBrainz. It is also the answer that costs the most to ask again, since an
-        // answer that finds nothing has tried every request there is. It keeps its own short clock. See
-        // BlankTtl and ReadDisk.
-        WriteDisk(key, dossier);
 
         return Asked.Answer(dossier);
     }

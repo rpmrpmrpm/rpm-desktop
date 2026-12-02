@@ -481,30 +481,37 @@ internal static class FeedCovers
     /// behind it), the same one the import's cover picker spends.
     ///
     /// <para>Only real answers are kept (see <c>HttpCacheHandler</c>): a refusal or a failure is not stored
-    /// as "no cover".</para>
+    /// as "no cover". Nor is a partial answer (the API is still searching); it carries the one re-ask.</para>
     /// </summary>
-    private static async Task<Asked<CoverSearchResponse>> SearchCachedAsync(string artist, string title)
+    private static async Task<Asked<Reply<CoverSearchResponse>>> SearchCachedAsync(string artist, string title, bool second)
     {
         try
         {
             var token = await App.Services.GetRequiredService<AuthService>().GetAccessTokenAsync();
             if (string.IsNullOrWhiteSpace(token))
-                return Asked.Failed<CoverSearchResponse>("not signed in");
+                return Asked.Failed<Reply<CoverSearchResponse>>("not signed in");
             var url = $"artwork/search?limit=1&artist={Uri.EscapeDataString(artist)}&album={Uri.EscapeDataString(title)}";
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            if (second)
+                RPM.Core.Net.WebCache.Refresh(request);
             using var response = await Searches.Value.SendAsync(request);
             if (!response.IsSuccessStatusCode)
-                return Asked.Failed<CoverSearchResponse>($"HTTP {(int)response.StatusCode}");
+                return Asked.Failed<Reply<CoverSearchResponse>>($"HTTP {(int)response.StatusCode}");
             var found = await System.Net.Http.Json.HttpContentJsonExtensions.ReadFromJsonAsync(
                 response.Content, CatalogWireJson.Default.CoverSearchResponse);
-            return found is null
-                ? Asked.Failed<CoverSearchResponse>("the answer had no body")
-                : Asked.Answer(found);
+            if (found is null)
+                return Asked.Failed<Reply<CoverSearchResponse>>("the answer had no body");
+
+            var marks = RPM.Core.Net.AnswerMarks.Of(response);
+            return Asked.Answer(!marks.Partial ? Reply.Whole(found)
+                              : second ? Reply.LastPart(found)
+                              : Reply.Part(found, RPM.Core.Net.SecondAsk.After(
+                                    marks, _ => SearchCachedAsync(artist, title, second: true), RPM.Core.Net.SecondAsk.Delay)));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            return Asked.Failed<CoverSearchResponse>($"{ex.GetType().Name}: {ex.Message}");
+            return Asked.Failed<Reply<CoverSearchResponse>>($"{ex.GetType().Name}: {ex.Message}");
         }
     }
 
@@ -539,7 +546,7 @@ internal static class FeedCovers
             // every review of a record the reader does not own, all at once, and the server answers a burst
             // with 429. A cover not found now is asked for again when the card is drawn again.
             await OneSearch.WaitAsync();
-            Asked<CoverSearchResponse> asked;
+            Asked<Reply<CoverSearchResponse>> asked;
             try
             {
                 if (DateTimeOffset.UtcNow < _quietUntil)
@@ -547,7 +554,7 @@ internal static class FeedCovers
                     Found.TryRemove(key, out var _);
                     return null;
                 }
-                asked = await SearchCachedAsync(artist, title);
+                asked = await SearchCachedAsync(artist, title, second: false);
                 if (!asked.Answers(out _, out var why))
                 {
                     _quietUntil = DateTimeOffset.UtcNow + Quiet;
@@ -558,10 +565,19 @@ internal static class FeedCovers
             {
                 OneSearch.Release();
             }
+            // A partial answer with no cover yet is waited out once (its re-ask), outside the one-search lock.
+            if (asked.Answers(out var reply, out _) && !reply.Whole && CoverOf(reply.Value) is null)
+                asked = await asked.LastAsync(CancellationToken.None);
+
             return asked.Match<string?>(
-                found => found.Results.FirstOrDefault() is { } first
-                    ? (string.IsNullOrEmpty(first.ThumbUrl) ? first.FullUrl : first.ThumbUrl)
-                    : null,
+                found =>
+                {
+                    // No cover in an answer that is still partial is not "no cover": asked again next time.
+                    var cover = CoverOf(found.Value);
+                    if (cover is null && !found.Whole)
+                        Found.TryRemove(key, out var _);
+                    return cover;
+                },
                 failure =>
                 {
                     // A failed search is asked again next time. Only an answer is kept.
@@ -569,5 +585,10 @@ internal static class FeedCovers
                     return null;
                 });
         }
+
+        static string? CoverOf(CoverSearchResponse found)
+            => found.Results.FirstOrDefault() is { } first
+                ? (string.IsNullOrEmpty(first.ThumbUrl) ? first.FullUrl : first.ThumbUrl)
+                : null;
     }
 }

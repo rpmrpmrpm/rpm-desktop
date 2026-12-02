@@ -48,8 +48,8 @@ public interface IRpmMetadataApi
     /// <returns>The papers. These are <see cref="CatalogPapers.Empty"/> when the catalogues know nothing
     /// about the record. Or <see cref="Asked{T}.Unanswered"/> when the API could not be asked or did not
     /// answer. The two are kept apart, because the first is written down and the second must not
-    /// be.</returns>
-    Task<Asked<CatalogPapers>> GetPapersAsync(
+    /// be. A partial reply is shown and not written down; its re-ask brings the whole one.</returns>
+    Task<Asked<Reply<CatalogPapers>>> GetPapersAsync(
         string artist, string? album, int tracks, CancellationToken ct = default);
 
     /// <summary>
@@ -82,7 +82,7 @@ public interface IRpmMetadataApi
     /// asked about on every visit. Unanswered means the question could not be put. It must not be written
     /// down anywhere. A rate limit that was not waited out would otherwise be saved as "this record has no
     /// favourite", and that star would never appear again.</returns>
-    Task<Asked<CatalogPlays>> GetPlaysAsync(
+    Task<Asked<Reply<CatalogPlays>>> GetPlaysAsync(
         string artist, string album, int tracks, string? releaseMbid, CancellationToken ct = default);
 
     /// <summary>A CD by its disc ID, with a fuzzy TOC fallback: null when no catalogue knows the disc,
@@ -96,7 +96,7 @@ public interface IRpmMetadataApi
     /// </summary>
     /// <remarks>The address is never a guess. The server composes it and checks it. A release with no art
     /// gives null, not a URL that returns 404 when something finally tries to draw it.</remarks>
-    Task<Asked<string?>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default);
+    Task<Asked<Reply<string?>>> GetCoverUrlAsync(string releaseId, int maxSize, CancellationToken ct = default);
 
     /// <summary>
     /// The cover of the record a song is on, found by the artist and title alone. This is what an internet
@@ -105,9 +105,9 @@ public interface IRpmMetadataApi
     /// <param name="size">The edge of the square wanted, in pixels. The server clamps it.</param>
     /// <returns><see cref="CatalogSongCover.None"/> (every field null) when nobody holds the song, which is
     /// also the answer for a jingle or an advert. <see cref="Asked{T}.Unanswered"/> when the API could not
-    /// be asked or did not answer. The server says "busy" with a 503 for a song it could not look up in
-    /// time, and that is unanswered too.</returns>
-    Task<Asked<CatalogSongCover>> GetSongCoverAsync(
+    /// be asked or did not answer. A 503 with Retry-After (the song is still being looked up) is asked once
+    /// more after the wait; if that is not answered either, the result is unanswered.</returns>
+    Task<Asked<Reply<CatalogSongCover>>> GetSongCoverAsync(
         string artist, string title, int size, CancellationToken ct = default);
 
     /// <summary>
@@ -117,7 +117,7 @@ public interface IRpmMetadataApi
     /// ask about one song on its own by artist and title; <paramref name="songs"/> must then hold one song.</param>
     /// <param name="songs">Each song's title and length in whole seconds, 0 when the length is not known.</param>
     /// <returns>One answer per song, in the same order. <see cref="Asked{T}.Unanswered"/> when the API could not
-    /// be asked or did not answer, which includes the server's 503 for a store it could not reach.</returns>
-    Task<Asked<CatalogAdvisoryAnswer>> GetAdvisoryAsync(
+    /// be asked or did not answer. A 503 with Retry-After is asked once more after the wait.</returns>
+    Task<Asked<Reply<CatalogAdvisoryAnswer>>> GetAdvisoryAsync(
         string artist, string? album, IReadOnlyList<(string Title, int Seconds)> songs, CancellationToken ct = default);
 }

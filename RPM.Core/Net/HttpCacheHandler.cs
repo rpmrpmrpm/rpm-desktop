@@ -329,7 +329,7 @@ public sealed class HttpCacheHandler : DelegatingHandler
     /// ignores Cache-Control on purpose, so a partial answer filed here would stand in for the whole one
     /// for a month.
     /// </summary>
-    private static bool IsPartial(HttpResponseMessage response) => response.Headers.Contains("X-RPM-Partial");
+    private static bool IsPartial(HttpResponseMessage response) => response.Headers.Contains(AnswerMarks.PartialHeader);
 
     private static HttpResponseMessage Rebuild(WebCacheEntry entry, HttpRequestMessage request, WebCacheSource source) =>
         Fetched.FromEntry(entry, source).ToResponse(request);

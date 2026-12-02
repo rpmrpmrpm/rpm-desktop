@@ -5476,7 +5476,11 @@ public sealed partial class HomeView : UserControl
                 }
 
                 order = framing.Urls;
-                Services.Art.BannerOrders.Keep(artist, order, framing.Ranked);
+
+                // An order from a partial answer is shown and not written down: BannerOrders has no expiry,
+                // and the photographs still being asked for would never reach the banner.
+                if (framing.Whole)
+                    Services.Art.BannerOrders.Keep(artist, order, framing.Ranked);
             }
 
             // Whether any photograph tried could not be fetched. A card that ends with none on it

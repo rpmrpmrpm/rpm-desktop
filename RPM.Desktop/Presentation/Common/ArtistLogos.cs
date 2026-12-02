@@ -50,7 +50,13 @@ public static class ArtistLogos
             // If the lookup gives no answer, the result is not remembered as "no logo". This is the same
             // as for a logo that cannot be fetched, below.
             if (!(await App.Services.GetRequiredService<ArtworkService>().GetAsync(artist, album, ct: ct))
-                    .Answers(out var art, out _))
+                    .Answers(out var reply, out _))
+                return null;
+            var art = reply.Value;
+
+            // A partial answer with no logo is not "no logo": the source that has it may still be asked. It is
+            // not remembered, so the next look asks again. A logo that a partial answer names is real.
+            if (!reply.Whole && string.IsNullOrWhiteSpace(art.Logo))
                 return null;
 
             if (string.IsNullOrWhiteSpace(art.Logo))

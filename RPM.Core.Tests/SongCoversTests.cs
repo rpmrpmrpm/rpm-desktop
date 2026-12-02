@@ -1,6 +1,7 @@
 using RPM.Core.Net;
 using RPM.Core.Radio;
 using RPM.Fingerprint.Catalog;
+using RPM.Fingerprint.Net;
 
 namespace RPM.Core.Tests;
 
@@ -13,10 +14,10 @@ public class SongCoversTests
     {
         public int Made;
 
-        public Task<Asked<CatalogSongCover>> Run(string artist, string title, CancellationToken ct)
+        public Task<Asked<Reply<CatalogSongCover>>> Run(string artist, string title, CancellationToken ct)
         {
             Interlocked.Increment(ref Made);
-            return Task.FromResult(answer());
+            return Task.FromResult(answer().Then(song => Reply.Whole(song)));
         }
     }
 
@@ -111,10 +112,10 @@ public class SongCoversTests
     {
         var answer = new TaskCompletionSource<Asked<CatalogSongCover>>();
         var made = 0;
-        var covers = new SongCovers((_, _, _) =>
+        var covers = new SongCovers(async (_, _, _) =>
         {
             made++;
-            return answer.Task;
+            return (await answer.Task).Then(song => Reply.Whole(song));
         });
 
         using var leave = new CancellationTokenSource();
@@ -125,5 +126,48 @@ public class SongCoversTests
         answer.SetResult(Found());
         Assert.Equal(Cover, await covers.CoverAsync("Beyoncé", "Halo"));
         Assert.Equal(1, made);
+    }
+
+    /// <summary>A partial answer is shown at once and not kept. The whole answer its re-ask brings is kept,
+    /// so the next caller gets it without another ask.</summary>
+    [Fact]
+    public async Task A_partial_answer_is_shown_and_the_whole_answer_after_it_is_kept()
+    {
+        var rest = new TaskCompletionSource<Asked<Reply<CatalogSongCover>>>();
+        var made = 0;
+        var covers = new SongCovers((_, _, _) =>
+        {
+            made++;
+            return Task.FromResult(Asked.Answer(Reply.Part(CatalogSongCover.None, rest.Task)));
+        });
+
+        Assert.Null(await covers.CoverAsync("Beyoncé", "Halo"));
+
+        var next = covers.CoverAsync("Beyoncé", "Halo");
+        rest.SetResult(Found().Then(song => Reply.Whole(song)));
+
+        Assert.Equal(Cover, await next);
+        Assert.Equal(Cover, await covers.CoverAsync("Beyoncé", "Halo"));
+        Assert.Equal(1, made);
+    }
+
+    /// <summary>One re-ask only: when it is still partial, nothing is kept and the song is asked again the
+    /// next time it plays.</summary>
+    [Fact]
+    public async Task A_reask_that_is_still_partial_is_not_kept()
+    {
+        var made = 0;
+        var covers = new SongCovers((_, _, _) =>
+        {
+            made++;
+            return Task.FromResult(Asked.Answer(Reply.Part(
+                CatalogSongCover.None,
+                Task.FromResult(Asked.Answer(Reply.LastPart(CatalogSongCover.None))))));
+        });
+
+        Assert.Null(await covers.CoverAsync("Beyoncé", "Halo"));
+        Assert.Null(await covers.CoverAsync("Beyoncé", "Halo"));   // the re-ask's answer, still partial
+        Assert.Null(await covers.CoverAsync("Beyoncé", "Halo"));   // forgotten, so asked again
+        Assert.Equal(2, made);
     }
 }

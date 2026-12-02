@@ -39,7 +39,7 @@ public sealed class SongCovers
     /// <summary>An announcement this short on either side is not a song worth asking about ("-", "X").</summary>
     public const int Shortest = 2;
 
-    private readonly Func<string, string, CancellationToken, Task<Asked<CatalogSongCover>>> _ask;
+    private readonly Func<string, string, CancellationToken, Task<Asked<Reply<CatalogSongCover>>>> _ask;
 
     /// <summary>The asks made so far, answered or still running, by <see cref="KeyOf"/>.</summary>
     private readonly ConcurrentDictionary<string, Lazy<Task<string?>>> _known = new(StringComparer.Ordinal);
@@ -52,7 +52,7 @@ public sealed class SongCovers
     }
 
     /// <summary>Asks <paramref name="ask"/>. For the tests.</summary>
-    public SongCovers(Func<string, string, CancellationToken, Task<Asked<CatalogSongCover>>> ask)
+    public SongCovers(Func<string, string, CancellationToken, Task<Asked<Reply<CatalogSongCover>>>> ask)
     {
         ArgumentNullException.ThrowIfNull(ask);
         _ask = ask;
@@ -79,28 +79,46 @@ public sealed class SongCovers
 
     private async Task<string?> AskAsync(string key, string artist, string title)
     {
-        Asked<CatalogSongCover> asked;
+        Asked<Reply<CatalogSongCover>> asked;
         try
         {
             asked = await _ask(artist, title, CancellationToken.None).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            asked = Asked.Failed<CatalogSongCover>($"{ex.GetType().Name}: {ex.Message}");
+            asked = Asked.Failed<Reply<CatalogSongCover>>($"{ex.GetType().Name}: {ex.Message}");
         }
 
-        if (!asked.Answers(out var song, out _))
+        if (!asked.Answers(out var reply, out _))
         {
             // Not an answer about the song. It is forgotten, so the next time the song plays it is asked again.
             _known.TryRemove(key, out _);
             return null;
         }
 
-        // Only an https address is a picture to fetch. Anything else is treated as no cover.
-        return song.Cover is { } cover && cover.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
+        // Part of an answer is shown and not kept. The re-ask's answer takes its place for the next caller.
+        if (!reply.Whole)
+            _known[key] = new Lazy<Task<string?>>(() => RestAsync(key, reply));
+
+        return CoverOf(reply.Value);
+    }
+
+    /// <summary>The answer the re-ask brings. Kept when it is whole; otherwise forgotten, so the song is asked
+    /// again the next time it plays (one re-ask only).</summary>
+    private async Task<string?> RestAsync(string key, Reply<CatalogSongCover> first)
+    {
+        var last = await Asked.Answer(first).LastAsync(CancellationToken.None).ConfigureAwait(false);
+        last.Answers(out var reply, out _);
+        if (reply is not { Whole: true })
+            _known.TryRemove(key, out _);
+        return CoverOf((reply ?? first).Value);
+    }
+
+    /// <summary>Only an https address is a picture to fetch. Anything else is treated as no cover.</summary>
+    private static string? CoverOf(CatalogSongCover song)
+        => song.Cover is { } cover && cover.StartsWith("https://", StringComparison.OrdinalIgnoreCase)
             ? cover
             : null;
-    }
 
     /// <summary>The artist and title folded, so two spellings of one announcement share an answer.</summary>
     public static string KeyOf(string artist, string title) => Fold(artist) + "\0" + Fold(title);

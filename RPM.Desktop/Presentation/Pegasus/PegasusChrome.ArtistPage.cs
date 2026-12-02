@@ -375,8 +375,9 @@ public sealed partial class PegasusChrome
     private async void LoadArtistPhotoAsync(string name, string? firstRecord, int read)
     {
         var asked = await App.Services.GetRequiredService<ArtworkService>().GetAsync(name, firstRecord);
-        if (read != _artistPageRead || !asked.Answers(out var art, out _))
+        if (read != _artistPageRead || !asked.Answers(out var reply, out _))
             return;
+        var art = reply.Value;
         var url = art.Backgrounds.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u))
                   ?? art.Thumbs.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
         if (url is null)

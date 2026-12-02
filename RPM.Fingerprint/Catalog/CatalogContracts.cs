@@ -310,13 +310,5 @@ public sealed record CatalogPapers(
 {
     public static readonly CatalogPapers Empty = new();
 
-    /// <summary>
-    /// True when the API said this is only part of an answer (its <c>X-RPM-Partial</c> header): a source
-    /// could not be asked, or had not answered when the API's wait ran out. Not on the wire. The client
-    /// that read the header sets it, and whatever would otherwise keep the answer reads it and does not.
-    /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public bool Partial { get; init; }
-
     public bool IsEmpty => (Artist is null || Artist.IsEmpty) && Album is null;
 }

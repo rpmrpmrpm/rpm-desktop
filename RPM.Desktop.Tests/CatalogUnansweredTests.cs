@@ -5,6 +5,7 @@ using RPM.Core.Net;
 using RPM.Desktop.Services.Account;
 using RPM.Desktop.Services.Catalog;
 using RPM.Fingerprint.Catalog;
+using RPM.Fingerprint.Net;
 
 namespace RPM.Desktop.Tests;
 
@@ -101,13 +102,13 @@ public class CatalogUnansweredTests : IDisposable
     [Fact]
     public async Task A_release_with_no_cover_is_null_and_one_not_answered_is_unanswered()
     {
-        Assert.Null(Assert.IsType<Asked<string?>.Answered>(
-            await Api(HttpStatusCode.OK, """{"url":null}""").GetCoverUrlAsync("r1", 250)).Value);
+        Assert.Null(Assert.IsType<Asked<Reply<string?>>.Answered>(
+            await Api(HttpStatusCode.OK, """{"url":null}""").GetCoverUrlAsync("r1", 250)).Value.Value);
 
-        Assert.Equal("https://art/r1.jpg", Assert.IsType<Asked<string?>.Answered>(
-            await Api(HttpStatusCode.OK, """{"url":"https://art/r1.jpg"}""").GetCoverUrlAsync("r1", 250)).Value);
+        Assert.Equal("https://art/r1.jpg", Assert.IsType<Asked<Reply<string?>>.Answered>(
+            await Api(HttpStatusCode.OK, """{"url":"https://art/r1.jpg"}""").GetCoverUrlAsync("r1", 250)).Value.Value);
 
-        Assert.IsType<Asked<string?>.Unanswered>(
+        Assert.IsType<Asked<Reply<string?>>.Unanswered>(
             await Api(HttpStatusCode.BadGateway).GetCoverUrlAsync("r1", 250));
     }
 
@@ -115,7 +116,7 @@ public class CatalogUnansweredTests : IDisposable
 
     [Fact]
     public async Task Plays_the_server_could_not_ask_for_are_unanswered()
-        => Assert.IsType<Asked<CatalogPlays>.Unanswered>(
+        => Assert.IsType<Asked<Reply<CatalogPlays>>.Unanswered>(
             await Api(HttpStatusCode.ServiceUnavailable).GetPlaysAsync("Fleetwood Mac", "Rumours", 11, null));
 
     // ── the cover search window ──
