@@ -35,6 +35,10 @@ public sealed partial class ProfileSettingsPage : Page
     /// under the box says.</summary>
     private bool _nameLocked;
 
+    /// <summary>The profile switches are being set from what the server holds, not by the reader, so
+    /// their Toggled sends nothing.</summary>
+    private bool _settingSwitches;
+
     private readonly IServiceProvider _services;
 
     public ProfileSettingsPage(IServiceProvider services)
@@ -64,6 +68,7 @@ public sealed partial class ProfileSettingsPage : Page
         ShowVersion();
         HookUpdatesCard();
         _ = LoadWallProfileAsync();
+        _ = LoadProfileSwitchesAsync();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -78,6 +83,7 @@ public sealed partial class ProfileSettingsPage : Page
         ShowAccount();
         ShowPlan();
         _ = LoadWallProfileAsync();
+        _ = LoadProfileSwitchesAsync();
     });
 
     private void OnSupporterChanged() => DispatcherQueue.TryEnqueue(ShowPlan);
@@ -164,6 +170,114 @@ public sealed partial class ProfileSettingsPage : Page
     }
 
     private void OnDisplayNameChanged(object sender, TextChangedEventArgs e) => SyncSave();
+
+    // The online dot and the glow
+
+    /// <summary>Reads the reader's own profile for the online switch and, for a supporter, the glow
+    /// switch. Hidden while signed out, and when the profile cannot be read.</summary>
+    private async Task LoadProfileSwitchesAsync()
+    {
+        if (!_auth.IsLoggedIn)
+        {
+            ProfileSwitchesPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+        try
+        {
+            if (await _community.GetOwnPersonAsync() is { } own)
+            {
+                ShowProfileSwitches(own);
+                Main.LeftPane.PresenceBeat.Current?.Learn(own.SharesPresence);
+                return;
+            }
+        }
+        catch (Exception)
+        {
+            // The API is not answering; the switches stay hidden rather than showing a guess.
+        }
+        ProfileSwitchesPanel.Visibility = Visibility.Collapsed;
+    }
+
+    /// <summary>The glow switch is only for a supporter: the sparkle is a supporter's.</summary>
+    private void ShowProfileSwitches(RpmPersonProfile own)
+    {
+        _settingSwitches = true;
+        try
+        {
+            ShowOnlineToggle.IsOn = own.SharesPresence;
+            GlowToggle.IsOn = own.Glow;
+        }
+        finally
+        {
+            _settingSwitches = false;
+        }
+        GlowPanel.Visibility = own.Supporter ? Visibility.Visible : Visibility.Collapsed;
+        ProfileSwitchesPanel.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>Sends the online switch. The heartbeat follows what the server answered; a switch the
+    /// server did not take goes back.</summary>
+    private async void OnShowOnlineToggled(object sender, RoutedEventArgs e)
+    {
+        if (_settingSwitches)
+            return;
+        var want = ShowOnlineToggle.IsOn;
+        ShowOnlineToggle.IsEnabled = false;
+        try
+        {
+            var own = await _community.SetSharesPresenceAsync(want);
+            if (own is null)
+                throw new InvalidOperationException("The server kept no profile switch.");
+            ShowProfileSwitches(own);
+            Main.LeftPane.PresenceBeat.Current?.Learn(own.SharesPresence);
+        }
+        catch (Exception)
+        {
+            SetQuietly(ShowOnlineToggle, !want);
+            ShowWallStatus(Loc.Get("Album_CommunityOffline"));
+        }
+        finally
+        {
+            ShowOnlineToggle.IsEnabled = true;
+        }
+    }
+
+    private async void OnGlowToggled(object sender, RoutedEventArgs e)
+    {
+        if (_settingSwitches)
+            return;
+        var want = GlowToggle.IsOn;
+        GlowToggle.IsEnabled = false;
+        try
+        {
+            var own = await _community.SetGlowAsync(want);
+            if (own is null)
+                throw new InvalidOperationException("The server kept no profile switch.");
+            ShowProfileSwitches(own);
+        }
+        catch (Exception)
+        {
+            SetQuietly(GlowToggle, !want);
+            ShowWallStatus(Loc.Get("Album_CommunityOffline"));
+        }
+        finally
+        {
+            GlowToggle.IsEnabled = true;
+        }
+    }
+
+    private void SetQuietly(ToggleSwitch toggle, bool on)
+    {
+        _settingSwitches = true;
+        try
+        {
+            toggle.IsOn = on;
+        }
+        finally
+        {
+            _settingSwitches = false;
+        }
+    }
 
     /// <summary>Save is pressable when there is something to send: a new username that is free (or could
     /// not be checked), a new display name of 2 to 40 characters while it may change, or a changed

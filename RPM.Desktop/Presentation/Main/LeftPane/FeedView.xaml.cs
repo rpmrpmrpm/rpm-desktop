@@ -94,6 +94,15 @@ internal sealed partial class FeedView : UserControl
                     parts.Tabs.Prepend(post);
             }
         };
+        // The reader turned their online dot on or off (or it was read): their own page draws it again.
+        PresenceBeat.SwitchChanged += () =>
+        {
+            foreach (var page in _pages)
+            {
+                if (page.Person is { Profile: not null } parts && parts.UserId == Auth.UserId)
+                    DrawTop(parts);
+            }
+        };
         KeyDown += async (_, e) =>
         {
             if (e.Key == Windows.System.VirtualKey.Escape && _pages.Count > 0 && XamlRoot is { } root

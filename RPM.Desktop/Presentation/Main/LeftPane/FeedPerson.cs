@@ -44,6 +44,8 @@ internal static class FeedPerson
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 8, 0, 0),
         };
+        if (Presence(person) is { } online)
+            nameRow.Children.Add(Dot(online));
         nameRow.Children.Add(new TextBlock
         {
             Text = person.DisplayName,
@@ -141,6 +143,39 @@ internal static class FeedPerson
             top.Children.Add(below);
         }
         return top;
+    }
+
+    /// <summary>The online dot's state: what the server says on someone else's page, and the reader's own
+    /// switch on their own page, at once (on: green, as they are here; off: no dot). Null draws no dot.</summary>
+    private static bool? Presence(RpmPersonProfile person)
+    {
+        if (person.UserId != App.Services.GetRequiredService<AuthService>().UserId)
+            return person.Online;
+        return PresenceBeat.Shares switch
+        {
+            true => true,
+            false => null,
+            // Not read yet: the server's answer says whether the switch is on.
+            null => person.Online is null ? null : true,
+        };
+    }
+
+    private static readonly Color OnlineGreen = Color.FromArgb(0xFF, 0x34, 0xC7, 0x59);
+
+    /// <summary>The dot left of the name: green while the person uses rpm, white at 35 % when not.</summary>
+    private static FrameworkElement Dot(bool online)
+    {
+        var dot = new Ellipse
+        {
+            Width = 10,
+            Height = 10,
+            Fill = online ? new SolidColorBrush(OnlineGreen) : FeedCards.White(0x59),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var label = Loc.Get(online ? "Rpm_Profile_PresenceOnline" : "Rpm_Profile_PresenceOffline");
+        ToolTipService.SetToolTip(dot, label);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(dot, label);
+        return dot;
     }
 
     /// <summary>The banner with the photo standing over its foot: the uploaded picture, or the photo of the

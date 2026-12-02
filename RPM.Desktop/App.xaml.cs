@@ -1313,6 +1313,12 @@ public partial class App : Application
         // Windows fail-fast. That is the known crash on close. See RPM.Core.Crashes.CrashHarvest.
         RPM.Core.Diagnostics.Scope.Closing();
 
+        // The online dot goes grey now rather than five minutes after the last beat. It is sent first, so it
+        // runs while the rest of this closes, and waited for at the end, for what is left of two seconds.
+        var leaving = System.Diagnostics.Stopwatch.StartNew();
+        Task presence = Task.CompletedTask;
+        try { presence = Presentation.Main.LeftPane.PresenceBeat.Leave(); } catch { }
+
         // The splash, if the app was closed during its own start-up. It is a window of its own.
         // Otherwise it would be the last window left, with nothing behind it to close it.
         try { Presentation.Startup.SplashWindow.Close(); } catch { }
@@ -1393,6 +1399,15 @@ public partial class App : Application
         // The equaliser saves a curve 600 ms after the last change, on a timer. It listens for ProcessExit
         // for a quit inside that time, which never comes on the Mac.
         try { Host?.Services.GetService<EqService>()?.Flush(); } catch { }
+
+        // Best effort: closing never waits for the network longer than the cap, counted from the send.
+        try
+        {
+            var left = Presentation.Main.LeftPane.PresenceBeat.LeaveCap - leaving.Elapsed;
+            if (left > TimeSpan.Zero)
+                presence.Wait(left);
+        }
+        catch { }
     }
 
     private static bool _restartAfterClose;

@@ -3,8 +3,8 @@ namespace RPM.Desktop.Presentation.Main;
 /// <summary>
 /// What this computer tells the reader's profile on its own: the song playing (<see cref="ListeningShare"/>),
 /// the badges the collection unlocks (<see cref="BadgeReporter"/>), and the hearts, while the reader shares
-/// their favourites (<see cref="FavoritesPublisher"/>). Attached after the first screen, with
-/// the other views that read the library.
+/// their favourites (<see cref="FavoritesPublisher"/>), and the heartbeat of the online dot while they show it
+/// (<see cref="PresenceBeat"/>). Attached after the first screen, with the other views that read the library.
 /// </summary>
 public sealed partial class MainPage
 {
@@ -12,6 +12,7 @@ public sealed partial class MainPage
     private ListeningShare? _listening;
     private BadgeReporter? _badges;
     private FavoritesPublisher? _favorites;
+    private PresenceBeat? _presence;
 
     private void AttachProfileReporters()
     {
@@ -44,6 +45,8 @@ public sealed partial class MainPage
             library.AlbumFavoriteChanged -= OnAlbumHeart;
         };
         _ = favorites.CheckAsync();
+
+        _presence = new PresenceBeat();
 
         void OnTrackHeart(string path, bool on) => DispatcherQueue.TryEnqueue(() => favorites.TrackChanged(path, on));
         void OnAlbumHeart(string folder, bool on) => DispatcherQueue.TryEnqueue(() => favorites.AlbumChanged(folder, on));

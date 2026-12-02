@@ -127,6 +127,28 @@
               </StackPanel>
             </StackPanel>
 
+            <!-- What the profile page shows beside the name and the picture: the online dot, and for a
+                 supporter the sparkle around the photo. Both live on the server, so this shows once the
+                 reader's own profile has been read. This computer draws no sparkle (only the gold ring),
+                 but the switch is the account's, and the phones draw it. -->
+            <StackPanel x:Name="ProfileSwitchesPanel" Spacing="6" Visibility="Collapsed">
+              <ToggleSwitch x:Name="ShowOnlineToggle"
+                            Header="{loc:Str Key=Rpm_Settings_ShowOnline}"
+                            Toggled="OnShowOnlineToggled"
+                            OffContent="" OnContent="" />
+              <TextBlock Text="{loc:Str Key=Rpm_Settings_ShowOnlineHint}"
+                         FontSize="12" Foreground="#88FFFFFF" TextWrapping="Wrap" />
+
+              <StackPanel x:Name="GlowPanel" Spacing="6" Margin="0,6,0,0" Visibility="Collapsed">
+                <ToggleSwitch x:Name="GlowToggle"
+                              Header="{loc:Str Key=Rpm_Settings_ProfileGlow}"
+                              Toggled="OnGlowToggled"
+                              OffContent="" OnContent="" />
+                <TextBlock Text="{loc:Str Key=Rpm_Settings_ProfileGlowHint}"
+                           FontSize="12" Foreground="#88FFFFFF" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+
             <Rectangle Height="1" Fill="#1AFFFFFF" />
 
             <TextBlock Text="{loc:Str Key=Profile_SignOutDetail}" FontSize="12"

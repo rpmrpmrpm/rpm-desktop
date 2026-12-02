@@ -401,6 +401,12 @@ public sealed record RpmCollectionCounts(
 /// <param name="FavoritesSince">When the reader turned that on, Unix ms; 0 while it is off. Only the reader's
 /// own profile carries it. A device that published its favourites under another value publishes them all
 /// again (<see cref="RpmCommunityClient.SendFavoritesAsync"/>).</param>
+/// <param name="SharesPresence">The person shows a dot by their name while they use rpm. Off until they turn
+/// it on. Only the reader's own profile carries it; false from a server older than the dot.</param>
+/// <param name="Online">On someone's page: true while they use rpm (seen in the last five minutes), false
+/// when not, and null when they do not show it (or from a server older than the dot), which draws no dot.</param>
+/// <param name="Glow">A supporter's photo sparkles on their page. On unless they turned it off; the gold
+/// ring stays either way. True from a server older than the switch.</param>
 public sealed record RpmPersonProfile(
     [property: JsonPropertyName("userId")] string UserId,
     [property: JsonPropertyName("displayName")] string DisplayName,
@@ -425,7 +431,10 @@ public sealed record RpmPersonProfile(
     [property: JsonPropertyName("developer")] bool Developer = false,
     [property: JsonPropertyName("bio")] string? Bio = null,
     [property: JsonPropertyName("sharesFavorites")] bool SharesFavorites = false,
-    [property: JsonPropertyName("favoritesSince")] long FavoritesSince = 0)
+    [property: JsonPropertyName("favoritesSince")] long FavoritesSince = 0,
+    [property: JsonPropertyName("sharesPresence")] bool SharesPresence = false,
+    [property: JsonPropertyName("online")] bool? Online = null,
+    [property: JsonPropertyName("glow")] bool Glow = true)
 {
     /// <summary>When the display name may be changed again, in Unix ms; 0 when it may be changed now.</summary>
     public long NameNextChangeAt => RpmDisplayName.NextChangeAt(DisplayNameChangedAt);
@@ -1210,6 +1219,28 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
         => await SendAsync<object>(HttpMethod.Put, "profile/sharing",
             JsonContent.Create(new SharingRequest(on), RpmCommunityJson.Default.SharingRequest), true, ct);
 
+    /// <summary>Whether the reader shows a dot by their name while they use rpm. On stamps them as seen now;
+    /// off clears it. Answers with the reader's own profile. Needs a token.</summary>
+    public async Task<RpmPersonProfile?> SetSharesPresenceAsync(bool on, CancellationToken ct = default)
+        => await SendAsync<RpmPersonProfile>(HttpMethod.Put, "profile/presence-sharing",
+            JsonContent.Create(new PresenceSharingRequest(on), RpmCommunityJson.Default.PresenceSharingRequest), true, ct);
+
+    /// <summary>The heartbeat: the reader is using rpm now. The server keeps it only while the reader's
+    /// switch is on, so the app may send it without knowing the switch. Needs a token.</summary>
+    public async Task BeatPresenceAsync(CancellationToken ct = default)
+        => await SendAsync<object>(HttpMethod.Put, "profile/presence", null, true, ct);
+
+    /// <summary>The reader stopped using rpm here (signed out, or quit): the dot goes grey now rather than
+    /// five minutes later. Needs a token.</summary>
+    public async Task ClearPresenceAsync(CancellationToken ct = default)
+        => await SendAsync<object>(HttpMethod.Delete, "profile/presence", null, true, ct);
+
+    /// <summary>Whether a supporter's photo sparkles on their page. Answers with the reader's own profile.
+    /// Needs a token.</summary>
+    public async Task<RpmPersonProfile?> SetGlowAsync(bool on, CancellationToken ct = default)
+        => await SendAsync<RpmPersonProfile>(HttpMethod.Put, "profile/glow",
+            JsonContent.Create(new GlowRequest(on), RpmCommunityJson.Default.GlowRequest), true, ct);
+
     /// <summary>What the reader plays now. The server ignores it while sharing is off.</summary>
     public async Task SetListeningAsync(RpmSong song, CancellationToken ct = default)
         => await SendAsync<object>(HttpMethod.Put, "profile/listening",
@@ -1605,6 +1636,10 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
 
     private sealed record SharingRequest(bool SharesListening);
 
+    private sealed record PresenceSharingRequest(bool SharesPresence);
+
+    private sealed record GlowRequest(bool Glow);
+
     private sealed record GroundRequest(string Ground);
 
     /// <summary>The shape of the answer. It is looked up here, rather than passed at each call.
@@ -1642,6 +1677,8 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     [JsonSerializable(typeof(SharingRequest))]
     [JsonSerializable(typeof(GroundRequest))]
     [JsonSerializable(typeof(FavoritesSharingRequest))]
+    [JsonSerializable(typeof(PresenceSharingRequest))]
+    [JsonSerializable(typeof(GlowRequest))]
     [JsonSerializable(typeof(FavoritesRequest))]
     [JsonSerializable(typeof(FavoritesStored))]
     [JsonSerializable(typeof(RpmAuthoredReplyPage))]
