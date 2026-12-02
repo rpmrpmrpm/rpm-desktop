@@ -86,7 +86,11 @@ public sealed partial class ProfileSettingsPage : Page
         _ = LoadProfileSwitchesAsync();
     });
 
-    private void OnSupporterChanged() => DispatcherQueue.TryEnqueue(ShowPlan);
+    private void OnSupporterChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        ShowPlan();
+        ShowGlowSwitch();
+    });
 
 
     // Public name and picture, as shown on reviews
@@ -211,9 +215,19 @@ public sealed partial class ProfileSettingsPage : Page
         {
             _settingSwitches = false;
         }
-        GlowPanel.Visibility = own.Supporter ? Visibility.Visible : Visibility.Collapsed;
+        ShowGlowSwitch();
         ProfileSwitchesPanel.Visibility = Visibility.Visible;
     }
+
+    /// <summary>
+    /// Shows the glow switch to a paying supporter only. The answer to GET profile carries no supporter field,
+    /// so the account's own status decides. A tester has the supporter features but no gold mark on their page,
+    /// so no sparkles and no switch (the server's SupporterLookup reads paid time only).
+    /// </summary>
+    private void ShowGlowSwitch() =>
+        GlowPanel.Visibility = _supporter.Current is { IsSupporter: true, IsTester: false }
+            ? Visibility.Visible
+            : Visibility.Collapsed;
 
     /// <summary>Sends the online switch. The heartbeat follows what the server answered; a switch the
     /// server did not take goes back.</summary>

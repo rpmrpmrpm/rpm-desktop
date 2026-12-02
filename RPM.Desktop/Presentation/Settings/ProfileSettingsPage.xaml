@@ -136,16 +136,12 @@
                             Header="{loc:Str Key=Rpm_Settings_ShowOnline}"
                             Toggled="OnShowOnlineToggled"
                             OffContent="" OnContent="" />
-              <TextBlock Text="{loc:Str Key=Rpm_Settings_ShowOnlineHint}"
-                         FontSize="12" Foreground="#88FFFFFF" TextWrapping="Wrap" />
 
-              <StackPanel x:Name="GlowPanel" Spacing="6" Margin="0,6,0,0" Visibility="Collapsed">
+              <StackPanel x:Name="GlowPanel" Spacing="6" Visibility="Collapsed">
                 <ToggleSwitch x:Name="GlowToggle"
                               Header="{loc:Str Key=Rpm_Settings_ProfileGlow}"
                               Toggled="OnGlowToggled"
                               OffContent="" OnContent="" />
-                <TextBlock Text="{loc:Str Key=Rpm_Settings_ProfileGlowHint}"
-                           FontSize="12" Foreground="#88FFFFFF" TextWrapping="Wrap" />
               </StackPanel>
             </StackPanel>
 

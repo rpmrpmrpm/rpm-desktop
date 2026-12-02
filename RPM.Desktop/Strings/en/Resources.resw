@@ -8232,7 +8232,7 @@
     <comment>Profile setup: words under the title of the online dot step.</comment>
   </data>
   <data name="Rpm_Settings_ProfileGlow" xml:space="preserve">
-    <value>Sparkle around my photo</value>
+    <value>Supporter effect on profile picture</value>
     <comment>Settings, My account: switch for the gold sparkles around a supporter's photo on their profile.</comment>
   </data>
   <data name="Rpm_Settings_ProfileGlowHint" xml:space="preserve">
