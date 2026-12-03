@@ -242,6 +242,9 @@
                            Foreground="#8CFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding Bare, Converter={StaticResource BoolToVisible}}"/>
                 <Image Source="{Binding Picture}" Stretch="UniformToFill"/>
+                <!-- The photograph shown before a new one, over it while it fades out. See
+                     PegasusArtistCard.Cross. -->
+                <Image Source="{Binding LeavingPicture}" Stretch="UniformToFill" Opacity="{Binding LeavingOpacity}"/>
               </Grid>
             </Border>
           </Grid>

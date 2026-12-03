@@ -148,6 +148,51 @@ public sealed partial class PegasusArtistCard : INotifyPropertyChanged
     /// <summary>The photograph's bytes. They are kept for lighting the room when the act's page opens.</summary>
     internal byte[]? PictureBytes { get; set; }
 
+    /// <summary>
+    /// Changes the photograph while the card is on screen. The photograph shown now is moved to the leaving
+    /// layer, over the card, the new one is put under it, and the leaving layer fades out.
+    /// </summary>
+    /// <param name="picture">The new photograph, decoded. Null: the card shows its letter.</param>
+    internal void Cross(ImageSource? picture)
+    {
+        LeavingPicture = _picture;
+        LeavingFade.Set(1);
+        Picture = picture;
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(Common.FullerAnswer.Ms), () => LeavingPicture = null);
+    }
+
+    private Common.Dissolve? _leavingFade;
+
+    private Common.Dissolve LeavingFade =>
+        _leavingFade ??= new Common.Dissolve(() => LeavingOpacity, value => LeavingOpacity = value, "pegasus artists");
+
+    private ImageSource? _leavingPicture;
+
+    /// <summary>The photograph the card showed before a new one, over it while it fades out. Null at all
+    /// other times. See <see cref="Cross"/>.</summary>
+    public ImageSource? LeavingPicture
+    {
+        get => _leavingPicture;
+        private set
+        {
+            _leavingPicture = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LeavingPicture)));
+        }
+    }
+
+    private double _leavingOpacity;
+
+    /// <summary>The strength of the leaving photograph, written once per frame while it fades out.</summary>
+    public double LeavingOpacity
+    {
+        get => _leavingOpacity;
+        private set
+        {
+            _leavingOpacity = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(LeavingOpacity)));
+        }
+    }
+
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 

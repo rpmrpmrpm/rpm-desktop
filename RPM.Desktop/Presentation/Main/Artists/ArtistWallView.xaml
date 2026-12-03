@@ -50,6 +50,15 @@
                  bottom is set in one place. A single opacity cannot express that. -->
             <Rectangle Fill="{Binding Wash}"/>
 
+            <!-- The box as it was before a fuller answer changed it, over the new one while it fades out.
+                 Collapsed at all other times. See ArtistTile.Cross. -->
+            <Grid Opacity="{Binding LeavingOpacity}"
+                  Visibility="{Binding Leaving, Converter={StaticResource BoolToVisible}}">
+              <Rectangle Fill="{Binding LeavingGround}"/>
+              <Image Source="{Binding LeavingPicture}" Stretch="UniformToFill"/>
+              <Rectangle Fill="{Binding LeavingWash}"/>
+            </Grid>
+
             <!-- A flat dark layer under the name, so the text stands out from the picture. It is flat,
                  not a gradient, because the name sits in the middle of the box. A bottom-up gradient
                  would have nothing left to give there. A box that still shows only its plate gets none

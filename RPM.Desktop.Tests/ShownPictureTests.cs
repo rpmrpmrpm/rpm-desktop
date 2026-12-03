@@ -40,4 +40,40 @@ public class ShownPictureTests
         Assert.Null(shown.Bytes);
         Assert.True(shown.Differs(shown.Ask(), [7]));
     }
+    [Fact]
+    public void A_picture_for_a_place_that_shows_nothing_is_put_at_once()
+    {
+        Assert.Equal(PictureArrival.Put, ShownPicture.Arriving(showing: false, shown: null, arriving: [1]));
+
+        // A row that scrolled away gave back its decoded picture and keeps the bytes. Coming back, it shows
+        // nothing, so the same bytes are put again.
+        Assert.Equal(PictureArrival.Put, ShownPicture.Arriving(showing: false, shown: [1], arriving: [1]));
+    }
+
+    [Fact]
+    public void A_different_picture_over_one_on_screen_cross_fades()
+    {
+        Assert.Equal(PictureArrival.Cross, ShownPicture.Arriving(showing: true, shown: [1], arriving: [2]));
+
+        // A colour with no picture that gets a photograph, and the other way round.
+        Assert.Equal(PictureArrival.Cross, ShownPicture.Arriving(showing: true, shown: null, arriving: [2]));
+        Assert.Equal(PictureArrival.Cross, ShownPicture.Arriving(showing: true, shown: [1], arriving: null));
+    }
+
+    [Fact]
+    public void The_same_picture_over_itself_changes_nothing()
+    {
+        Assert.Equal(PictureArrival.Skip, ShownPicture.Arriving(showing: true, shown: [1, 2], arriving: [1, 2]));
+        Assert.Equal(PictureArrival.Skip, ShownPicture.Arriving(showing: true, shown: null, arriving: null));
+    }
+
+    [Fact]
+    public void A_place_that_shows_a_colour_records_no_bytes()
+    {
+        var shown = new ShownPicture();
+        shown.Shows([1]);
+        shown.Shows(null);
+
+        Assert.Null(shown.Bytes);
+    }
 }

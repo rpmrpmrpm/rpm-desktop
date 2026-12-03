@@ -425,6 +425,7 @@ public sealed partial class ArtistDetailView : UserControl
         // fade out would show nothing leaving.
         HeroFade.Set(0);
         BackFade.Set(0);
+        EmptyLeaving();
         _band = new ShownPicture();
         _bandFace = null;
         Portrait.Visibility = Visibility.Collapsed;
@@ -627,7 +628,7 @@ public sealed partial class ArtistDetailView : UserControl
         if (ct.IsCancellationRequested || !_band.IsLatest(asked))
             return;
 
-        await PaintBandAsync(artist, face, asked, ct);
+        await PaintBandAsync(artist, face, asked, BandChange.Arrives, ct);
     }
 
     /// <summary>The face the band shows now, or is being read to show, so a second answer about the artist
@@ -643,8 +644,8 @@ public sealed partial class ArtistDetailView : UserControl
     /// A picture of <paramref name="artist"/> came from a partial artwork answer, and the whole answer is kept
     /// now (ArtistPortraits.Rechosen). A related act's circle of that artist asks for its face again and
     /// cross-fades to a different picture. When the page shows that artist, a logo that was not found is asked
-    /// for again, and the band asks for its face again. A different picture fades the band down and back up
-    /// with it; the same picture changes nothing. Called on the UI thread.
+    /// for again, and the band asks for its face again. The band and the page cross-fade to a different
+    /// picture (see LeaveBand); the same picture changes nothing. Called on the UI thread.
     /// </summary>
     public void PortraitRechosen(string artist)
     {
@@ -680,10 +681,9 @@ public sealed partial class ArtistDetailView : UserControl
             // that finds the same picture must not stop a first paint that is still reading it.
             var asked = _band.Ask();
 
-            // The band has one photograph layer, so the new picture comes in through the band's own fade:
-            // down while the picture is read, up again in PaintBandAsync (BandLands).
-            HeroFade.To(0, TimeSpan.FromMilliseconds(BandFadeMs));
-            await PaintBandAsync(artist, face, asked, ct);
+            // The band and the page stay as they are while the new picture is read. It then goes under
+            // them, and they fade out over it (see LeaveBand).
+            await PaintBandAsync(artist, face, asked, BandChange.Replaces, ct);
         }
         catch (OperationCanceledException)
         {
@@ -697,10 +697,23 @@ public sealed partial class ArtistDetailView : UserControl
         && ShownPicture.Same(face.Banner ?? face.Original ?? face.Picture, shown.Banner ?? shown.Original ?? shown.Picture)
         && Equals(face.Sleeve, shown.Sleeve);
 
-    /// <summary>Puts one face in the band and on the page, and brings them in (see <see cref="BandLands"/>).
+    /// <summary>Whether a paint of the band is its first one for the artist or replaces a face that is
+    /// shown. See <see cref="BandIn"/>.</summary>
+    private enum BandChange
+    {
+        /// <summary>The band is empty: it fades in with the face (see <see cref="BandLands"/>).</summary>
+        Arrives,
+
+        /// <summary>The band shows a face: the new one goes under it and the old one fades out (see
+        /// <see cref="LeaveBand"/>).</summary>
+        Replaces,
+    }
+
+    /// <summary>Puts one face in the band and on the page, and brings them in (see <see cref="BandIn"/>).
     /// Paint <paramref name="asked"/> of <see cref="_band"/>; a newer paint started during a read stops this
     /// one.</summary>
-    private async Task PaintBandAsync(ArtistWallItem artist, ArtistFace face, int asked, CancellationToken ct)
+    private async Task PaintBandAsync(
+        ArtistWallItem artist, ArtistFace face, int asked, BandChange change, CancellationToken ct)
     {
         _bandFace = face;
 
@@ -709,9 +722,11 @@ public sealed partial class ArtistDetailView : UserControl
         // reader pressed opens into a wider version of itself. The page takes the same colour.
         if (face.Sleeve is { } sleeve)
         {
+            if (change == BandChange.Replaces)
+                LeaveBand();
             PortraitGround.Fill = ArtistGround.From(sleeve, artist.Name) ?? Unlit;
             Dress(sleeve, artist.Name);
-            BandLands();
+            BandIn(change);
             return;
         }
 
@@ -766,6 +781,11 @@ public sealed partial class ArtistDetailView : UserControl
                 return;
         }
 
+        // Everything is read. From here to the end nothing is awaited, so the emptied layers under the
+        // leaving copy are never drawn.
+        if (change == BandChange.Replaces)
+            LeaveBand();
+
         // The artist's colour over the photograph, as on their box on the wall. It comes from the
         // dominant tone of the picture, snapped to the palette. The box and the page use the same two
         // steps, so they cannot show two colours for one artist.
@@ -782,8 +802,91 @@ public sealed partial class ArtistDetailView : UserControl
         if (photo is not null)
             Show(photo, runOff);
 
-        BandLands();
+        BandIn(change);
     }
+
+    /// <summary>Brings the band in after a paint: the whole group for a first face, and the leaving copy out
+    /// over a new one. Where the reader does not see the page yet, the copy is removed at once.</summary>
+    private void BandIn(BandChange change)
+    {
+        BandLands();
+        if (change != BandChange.Replaces)
+            return;
+
+        if (!PageBackdrop.IsShowing(this))
+        {
+            EmptyLeaving();
+            return;
+        }
+
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(BandFadeMs), EmptyLeaving);
+    }
+
+    /// <summary>
+    /// Copies the band and the page's ground, as they are now, to the leaving layers over them, and empties
+    /// the layers under them as <see cref="Load"/> does. The new face is then painted under the copy, and the
+    /// copy fades out (<see cref="BandIn"/>). This is a true cross-fade: the new picture is complete under the
+    /// old one from the first frame, so the band never shows the dark between two pictures.
+    ///
+    /// <para>The layers are emptied so that a part the new face does not have (a photograph, a wash) is not
+    /// left from the old one. Called in the same turn as the paint that follows, never before an await.</para>
+    /// </summary>
+    private void LeaveBand()
+    {
+        // The ground is copied only for a band with no photograph. A photograph covers the band, and on Uno's
+        // Skia head the copy's opacity is applied to each layer on its own, not to the copy as one picture:
+        // a ground under the photograph would show through it and darken the middle of the fade.
+        LeavingGround.Fill = Portrait.Visibility == Visibility.Visible ? null : PortraitGround.Fill;
+        LeavingPortraitArt.ImageSource = PortraitArt.ImageSource;
+        LeavingPortrait.Visibility = Portrait.Visibility;
+        LeavingVeil.Fill = PortraitVeil.Fill;
+        LeavingPageGround.Fill = PageGround.Fill;
+        LeavingPageGround.Visibility = PageGround.Visibility;
+        LeavingWashArt.ImageSource = PageWashArt.ImageSource;
+        LeavingWash.Visibility = PageWash.Visibility;
+        LeavingWash.Opacity = PageWash.Opacity;
+        LeavingFade.Set(1);
+        HeroLeaving.Visibility = Visibility.Visible;
+        PageLeaving.Visibility = Visibility.Visible;
+
+        Portrait.Visibility = Visibility.Collapsed;
+        PutPortrait(picture: null, runOff: null);
+        PortraitGround.Fill = Unlit;
+        PortraitVeil.Fill = null;
+        PageGround.Visibility = Visibility.Collapsed;
+        PageWash.Visibility = Visibility.Collapsed;
+        PageWashArt.ImageSource = null;
+    }
+
+    /// <summary>Removes the leaving copy and lets its pictures go. The weight is checked again: it may have
+    /// stayed only for the copy (see <see cref="Weighted"/>).</summary>
+    private void EmptyLeaving()
+    {
+        LeavingFade.Set(0);
+        HeroLeaving.Visibility = Visibility.Collapsed;
+        PageLeaving.Visibility = Visibility.Collapsed;
+        LeavingGround.Fill = null;
+        LeavingPortraitArt.ImageSource = null;
+        LeavingPortrait.Visibility = Visibility.Collapsed;
+        LeavingVeil.Fill = null;
+        LeavingPageGround.Fill = null;
+        LeavingPageGround.Visibility = Visibility.Collapsed;
+        LeavingWashArt.ImageSource = null;
+        LeavingWash.Visibility = Visibility.Collapsed;
+        PageWeight.Visibility = Weighted() ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private Common.Dissolve? _leavingFade;
+
+    /// <summary>The leaving copy of the band and of the page's ground, faded as one.</summary>
+    private Common.Dissolve LeavingFade => _leavingFade ??= new Common.Dissolve(
+        () => HeroLeaving.Opacity,
+        value =>
+        {
+            HeroLeaving.Opacity = value;
+            PageLeaving.Opacity = value;
+        },
+        "artist-band");
 
     /// <summary>How long the band and the page's ground take to come in. It matches the window's own fade
     /// (ShellGround.CrossFadeMs), so the page and the window behind it change together.</summary>
@@ -1007,13 +1110,17 @@ public sealed partial class ArtistDetailView : UserControl
     /// </summary>
     private void Weigh()
     {
-        PageWeight.Visibility =
-            PageGround.Visibility == Visibility.Visible || PageWash.Visibility == Visibility.Visible
-                ? Visibility.Visible
-                : Visibility.Collapsed;
+        PageWeight.Visibility = Weighted() ? Visibility.Visible : Visibility.Collapsed;
 
         Lend();
     }
+
+    /// <summary>Whether anything under the weight needs it: the colour, the photograph, or the leaving copy of
+    /// either while it fades out over a new face that has neither.</summary>
+    private bool Weighted() =>
+        PageGround.Visibility == Visibility.Visible
+        || PageWash.Visibility == Visibility.Visible
+        || PageLeaving.Visibility == Visibility.Visible;
 
     /// <summary>
     /// Gives the ground of the page to the whole window, so that while this artist is open and no

@@ -325,15 +325,125 @@ public sealed partial class ArtistTile : INotifyPropertyChanged
     /// </summary>
     public void Wear(ArtistFace face)
     {
+        Worn = true;
+        Shown.Shows(face.Original ?? face.Picture);
+
         if (face.Sleeve is { } sleeve)
         {
             Ground = ArtistGround.From(sleeve, Name) ?? Clear;
+            Wash = Clear;
             return;
         }
 
+        Ground = Clear;
         Wash = face.Tint is { } colour
             ? ArtistVeil.Over(RpmPalette.Nearest(colour)) ?? Clear
             : Clear;
+    }
+
+    /// <summary>Whether the box has worn an answer (see <see cref="Wear"/>), so it shows something of its
+    /// own and a different answer fades in over it (see <see cref="Cross"/>).</summary>
+    internal bool Worn { get; private set; }
+
+    /// <summary>The picture the box shows and which ask for it is the newest. The wall asks again when the
+    /// whole answer is kept, and the first ask may still be running.</summary>
+    internal ShownPicture Shown { get; } = new();
+
+    /// <summary>
+    /// Changes the box to a different answer while it is on screen. The box as it is now is copied to the
+    /// leaving layer, over the box, the new answer is put under it, and the leaving layer fades out. Nothing
+    /// is dimmed on the way: the new picture is complete under the old one from the first frame.
+    /// </summary>
+    /// <param name="face">The new answer, worn as by <see cref="Wear"/>.</param>
+    /// <param name="picture">Its photograph, decoded. Null for an answer with no photograph.</param>
+    public void Cross(ArtistFace face, ImageSource? picture)
+    {
+        LeavingGround = _ground;
+        LeavingPicture = _picture;
+        LeavingWash = _wash;
+        LeavingFade.Set(1);
+        Leaving = true;
+
+        Wear(face);
+        Picture = picture;
+
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(FullerAnswer.Ms), () =>
+        {
+            Leaving = false;
+            LeavingPicture = null;
+            LeavingGround = Clear;
+            LeavingWash = Clear;
+        });
+    }
+
+    private Dissolve? _leavingFade;
+
+    private Dissolve LeavingFade =>
+        _leavingFade ??= new Dissolve(() => LeavingOpacity, value => LeavingOpacity = value, "artist-wall");
+
+    private bool _leaving;
+
+    /// <summary>Whether the leaving layer is shown. It is shown only while a new answer fades in.</summary>
+    public bool Leaving
+    {
+        get => _leaving;
+        private set
+        {
+            _leaving = value;
+            OnChanged();
+        }
+    }
+
+    private double _leavingOpacity;
+
+    /// <summary>The strength of the leaving layer, written once per frame while it fades out.</summary>
+    public double LeavingOpacity
+    {
+        get => _leavingOpacity;
+        private set
+        {
+            _leavingOpacity = value;
+            OnChanged();
+        }
+    }
+
+    private ImageSource? _leavingPicture;
+
+    /// <summary>The photograph the box showed before a new answer, in the leaving layer.</summary>
+    public ImageSource? LeavingPicture
+    {
+        get => _leavingPicture;
+        private set
+        {
+            _leavingPicture = value;
+            OnChanged();
+        }
+    }
+
+    private Brush _leavingGround = Clear;
+
+    /// <summary>The ground the box showed before a new answer, in the leaving layer.</summary>
+    public Brush LeavingGround
+    {
+        get => _leavingGround;
+        private set
+        {
+            _leavingGround = value;
+            OnChanged();
+        }
+    }
+
+    private Brush _leavingWash = Clear;
+
+    /// <summary>The colour layer the box showed before a new answer, in the leaving layer.</summary>
+    public Brush LeavingWash
+    {
+        get => _leavingWash;
+        private set
+        {
+            _leavingWash = value;
+            OnChanged();
+        }
     }
 
     /// <summary>

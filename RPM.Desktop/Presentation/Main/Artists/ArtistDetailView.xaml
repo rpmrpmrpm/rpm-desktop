@@ -325,6 +325,18 @@
         </Border.Background>
       </Border>
 
+      <!-- The colour and the photograph as they were, over the new ones while they fade out, with the
+           band's leaving layer (see `LeaveBand`). Collapsed at all other times. It is under the weight,
+           as the layers it copies are. -->
+      <Grid x:Name="PageLeaving" Visibility="Collapsed" IsHitTestVisible="False">
+        <Rectangle x:Name="LeavingPageGround" Visibility="Collapsed"/>
+        <Border x:Name="LeavingWash" Visibility="Collapsed">
+          <Border.Background>
+            <ImageBrush x:Name="LeavingWashArt" Stretch="UniformToFill"/>
+          </Border.Background>
+        </Border>
+      </Grid>
+
       <!-- The weight over both layers. A palette accent at full strength has the colour of the largest area
            of a photograph at its original exposure, and a blurred photograph keeps that exposure.
            Paragraphs and track listings on either would be unreadable. Under this layer the page is lit by
@@ -429,6 +441,20 @@
                        with a name across it. On a photograph 400 points tall it looks like a picture
                        printed in one ink. -->
                   <Rectangle x:Name="PortraitVeil"/>
+
+                  <!-- The band as it was, over the new one while it fades out, when a fuller answer changes
+                       a band that is already shown (see `LeaveBand`). Collapsed at all other times. It is
+                       inside the group, so the group's own fade and the foot dissolve apply to it too. -->
+                  <Grid x:Name="HeroLeaving" Visibility="Collapsed" IsHitTestVisible="False">
+                    <Rectangle x:Name="LeavingGround"/>
+                    <Border x:Name="LeavingPortrait" Visibility="Collapsed">
+                      <Border.Background>
+                        <ImageBrush x:Name="LeavingPortraitArt" Stretch="UniformToFill"
+                                    AlignmentX="Center" AlignmentY="Top"/>
+                      </Border.Background>
+                    </Border>
+                    <Rectangle x:Name="LeavingVeil"/>
+                  </Grid>
                 </Grid>
               </Grid>
             </Grid>

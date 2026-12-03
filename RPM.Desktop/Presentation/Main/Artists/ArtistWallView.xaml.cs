@@ -377,15 +377,14 @@ public sealed partial class ArtistWallView : UserControl
             _fetching = new CancellationTokenSource();
         var token = _fetching.Token;
 
+        // A box is asked again when the whole answer is kept, and its first ask may still be running. The
+        // asks can answer in any order, so only the newest one may change the box.
+        var asked = tile.Shown.Ask();
         try
         {
             var face = await load(tile.Artist, token);
-            if (token.IsCancellationRequested)
+            if (token.IsCancellationRequested || !tile.Shown.IsLatest(asked))
                 return;
-
-            // One call, whatever kind of answer came back. A photograph washes the box. A record paints
-            // it. The box does not decide between the two. See ArtistFace.
-            tile.Wear(face);
 
             // A stand-in for a photograph that could not be fetched is not a final answer. The box asks
             // again the next time it comes on screen.
@@ -396,9 +395,35 @@ public sealed partial class ArtistWallView : UserControl
             // the wall does not use it. The colour over the picture now fades, so the picture itself is
             // what is wanted. It is decoded at the size it is drawn. See ArtistTileMetrics.DecodeEdge for
             // how that edge is chosen and what leaving it out costs.
-            if ((face.Original ?? face.Picture) is { Length: > 0 } picture)
-                tile.Picture = await RemoteImage.DecodeAsync(
-                    picture, _metrics.DecodeEdge(XamlRoot?.RasterizationScale ?? 1));
+            var bytes = face.Original ?? face.Picture;
+            switch (ShownPicture.Arriving(tile.Worn, tile.Shown.Bytes, bytes))
+            {
+                case PictureArrival.Skip:
+                    return;
+
+                case PictureArrival.Put:
+                    // One call, whatever kind of answer came back. A photograph washes the box. A record
+                    // paints it. The box does not decide between the two. See ArtistFace.
+                    tile.Wear(face);
+                    if (bytes is { Length: > 0 })
+                    {
+                        var put = await RemoteImage.DecodeAsync(bytes, _metrics.DecodeEdge(XamlRoot?.RasterizationScale ?? 1));
+                        if (tile.Shown.IsLatest(asked))
+                            tile.Picture = put;
+                    }
+
+                    return;
+
+                case PictureArrival.Cross:
+                    // The box shows a different answer, and the reader may be looking at it. The new picture
+                    // is decoded first, so the colour and the picture change together, in one fade.
+                    var crossed = bytes is { Length: > 0 }
+                        ? await RemoteImage.DecodeAsync(bytes, _metrics.DecodeEdge(XamlRoot?.RasterizationScale ?? 1))
+                        : null;
+                    if (!token.IsCancellationRequested && tile.Shown.IsLatest(asked))
+                        tile.Cross(face, crossed);
+                    return;
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

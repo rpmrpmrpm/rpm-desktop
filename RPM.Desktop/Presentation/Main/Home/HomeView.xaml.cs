@@ -1188,6 +1188,83 @@ public sealed partial class HomeFeatureCard : INotifyPropertyChanged, Services.A
         PortraitOn = 1;
     }
 
+    /// <summary>
+    /// Changes the photograph and its ground on a card that shows a photograph already, after the whole
+    /// artwork answer was kept. The ground and the photograph shown now are copied to the leaving layer,
+    /// over the plate, the new ones are put under it at full strength, and the leaving layer fades out over
+    /// <see cref="HomeBanner.PhotoMs"/> milliseconds. The plate never shows the cover's blur between the two
+    /// photographs.
+    /// </summary>
+    /// <param name="ground">The new photograph blurred, or null to keep the ground as it is.</param>
+    /// <param name="photo">The new photograph, cut for the plate.</param>
+    public void CrossPortrait(ImageSource? ground, ImageSource photo)
+    {
+        LeavingGround = _ground;
+        LeavingPortrait = _portrait;
+        LeavingFade.Set(1);
+
+        _portraitFade?.Stop();
+        if (ground is not null)
+            Ground = ground;
+        Portrait = photo;
+        PortraitOn = 1;
+
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(HomeBanner.PhotoMs), () =>
+        {
+            LeavingGround = null;
+            LeavingPortrait = null;
+        });
+    }
+
+    private Dissolve? _leavingFade;
+
+    private Dissolve LeavingFade =>
+        _leavingFade ??= new Dissolve(() => LeavingOn, value => LeavingOn = value, "home banner");
+
+    private ImageSource? _leavingGround;
+
+    /// <summary>The ground the plate showed before <see cref="CrossPortrait"/>, in the leaving layer.</summary>
+    public ImageSource? LeavingGround
+    {
+        get => _leavingGround;
+        private set
+        {
+            _leavingGround = value;
+            Say(nameof(LeavingGround));
+        }
+    }
+
+    private ImageSource? _leavingPortrait;
+
+    /// <summary>The photograph the plate showed before <see cref="CrossPortrait"/>, in the leaving layer.</summary>
+    public ImageSource? LeavingPortrait
+    {
+        get => _leavingPortrait;
+        private set
+        {
+            _leavingPortrait = value;
+            Say(nameof(LeavingPortrait));
+            Say(nameof(LeavingShown));
+        }
+    }
+
+    /// <summary>The leaving layer is shown only while a photograph fades out over a new one.</summary>
+    public Visibility LeavingShown => _leavingPortrait is null ? Visibility.Collapsed : Visibility.Visible;
+
+    private double _leavingOn;
+
+    /// <summary>The strength of the leaving layer, written once per frame while it fades out. On the card for
+    /// the reason given on <see cref="PortraitOn"/>.</summary>
+    public double LeavingOn
+    {
+        get => _leavingOn;
+        private set
+        {
+            _leavingOn = value;
+            Say(nameof(LeavingOn));
+        }
+    }
+
     /// <summary>The state half of <see cref="ShowPortrait"/>: the picture goes in and is drawn at zero
     /// strength. Only the tests call it on its own, because they run without a composition tick for the
     /// fade. Every other caller wants <see cref="ShowPortrait"/>, which takes this step and then brings
@@ -5599,6 +5676,12 @@ public sealed partial class HomeView : UserControl
                 //
                 // The flag is set with the picture and not after it, so the cover's wash landing in the
                 // same moment is refused and not drawn for a frame.
+                //
+                // A card asked again after the whole answer was kept shows a photograph already, and the
+                // reader may be looking at it. Its new ground is held until the new photograph is read,
+                // and the two cross-fade in one step (see HomeFeatureCard.CrossPortrait).
+                var crossing = card.Portrait is not null && Revealed;
+                ImageSource? crossGround = null;
                 var washMs = 0.0;
                 if (await Cancellable.RunAsync(() => ArtScaler.Wash(source), ct)
                         is { Ran: true, Value: { Length: > 0 } washed }
@@ -5606,8 +5689,12 @@ public sealed partial class HomeView : UserControl
                 {
                     washMs = Lap();
                     card.GroundIsPortrait = true;
-                    card.Ground = await _pictures.Next(
+                    var ground = await _pictures.Next(
                         () => RemoteImage.DecodeAsync(washed, ArtScaler.WashEdge));
+                    if (crossing)
+                        crossGround = ground;
+                    else
+                        card.Ground = ground;
                 }
 
                 if (ct.IsCancellationRequested)
@@ -5630,7 +5717,9 @@ public sealed partial class HomeView : UserControl
                 // route out of it (dressed, patience or backstop), so a launch that reveals early
                 // without its pictures still fades the ones that land afterwards.
                 var revealed = Revealed;
-                if (!revealed)
+                if (crossing)
+                    card.CrossPortrait(crossGround, drawn);
+                else if (!revealed)
                     card.SwapPortrait(drawn);
                 else
                     card.ShowPortrait(drawn);

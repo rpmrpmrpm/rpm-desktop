@@ -615,6 +615,24 @@
           </Border.Background>
         </Border>
 
+        <!-- The ground and the photograph a card showed before the whole artwork answer changed them, over
+             the new ones while they fade out. Collapsed at all other times. See
+             HomeFeatureCard.CrossPortrait. The anchors are the same as on the two layers it copies. -->
+        <Grid Opacity="{Binding LeavingOn}" Visibility="{Binding LeavingShown}">
+          <Border CornerRadius="12">
+            <Border.Background>
+              <ImageBrush ImageSource="{Binding LeavingGround}" Stretch="UniformToFill"
+                          AlignmentX="Center" AlignmentY="Center"/>
+            </Border.Background>
+          </Border>
+          <Border CornerRadius="12">
+            <Border.Background>
+              <ImageBrush ImageSource="{Binding LeavingPortrait}" Stretch="UniformToFill"
+                          AlignmentX="Right" AlignmentY="Center"/>
+            </Border.Background>
+          </Border>
+        </Grid>
+
 
 
         <!-- ═══ THE PICTURE IS 20% DARK, EVERYWHERE ═══

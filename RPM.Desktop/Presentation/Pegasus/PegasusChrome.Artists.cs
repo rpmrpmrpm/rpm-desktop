@@ -326,7 +326,7 @@ public sealed partial class PegasusChrome
             if (url is null)
             {
                 KeepArtistFace(card.Name, null);
-                card.Face = FaceState.None;
+                NoArtistFace(card);
                 return;
             }
 
@@ -340,14 +340,18 @@ public sealed partial class PegasusChrome
             if (portrait is null)
             {
                 KeepArtistFace(card.Name, null);
-                card.Face = FaceState.None;
+                NoArtistFace(card);
                 return;
             }
 
             KeepArtistFace(card.Name, portrait.Thumb);
+
+            // Asked again after the whole answer was kept, a card on screen may already show this picture.
+            var same = card.Picture is not null && ShownPicture.Same(card.PictureBytes, portrait.Thumb);
             card.PictureBytes = portrait.Thumb;
             card.Face = FaceState.Shown;
-            ShowArtistFaceAsync(card, portrait.Thumb);
+            if (!same)
+                ShowArtistFaceAsync(card, portrait.Thumb);
         }
         catch (Exception ex)
         {
@@ -383,6 +387,16 @@ public sealed partial class PegasusChrome
                     card.Face = FaceState.NotAsked;
     }
 
+    /// <summary>The act has no photograph. A card asked again after the whole answer was kept may show one
+    /// from the partial answer, and fades from it to its letter.</summary>
+    private static void NoArtistFace(PegasusArtistCard card)
+    {
+        card.Face = FaceState.None;
+        card.PictureBytes = null;
+        if (card.Picture is not null)
+            card.Cross(null);
+    }
+
     private void KeepArtistFace(string name, byte[]? bytes)
     {
         if (_artistFaces.Count >= ArtistFacesKept)
@@ -390,8 +404,12 @@ public sealed partial class PegasusChrome
         _artistFaces[name] = bytes;
     }
 
-    /// <summary>Decodes a card's photograph at the card's size and shows it, if the card is still on screen
-    /// when the decode lands.</summary>
+    /// <summary>
+    /// Decodes a card's photograph at the card's size and shows it, if the card is still on screen and still
+    /// holds these bytes when the decode lands. A decode of older bytes can land after a newer one, when a
+    /// row comes back while its act is asked again. Comparing the bytes, not the order, drops it.
+    /// A card that shows a photograph already fades from it to the new one (see PegasusArtistCard.Cross).
+    /// </summary>
     private async void ShowArtistFaceAsync(PegasusArtistCard card, byte[] bytes)
     {
         var edge = (int)Math.Ceiling(_artistMetrics.Edge * (XamlRoot?.RasterizationScale is > 0 and var s ? s : 1));
@@ -399,8 +417,13 @@ public sealed partial class PegasusChrome
         try
         {
             var bitmap = await DecodeArtAsync(bytes, edge);
-            if (_artistsOnScreen.Contains(card))
+            if (!_artistsOnScreen.Contains(card) || !ReferenceEquals(card.PictureBytes, bytes))
+                return;
+
+            if (card.Picture is null)
                 card.Picture = bitmap;
+            else
+                card.Cross(bitmap);
         }
         catch (Exception)
         {
