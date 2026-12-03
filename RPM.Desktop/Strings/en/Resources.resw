@@ -4007,6 +4007,30 @@
     <value>You unlocked the {0} badge</value>
     <comment>Phone notifications page: a badge was unlocked. {0} is the badge's name.</comment>
   </data>
+  <data name="BadgeUnlocked_Title" xml:space="preserve">
+    <value>New badge unlocked!</value>
+    <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name.</comment>
+  </data>
+  <data name="BadgeUnlocked_Body" xml:space="preserve">
+    <value>Your collection just earned it. Wear it under your name so everyone can see!</value>
+    <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. The line under the badge's name.</comment>
+  </data>
+  <data name="BadgeUnlocked_MoreOne" xml:space="preserve">
+    <value>And one more, too!</value>
+    <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when two badges were unlocked at once; the other one is not named.</comment>
+  </data>
+  <data name="BadgeUnlocked_More" xml:space="preserve">
+    <value>And {0} more, too!</value>
+    <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Shown when more than two badges were unlocked at once. {0} is how many more (2 or more).</comment>
+  </data>
+  <data name="BadgeUnlocked_Wear" xml:space="preserve">
+    <value>Wear it</value>
+    <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: shows this badge under the reader's name on their profile.</comment>
+  </data>
+  <data name="BadgeUnlocked_Close" xml:space="preserve">
+    <value>Nice!</value>
+    <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Button: closes the celebration.</comment>
+  </data>
   <data name="Rpm_Profile_BannerPhoto" xml:space="preserve">
     <value>Choose a photo</value>
     <comment>Phone profile page: choice under Choose banner that picks a photo from the phone.</comment>
