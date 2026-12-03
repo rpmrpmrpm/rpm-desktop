@@ -104,6 +104,94 @@ public sealed partial class TrackInfoView : UserControl
             ReadFavorite(_path.Length > 0 ? _path : null);
         };
         Unloaded += (_, _) => Library.TrackFavoriteChanged -= OnTrackFavoriteChanged;
+
+        // The strip's photograph chosen from a partial artwork answer, and the whole answer is kept now.
+        // Subscribed while loaded, for the same reason as above.
+        Loaded += (_, _) =>
+        {
+            ArtistPortraits.Rechosen -= OnPortraitRechosen;
+            ArtistPortraits.Rechosen += OnPortraitRechosen;
+        };
+        Unloaded += (_, _) => ArtistPortraits.Rechosen -= OnPortraitRechosen;
+
+        // The whole dossier after a partial one, for the cards. Subscribed while loaded, as above.
+        Loaded += (_, _) =>
+        {
+            Dossiers.Settled -= OnPapersSettled;
+            Dossiers.Settled += OnPapersSettled;
+        };
+        Unloaded += (_, _) => Dossiers.Settled -= OnPapersSettled;
+    }
+
+    /// <summary>Raised on a worker thread (see TrackInfoService.Settled).</summary>
+    private void OnPapersSettled(TrackInfoService.DossierSettled settled)
+        => DispatcherQueue.TryEnqueue(() => TakeWholePapers(settled));
+
+    /// <summary>
+    /// The re-ask after a partial dossier has ended. When the cards show a dossier about the same record and
+    /// the whole one is kept now, the cards take it in place: they grow to their new height rather than rise
+    /// into place, and an article the reader opened stays open. Where the reader can page (several credited
+    /// artists, or the parts of a record), the page they are on stays: the record's own dossier is replaced
+    /// and the album card is painted again only when it is not paged.
+    /// </summary>
+    private void TakeWholePapers(TrackInfoService.DossierSettled settled)
+    {
+        // An empty _primary is a build that has not painted its papers yet; it reads the kept answer itself.
+        if (settled.Whole is null || ReferenceEquals(_primary, TrackDossier.Empty)
+            || !settled.IsAbout(_artistCredit, _albumName)
+            || Dossiers.Cached(_artistCredit, _albumName) is not { } whole || ReferenceEquals(whole, _primary))
+            return;
+
+        var artistOpen = _artistExpanded;
+        var albumOpen = _albumExpanded;
+        _artistArrives = false;
+        _albumArrives = false;
+        _membersArrive = false;
+
+        if (_artistNames.Count > 1 || _albumParts.Count > 0)
+        {
+            _primary = whole;
+            if (_albumParts.Count == 0)
+            {
+                _albumArticle = whole.AlbumArticle;
+                PaintAlbumPage(whole.Album);
+            }
+            return;
+        }
+
+        ShowDossier(whole);
+        if (artistOpen && _artistArticle is not null)
+        {
+            _artistExpanded = true;
+            ApplyArticle(_artistArticle, _artistExpanded, ArtistProse, ArtistMoreButton, ArtistSourceButton);
+        }
+        if (albumOpen && _albumArticle is not null)
+        {
+            _albumExpanded = true;
+            ApplyArticle(_albumArticle, _albumExpanded, AlbumProse, AlbumMoreButton, AlbumSourceButton);
+        }
+    }
+
+    /// <summary>Raised on a worker thread (see ArtistPortraits.Rechosen).</summary>
+    private void OnPortraitRechosen(string artist)
+        => DispatcherQueue.TryEnqueue(() => RechooseBandPhoto(artist));
+
+    /// <summary>
+    /// Asks again for the strip's photograph when it was chosen from a partial answer about
+    /// <paramref name="artist"/>, and crosses to the new one in place (see <see cref="SwapBandPhotoAsync"/>).
+    /// The same picture is kept as it is. The strip is matched by the name it was asked for, or by the first
+    /// name of that credit, which is what the strip shows for a credit nobody has photographed.
+    /// </summary>
+    private void RechooseBandPhoto(string artist)
+    {
+        if ((_photoArtist ?? _photoWanted) is not { } shown || _path.Length == 0)
+            return;
+        if (!SameName(artist, shown) && !SameName(artist, FirstCredited(shown)))
+            return;
+
+        // The strip holds this artist, so the question would be answered "already up" without asking.
+        _photoArtist = null;
+        _ = SwapBandPhotoAsync(_path, shown, _albumName);
     }
 
     /// <summary>Raised when the reader asks to open the whole record. The pane does not own the album

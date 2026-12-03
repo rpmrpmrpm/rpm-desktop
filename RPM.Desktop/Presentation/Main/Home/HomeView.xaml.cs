@@ -1002,6 +1002,10 @@ public sealed partial class HomeFeatureCard : INotifyPropertyChanged, Services.A
     /// there.</summary>
     public bool Cutting { get; set; }
 
+    /// <summary>The whole artwork answer arrived while this card was being cut from a partial one (see
+    /// HomeView.RechooseFaces). The cut that is running finishes, and then the card is asked again.</summary>
+    public bool AskAgain { get; set; }
+
     public ImageSource? Cover
     {
         get => _cover;
@@ -1365,6 +1369,10 @@ public sealed partial class HomeView : UserControl
             // A borrowed shelf's quick selection is dealt again when its owner's favourites land.
             Services.Sharing.OwnerFavourites.Landed -= OnOwnerFavouritesLanded;
             Services.Sharing.OwnerFavourites.Landed += OnOwnerFavouritesLanded;
+
+            // A banner photograph ordered from a partial artwork answer, and the whole answer is kept now.
+            ArtistPortraits.Rechosen -= OnPortraitRechosen;
+            ArtistPortraits.Rechosen += OnPortraitRechosen;
         };
 
         // What the tuned station is announcing, put on whichever card is that station. There is ONE
@@ -1389,6 +1397,7 @@ public sealed partial class HomeView : UserControl
         {
             Library.Changed -= OnShelfChanged;
             Services.Sharing.OwnerFavourites.Landed -= OnOwnerFavouritesLanded;
+            ArtistPortraits.Rechosen -= OnPortraitRechosen;
             if (Tuner is { } radio)
                 radio.Changed -= OnTunedChanged;
             _loading?.Cancel();
@@ -4616,6 +4625,45 @@ public sealed partial class HomeView : UserControl
             before.Face = LoadFaceAsync(before, Alive);
     }
 
+    /// <summary>Raised on a worker thread (see ArtistPortraits.Rechosen).</summary>
+    private void OnPortraitRechosen(string artist)
+        => DispatcherQueue.TryEnqueue(() => RechooseFaces(artist));
+
+    /// <summary>
+    /// A card's photographs were ordered from a partial artwork answer about <paramref name="artist"/>, and the
+    /// whole answer is kept now. The card gives back its claim, so it is asked again: at once where it is
+    /// drawn, and when it comes into a host where it is not. The new photograph replaces the old one on the
+    /// card when it is cut, as the first one did.
+    ///
+    /// <para>This is the one case where a card is cut twice. The rule in <see cref="LoadFaceAsync"/> is about
+    /// the plate's aspect, which has not moved here; the order the first cut came from was not kept.</para>
+    /// </summary>
+    private void RechooseFaces(string artist)
+    {
+        foreach (var card in _features)
+        {
+            if (card.Artist is not { } named || !RPM.Fingerprint.Catalog.NameMatch.Same(named, artist))
+                continue;
+
+            // A cut still running finishes first, and asks again when it ends (see LoadFaceAsync).
+            if (card.Cutting)
+                card.AskAgain = true;
+            else
+                RechooseFace(card);
+        }
+    }
+
+    private void RechooseFace(HomeFeatureCard card)
+    {
+        // An order that is kept came from a whole answer: there is nothing better to ask for.
+        if (!card.FaceAsked || card.Artist is not { } named || Services.Art.BannerOrders.For(named) is not null)
+            return;
+
+        card.FaceAsked = false;
+        if (PlateHost.Content == card || PeekLeftHost.Content == card || PeekRightHost.Content == card)
+            card.Face = LoadFaceAsync(card, Alive);
+    }
+
     /// <summary>One dot per card, each a way straight to it. They are written here and not in the
     /// markup, because how many there are depends on the collection.</summary>
     private void BuildDots()
@@ -5660,6 +5708,11 @@ public sealed partial class HomeView : UserControl
         finally
         {
             card.Cutting = false;
+            if (card.AskAgain && !ct.IsCancellationRequested)
+            {
+                card.AskAgain = false;
+                RechooseFace(card);
+            }
         }
     }
 

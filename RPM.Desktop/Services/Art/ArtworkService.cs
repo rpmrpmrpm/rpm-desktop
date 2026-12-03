@@ -133,26 +133,47 @@ public sealed partial class ArtworkService
         // HttpCacheHandler). The re-ask's answer then takes its place.
         lock (_memory) _memory[key] = (asked, DateTime.MaxValue);
         if (reply.Later is { } later)
-            _ = SettleAsync(key, asked, later);
+            _ = SettleAsync(key, artist, album, asked, later);
         return asked;
+    }
+
+    /// <summary>The whole answer for an artist and album is kept now, after a partial one was given out. Raised
+    /// on a worker thread, after the answer is in place, so a screen that asks again gets the whole one. A
+    /// screen that shows this artist's pictures asks again and moves to the new picture without a blank.</summary>
+    public event Action<string, string?>? WholeArrived;
+
+    /// <summary>Whether the whole answer for this artist and album is kept for the run.</summary>
+    public bool KeepsWhole(string artist, string? album)
+    {
+        lock (_memory)
+            return _memory.TryGetValue(CacheKey(artist, album), out var held)
+                   && held.Until > DateTime.UtcNow
+                   && held.Art.Answers(out var reply, out _)
+                   && reply.Whole;
     }
 
     /// <summary>Puts the re-ask's answer in the place of the partial one it follows: kept for the run when it is
     /// whole, dropped when it is still partial or not answered, so the next look asks again.</summary>
-    private async Task SettleAsync(string key, Asked<Reply<Artwork>> first, Task<Asked<Reply<Artwork>>> later)
+    private async Task SettleAsync(
+        string key, string artist, string? album, Asked<Reply<Artwork>> first, Task<Asked<Reply<Artwork>>> later)
     {
         var second = await later.ConfigureAwait(false);
+        bool whole;
         lock (_memory)
         {
             // Only the entry this re-ask belongs to. A "look again" may have put a newer answer there since.
             if (!_memory.TryGetValue(key, out var held) || !ReferenceEquals(held.Art, first))
                 return;
 
-            if (second.Answers(out var reply, out _) && reply.Whole)
+            whole = second.Answers(out var reply, out _) && reply.Whole;
+            if (whole)
                 _memory[key] = (second, DateTime.MaxValue);
             else
                 _memory.Remove(key);
         }
+
+        if (whole)
+            WholeArrived?.Invoke(artist, album);
     }
 
     /// <summary>Which ask this is. The first may start the one re-ask; the re-ask may not start another.</summary>

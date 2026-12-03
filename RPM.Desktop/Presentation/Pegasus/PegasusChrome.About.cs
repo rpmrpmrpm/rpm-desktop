@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using RPM.Core.Metadata.Providers;
 using RPM.Desktop.Presentation.Controls;
 using Windows.Foundation; // Size: the measure ArriveAbout takes before it fixes the block's height
 using Windows.UI;
@@ -116,10 +117,34 @@ public sealed partial class PegasusChrome
         if (!stillOpen())
             return;
 
+        if (!FillAbout(slot, dossier, scale, couch))
+            slot.Visibility = Visibility.Collapsed;
+        else if (waited)
+            // Faded in, and only when it was waited for. An answer already in hand belongs to the screen being
+            // built, so it arrives with the rest of it. An answer that lands seconds later changes a page
+            // somebody is already reading, so it fades in rather than appearing at once.
+            ArriveAbout(slot, grew);
+
+        // A partial dossier: the rest comes with its one re-ask, and is taken in place.
+        if (Dossiers.Settling(artist, album) && await Dossiers.WholeAsync(artist, album) is { } whole && stillOpen())
+            UpdateAbout(slot, whole, scale, couch, grew);
+    }
+
+    /// <summary>
+    /// Fills the slot with what the dossier says: the genres, then the lead of the album's article. False
+    /// when it says neither, and the slot is left empty.
+    ///
+    /// <para>Each element carries what it says in its Tag, so an update can tell a line that is new from a
+    /// line that was already there (see <see cref="UpdateAbout"/>).</para>
+    /// </summary>
+    private bool FillAbout(StackPanel slot, TrackDossier dossier, double scale, bool couch)
+    {
+        slot.Children.Clear();
+
         var prose = dossier.AlbumArticle?.Lead;
         var genres = Shelved(dossier.Album?.Tags ?? []);
         if (string.IsNullOrWhiteSpace(prose) && genres.Count == 0)
-            return;
+            return false;
 
         // No heading over it. "About the album" on a screen that is nothing but one album would only repeat
         // what the reader can already see. The block simply carries on down the column at the spacing the
@@ -133,6 +158,7 @@ public sealed partial class PegasusChrome
                 HorizontalSpacing = 6 * scale,
                 VerticalSpacing = 6 * scale,
                 Margin = new Thickness(6 * scale, Lead(), 10 * scale, 0),
+                Tag = "genres:" + string.Join('|', genres),
             };
             foreach (var genre in genres)
                 chips.Children.Add(Chip(genre, scale, couch ? RecordPageText : 11));
@@ -154,15 +180,11 @@ public sealed partial class PegasusChrome
                 MaxLines = AboutMaxLines,
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Margin = new Thickness(6 * scale, Lead(), 10 * scale, 0),
+                Tag = "prose:" + prose,
             });
 
         slot.Visibility = Visibility.Visible;
-
-        // Faded in, and only when it was waited for. An answer already in hand belongs to the screen being
-        // built, so it arrives with the rest of it. An answer that lands seconds later changes a page
-        // somebody is already reading, so it fades in rather than appearing at once.
-        if (waited)
-            ArriveAbout(slot, grew);
+        return true;
 
         // The gap above whichever of the two comes first. It is the same gap the count line keeps from the
         // artist above it, so this reads as the next line down, not as a section of its own. Everything
@@ -174,6 +196,54 @@ public sealed partial class PegasusChrome
             first = false;
             return AboutLead * scale;
         }
+    }
+
+    /// <summary>
+    /// The whole dossier, in place of the partial one the slot shows. The slot is filled again; a line that
+    /// says the same as before stays as it is, and a line that is new fades in. The owner of the panel is
+    /// told how much taller it became, as when the block first arrived (see <see cref="ArriveAbout"/>).
+    /// </summary>
+    private void UpdateAbout(StackPanel slot, TrackDossier whole, double scale, bool couch, Action<double>? grew)
+    {
+        var was = slot.Visibility == Visibility.Visible ? slot.ActualHeight : 0;
+        var before = slot.Children.OfType<FrameworkElement>().Select(line => line.Tag as string).ToHashSet();
+
+        if (!FillAbout(slot, whole, scale, couch))
+        {
+            // The whole answer says less than the part did: the part was not right, so it goes.
+            slot.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var room = slot.Parent as FrameworkElement;
+        var width = room?.ActualWidth is > 1 and var w ? w : RecordInfoCap;
+        slot.Measure(new Size(width, double.PositiveInfinity));
+        grew?.Invoke(slot.DesiredSize.Height - was);
+
+        foreach (var line in slot.Children.OfType<FrameworkElement>())
+            if (!before.Contains(line.Tag as string))
+                FadeUp(line);
+    }
+
+    /// <summary>One line arriving on a page somebody is reading: the block's own fade, held at its end.</summary>
+    private static void FadeUp(FrameworkElement line)
+    {
+        var to = line.Opacity;
+        line.Opacity = 0;
+
+        var rise = new DoubleAnimation
+        {
+            From = 0,
+            To = to,
+            Duration = new Duration(AboutFade),
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+        };
+        Storyboard.SetTarget(rise, line);
+        Storyboard.SetTargetProperty(rise, "Opacity");
+
+        var board = new Storyboard();
+        board.Children.Add(rise);
+        Services.Shell.Storyboards.Play(board);
     }
 
     /// <summary>The air above the block: the count line's own gap from the name and artist above it, so the

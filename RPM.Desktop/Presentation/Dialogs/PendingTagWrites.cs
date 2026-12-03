@@ -193,7 +193,7 @@ internal static class PendingTagWrites
     // ── on disk ──
 
     private static string StorePath => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RPM", "pending-tag-writes.json");
+        Services.Platform.LocalData.Dir, "pending-tag-writes.json");
 
     private static void Save()
     {

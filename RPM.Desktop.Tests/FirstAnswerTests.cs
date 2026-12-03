@@ -191,6 +191,117 @@ public class FirstAnswerTests : IDisposable
         Assert.Equal([TimeSpan.FromSeconds(11)], waits.Asked);
     }
 
+    /// <summary>A screen that shows an artist's pictures is told when the whole answer is kept, and only
+    /// then: a re-ask that is still partial tells nobody.</summary>
+    [Fact]
+    public async Task Artwork_whole_reask_is_announced_for_its_artist()
+    {
+        var told = new List<(string Artist, string? Album)>();
+        var whole = new ArtworkService(TestSessions.Auth(_dir), Client(new Script(Answer(Art, "11", partial: true), Answer(WholeArt))), new Waits().Wait);
+        whole.WholeArrived += (artist, album) => { lock (told) told.Add((artist, album)); };
+
+        Assert.True((await whole.GetAsync("Talk Talk", "Spirit of Eden")).Answers(out var first, out _));
+        await first.Later!;
+        for (var i = 0; i < 50 && told.Count == 0; i++)
+            await Task.Delay(10);
+        Assert.Equal([("Talk Talk", (string?)"Spirit of Eden")], told);
+
+        var still = new ArtworkService(TestSessions.Auth(_dir), Client(new Script(Answer(Art, "11", partial: true))), new Waits().Wait);
+        still.WholeArrived += (artist, album) => { lock (told) told.Add((artist, album)); };
+        Assert.True((await still.GetAsync("Talk Talk", "Spirit of Eden")).Answers(out var part, out _));
+        await part.Later!;
+        await Task.Delay(50);
+        Assert.Single(told);
+    }
+
+    /// <summary>The provisional photographs (ArtistPortraits) ask this when a choice from a part is finished,
+    /// so a whole answer kept during the choice is not missed.</summary>
+    [Fact]
+    public async Task Artwork_keeps_whole_only_once_the_whole_reask_is_in_place()
+    {
+        var waits = new Waits { Held = true };
+        var service = Artwork(new Script(Answer(Art, "11", partial: true), Answer(WholeArt)), waits);
+        Assert.False(service.KeepsWhole("Talk Talk", "Spirit of Eden"));
+
+        Assert.True((await service.GetAsync("Talk Talk", "Spirit of Eden")).Answers(out var first, out _));
+        Assert.False(service.KeepsWhole("Talk Talk", "Spirit of Eden"));
+
+        waits.Gate.SetResult();
+        await first.Later!;
+        for (var i = 0; i < 50 && !service.KeepsWhole("Talk Talk", "Spirit of Eden"); i++)
+            await Task.Delay(10);
+        Assert.True(service.KeepsWhole("TALK TALK", "spirit of eden"));
+        Assert.False(service.KeepsWhole("Talk Talk", "Laughing Stock"));
+    }
+
+    /// <summary>The now playing header takes the whole list of photographs after a partial one without
+    /// dressing the record again: the sleeve goes up once, and the whole list's first picture is loaded.</summary>
+    [Fact]
+    public async Task Header_takes_the_whole_photographs_without_dressing_the_record_again()
+    {
+        Directory.CreateDirectory(_dir);
+        var file = Path.Combine(_dir, "track.flac");
+        await File.WriteAllBytesAsync(file, [0]);
+
+        var waits = new Waits { Held = true };
+        const string part = """{"cover":null,"backgrounds":["https://img.example/b.jpg"]}""";
+        var artwork = Artwork(new Script(Answer(part, "11", partial: true), Answer(WholeArt)), waits);
+        var stage = new RecordingArtStage();
+        var manager = new RPM.Desktop.Presentation.NowPlaying.ArtworkManager(
+            stage, artwork, library: null, preselector: null, headerArtistPhoto: () => true);
+        manager.SetPlaying(new RPM.Desktop.Presentation.NowPlaying.TrackRef("Song", "Talk Talk", "Spirit of Eden", file));
+
+        await Until(() => stage.Backdrops.Count >= 1);
+        waits.Gate.SetResult();
+        await Until(() => stage.Backdrops.Count >= 2);
+
+        Assert.Equal(["https://img.example/b.jpg", "https://img.example/a.jpg"], stage.Backdrops);
+        Assert.Single(stage.Calls, call => call == "ShowCover");
+
+        static async Task Until(Func<bool> done)
+        {
+            for (var waited = 0; !done() && waited < 5000; waited += 20)
+                await Task.Delay(20);
+        }
+    }
+
+    /// <summary>The player hands the header a track by its path only, and the header reads the tags itself. The
+    /// whole photographs still reach the header: the track it shows is the one it was handed, not the copy
+    /// with the tags filled in.</summary>
+    [Fact]
+    public async Task Header_takes_the_whole_photographs_for_a_track_handed_in_by_path_only()
+    {
+        Directory.CreateDirectory(_dir);
+        var file = Path.Combine(_dir, "track.mp3");
+        var frame = new byte[417];
+        frame[0] = 0xFF; frame[1] = 0xFB; frame[2] = 0x90;
+        await File.WriteAllBytesAsync(file, frame);
+        RPM.Core.Metadata.TagReader.WriteAll(file, new RPM.Core.Models.TrackInfo
+        {
+            FilePath = file, Extension = ".mp3", Title = "Song", Artist = "Talk Talk", Album = "Spirit of Eden",
+        });
+
+        var waits = new Waits { Held = true };
+        const string part = """{"cover":null,"backgrounds":["https://img.example/b.jpg"]}""";
+        var artwork = Artwork(new Script(Answer(part, "11", partial: true), Answer(WholeArt)), waits);
+        var stage = new RecordingArtStage();
+        var manager = new RPM.Desktop.Presentation.NowPlaying.ArtworkManager(
+            stage, artwork, library: null, preselector: null, headerArtistPhoto: () => true);
+        manager.SetPlaying(new RPM.Desktop.Presentation.NowPlaying.TrackRef(null, null, null, file));
+
+        await Until(() => stage.Backdrops.Count >= 1);
+        waits.Gate.SetResult();
+        await Until(() => stage.Backdrops.Count >= 2);
+
+        Assert.Equal(["https://img.example/b.jpg", "https://img.example/a.jpg"], stage.Backdrops);
+
+        static async Task Until(Func<bool> done)
+        {
+            for (var waited = 0; !done() && waited < 5000; waited += 20)
+                await Task.Delay(20);
+        }
+    }
+
     [Fact]
     public async Task Artwork_reask_still_partial_is_dropped_and_the_next_look_asks_again()
     {

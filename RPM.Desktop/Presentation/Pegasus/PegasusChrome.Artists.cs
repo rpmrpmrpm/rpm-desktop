@@ -363,6 +363,26 @@ public sealed partial class PegasusChrome
         }
     }
 
+    /// <summary>Raised on a worker thread (see ArtistPortraits.Rechosen).</summary>
+    private void OnPortraitRechosen(string artist)
+        => DispatcherQueue.TryEnqueue(() => RechooseArtistFaces(artist));
+
+    /// <summary>
+    /// The act's photograph was chosen from a partial artwork answer, and the whole answer is kept now. The
+    /// face kept for the act is dropped, and each card of the act is asked again: by <see cref="PumpArtistFaces"/>
+    /// where it is on screen, and when it comes back where it is not. A card keeps the picture it shows until
+    /// the new one is decoded.
+    /// </summary>
+    private void RechooseArtistFaces(string artist)
+    {
+        _artistFaces.Remove(artist);
+        foreach (var row in _artistRows)
+            foreach (var card in row.Cards)
+                if (card.Face is FaceState.Shown or FaceState.Failed
+                    && RPM.Fingerprint.Catalog.NameMatch.Same(card.Name, artist))
+                    card.Face = FaceState.NotAsked;
+    }
+
     private void KeepArtistFace(string name, byte[]? bytes)
     {
         if (_artistFaces.Count >= ArtistFacesKept)

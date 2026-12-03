@@ -65,12 +65,14 @@ public sealed partial class TrackInfoService
     /// second look in that time gets this one and does not ask again.</summary>
     private readonly Dictionary<string, TrackDossier> _partial = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>A dossier first shown from a partial answer is now whole and kept. Raised on a worker thread;
-    /// a screen showing that record moves to the UI thread and updates in place.</summary>
-    public event Action<DossierArrived>? WholeArrived;
+    /// <summary>The re-ask after a partial dossier has ended: with the whole dossier, now kept, or with
+    /// nothing whole. Raised on a worker thread; a screen showing that record moves to the UI thread and
+    /// updates in place, or stops waiting for the rest.</summary>
+    public event Action<DossierSettled>? Settled;
 
-    /// <summary>The whole dossier for one record, after a partial one was shown.</summary>
-    public sealed record DossierArrived(string Artist, string? Album, TrackDossier Dossier)
+    /// <summary>How the re-ask for one record ended. <paramref name="Whole"/> is the whole dossier, or null when
+    /// the re-ask was still partial or not answered: nothing was kept, and the next look asks again.</summary>
+    public sealed record DossierSettled(string Artist, string? Album, TrackDossier? Whole)
     {
         /// <summary>Whether this is the record named, by the same key the service files it under.</summary>
         public bool IsAbout(string? artist, string? album) =>
@@ -236,6 +238,48 @@ public sealed partial class TrackInfoService
     /// <summary>The dossier if it is already known, without asking anybody. The pane paints this on the
     /// frame the track changes, so a record played twice does not flash through its empty state
     /// first.</summary>
+    /// <summary>Whether this record's dossier is a partial one whose re-ask is still running. A screen that
+    /// shows it does not say "nothing is known" from it: only a whole answer can say that. The whole one, when
+    /// it comes, is announced by <see cref="Settled"/>.</summary>
+    public bool Settling(string? artist, string? album)
+    {
+        if (string.IsNullOrWhiteSpace(artist))
+            return false;
+
+        var key = CacheKey(artist, album);
+        lock (_memory) return _partial.ContainsKey(key) && !_memory.ContainsKey(key);
+    }
+
+    /// <summary>
+    /// For a screen that painted a partial dossier and takes the rest in place: the whole dossier when this
+    /// record's re-ask brings it, or null when the re-ask ends without one. When no re-ask is running, it
+    /// answers at once with what <see cref="Cached"/> holds, so it is right whichever ended first, the
+    /// re-ask or the paint. The caller's own check says whether it still shows the record.
+    /// </summary>
+    public Task<TrackDossier?> WholeAsync(string? artist, string? album)
+    {
+        if (string.IsNullOrWhiteSpace(artist))
+            return Task.FromResult<TrackDossier?>(null);
+
+        var done = new TaskCompletionSource<TrackDossier?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Ended(DossierSettled settled)
+        {
+            if (!settled.IsAbout(artist, album))
+                return;
+            Settled -= Ended;
+            done.TrySetResult(settled.Whole);
+        }
+
+        // Listening first and asking the store second, so a re-ask that ends between the two is not missed.
+        Settled += Ended;
+        if (!Settling(artist, album))
+        {
+            Settled -= Ended;
+            done.TrySetResult(Cached(artist, album));
+        }
+        return done.Task;
+    }
+
     public TrackDossier? Cached(string? artist, string? album)
     {
         if (string.IsNullOrWhiteSpace(artist))
@@ -468,13 +512,10 @@ public sealed partial class TrackInfoService
         }
 
         if (whole is null)
-        {
             lock (_memory) _partial.Remove(key);
-            return;
-        }
-
-        Keep(key, whole);
-        WholeArrived?.Invoke(new DossierArrived(artist, album, whole));
+        else
+            Keep(key, whole);
+        Settled?.Invoke(new DossierSettled(artist, album, whole));
     }
 
     /// <summary>A whole dossier: kept in memory and on disk, in place of any partial one.</summary>

@@ -48,9 +48,13 @@ internal sealed class RecordingArtStage : IArtStage
         return Task.FromResult<LoadedDisc?>(new LoadedDisc(null));
     }
 
+    /// <summary>The address of each photograph asked for, in order.</summary>
+    public List<string?> Backdrops { get; } = [];
+
     public Task<Asked<LoadedBackdrop?>> LoadBackdropAsync(string? url, ArtFraming? framing, CancellationToken ct)
     {
         Calls.Add("LoadBackdropAsync");
+        lock (Backdrops) Backdrops.Add(url);
         return Task.FromResult(Asked.Answer<LoadedBackdrop?>(null));
     }
 

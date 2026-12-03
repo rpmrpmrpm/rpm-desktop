@@ -4,9 +4,11 @@ using System.Collections.ObjectModel;
 using RPM.Core.Library;
 using RPM.Core.Metadata.Providers;
 using RPM.Core.Models;
+using RPM.Desktop.Presentation.Common;
 using RPM.Desktop.Presentation.Main.Artists.Models;
 using RPM.Desktop.Presentation.Main.Library;
 using RPM.Desktop.Presentation.Main.Library.Models;
+using RPM.Desktop.Services.Catalog;
 using RPM.Desktop.Services.Shell;
 using RPM.Desktop.Strings;
 using System.Numerics;
@@ -406,6 +408,7 @@ public sealed partial class ArtistDetailView : UserControl
         PopularList.Children.Clear();
         RelatedBlock.Visibility = Visibility.Collapsed;
         RelatedList.Children.Clear();
+        _relatedPhotos.Clear();
 
         // The column's cards come in together, once the papers have answered (see CardsArrive). The wall
         // stands on the page from the start, so it is held out of sight until then.
@@ -422,6 +425,8 @@ public sealed partial class ArtistDetailView : UserControl
         // fade out would show nothing leaving.
         HeroFade.Set(0);
         BackFade.Set(0);
+        _band = new ShownPicture();
+        _bandFace = null;
         Portrait.Visibility = Visibility.Collapsed;
         PutPortrait(picture: null, runOff: null);
         PortraitGround.Fill = Unlit;
@@ -617,9 +622,87 @@ public sealed partial class ArtistDetailView : UserControl
         if (PortraitLoader is not { } load)
             return;
 
+        var asked = _band.Ask();
         var face = await load(artist, ct);
-        if (ct.IsCancellationRequested)
+        if (ct.IsCancellationRequested || !_band.IsLatest(asked))
             return;
+
+        await PaintBandAsync(artist, face, asked, ct);
+    }
+
+    /// <summary>The face the band shows now, or is being read to show, so a second answer about the artist
+    /// can tell whether its picture is a different one. Written by <see cref="PaintBandAsync"/> only.</summary>
+    private ArtistFace? _bandFace;
+
+    /// <summary>Which paint of the band is the newest. The first load and a second one after
+    /// <see cref="PortraitRechosen"/> can finish in either order; only the newest paints. A new one per
+    /// artist.</summary>
+    private ShownPicture _band = new();
+
+    /// <summary>
+    /// A picture of <paramref name="artist"/> came from a partial artwork answer, and the whole answer is kept
+    /// now (ArtistPortraits.Rechosen). A related act's circle of that artist asks for its face again and
+    /// cross-fades to a different picture. When the page shows that artist, a logo that was not found is asked
+    /// for again, and the band asks for its face again. A different picture fades the band down and back up
+    /// with it; the same picture changes nothing. Called on the UI thread.
+    /// </summary>
+    public void PortraitRechosen(string artist)
+    {
+        if (Artist is not { } shown || _loading is not { } loading || loading.IsCancellationRequested)
+            return;
+
+        var ct = loading.Token;
+        if (PortraitLoader is { } portrait)
+            foreach (var related in _relatedPhotos)
+                if (RPM.Fingerprint.Catalog.NameMatch.Same(artist, related.Act.Name))
+                    _ = RedressRelatedAsync(portrait, related, ct);
+
+        if (!RPM.Fingerprint.Catalog.NameMatch.Same(artist, shown.Name))
+            return;
+
+        if (ArtistLogo.Visibility != Visibility.Visible)
+            _ = LogoAsync(shown, ct);
+        _ = RebandAsync(shown, ct);
+    }
+
+    private async Task RebandAsync(ArtistWallItem artist, CancellationToken ct)
+    {
+        if (PortraitLoader is not { } load)
+            return;
+
+        try
+        {
+            var face = await load(artist, ct);
+            if (ct.IsCancellationRequested || SamePicture(face, _bandFace))
+                return;
+
+            // The number is taken here, once it is decided to paint, and not before the load: a second ask
+            // that finds the same picture must not stop a first paint that is still reading it.
+            var asked = _band.Ask();
+
+            // The band has one photograph layer, so the new picture comes in through the band's own fade:
+            // down while the picture is read, up again in PaintBandAsync (BandLands).
+            HeroFade.To(0, TimeSpan.FromMilliseconds(BandFadeMs));
+            await PaintBandAsync(artist, face, asked, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            // The reader went to another artist.
+        }
+    }
+
+    /// <summary>Whether two faces draw the same picture in the band.</summary>
+    private static bool SamePicture(ArtistFace face, ArtistFace? shown) =>
+        shown is not null
+        && ShownPicture.Same(face.Banner ?? face.Original ?? face.Picture, shown.Banner ?? shown.Original ?? shown.Picture)
+        && Equals(face.Sleeve, shown.Sleeve);
+
+    /// <summary>Puts one face in the band and on the page, and brings them in (see <see cref="BandLands"/>).
+    /// Paint <paramref name="asked"/> of <see cref="_band"/>; a newer paint started during a read stops this
+    /// one.</summary>
+    private async Task PaintBandAsync(ArtistWallItem artist, ArtistFace face, int asked, CancellationToken ct)
+    {
+        _bandFace = face;
 
         // With no photograph, the band has the colour of the first record of the artist, made in the
         // same way as their box on the wall. The same name gives the same result, so the box that the
@@ -651,7 +734,7 @@ public sealed partial class ArtistDetailView : UserControl
                 wash = null;
             }
 
-            if (ct.IsCancellationRequested)
+            if (ct.IsCancellationRequested || !_band.IsLatest(asked))
                 return;
         }
 
@@ -668,7 +751,7 @@ public sealed partial class ArtistDetailView : UserControl
                 // A wide photo is drawn at the width of the band with its reflection under it (see RunOff).
                 // Only photos: a banner is a drawing made to the shape of the band.
                 var baked = face.Banner is null ? await RunOff.BakeAsync(picture, ct) : null;
-                if (ct.IsCancellationRequested)
+                if (ct.IsCancellationRequested || !_band.IsLatest(asked))
                     return;
 
                 photo = await RemoteImage.DecodeAsync(baked?.Canvas ?? picture);
@@ -679,7 +762,7 @@ public sealed partial class ArtistDetailView : UserControl
                 photo = null;
             }
 
-            if (ct.IsCancellationRequested)
+            if (ct.IsCancellationRequested || !_band.IsLatest(asked))
                 return;
         }
 
@@ -1332,6 +1415,7 @@ public sealed partial class ArtistDetailView : UserControl
     {
         if (PapersLoader is not { } load)
             return;
+        _papersFor = (artist.Name, ct);
 
         TrackDossier papers;
         try
@@ -1516,6 +1600,36 @@ public sealed partial class ArtistDetailView : UserControl
 
         PopularBlock.Visibility = Visibility.Visible;
         CardArrives(PopularBlock);
+    }
+
+    /// <summary>The artist whose papers the page shows, and the token of that load, for the whole papers
+    /// when they arrive after a partial answer (see <see cref="PapersSettled"/>).</summary>
+    private (string Name, CancellationToken Load)? _papersFor;
+
+    /// <summary>
+    /// The re-ask after a partial answer about an artist has ended (TrackInfoService.Settled). When the page
+    /// still shows that artist and the whole papers are kept now, the cards take them in place: painted again
+    /// by the same painters, the column grows to its new height, a card that appears fades in (see
+    /// FullerAnswer), and an article the reader opened stays open. Called on the UI thread.
+    /// </summary>
+    public void PapersSettled(TrackInfoService.DossierSettled settled)
+    {
+        if (_papersFor is not { } shown || shown.Load.IsCancellationRequested
+            || settled.Whole is null || !settled.IsAbout(shown.Name, null)
+            || PapersCached?.Invoke(shown.Name) is not { } whole)
+            return;
+
+        FullerAnswer.Paint(AboutPanel, [AboutBlock, MembersBlock, LinksBlock], () =>
+        {
+            _article = whole.ArtistArticle;
+            PaintAbout(whole.Artist, shown.Name);
+            PaintLinks(whole.Artist?.Pages ?? []);
+            PaintMembers(whole.Artist);
+        });
+
+        // The whole papers may name the act's Discogs pages, which the most collected records are read from.
+        if (PopularBlock.Visibility != Visibility.Visible)
+            _ = PopularAsync(whole, shown.Load);
     }
 
     /// <summary>Puts one dossier on the page: the biography, the links and the members. It is the one
@@ -1964,6 +2078,7 @@ public sealed partial class ArtistDetailView : UserControl
     private async Task RelatedAsync(ArtistWallItem artist, CancellationToken ct)
     {
         RelatedList.Children.Clear();
+        _relatedPhotos.Clear();
         RelatedBlock.Visibility = Visibility.Collapsed;
 
         if (RelatedLoader is not { } load)
@@ -1995,7 +2110,7 @@ public sealed partial class ArtistDetailView : UserControl
     /// initials stand until it comes, and where there is none.</summary>
     private Button RelatedFace(ArtistWallItem act, CancellationToken ct)
     {
-        const double Edge = 128;
+        const double Edge = RelatedEdge;
 
         var face = new Grid { Width = Edge, Height = Edge, HorizontalAlignment = HorizontalAlignment.Center };
         face.Children.Add(new Ellipse { Fill = Ink("InkPlateLit") });
@@ -2008,10 +2123,6 @@ public sealed partial class ArtistDetailView : UserControl
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
         });
-        var picture = new ImageBrush { Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top };
-        var photo = new Ellipse { Fill = picture, Opacity = 0 };
-        face.Children.Add(photo);
-
         var name = new TextBlock
         {
             Text = act.Name,
@@ -2045,35 +2156,100 @@ public sealed partial class ArtistDetailView : UserControl
         button.Click += (_, _) => ArtistRequested?.Invoke(act);
 
         if (PortraitLoader is { } portrait && !RPM.Core.Metadata.Providers.ArtistCredit.IsVariousArtists(act.Name))
-            _ = DressRelatedAsync(portrait, act, Edge, picture, photo, ct);
+        {
+            var related = new RelatedPhoto(act, face);
+            _relatedPhotos.Add(related);
+            _ = DressRelatedAsync(portrait, related, related.Shown.Ask(), ct);
+        }
 
         return button;
     }
 
+    /// <summary>The related acts' circles on the page now, so a whole answer about one of them can reach its
+    /// circle (see <see cref="PortraitRechosen"/>). Emptied with RelatedList.</summary>
+    private readonly List<RelatedPhoto> _relatedPhotos = [];
+
+    /// <summary>One related act's circle: the grid its photograph layers go in, and which picture it shows.
+    /// </summary>
+    private sealed class RelatedPhoto(ArtistWallItem act, Grid face)
+    {
+        public ArtistWallItem Act { get; } = act;
+        public Grid Face { get; } = face;
+        public ShownPicture Shown { get; } = new();
+
+        /// <summary>The photograph layer on top, or null while the initials show.</summary>
+        public Ellipse? Photo { get; set; }
+    }
+
+    /// <summary>The size of a related act's circle, in points.</summary>
+    private const double RelatedEdge = 128;
+
     /// <summary>Their photograph in its own colours, cut to the circle's pixels. Dropped if the reader has
-    /// left the page by the time it comes.</summary>
+    /// left the page by the time it comes, or if a newer ask for the same circle has started.</summary>
     private async Task DressRelatedAsync(
-        Func<ArtistWallItem, CancellationToken, Task<ArtistFace>> portrait, ArtistWallItem act, double edge,
-        ImageBrush picture, Ellipse photo, CancellationToken ct)
+        Func<ArtistWallItem, CancellationToken, Task<ArtistFace>> portrait, RelatedPhoto related, int asked,
+        CancellationToken ct)
     {
         try
         {
-            var face = await portrait(act, ct);
-            if (ct.IsCancellationRequested || (face.Original ?? face.Picture) is not { Length: > 0 } bytes)
+            var face = await portrait(related.Act, ct);
+            if (ct.IsCancellationRequested || (face.Original ?? face.Picture) is not { Length: > 0 } bytes
+                || !related.Shown.Differs(asked, bytes))
                 return;
 
-            var scale = XamlRoot?.RasterizationScale ?? 1;
-            var bitmap = await RemoteImage.DecodeAsync(bytes, (int)Math.Ceiling(edge * scale));
-            if (ct.IsCancellationRequested)
-                return;
-
-            picture.ImageSource = bitmap;
-            photo.Opacity = 1;
+            await PutRelatedAsync(related, bytes, asked, ct);
         }
         catch
         {
             // No photograph: the initials stay, which is what an act with none shows anyway.
         }
+    }
+
+    /// <summary>Asks for a related act's face again after the whole answer is kept, and cross-fades the
+    /// circle to it when it is a different picture.</summary>
+    private async Task RedressRelatedAsync(
+        Func<ArtistWallItem, CancellationToken, Task<ArtistFace>> portrait, RelatedPhoto related,
+        CancellationToken ct)
+    {
+        try
+        {
+            var face = await portrait(related.Act, ct);
+            if (ct.IsCancellationRequested || (face.Original ?? face.Picture) is not { Length: > 0 } bytes
+                || ShownPicture.Same(related.Shown.Bytes, bytes))
+                return;
+
+            // The number is taken once it is decided to paint, as for the band (see RebandAsync).
+            await PutRelatedAsync(related, bytes, related.Shown.Ask(), ct);
+        }
+        catch
+        {
+            // The picture on the circle stays.
+        }
+    }
+
+    /// <summary>Reads <paramref name="bytes"/> and puts them on the circle as a new layer. The first photograph
+    /// is set at once over the initials; a later one fades in over the one under it, so the circle never shows
+    /// the initials between two photographs. At most two layers are kept.</summary>
+    private async Task PutRelatedAsync(RelatedPhoto related, byte[] bytes, int asked, CancellationToken ct)
+    {
+        var scale = XamlRoot?.RasterizationScale ?? 1;
+        var bitmap = await RemoteImage.DecodeAsync(bytes, (int)Math.Ceiling(RelatedEdge * scale));
+        if (ct.IsCancellationRequested || !related.Shown.IsLatest(asked))
+            return;
+
+        var photo = new Ellipse
+        {
+            Fill = new ImageBrush { ImageSource = bitmap, Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top },
+        };
+        for (var i = related.Face.Children.Count - 1; i >= 0; i--)
+            if (related.Face.Children[i] is Ellipse { Fill: ImageBrush } old && !ReferenceEquals(old, related.Photo))
+                related.Face.Children.RemoveAt(i);
+        related.Face.Children.Add(photo);
+        if (related.Photo is not null)
+            FullerAnswer.FadeIn(photo);
+
+        related.Photo = photo;
+        related.Shown.Shows(bytes);
     }
 
     /// <summary>One member: a round photograph over their name. Until the photograph comes, and where

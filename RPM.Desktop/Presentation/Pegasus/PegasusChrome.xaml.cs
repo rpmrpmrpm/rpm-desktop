@@ -2546,10 +2546,14 @@ public sealed partial class PegasusChrome : UserControl
             // The collection the window has open, which may have changed while this was down (see
             // PegasusChrome.Follow).
             ListenForCollection(true);
+
+            // An act's photograph chosen from a partial artwork answer, and the whole answer is kept now.
+            ArtistPortraits.Rechosen += OnPortraitRechosen;
         }
         else
         {
             ListenForCollection(false);
+            ArtistPortraits.Rechosen -= OnPortraitRechosen;
             _clock.Stop();
             CompositionTarget.Rendering -= OnRendering;
         Services.Shell.FrameWatch.Ended("pegasus-chrome");

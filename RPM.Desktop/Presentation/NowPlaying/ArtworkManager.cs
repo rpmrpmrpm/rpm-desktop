@@ -345,6 +345,11 @@ internal sealed class ArtworkManager : IArtController
     private static bool Same(TrackRef? a, TrackRef? b) =>
         a?.Path == b?.Path && a?.Title == b?.Title && a?.Artist == b?.Artist;
 
+    /// <summary>Whether the header still shows the track the player handed in. Pass the track as it was
+    /// handed in: a copy with tags filled in by RunShowAsync differs from it, so the answer would be no for
+    /// every local file played by its path.</summary>
+    private bool StillShowing(TrackRef handedIn) => Same(_displayed, handedIn);
+
     // The serialized, generation-guarded pump.
 
     private int _gen;
@@ -444,6 +449,11 @@ internal sealed class ArtworkManager : IArtController
     /// lookup that failed (see <see cref="AskAgainLater"/>).</param>
     private async Task RunShowAsync(TrackRef track, bool forceRefresh, int reasks, int gen, CancellationToken ct)
     {
+        // The track as the player handed it in. Below, `track` gets its tags filled in from the file or the
+        // cloud row, and that copy is never equal to what the header shows (_displayed). Every later check of
+        // "is the header still on this track?" is made with this one (see StillShowing).
+        var handedIn = track;
+
         // The cloud library row for a track with no local file. It is read once and used twice: for the
         // tags that the disk cannot give, and later for the album key and the ID that its stored sleeve is
         // filed under.
@@ -674,7 +684,7 @@ internal sealed class ArtworkManager : IArtController
 
                 // The server also answers this way while its own lookup is still running ("not yet").
                 // So the photographs are asked for again later, while this track is still showing.
-                AskAgainLater(track, reasks, gen);
+                AskAgainLater(handedIn, reasks, gen);
                 return;
             }
             if (gen != _gen) return;
@@ -715,7 +725,7 @@ internal sealed class ArtworkManager : IArtController
             // brings the rest, and that pass saves.
             var (plan, stored) = PlanBackdrops(artist, art.Backgrounds, reply.Whole);
             if (reply.Later is { } later)
-                ShowAgainWhenWhole(track, reasks, gen, later);
+                ShowAgainWhenWhole(handedIn, artist, track.Album, later);
             var order = plan.DisplayUrls;
 
             if (plan.NeedsRank)
@@ -945,13 +955,19 @@ internal sealed class ArtworkManager : IArtController
     {
         _stage.ShowBackdrop(loaded);
         _shownArtist = _backdropArtist;
+        _shownUrl = loaded.Url;
     }
 
     private void ClearPhoto()
     {
         _stage.ClearBackdrop();
         _shownArtist = null;
+        _shownUrl = null;
     }
+
+    /// <summary>The address of the photograph on the header now, or null when none is. Written with
+    /// <see cref="_shownArtist"/>, by the same two calls.</summary>
+    private string? _shownUrl;
 
     /// <summary>
     /// Whether a photograph of <paramref name="shown"/> may stay on the header while
@@ -974,10 +990,12 @@ internal sealed class ArtworkManager : IArtController
         reasks < MaxReasks ? ArtworkService.HoldBriefly + TimeSpan.FromSeconds(2) : null;
 
     /// <summary>
-    /// Shows the track again when the re-ask after a partial answer has finished, if nothing newer has been
-    /// asked of the header by then. The artwork service then answers from what the re-ask brought.
+    /// Takes the whole list of photographs when the re-ask after a partial answer has finished, if the
+    /// header still shows the track. A step through the carousel in the meantime does not stop it: the
+    /// picture the reader stepped to is kept (see <see cref="RunWholeBackdropsAsync"/>).
     /// </summary>
-    private void ShowAgainWhenWhole(TrackRef track, int reasks, int gen, Task<Asked<Reply<Artwork>>> later)
+    /// <param name="handedIn">The track as the player handed it in, not the copy with the tags read.</param>
+    private void ShowAgainWhenWhole(TrackRef handedIn, string artist, string? album, Task<Asked<Reply<Artwork>>> later)
     {
         _ = AfterAsync();
 
@@ -985,8 +1003,60 @@ internal sealed class ArtworkManager : IArtController
         {
             if (!(await later).Answers(out var rest, out _) || !rest.Whole)
                 return;   // still partial: what is shown stays, and nothing is saved
-            if (gen == _gen && Same(_displayed, track))
-                StartShow(track, forceRefresh: false, reasks);
+            if (StillShowing(handedIn))
+                Enqueue((gen, ct) => RunWholeBackdropsAsync(handedIn, artist, album, gen, ct));
+        }
+    }
+
+    /// <summary>
+    /// The whole artwork answer after a partial one: only the photographs change. The record, its sleeve and
+    /// its disc stay as they are. The list is planned, ranked and saved as for any whole answer. A reader
+    /// who stepped away from the first picture stays on the picture they chose when it is still in the list;
+    /// otherwise the carousel opens on the new first picture. A different picture crosses over the one on the
+    /// header; the same picture is left alone.
+    /// </summary>
+    private async Task RunWholeBackdropsAsync(
+        TrackRef handedIn, string artist, string? album, int gen, CancellationToken ct)
+    {
+        if (_artwork is null || !StillShowing(handedIn)
+            || !string.Equals(_backdropArtist, artist, StringComparison.OrdinalIgnoreCase))
+            return;
+        if (!(await _artwork.GetAsync(artist, album, ct: ct)).Answers(out var reply, out _) || !reply.Whole)
+            return;
+        if (gen != _gen) return;
+
+        var chosen = _backdropIndex > 0 ? CurrentBackdrop() : null;
+        var (plan, stored) = PlanBackdrops(artist, reply.Value.Backgrounds, whole: true);
+        var order = plan.DisplayUrls;
+        if (plan.NeedsRank)
+        {
+            var ranked = await RankAndSaveAsync(artist, plan.RankUrls, stored, ct);
+            if (gen != _gen) return;
+            if (ranked is { Count: > 0 })
+                order = ranked;
+        }
+
+        var standing = chosen is null ? -1 : IndexOfUrl(order, chosen);
+        SetBackdrops(artist, order);
+        if (standing > 0)
+        {
+            _backdropIndex = standing;
+            _stage.SetCarousel(standing, order.Count);
+        }
+
+        if (CurrentBackdrop() is not { } current || current == _shownUrl)
+            return;
+        var backdrop = await _stage.LoadBackdropAsync(current, FramingFor(current), ct);
+        if (gen != _gen) return;
+        if (backdrop.Answers(out var loaded, out _) && loaded is not null)
+            ShowPhoto(loaded);
+
+        static int IndexOfUrl(IReadOnlyList<string> urls, string url)
+        {
+            for (var i = 0; i < urls.Count; i++)
+                if (string.Equals(urls[i], url, StringComparison.Ordinal))
+                    return i;
+            return -1;
         }
     }
 
@@ -995,7 +1065,8 @@ internal sealed class ArtworkManager : IArtController
     /// header by then (another track, a step, a refresh). A newer request bumps the generation, and
     /// that request owns the header.
     /// </summary>
-    private void AskAgainLater(TrackRef track, int reasks, int gen)
+    /// <param name="handedIn">The track as the player handed it in, not the copy with the tags read.</param>
+    private void AskAgainLater(TrackRef handedIn, int reasks, int gen)
     {
         if (ReaskAfter(reasks) is not { } wait)
             return;
@@ -1005,8 +1076,8 @@ internal sealed class ArtworkManager : IArtController
         async Task LaterAsync()
         {
             await Task.Delay(wait);
-            if (gen == _gen && Same(_displayed, track))
-                StartShow(track, forceRefresh: false, reasks + 1);
+            if (gen == _gen && StillShowing(handedIn))
+                StartShow(handedIn, forceRefresh: false, reasks + 1);
         }
     }
 

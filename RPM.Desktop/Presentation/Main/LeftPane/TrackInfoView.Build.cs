@@ -605,8 +605,10 @@ public sealed partial class TrackInfoView
         // put back here; the two cards still decide for themselves whether they are drawn.
         AlbumSection.Visibility = Visibility.Visible;
 
+        // The whole dossier where it is kept by now: a partial answer's re-ask can end while the build waits
+        // on its other errands (see TakeWholePapers for the re-ask that ends after the paint).
         if (build.Dossier is { } dossier)
-            ShowDossier(dossier);
+            ShowDossier(Dossiers.Cached(_artistCredit, _albumName) ?? dossier);
 
         // A record of several works whose whole title got no answer (the server can time out on a title no
         // catalogue knows) still has pages for its parts, each asked on its own.

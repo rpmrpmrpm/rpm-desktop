@@ -57,7 +57,10 @@ public static class ArtistLogos
             // A partial answer with no logo is not "no logo": the source that has it may still be asked. It is
             // not remembered, so the next look asks again. A logo that a partial answer names is real.
             if (!reply.Whole && string.IsNullOrWhiteSpace(art.Logo))
+            {
+                ArtistPortraits.ShownFromPart(artist, album);
                 return null;
+            }
 
             if (string.IsNullOrWhiteSpace(art.Logo))
             {

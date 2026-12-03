@@ -42,7 +42,7 @@ public sealed class RpmReleaseArtProvider(IRpmMetadataApi api) : IReleaseArtProv
             return Asked.Failed<string?>(why);
 
         return reply.Whole || reply.Value is not null
-            ? Asked.Answer(reply.Value)
+            ? Asked.Answer<string?>(reply.Value)
             : Asked.Failed<string?>("the cover was still being looked up");
     }
 }

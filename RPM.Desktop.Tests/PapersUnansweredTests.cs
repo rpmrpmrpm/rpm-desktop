@@ -213,11 +213,12 @@ public class PapersUnansweredTests : IDisposable
         var rest = new TaskCompletionSource<Asked<Reply<CatalogPapers>>>();
         var api = new Catalogue { Rest = rest.Task };
         var service = Service(api);
-        var arrived = new TaskCompletionSource<TrackInfoService.DossierArrived>();
-        service.WholeArrived += a => arrived.TrySetResult(a);
+        var arrived = new TaskCompletionSource<TrackInfoService.DossierSettled>();
+        service.Settled += a => arrived.TrySetResult(a);
 
         Assert.IsType<Asked<TrackDossier>.Answered>(await service.GetAsync("Nobody", "Demo", 4));
         Assert.Null(service.Cached("Nobody", "Demo"));
+        Assert.True(service.Settling("Nobody", "Demo"));
         Assert.Equal(0, Written);
 
         Assert.IsType<Asked<TrackDossier>.Answered>(await service.GetAsync("Nobody", "Demo", 4));
@@ -227,7 +228,9 @@ public class PapersUnansweredTests : IDisposable
         var whole = await arrived.Task.WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.True(whole.IsAbout("NOBODY", "demo"));
+        Assert.NotNull(whole.Whole);
         Assert.NotNull(service.Cached("Nobody", "Demo"));
+        Assert.False(service.Settling("Nobody", "Demo"));
         Assert.Equal(1, Written);
     }
 
@@ -241,13 +244,54 @@ public class PapersUnansweredTests : IDisposable
             Rest = Task.FromResult(Asked.Answer(Reply.LastPart(CatalogPapers.Empty))),
         };
         var service = Service(api);
+        var settled = new TaskCompletionSource<TrackInfoService.DossierSettled>();
+        service.Settled += a => settled.TrySetResult(a);
 
         Assert.IsType<Asked<TrackDossier>.Answered>(await service.GetAsync("Nobody", "Demo", 4));
         Assert.Equal(0, Written);
 
+        // A screen that waits for the rest is told the re-ask ended with nothing whole, so it stops waiting.
+        var ended = await settled.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.True(ended.IsAbout("Nobody", "Demo"));
+        Assert.Null(ended.Whole);
+        Assert.False(service.Settling("Nobody", "Demo"));
+
         await service.GetAsync("Nobody", "Demo", 4);
         Assert.Equal(2, api.PapersAsked);
         Assert.Equal(0, Written);
+    }
+
+    /// <summary>A screen that painted a part can wait for the rest. The wait gives the whole dossier when the
+    /// re-ask brings it, and nothing when the re-ask ends without one.</summary>
+    [Fact]
+    public async Task A_screen_can_wait_for_the_whole_dossier_after_a_part()
+    {
+        var rest = new TaskCompletionSource<Asked<Reply<CatalogPapers>>>();
+        var service = Service(new Catalogue { Rest = rest.Task });
+
+        await service.GetAsync("Nobody", "Demo", 4);
+        var waiting = service.WholeAsync("Nobody", "Demo");
+        Assert.False(waiting.IsCompleted);
+
+        rest.SetResult(Asked.Answer(Reply.Whole(CatalogPapers.Empty)));
+        Assert.NotNull(await waiting.WaitAsync(TimeSpan.FromSeconds(5)));
+
+        // Asked after the re-ask ended: the store says so at once.
+        Assert.NotNull(await service.WholeAsync("Nobody", "Demo").WaitAsync(TimeSpan.FromSeconds(1)));
+    }
+
+    [Fact]
+    public async Task Waiting_for_the_whole_dossier_ends_with_nothing_when_the_reask_is_still_partial()
+    {
+        var rest = new TaskCompletionSource<Asked<Reply<CatalogPapers>>>();
+        var service = Service(new Catalogue { Rest = rest.Task });
+
+        await service.GetAsync("Nobody", "Demo", 4);
+        var waiting = service.WholeAsync("Nobody", "Demo");
+        rest.SetResult(Asked.Answer(Reply.LastPart(CatalogPapers.Empty)));
+
+        Assert.Null(await waiting.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.Null(await service.WholeAsync("Somebody", "Else").WaitAsync(TimeSpan.FromSeconds(1)));
     }
 
     /// <summary>"The catalogues know nothing" is an answer, and it is written down.</summary>

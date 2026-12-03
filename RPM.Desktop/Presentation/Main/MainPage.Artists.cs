@@ -60,6 +60,20 @@ public sealed partial class MainPage
                 ? null
                 : App.Services.GetRequiredService<TrackInfoService>().Cached(artist, album: null);
         ArtistDetail.PopularLoader = LoadPopularReleasesAsync;
+
+        // The whole papers after a partial answer: the page takes them in place when it still shows that act.
+        // Raised on a worker thread. MainPage lives as long as the app, so the handler is never removed.
+        App.Services.GetRequiredService<TrackInfoService>().Settled += settled =>
+            DispatcherQueue.TryEnqueue(() => ArtistDetail.PapersSettled(settled));
+
+        // A photograph or logo chosen from a partial artwork answer, and the whole answer is kept now: the
+        // wall's boxes and the page ask again for that artist. Raised on a worker thread; never removed, as
+        // above.
+        ArtistPortraits.Rechosen += artist => DispatcherQueue.TryEnqueue(() =>
+        {
+            ArtistsWall.PortraitRechosen(artist);
+            ArtistDetail.PortraitRechosen(artist);
+        });
         ArtistDetail.LogoLoader = LoadArtistLogoAsync;
         ArtistDetail.PlaylistsLoader = LoadArtistPlaylistsAsync;
         ArtistDetail.RelatedLoader = LoadRelatedArtistsAsync;

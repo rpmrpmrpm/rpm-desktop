@@ -6,6 +6,7 @@
       xmlns:lp="using:RPM.Desktop.Presentation.Main.LeftPane.Controls"
       xmlns:conv="using:RPM.Desktop.Converters"
       xmlns:loc="using:RPM.Desktop.Strings"
+      xmlns:common="using:RPM.Desktop.Presentation.Common"
       SizeChanged="Page_SizeChanged"
       RequestedTheme="Dark">
 
@@ -1029,6 +1030,7 @@
                                 FontSize="10" Foreground="#FFF2C14E"
                                 HorizontalAlignment="Left" VerticalAlignment="Center"
                                 Visibility="{Binding StarInColumn}"
+                                common:ShownFade.IsOn="True"
                                 ToolTipService.ToolTip="{loc:Str Key=Track_MostPopular}"/>
                       <TextBlock Grid.Column="0" Text="{Binding Number}" FontSize="12" Foreground="#88FFFFFF"
                                  Visibility="{Binding NumberInColumn}"
@@ -1047,6 +1049,7 @@
                           <FontIcon Glyph="&#xf005;" FontFamily="{StaticResource Fa}"
                                     FontSize="10" Foreground="#FFF2C14E" VerticalAlignment="Center"
                                     Visibility="{Binding StarInline}"
+                                    common:ShownFade.IsOn="True"
                                     ToolTipService.ToolTip="{loc:Str Key=Track_MostPopular}"/>
                           <!-- A piece's number sits in front of its name, not in the number column.
                               The digit then starts on the work's own left edge, with the same gap after

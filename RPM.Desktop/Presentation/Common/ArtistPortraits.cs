@@ -325,6 +325,35 @@ public static class ArtistPortraits
 
     private static readonly Dictionary<string, string> Settled = new(StringComparer.OrdinalIgnoreCase);
 
+    /// <summary>The artists whose picture was chosen from a partial artwork answer. Made on first use, after
+    /// the app's services exist.</summary>
+    private static readonly Lazy<ProvisionalPortraits> Provisional = new(() =>
+    {
+        var artwork = App.Services.GetRequiredService<ArtworkService>();
+        var provisional = new ProvisionalPortraits(artwork.KeepsWhole);
+        artwork.WholeArrived += (artist, _) => provisional.Arrived(artist);
+        return provisional;
+    });
+
+    /// <summary>
+    /// An artist's picture was chosen from a partial artwork answer, and the whole answer is kept now. A
+    /// screen that shows this artist asks again (<see cref="ChooseAsync"/>, <see cref="SquareAsync"/>,
+    /// <see cref="PageSquareAsync"/> or <see cref="BestForAsync"/>, as it did the first time) and moves to
+    /// the new picture without a blank. The new answer may be the same picture.
+    ///
+    /// <para>Raised on a worker thread, once for each partial choice. A screen subscribes while it is
+    /// loaded.</para>
+    /// </summary>
+    public static event Action<string>? Rechosen
+    {
+        add => Provisional.Value.Rechosen += value;
+        remove => Provisional.Value.Rechosen -= value;
+    }
+
+    /// <summary>Something shown for this artist (a logo, for one) came from a partial artwork answer about
+    /// this artist and album. <see cref="Rechosen"/> is raised when the whole answer is kept.</summary>
+    internal static void ShownFromPart(string artist, string? album) => Provisional.Value.Mark(artist, album);
+
     /// <summary>
     /// Which of an artist's photographs the app shows for them. The choice is made once, and never again.
     ///
@@ -377,9 +406,11 @@ public static class ArtistPortraits
     private static Task<Asked<string?>> DecideAsync(string artist, string? album)
         => Task.Run(async () =>
         {
+            var fromPart = false;
             try
             {
-                return await ChooseCoreAsync(artist, album).ConfigureAwait(false);
+                (var answer, fromPart) = await ChooseCoreAsync(artist, album).ConfigureAwait(false);
+                return answer;
             }
             catch (Exception ex)
             {
@@ -390,10 +421,16 @@ public static class ArtistPortraits
             {
                 lock (Settled)
                     Choosing.Remove(artist);
+
+                // After the removal: a screen told at once must start a new walk, not join this one.
+                if (fromPart)
+                    Provisional.Value.Mark(artist, album);
             }
         });
 
-    private static async Task<Asked<string?>> ChooseCoreAsync(string artist, string? album)
+    /// <returns>The answer, and whether it was chosen from a partial artwork answer (and so not
+    /// settled).</returns>
+    private static async Task<(Asked<string?> Answer, bool FromPart)> ChooseCoreAsync(string artist, string? album)
     {
         var ct = CancellationToken.None;
 
@@ -403,10 +440,10 @@ public static class ArtistPortraits
         var saved = SavedBackdrops(artist);
         var from = Services.Art.ArtistChoices.FromOf(saved);
         if (Services.Art.ArtistChoices.For(artist, from) is { } kept)
-            return Asked.Answer(kept.Url is { } url ? Settle(artist, url) : null);
+            return (Asked.Answer(kept.Url is { } url ? Settle(artist, url) : null), false);
 
         if (!(await CandidatesAsync(artist, album, saved, ct)).Answers(out var found, out var why))
-            return Asked.Failed<string?>(why);
+            return (Asked.Failed<string?>(why), false);
         var candidates = found.Urls;
 
         // A choice made from a partial answer is shown and not kept, in memory or on disk: the source that is
@@ -416,9 +453,9 @@ public static class ArtistPortraits
         if (candidates.Count == 0)
         {
             if (!found.Whole)
-                return Asked.Failed<string?>("the photographs are still being looked up");
+                return (Asked.Failed<string?>("the photographs are still being looked up"), true);
             Services.Art.ArtistChoices.Keep(artist, from, null);
-            return Asked.Answer<string?>(null);
+            return (Asked.Answer<string?>(null), false);
         }
 
         // With one photograph, that photograph is the answer, whatever its shape. There is nothing to
@@ -426,9 +463,9 @@ public static class ArtistPortraits
         if (candidates.Count == 1)
         {
             if (!found.Whole)
-                return Asked.Answer<string?>(candidates[0]);
+                return (Asked.Answer<string?>(candidates[0]), true);
             Services.Art.ArtistChoices.Keep(artist, from, candidates[0]);
-            return Asked.Answer<string?>(Settle(artist, candidates[0]));
+            return (Asked.Answer<string?>(Settle(artist, candidates[0])), false);
         }
 
         var considered = candidates.Take(PhotosConsidered).ToArray();
@@ -475,12 +512,12 @@ public static class ArtistPortraits
         best ??= candidates.Count > 1 ? candidates[1] : candidates[0];
 
         if (!found.Whole)
-            return Asked.Answer<string?>(best);
+            return (Asked.Answer<string?>(best), true);
 
         if (keep)
             Services.Art.ArtistChoices.Keep(artist, from, best);
 
-        return Asked.Answer<string?>(Settle(artist, best));
+        return (Asked.Answer<string?>(Settle(artist, best)), false);
     }
 
     // ── the square one, for the surfaces about one artist ──
@@ -547,6 +584,7 @@ public static class ArtistPortraits
     private static Task<Asked<string?>> DecideSquareAsync(string artist, string? album)
         => Task.Run(async () =>
         {
+            var fromPart = false;
             try
             {
                 // This uses the artwork service, not the saved order. The saved order holds BACKDROPS only.
@@ -566,6 +604,7 @@ public static class ArtistPortraits
                 // A partial answer with no square is not "no square": fanart.tv may still be being asked. The
                 // backdrop shown in its place is not settled, so the next asker looks again.
                 var settles = reply.Whole || square is not null;
+                fromPart = !settles;
 
                 // ChooseAsync is called outside the lock above, because it takes its own lock. If it were
                 // called while SquareSettled is held, and one artist were being decided for a box and a
@@ -591,6 +630,10 @@ public static class ArtistPortraits
             {
                 lock (SquareSettled)
                     SquareChoosing.Remove(artist);
+
+                // After the removal, as in DecideAsync.
+                if (fromPart)
+                    Provisional.Value.Mark(artist, album);
             }
         });
 
@@ -740,6 +783,17 @@ public static class ArtistPortraits
     /// empty one.</returns>
     public static async Task<Asked<Framing>> BestForAsync(
         string artist, string? album, ArtScene scene, int most, CancellationToken ct = default)
+    {
+        var asked = await RankForAsync(artist, album, scene, most, ct);
+
+        // After the ranking, so a screen told at once does not get this order after the new one.
+        if (asked.Answers(out var framing, out _) && !framing.Whole)
+            Provisional.Value.Mark(artist, album);
+        return asked;
+    }
+
+    private static async Task<Asked<Framing>> RankForAsync(
+        string artist, string? album, ArtScene scene, int most, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(artist))
             return Asked.Answer(new Framing([], false, true));

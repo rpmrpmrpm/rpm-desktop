@@ -282,6 +282,34 @@ public sealed partial class ArtistWallView : UserControl
         }
     }
 
+    /// <summary>
+    /// The photograph of <paramref name="artist"/> was chosen from a partial artwork answer, and the whole
+    /// answer is kept now (ArtistPortraits.Rechosen). Their box asks again: at once where it is on screen,
+    /// and on its next realize where it is not. Called on the UI thread.
+    /// </summary>
+    public void PortraitRechosen(string artist)
+    {
+        for (var index = 0; index < _tiles.Count; index++)
+        {
+            var tile = _tiles[index];
+            if (!RPM.Fingerprint.Catalog.NameMatch.Same(tile.Name, artist) || !tile.Asked)
+                continue;
+
+            tile.Asked = false;
+            if (Tiles.TryGetElement(index) is null)
+                continue;
+
+            tile.Asked = true;
+            _wanted.Enqueue((index, tile));
+        }
+
+        while (_loading < Loaders && _wanted.Count > 0)
+        {
+            _loading++;
+            _ = TurnsAsync();
+        }
+    }
+
     /// <summary>One loader: take the next box that is still worth doing, fill it in, repeat until there
     /// is nothing left waiting.</summary>
     private async Task TurnsAsync()

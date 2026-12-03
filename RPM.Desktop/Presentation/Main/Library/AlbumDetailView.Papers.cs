@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Media;
 using RPM.Core.Metadata.Providers;
 using RPM.Core.Net;
 using RPM.Desktop.Converters;
+using RPM.Desktop.Presentation.Common;
 using RPM.Desktop.Services.Catalog;
 using RPM.Desktop.Strings;
 using Windows.UI;
@@ -92,11 +93,71 @@ public sealed partial class AlbumDetailView
         // No network, a rate limit or a server error: the column says the information could not be
         // loaded. It never says there is none. The cache is not checked again here, because GetAsync
         // checks it before it asks anybody. So a failure means the cache held nothing.
-        if (asked.Answers(out var papers, out _))
-            ShowPapers(papers, PapersStanding.Answered);
-        else
+        if (!asked.Answers(out var papers, out _))
+        {
             ShowPapers(known ?? TrackDossier.Empty, PapersStanding.Unanswered);
+            return;
+        }
+
+        // The answer may be a part, with the rest on its way (TrackInfoService.Settling). The whole one may
+        // even have arrived between the ask and this line, so the store is read again: what it holds now is
+        // painted, whichever came first. A part with nothing in it keeps the column busy, because only a
+        // whole answer can say that nothing is written.
+        if (service.Cached(artist, album) is { } whole)
+            ShowPapers(whole, PapersStanding.Answered);
+        else
+            ShowPapers(papers, service.Settling(artist, album) ? PapersStanding.Asking : PapersStanding.Answered);
     }
+
+    /// <summary>Takes the whole dossier when it arrives after a partial one, for as long as the page is in
+    /// the tree. The event is the service's and the view comes and goes, so the handler is removed on
+    /// unload.</summary>
+    private void WatchPapers()
+    {
+        var service = App.Services.GetRequiredService<TrackInfoService>();
+        Loaded += (_, _) => service.Settled += OnPapersSettled;
+        Unloaded += (_, _) => service.Settled -= OnPapersSettled;
+    }
+
+    /// <summary>Raised on a worker thread. The record is checked again on the UI thread, because the page
+    /// may have moved to another record since. The dossier painted is the one the store holds then, not
+    /// the one the event carried. A re-ask that ended with nothing whole leaves the cards as they are and
+    /// ends the wait: an empty column then says it could not be loaded.</summary>
+    private void OnPapersSettled(TrackInfoService.DossierSettled settled)
+    {
+        if (!settled.IsAbout(_papersArtist, _papersTitle))
+            return;
+
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_papersRecord.IsCancellationRequested || !settled.IsAbout(_papersArtist, _papersTitle))
+                return;
+            if (App.Services.GetRequiredService<TrackInfoService>().Cached(_papersArtist, _papersTitle) is { } whole)
+                UpdatePapers(whole);
+            else
+                ShowStanding(PapersStanding.Unanswered);
+        });
+    }
+
+    /// <summary>
+    /// Puts the whole dossier in place of the partial one the column shows, without starting the column
+    /// again (see FullerAnswer). An article the reader opened stays open. A record card that is turned to
+    /// one of its pages keeps that page, because each page asks for itself.
+    /// </summary>
+    private void UpdatePapers(TrackDossier papers)
+        => FullerAnswer.Paint(PapersStack, [AlbumPapersBlock, ArtistPapersBlock, LinksBlock, PressingWell], () =>
+        {
+            _artistArticle = papers.ArtistArticle;
+            if (_albumParts.Count == 0)
+            {
+                _albumArticle = papers.AlbumArticle;
+                PaintAlbumPapers(papers.Album);
+            }
+
+            PaintArtistPapers(papers.Artist);
+            PaintLinks(papers.Links);
+            ShowStanding(PapersStanding.Answered);
+        });
 
     /// <summary>Where the column's lookup stands. There are three states, because "nothing is known
     /// about this record" and "the question got no answer" are different things to say.</summary>
@@ -141,7 +202,13 @@ public sealed partial class AlbumDetailView
 
         PaintArtistPapers(papers.Artist);
         PaintLinks(papers.Links);
+        ShowStanding(standing);
+    }
 
+    /// <summary>The column's empty line, its busy state and the pressing well, from what the cards now
+    /// show and where the lookup stands.</summary>
+    private void ShowStanding(PapersStanding standing)
+    {
         var anything = AlbumPapersBlock.Visibility == Visibility.Visible
                        || ArtistPapersBlock.Visibility == Visibility.Visible
                        || LinksBlock.Visibility == Visibility.Visible;
@@ -190,7 +257,7 @@ public sealed partial class AlbumDetailView
         AlbumPapersFacts.Visibility = facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
         PaintChips(AlbumPapersGenres, tags);
-        PaintArticle(_albumArticle, folded: true, AlbumPapersProse, AlbumPapersMore, AlbumPapersSource);
+        PaintArticle(_albumArticle, _albumFolded, AlbumPapersProse, AlbumPapersMore, AlbumPapersSource);
     }
 
     // ── the act ──
@@ -211,7 +278,7 @@ public sealed partial class AlbumDetailView
         ArtistPapersFacts.Text = facts;
         ArtistPapersFacts.Visibility = facts.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        PaintArticle(_artistArticle, folded: true, ArtistPapersProse, ArtistPapersMore, ArtistPapersSource);
+        PaintArticle(_artistArticle, _artistFolded, ArtistPapersProse, ArtistPapersMore, ArtistPapersSource);
     }
 
     // ── an article, its fold, and the credit under it ──

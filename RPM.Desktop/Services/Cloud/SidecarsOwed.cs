@@ -94,8 +94,7 @@ internal static class SidecarsOwed
         }
     }
 
-    private static string StorePath => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RPM", "sidecars-owed.json");
+    private static string StorePath => Path.Combine(Platform.LocalData.Dir, "sidecars-owed.json");
 
     private static List<SidecarOwed> Load()
     {

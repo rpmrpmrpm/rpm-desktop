@@ -374,14 +374,39 @@ public sealed partial class PegasusChrome
     /// </summary>
     private async void LoadArtistPhotoAsync(string name, string? firstRecord, int read)
     {
-        var asked = await App.Services.GetRequiredService<ArtworkService>().GetAsync(name, firstRecord);
-        if (read != _artistPageRead || !asked.Answers(out var reply, out _))
-            return;
-        var art = reply.Value;
-        var url = art.Backgrounds.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u))
-                  ?? art.Thumbs.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
-        if (url is null)
-            return;
+        try
+        {
+            var asked = await App.Services.GetRequiredService<ArtworkService>().GetAsync(name, firstRecord);
+            if (read != _artistPageRead || !asked.Answers(out var reply, out _))
+                return;
+            var shown = BandPhotoOf(reply.Value);
+            if (shown is not null)
+                await ShowArtistPhotoAsync(shown, read);
+
+            // A partial answer: the whole one may name another photograph, or the only one. It goes up in
+            // place of this one when the page is still open, and a logo that was missing is asked for again.
+            if (reply.Later is not { } later || !(await later).Answers(out var whole, out _) || !whole.Whole
+                || read != _artistPageRead)
+                return;
+            if (BandPhotoOf(whole.Value) is { } url && url != shown)
+                await ShowArtistPhotoAsync(url, read);
+            if (_artistLogo is { Visibility: not Visibility.Visible })
+                LoadArtistLogoAsync(name, firstRecord, read);
+        }
+        catch (Exception ex)
+        {
+            // Async void: an exception here would reach the dispatcher. The band stands on the room.
+            RPM.Core.Diagnostics.Faults.Note("pegasus", "an artist page's photograph", ex);
+        }
+
+        static string? BandPhotoOf(Artwork art)
+            => art.Backgrounds.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u))
+               ?? art.Thumbs.FirstOrDefault(u => !string.IsNullOrWhiteSpace(u));
+    }
+
+    /// <summary>Reads one photograph and puts it in the band, then lights the room in its colours.</summary>
+    private async Task ShowArtistPhotoAsync(string url, int read)
+    {
 
         var picture = await ArtistPortraits.PictureAsync(url);
         if (read != _artistPageRead || !picture.Answers(out var portrait, out _) || portrait is null)
@@ -395,6 +420,7 @@ public sealed partial class PegasusChrome
         if (read != _artistPageRead)
             return;
         _artistPhotoBytes = full ?? portrait.Thumb;
+        _artistBandDrawnFor = default;   // a new photograph is drawn again at the same size
         DrawArtistBand();
 
         try
@@ -541,6 +567,7 @@ public sealed partial class PegasusChrome
 
         var service = App.Services.GetRequiredService<TrackInfoService>();
         string? article = null;
+        (string Credit, string Title)? settling = null;
         foreach (var (credit, title, tracks) in records)
         {
             var dossier = service.Cached(credit, title);
@@ -554,11 +581,26 @@ public sealed partial class PegasusChrome
                     continue;   // not answered is not "nothing known": the next record may answer
             }
 
+            // A partial answer may name the act and not its article yet. It is waited for below when no
+            // article came.
+            if (settling is null && service.Settling(credit, title))
+                settling = (credit, title);
+
             if (!AboutTheAct(dossier, act))
                 continue;
 
             article = dossier.ArtistArticle?.Extract is { Length: > 0 } prose ? prose : null;
             break;
+        }
+
+        if (article is null && settling is { } part)
+        {
+            asking = true;
+            var whole = await service.WholeAsync(part.Credit, part.Title);
+            if (read != _artistPageRead)
+                return;
+            if (whole is not null && AboutTheAct(whole, act))
+                article = whole.ArtistArticle?.Extract is { Length: > 0 } prose ? prose : null;
         }
 
         var edit = await editing;

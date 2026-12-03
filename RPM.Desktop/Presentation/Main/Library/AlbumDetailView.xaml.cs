@@ -84,6 +84,7 @@ public sealed partial class AlbumDetailView : UserControl
         BuildGrooveTabs();
         WatchTrackHems();
         WatchCorner();
+        WatchPapers();
         WatchPapersHead();
         WatchShelf();
 
