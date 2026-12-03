@@ -329,10 +329,13 @@ public readonly record struct MoodQuery(
 
         if (kind is null)
         {
-            // There is no mood, but a decade is a list of its own: the songs of that decade that the
-            // world plays most. A genre cannot go with it, because that list is not cut by genre.
+            // There is no mood, but a decade is a list of its own: the decade's best songs. A genre goes
+            // with it where that genre has a list of its own in that decade ("Decade in Rock: 80's").
             if (!offered)
                 return new MoodQuery(null, genre, decade, dropped);
+
+            if (genre is not null && DecadeCanon.HasList(decade, genre))
+                return new MoodQuery(SmartPlaylistId.In(decade, genre), genre, decade, dropped);
 
             if (genre is not null)
                 dropped.Add(MoodQueryDrop.KindTakesNoGenre);

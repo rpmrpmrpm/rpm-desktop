@@ -386,6 +386,20 @@ public sealed partial class PlaylistModel : INotifyPropertyChanged, IDisposable
             var row = SmartRow(id);
             row.Parent = _decadesFolder;
             _decadesFolder.Children.Add(row);
+
+            // The genres' lists of this decade hang under its own list, as a mood's genre rows hang under
+            // the mood. The parent stays a list of its own: "Best of the 80's" plays every genre.
+            foreach (var genreId in OfferedSmartIds().Where(
+                         i => i.Kind == SmartPlaylistKind.Decade && i.Decade == id.Decade && i.IsWithinGenre))
+            {
+                if (Totals(genreId).Tracks < SmartPlaylists.LeastToShow(genreId))
+                    continue;
+
+                var child = SmartRow(genreId);
+                child.Parent = row;
+                row.Children.Add(child);
+            }
+            row.NotifyChildrenChanged();
         }
 
         _decadesFolder.NotifyChildrenChanged();

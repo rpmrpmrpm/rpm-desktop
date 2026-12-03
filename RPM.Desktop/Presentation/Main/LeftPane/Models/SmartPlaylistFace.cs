@@ -135,7 +135,8 @@ internal static class SmartPlaylistFace
         // decades would be one cover repeated. The decade is scattered through the hash, not added as a
         // raw number. So 1960 and 1970 are not neighbours in the colourway. Ten apart in the seed would
         // give almost the same picture in almost the same colours.
-        uint variation = id.Decade > 0 ? 977u + Scatter($"{id.Decade}s")
+        uint variation = id.Decade > 0 && id.Genre is not null ? 977u + Scatter($"{id.Decade}s {id.Genre}")
+                       : id.Decade > 0 ? 977u + Scatter($"{id.Decade}s")
                        : id.Genre is null ? 977u
                        : 977u + Scatter(id.Genre);
 

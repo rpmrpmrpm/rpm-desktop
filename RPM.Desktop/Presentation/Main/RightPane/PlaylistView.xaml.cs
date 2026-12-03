@@ -1062,6 +1062,7 @@ public sealed partial class PlaylistView : UserControl
     private void ShowFeatured(IReadOnlyList<PlaylistTrackRow> rows, SmartPlaylistId? smart)
     {
         var blurb = Blurb(rows, smart);
+        ShowArticle(smart);
 
         // Ask for exactly the names that the sentence prints. The count at the end does not depend on
         // this: asking for more names only moves artists from the "more" side of the total to the named
@@ -1073,7 +1074,7 @@ public sealed partial class PlaylistView : UserControl
             // not depend on the tags being filled in.
             DetailFeaturing.Text = blurb ?? "";
             DetailFeaturing.Visibility = blurb is null ? Visibility.Collapsed : Visibility.Visible;
-            DetailFeaturing.MaxLines = blurb is null ? 1 : 2;
+            DetailFeaturing.MaxLines = blurb is null ? 1 : smart?.Kind == SmartPlaylistKind.Decade ? 3 : 2;
             return;
         }
 
@@ -1090,7 +1091,7 @@ public sealed partial class PlaylistView : UserControl
         // more than who is on it, and a reader who wants the names reads on. Two lines are allowed when
         // there is a description, because one line would cut off the names completely.
         DetailFeaturing.Text = blurb is null ? featuring : $"{blurb} {featuring}";
-        DetailFeaturing.MaxLines = blurb is null ? 1 : 2;
+        DetailFeaturing.MaxLines = blurb is null ? 1 : smart?.Kind == SmartPlaylistKind.Decade ? 3 : 2;
         DetailFeaturing.Visibility = Visibility.Visible;
     }
 
@@ -1107,6 +1108,25 @@ public sealed partial class PlaylistView : UserControl
     /// </summary>
     private static string? Blurb(IReadOnlyList<PlaylistTrackRow> rows, SmartPlaylistId? smart)
         => smart is { } id ? MoodBlurbText.For(id, rows.Select(row => row.Genre)) : null;
+
+    /// <summary>
+    /// "Read more" under a decade list's lead, and the whole article in the card it opens. Hidden for every other
+    /// list, and for an article that is only its lead.
+    /// </summary>
+    private void ShowArticle(SmartPlaylistId? smart)
+    {
+        var article = smart is { } id ? DecadeArticleText.Of(id) : null;
+        if (article is null || !DecadeArticleText.HasMore(article))
+        {
+            DetailReadMore.Visibility = Visibility.Collapsed;
+            DetailArticleText.Text = "";
+            return;
+        }
+
+        DetailArticleName.Text = DetailName.Text;
+        DetailArticleText.Text = article.Replace("\r\n", "\n", StringComparison.Ordinal);
+        DetailReadMore.Visibility = Visibility.Visible;
+    }
 
     /// <summary>How far down a list the header looks for a picture. A list of borrowed records whose
     /// computer is off the network gives no answer for row after row, and the header is one small

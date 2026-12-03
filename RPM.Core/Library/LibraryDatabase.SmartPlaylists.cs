@@ -587,9 +587,15 @@ public sealed partial class LibraryDatabase
             }
         }
 
+        // Each decade, then each genre a best-of list was written for in it. A genre with no list written for
+        // that decade (trap in the sixties) is not offered. See DecadeCanon.
         if (withDecades)
             foreach (var decade in SmartPlaylists.Decades)
+            {
                 offered.Add(SmartPlaylistId.In(decade));
+                foreach (var genre in DecadeCanon.GenresIn(decade))
+                    offered.Add(SmartPlaylistId.In(decade, genre));
+            }
 
         return offered;
     }
@@ -670,6 +676,58 @@ public sealed partial class LibraryDatabase
     }
 
     private Dictionary<string, List<string>>? _foldersByGenre;
+
+    /// <summary>
+    /// The collection as the decade lists read it, read once and then held.
+    ///
+    /// <para><b>Why it is held.</b> The pane and the push ask for every decade and for every genre in each, which
+    /// is more than a hundred lists. Each one matches its best-of list against every credit in the collection.
+    /// One read of the track rows serves all of them.</para>
+    ///
+    /// <para><b>What makes it read again.</b> New figures from the popularity sweep
+    /// (<see cref="SaveWorldPlays"/>) drop it, because the chart and the stand-ins are ranked by them. Other
+    /// changes to the collection are seen at the next launch, as with <see cref="FoldersOnGenre"/>.</para>
+    /// </summary>
+    internal DecadeShelf SessionDecadeShelf()
+    {
+        using (_cuts.Take())
+            if (_decadeShelf is not null)
+                return _decadeShelf;
+
+        // Read outside the cut lock, as FoldersOnGenre is: a whole-table read must not make one reader wait
+        // out another's build.
+        var tracks = new List<DecadeTrack>();
+        using (ReadLock.Take())
+        {
+            using var cmd = Reader.CreateCommand();
+            cmd.CommandText =
+                "SELECT relative_path, folder, artist, album_artist, title, year, world_plays, composer FROM tracks";
+            using var reader = cmd.ExecuteReader();
+            while (reader.Read())
+                tracks.Add(new DecadeTrack(
+                    reader.GetString(0),
+                    reader.GetString(1),
+                    reader.IsDBNull(2) ? null : reader.GetString(2),
+                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    reader.IsDBNull(4) ? null : reader.GetString(4),
+                    reader.IsDBNull(5) ? 0 : reader.GetInt32(5),
+                    reader.IsDBNull(6) ? null : reader.GetInt64(6),
+                    reader.IsDBNull(7) ? null : reader.GetString(7)));
+        }
+
+        var built = new DecadeShelf(tracks);
+        using (_cuts.Take())
+            return _decadeShelf ??= built;
+    }
+
+    /// <summary>Drops <see cref="SessionDecadeShelf"/>, so the next decade list reads the collection again.</summary>
+    private void ForgetDecadeShelf()
+    {
+        using (_cuts.Take())
+            _decadeShelf = null;
+    }
+
+    private DecadeShelf? _decadeShelf;
 
     /// <summary>
     /// Which songs a generated playlist is made of, and what order they are in. This is everything one
@@ -949,10 +1007,18 @@ public sealed partial class LibraryDatabase
         /// <see cref="SmartPlaylists.LeastToShow"/> and stop being drawn. Taking turns keeps the fifty and
         /// moves the repeats to the bottom. See <see cref="RecordTurns"/>.</para>
         ///
+        /// <para><b>The written best-of list comes first.</b> Before the chart, the list plays the songs of
+        /// the decade's canon that this collection holds, and an artist it holds stands in for a missing
+        /// song. The chart fills the rest. <paramref name="Genre"/> narrows it to one genre's best-of list
+        /// and that genre's records. See <see cref="DecadeCanon"/>.</para>
+        ///
         /// <para>Composed as a list of paths, the same way <see cref="Shelf"/> is composed, because the order
         /// is decided in code and SQL is only asked to fetch the rows.</para>
         /// </summary>
-        public sealed record Chart(int Decade) : SmartPlaylistRule
+        /// <param name="Decade">The first year of the decade.</param>
+        /// <param name="Genre">One of the genres <see cref="DecadeCanon.GenresIn"/> names for the decade, or
+        /// null for the whole decade.</param>
+        public sealed record Chart(int Decade, string? Genre) : SmartPlaylistRule
         {
             /// <summary>Nothing here reads the heart. What the world plays is not the listener's opinion of
             /// it.</summary>
@@ -968,10 +1034,14 @@ public sealed partial class LibraryDatabase
             {
                 ArgumentNullException.ThrowIfNull(db);
 
-                var songs = RecordTurns.Taken(db.QueryDecadeChart(Decade), song => song.Folder)
-                    .Take(SmartPlaylists.MostSongs(SmartPlaylistKind.Decade))
-                    .Select(song => song.RelativePath)
-                    .ToList();
+                // The best-of list written for this decade (or this genre in it) first, then the chart. In a
+                // genre's list the chart draws from that genre's records only. See DecadeCanon.Compose.
+                var folders = Genre is null
+                    ? null
+                    : new HashSet<string>(db.FoldersOnGenre(Genre), StringComparer.OrdinalIgnoreCase);
+                var songs = DecadeCanon.Compose(
+                    DecadeCanon.For(Decade, Genre), db.SessionDecadeShelf(), Decade, folders,
+                    SmartPlaylists.MostSongs(SmartPlaylistKind.Decade), DecadeCanon.NamesComposers(Genre));
 
                 // Driven from the path list, for the reason Shelf.Compose gives and measures.
                 return new Composed(
@@ -1196,7 +1266,7 @@ public sealed partial class LibraryDatabase
             // Including those would make a top fifty of songs nobody listens to. Null is a song nobody has asked
             // about yet, and it is not in the chart either. The list fills in behind the sweep, so it does not claim
             // an answer it does not have yet.
-            SmartPlaylistKind.Decade => new Chart(id.Decade),
+            SmartPlaylistKind.Decade => new Chart(id.Decade, id.Genre),
 
             // This one combines all three.
             //

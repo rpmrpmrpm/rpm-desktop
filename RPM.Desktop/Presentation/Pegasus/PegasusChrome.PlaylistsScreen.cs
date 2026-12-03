@@ -277,7 +277,21 @@ public sealed partial class PegasusChrome
                 GeneratedListEntry(db, id), new ListCoverDoor.Generated(id), CardLine(id, owner, tracks), isExplicit)));
         }
 
-        var decades = shown.Where(s => s.Id.IsWithinDecade).Select(s => (PlaylistsCard)s.Card).ToList();
+        // A decade whose genres have lists of their own is a folder: its Best of list first, then the genres by
+        // name, as a mood's cuts are below. A decade with none is its list alone.
+        var decades = new List<PlaylistsCard>();
+        foreach (var (id, card) in shown.Where(s => s.Id.IsWithinDecade && s.Id.Genre is null))
+        {
+            var genres = shown.Where(s => s.Id.Kind == SmartPlaylistKind.Decade && s.Id.Decade == id.Decade
+                                          && s.Id.IsWithinGenre)
+                              .Select(s => s.Card)
+                              .OrderBy(c => c.Entry.Name, StringComparer.CurrentCultureIgnoreCase)
+                              .ToList();
+            decades.Add(genres.Count == 0
+                ? card
+                : AppFolder("decade:" + id.Decade.ToString(System.Globalization.CultureInfo.InvariantCulture), card.Entry.Name,
+                            FolderFace.Decades, [card, .. genres]));
+        }
         var decadesFolder = decades.Count == 0
             ? null
             : AppFolder("decades", SmartPlaylistFace.DecadesFolderName, FolderFace.Decades, decades);

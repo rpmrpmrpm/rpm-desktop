@@ -6785,7 +6785,1513 @@
   </data>
   <data name="Playlists_DecadesFolder" xml:space="preserve">
     <value>年代</value>
-    <comment>Pinned folder in the playlist tree holding one folder per decade, each with that decade's mood playlists.</comment>
+    <comment>Pinned folder in the playlist tree holding the decade playlists: one Best of list per decade, with that decade's genre lists under it.</comment>
+  </data>
+  <data name="Playlists_DecadeShort" xml:space="preserve">
+    <value>{0}年代</value>
+    <comment>How a decade is written in the names of the decade playlists. {0} is the last two digits of the decade, e.g. 90 for the 1990s, so English reads 90's. Used inside Playlists_DecadeBestOf and Playlists_DecadeInGenre.</comment>
+  </data>
+  <data name="Playlists_DecadeBestOf" xml:space="preserve">
+    <value>{0}精选</value>
+    <comment>Name of the playlist of one decade's best songs, in the Decades folder. {0} is the decade as Playlists_DecadeShort writes it, e.g. 90's, so English reads Best of the 90's.</comment>
+  </data>
+  <data name="Playlists_DecadeInGenre" xml:space="preserve">
+    <value>{0}十年：{1}</value>
+    <comment>Name of the playlist of one genre's best songs in one decade. It sits under that decade's Best of playlist. {0} is the genre name, which is not translated, e.g. Rock. {1} is the decade as Playlists_DecadeShort writes it, e.g. 90's. English reads Decade in Rock: 90's.</comment>
+  </data>
+  <data name="Playlists_ArticleReadMore" xml:space="preserve">
+    <value>阅读更多</value>
+    <comment>Desktop playlist page: link under the first lines of a decade playlist's article. Opens the whole article.</comment>
+  </data>
+  <data name="DecadeArticle_1960" xml:space="preserve">
+    <value>20世纪60年代让流行音乐成了时代的主角：这个十年以扭扭舞开场，在伍德斯托克落幕，也彻底改写了一张唱片所能承载的意义。
+
+一切从单曲开始。在底特律，Berry Gordy 的 Motown 像一座金曲工厂，推出 The Supremes、The Temptations 和 Marvin Gaye；Phil Spector 为 The Ronettes 筑起他的"音墙"，纽约的词曲作者们则为所有人写歌。1964年，The Beatles 登陆美国，英国入侵随之涌来：The Rolling Stones、The Kinks、The Who、The Animals。Bob Dylan 为流行歌曲注入了良知，1965年在新港民谣节插上电吉他，把民谣摇滚一并带上了舞台。
+
+到了年代中期，专辑成了真正的画布。Rubber Soul、Pet Sounds、Blonde on Blonde 和 Sgt. Pepper's Lonely Hearts Club Band 把录音室变成乐器，多轨磁带、法兹效果器和西塔琴造就了任何乐队都无法现场重现的唱片。孟菲斯以 Stax、Otis Redding 和 Booker T. &amp; the M.G.'s 作答，Aretha Franklin 在马斯尔肖尔斯找到了自己的声音，James Brown 则把灵魂乐削减到只剩律动，由此诞生了放克。旧金山迎来了 Jefferson Airplane 与 Grateful Dead 的"爱之夏"，Jimi Hendrix 重新定义了电吉他，乡村音乐则献上了 Patsy Cline、Johnny Cash 和 Buck Owens。爵士乐也有自己的革命，从 John Coltrane 的 A Love Supreme 到走向电声的 Miles Davis；与此同时，巴西输出了波萨诺瓦，牙买加以斯卡回应。
+
+这个十年留下的，几乎就是我们今天所说的流行音乐的全部：自己写歌的乐队、作为宣言的专辑、作为一代人聚会的音乐节。1967年的蒙特雷和1969年的伍德斯托克定下了范式，而那十年里最好的唱片，至今听来依然像刚出炉的新闻。</value>
+    <comment>Article about the decade playlist 'Best of the 60's': the music of that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Rock" xml:space="preserve">
+    <value>短短十年，摇滚乐从青少年的舞蹈热潮变成了地球上最响亮的艺术形式，而它至今遵循的几乎每一条规则，都是在60年代写下的。
+
+这个十年开场时颇为安静。Elvis 退伍归来改唱抒情歌，Buddy Holly 已经离世，美国的摇滚乐变得温吞，但冲浪吉他依然锋利，领头的是 Dick Dale 那首颤音密集、浸满混响的"Misirlou"。在利物浦的 Cavern 俱乐部和汉堡的夜店里，英国的 beat 乐队靠着美国唱片学艺。1963到1964年 The Beatles 一炮而红，闸门随之打开：The Rolling Stones 用伦敦式的桀骜演绎芝加哥蓝调，The Kinks 在"You Really Got Me"里找到了失真的强力和弦，The Who 当台砸烂器材，The Animals 把一首古老的民谣变成了"The House of the Rising Sun"。美国则以 The Byrds 清亮的吉他声和成千上万支车库乐队回应。
+
+从1966年起，录音室成了舞台。Revolver 和 Sgt. Pepper's Lonely Hearts Club Band 把磁带、效果和编曲推到了前人未至之处，迷幻摇滚在大西洋两岸同时绽放：伦敦 UFO 俱乐部的 Pink Floyd，旧金山的 Jefferson Airplane 和 Grateful Dead，日落大道上的 The Doors。Jimi Hendrix 1966年来到伦敦，不到一年就重新定义了吉他；Cream 让三人编制成了重量级的格局；成排的 Marshall 音箱让纯粹的音量也成了音乐的一部分。1967年的蒙特雷流行音乐节把这一切聚到了同一个舞台上。
+
+十年的尾声，摇滚一边回归根源，一边变得更加沉重。The Band 的 Music from Big Pink 和 Creedence Clearwater Revival 深挖美国的土壤，而 Led Zeppelin 在1969年推出的两张专辑则直指下一个十年。1969年8月的伍德斯托克像是巅峰，12月的阿尔塔蒙特则像是宿醉。70年代的硬摇滚、前卫摇滚和创作歌手，全都是从这些年里走出来的。</value>
+    <comment>Article about the decade playlist 'Decade in Rock: 60's': what Rock did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Indie" xml:space="preserve">
+    <value>早在有人说出"独立音乐"这个词之前，60年代就有了自己的邪典唱片：发行时卖得很少，后来却几乎影响了之后的每一个人。
+
+守护神是 The Velvet Underground。他们1967年与 Nico 合作的首张专辑，名义上由 Andy Warhol 制作，封面是他画的那根香蕉，当时几乎没在排行榜上留下痕迹；但"Sunday Morning"和"Femme Fatale"这样的歌，成了所有重氛围、轻打磨的乐队的范本，1969年的第三张专辑又带来了低语般的"Pale Blue Eyes"。同年 Nico 自己的 Chelsea Girl 收录了"These Days"，作者是当时还是少年的 Jackson Browne。在西海岸，Love 的 Forever Changes 用弦乐和墨西哥街头乐队式的铜管包裹 Arthur Lee 那些不安的歌，以"Alone Again Or"开篇，在美国本土却卖得惨淡。
+
+英国也有自己的遗珠。The Zombies 在 Abbey Road 录完 Odessey and Oracle，却在它1968年发行之前就解散了；"Time of the Season"直到乐队不复存在才成为热门单曲。Syd Barrett 时期的 Pink Floyd 留下了两首奇思妙想的单曲"Arnold Layne"和"See Emily Play"，以及 The Piper at the Gates of Dawn，之后 Barrett 渐行渐远。Scott Walker 抛下了少女偶像的身份，从 Scott 到 Scott 4 做出一系列管弦乐编制、萦绕着 Brel 气息的专辑；The Kinks 的 Village Green Preservation Society 在商业上默默失败；1969年，Nick Drake 发行了几乎无人问津的 Five Leaves Left。在纽约，The Left Banke 用"Walk Away Renée"做出了巴洛克流行；在圣保罗，Os Mutantes 把热带主义变成了一场欢快的实验。
+
+这就是为什么这些唱片听起来像独立音乐的开端：听众很少，想法很大，声音只为少数真正在听的人而做。在之后的几十年里，朋克、后朋克和无数卧室乐队都找到了它们，其中许多专辑在再版中卖出的数量，远远超过当年。</value>
+    <comment>Article about the decade playlist 'Decade in Indie: 60's': what Indie did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Pop" xml:space="preserve">
+    <value>60年代把三分钟的单曲变成了一门艺术，从女子组合的心碎情歌、Motown 的精致打磨，到 Burt Bacharach 那些精巧的和弦。
+
+这个十年的流行乐诞生于写字楼里。在纽约，Carole King 与 Gerry Goffin、Barry Mann 与 Cynthia Weil、Ellie Greenwich 与 Jeff Barry 这些词曲搭档按订单量产青春交响曲：为 The Shirelles 写的"Will You Love Me Tomorrow"，为 The Crystals 写的"Then He Kissed Me"。Phil Spector 把吉他、钢琴和响板层层堆进他的"音墙"，再以 The Ronettes 的"Be My Baby"为之加冕。女子组合称霸一时，从 The Shangri-Las 的悲情戏剧到 Lesley Gore；在底特律，Holland-Dozier-Holland 为 The Supremes 写出一连串冠军单曲，让 Motown 如其口号所说，成了"美国青年之声"。
+
+随后英国人来了，流行乐不再只属于歌手，也属于乐队。1964年初，The Beatles 的"I Want to Hold Your Hand"打开了美国市场，伦敦紧接着送来了 Dusty Springfield、唱着"Downtown"的 Petula Clark 以及一波 beat 乐队。Burt Bacharach 与 Hal David 为 Dionne Warwick 写下"Walk On By"这样成熟优雅的歌，巴黎为 Françoise Hardy 的耶耶风倾倒，而在加州，Brian Wilson 带着 The Beach Boys 从冲浪歌曲走到 Pet Sounds 和那首"口袋交响曲""Good Vibrations"。阳光流行随之而来，有 The Mamas &amp; the Papas、The Turtles 和 The Association；The Monkees 则证明了电视可以凭空造出一支乐队。
+
+到了60年代末，流行乐一边追求野心，一边贩卖纯粹的甜味。泡泡糖流行在 The Archies 的"Sugar, Sugar"达到顶峰，这首热门歌出自一支卡通乐队；The 5th Dimension 则把音乐剧 Hair 的歌曲送上了榜首。这个十年留下的是手艺：作为作者的制作人，作为幕后明星的词曲作者，以及一大摞至今仍填满怀旧电台和婚礼歌单的旋律。</value>
+    <comment>Article about the decade playlist 'Decade in Pop: 60's': what Pop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Funk" xml:space="preserve">
+    <value>放克诞生于60年代末：James Brown 把乐队里的每件乐器都变成了鼓，律动本身成了歌曲。
+
+一切始于重心的转移。1965年的"Papa's Got a Brand New Bag"里，Brown 和他的乐队把力量重重压在小节的第一拍上，让吉他短促地切音而不是扫弦。两年后的"Cold Sweat"走到了尽头，这张唱片常被称为第一首真正的放克：只有一个和弦，铜管像打击乐一样戳刺，Clyde Stubblefield 的鼓和 Jimmy Nolen 刮擦般的吉他咬合成一个循环。到了1968年，Brown 唱出了"Say It Loud, I'm Black and I'm Proud"，放克从此不只有节拍，也有了态度。
+
+其他城市也在朝同一个方向走。在新奥尔良，Allen Toussaint 为 Lee Dorsey 创作并制作了"Ride Your Pony"，他的录音室乐队 The Meters 在1969年录下了简洁而富有弹性的器乐曲"Cissy Strut"和"Look-Ka Py Py"。Dyke &amp; the Blazers 用"Funky Broadway"给这种音乐起了名字，来自休斯敦的 Archie Bell &amp; the Drells 号召大家跳起"Tighten Up"，Stax 的 Bar-Kays 录下了"Soul Finger"。在旧金山，不分肤色、不分性别的 Sly &amp; the Family Stone 把摇滚吉他、迷幻色彩和福音和声倒进了"Dance to the Music"，Larry Graham 则用拇指敲击贝斯弦，开创了全新的打击式弹法。
+
+到1969年，放克已无处不在。The Isley Brothers 宣告"It's Your Thing"，Kool &amp; the Gang 发行了首张专辑，The Temptations 在"Cloud Nine"里走向迷幻，华盛顿的灵魂乐队 The Winstons 则在 B 面单曲"Amen, Brother"里藏了一段简短的鼓点，日后被嘻哈和丛林音乐的制作人无数次采样。70年代将带来 Parliament-Funkadelic、J.B.'s 和迪斯科舞池，但蓝图正是在这短短几年里画就的。</value>
+    <comment>Article about the decade playlist 'Decade in Funk: 60's': what Funk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Soul" xml:space="preserve">
+    <value>灵魂乐是60年代找到自己声音的方式：福音的激情被带进了情歌，一场运动的希望被送上了电台。
+
+Ray Charles 和 Sam Cooke 早在50年代末就证明了教堂里的唱法可以走进世俗音乐；1964年，Cooke 写下了比他活得更久的圣歌"A Change Is Gonna Come"。在底特律，Berry Gordy 的 Motown 为整个国家打造灵魂乐：一支后来被称为 Funk Brothers 的御用乐队，Smokey Robinson 和 Holland-Dozier-Holland 这样的词曲作者，以及从 The Temptations、Four Tops 到 Marvin Gaye 和少年 Stevie Wonder 的阵容。它精致、迷人，专为车载收音机而生，跨越了排行榜仍在划分的每一条界线。
+
+在孟菲斯，Stax 给出了更粗粝的回答。Booker T. &amp; the M.G.'s 是一支在种族隔离城市里黑白同台的乐队，为 Otis Redding、Sam &amp; Dave 和 Carla Thomas 伴奏，铜管像一记重拳。Atlantic 的 Jerry Wexler 先把 Wilson Pickett 派到 Stax 录下"In the Midnight Hour"，又把他送到阿拉巴马州马斯尔肖尔斯的 FAME 录音室；1967年，Aretha Franklin 正是在那里终于找到了让她成为"灵魂乐女王"的声音。Percy Sledge 的"When a Man Loves a Woman"出自阿拉巴马的同一个角落，而在芝加哥，Curtis Mayfield 为 The Impressions 写下了"People Get Ready"这样的民权运动圣歌。
+
+十年的尾声沉重无比。1967年12月，Otis Redding 在空难中丧生，就在他录完"(Sittin' On) The Dock of the Bay"之后不久，这首歌成了他的第一首冠军单曲。在 Motown，Norman Whitfield 把 The Temptations 带向迷幻灵魂乐，James Brown 则让听众大声喊出自己的骄傲。走出60年代的灵魂乐更自豪，也更具政治色彩，已经为 What's Going On、费城之声和70年代做好了准备。</value>
+    <comment>Article about the decade playlist 'Decade in Soul: 60's': what Soul did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_RB" xml:space="preserve">
+    <value>在灵魂乐接过这个名号之前，60年代初是节奏布鲁斯的天下：Ray Charles、Etta James、The Drifters，还有新奥尔良滚滚而来的钢琴。
+
+Ray Charles 以那个时代最全面的音乐家身份开启了这个十年。1960年，他把"Georgia on My Mind"唱成了自己的歌；一年后，"Hit the Road Jack"把一场情侣争吵变成了他与 Raelettes 的一唱一和。在芝加哥的 Chess，Etta James 用弦乐包裹她饱经蓝调磨砺的嗓音，唱出"At Last"。在纽约的 Atlantic，Leiber 与 Stoller 为 The Drifters 打造了"Save the Last Dance for Me"这样华丽、带拉丁风味的作品，主唱 Ben E. King 随后单飞，在1961年录下了"Stand by Me"。
+
+舞池决定节奏。Hank Ballard 的"The Twist"在1960年被 Chubby Checker 唱成一股热潮，随后是 Carole King 和 Gerry Goffin 为 Little Eva 写的"The Loco-Motion"，以及 The Isley Brothers 喧闹的"Twist and Shout"。新奥尔良保持着自己的摇摆：Allen Toussaint 制作了 Ernie K-Doe 的"Mother-in-Law"和 Lee Dorsey 的"Ya Ya"，Irma Thomas 则在 Stones 让它出名之前录下了"Time Is on My Side"。早期的 Motown 也说着 R&amp;B 的语言：The Marvelettes 的"Please Mr. Postman"是这家厂牌的第一首流行榜冠军，Mary Wells 唱起了"My Guy"。在孟菲斯，Booker T. &amp; the M.G.'s 录下了"Green Onions"，这段风琴律动至今听来依旧潇洒自如。
+
+到了年代中期，这些唱片已成为英国乐队的曲库，从翻唱"Twist and Shout"的 The Beatles，到在 Chess 和新奥尔良的唱片堆里淘宝的 The Rolling Stones。在美国，这种音乐沉淀为灵魂乐，1969年 Billboard 也把节奏布鲁斯榜改用了这个名字。60年代初始终是一座桥梁，连接着50年代的 jump 乐队和此后一切带着律动的音乐。</value>
+    <comment>Article about the decade playlist 'Decade in R&amp;B: 60's': what R&amp;B did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_ElectronicDance" xml:space="preserve">
+    <value>机器在60年代到来了：磁带循环、振荡器和最早的 Moog 合成器，比任何人想到要随之起舞早了好些年。
+
+大多数人听到的第一段电子音乐来自电视和收音机。在伦敦，BBC Radiophonic Workshop 用磁带、测试振荡器和耐心制造声音；1963年，Delia Derbyshire 亲手剪接磁带，把 Ron Grainer 为 Doctor Who 写的乐谱变成了史上最著名的主题曲之一。一年前，制作人 Joe Meek 已经让 The Tornados 那首以嗡嗡作响的 clavioline 领奏的"Telstar"登上了大西洋两岸排行榜的榜首。1966年，The Beatles 用磁带循环搭起了"Tomorrow Never Knows"，流行乐开始侧耳倾听。
+
+接着，合成器登场了。Robert Moog 的模块化乐器在60年代中期问世，随之而来的是这个十年里一些最古怪也最迷人的唱片：Perrey and Kingsley 在1966年用磁带循环拼成的 The In Sound from Way Out!，Mort Garson 的 The Zodiac: Cosmic Sounds，以及 Morton Subotnick 为 Buchla 合成器创作的 Silver Apples of the Moon。1968年，Wendy Carlos 的 Switched-On Bach 用 Moog 演奏巴赫，机智而精准，意外大卖，也让合成器从此出名。在巴黎，Pierre Henry 与 Michel Colombier 在"Psyché Rock"里让电子音色与摇滚节拍正面交锋；在纽约，Silver Apples 用自制振荡器配上鼓手演出；在伦敦，White Noise 发行了 An Electric Storm。
+
+到了1969年，Moog 已经出现在 Gershon Kingsley 的"Popcorn"和 Dick Hyman 的"The Minotaur"这样的流行趣味唱片里。它当时还只是个新奇玩意儿，但70年代会把它变成一种语言：Kraftwerk、Tangerine Dream，然后是 Giorgio Moroder，把这些声音带上了舞池。</value>
+    <comment>Article about the decade playlist 'Decade in Electronic / Dance: 60's': what Electronic / Dance did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Jazz" xml:space="preserve">
+    <value>60年代的爵士乐同时奔向四面八方：Coltrane 的精神高峰、Ornette Coleman 的自由、波萨诺瓦的清凉，以及 Miles Davis 的电声未来。
+
+这个十年开场时，一切规则都悬而未决。Ornette Coleman 的 Free Jazz 由两支四重奏同时演奏录成，1961年发行，为一场运动命了名。同一年，John Coltrane 用高音萨克斯把"My Favorite Things"变成了一段催眠般的冥想，Bill Evans Trio 则录下了那些通透动人的现场，后来以 Sunday at the Village Vanguard 和 Waltz for Debby 发行。Coltrane 在 Impulse! 的每张唱片都走得更远，直到1965年的 A Love Supreme，这首四个乐章的祈祷成了史上最受喜爱的爵士专辑之一。
+
+与此同时，Blue Note 正迎来黄金时代。Lee Morgan 的"The Sidewinder"意外走红，Horace Silver 写下"Song for My Father"，Herbie Hancock 交出了"Cantaloupe Island"和 Maiden Voyage，Wayne Shorter 的 Speak No Evil 则把作曲的标杆抬得更高。爵士乐也借巴西登上了排行榜：1962年，Stan Getz 与 Charlie Byrd 的 Jazz Samba 把波萨诺瓦带进美国，随后 Getz/Gilberto 推出了"The Girl from Ipanema"。风琴与律动挤满了俱乐部，从 Jimmy Smith 到 Ramsey Lewis 的"The 'In' Crowd"；Vince Guaraldi 写下了"Linus and Lucy"；Nina Simone 的歌声则让爵士、蓝调和抗议仿佛同一种语言。
+
+后半个十年属于探索者。Miles Davis 组建了与 Wayne Shorter、Herbie Hancock、Ron Carter 和 Tony Williams 的第二个伟大五重奏。Coltrane 于1967年去世，他的精神之路由 Pharoah Sanders 和 Alice Coltrane 延续。随后 Miles 插上了电：1969年的 In a Silent Way，以及同年8月那些后来成为 Bitches Brew 的录音。融合爵士、70年代和一批全新的听众，已在前方等候。</value>
+    <comment>Article about the decade playlist 'Decade in Jazz: 60's': what Jazz did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Blues" xml:space="preserve">
+    <value>60年代，蓝调找到了第二批听众：芝加哥的电声大师们继续录下经典，而伦敦和加州的年轻乐队则把这些唱片变成了摇滚。
+
+芝加哥的 Chess 唱片依然是核心。Willie Dixon 为 Howlin' Wolf 创作并制作了一连串歌曲，"Spoonful"、"Back Door Man"、"The Red Rooster"，成了一代人的基石；1964年，Wolf 自己的"Killing Floor"接踵而至。Muddy Waters 于1960年登上新港爵士音乐节，那张现场专辑把他的乐队带给了新的听众。Buddy Guy 和 Otis Rush 把吉他推向更猛烈、更高亢的境地，Koko Taylor 在"Wang Dang Doodle"里纵情咆哮，Junior Wells 则在 Buddy Guy 的协助下为 Delmark 录下了 Hoodoo Man Blues。在别处，John Lee Hooker 用"Boom Boom"跺出节拍，Jimmy Reed 慵懒的 shuffle 成了酒吧乐队的必备曲目，B.B. King 的 Live at the Regal 则定义了一场蓝调演出能达到的高度。
+
+民谣复兴运动去寻找这种音乐的根，结果找到了活着的传奇：Mississippi John Hurt 和 Son House 被重新发现，并被请上了音乐节的舞台。在英国，这些唱片被当作经文来研读。Alexis Korner 撑起了一片俱乐部场景，The Rolling Stones 以 Muddy Waters 的一首歌为乐队命名，1966年 John Mayall 与 Eric Clapton 合作的 Bluesbreakers 专辑更让蓝调吉他成了一种崇拜。Peter Green 的 Fleetwood Mac 紧随其后。在美国，The Paul Butterfield Blues Band 把芝加哥带给了民谣听众，Canned Heat 唱着"On the Road Again"上路，Janis Joplin 则在蒙特雷撕心裂肺地唱出"Ball and Chain"。
+
+在 Stax，Albert King 在 Booker T. &amp; the M.G.'s 的伴奏下录制了 Born Under a Bad Sign；而在十年的最后时刻，B.B. King 的"The Thrill Is Gone"加入弦乐，赢得了更广泛的听众。蓝调摇滚、硬摇滚和重金属，全都建立在这十年的唱片之上。</value>
+    <comment>Article about the decade playlist 'Decade in Blues: 60's': what Blues did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Country" xml:space="preserve">
+    <value>60年代的乡村音乐一分为二，而两边都变得更好了：纳什维尔丝绒般的弦乐，和贝克斯菲尔德铮铮作响的 Telecaster 吉他。
+
+在纳什维尔，制作人 Owen Bradley 和 Chet Atkins 把小提琴和钢棒吉他往后放，请来了弦乐、轻柔的伴唱合唱和低吟唱法。这种后来被称为"纳什维尔之声"的风格，给了 Patsy Cline "I Fall to Pieces"和"Crazy"，后者出自一位名叫 Willie Nelson 的年轻词曲作者之手；也把 Eddy Arnold 的"Make the World Go Away"送进了流行榜深处。Roger Miller 的"King of the Road"证明这座城市也懂幽默，而从录音室吉他手变成明星的 Glen Campbell，让 John Hartford 的"Gentle on My Mind"和 Jimmy Webb 的"Wichita Lineman"听起来像是美国最孤独的地方。
+
+在加州，贝克斯菲尔德用更响亮的声音作答。Buck Owens 以 Telecaster 和强劲的反拍打造出明亮、奔放的声音，代表作有后来被 The Beatles 翻唱的"Act Naturally"，以及"I've Got a Tiger by the Tail"。曾在圣昆廷监狱服刑的 Merle Haggard 写下了"Mama Tried"和"Okie from Muskogee"。Johnny Cash 则独立于两大阵营之外：1963年的"Ring of Fire"，随后是在监狱录制的 At Folsom Prison 和 At San Quentin，后者为他带来了"A Boy Named Sue"。
+
+女性也发出了自己的声音。Loretta Lynn 以乡村电台前所未闻的坦率唱出"Don't Come Home A-Drinkin' (With Lovin' on Your Mind)"，Tammy Wynette 以"Stand by Your Man"回应，Jeannie C. Riley 在"Harper Valley PTA"里讽刺小镇的虚伪，Bobbie Gentry 的"Ode to Billie Joe"成了全美争论不休的谜团，Dolly Parton 则在1967年加入了 Porter Wagoner 的电视节目。十年将尽之时，摇滚来到了纳什维尔：The Byrds 的 Sweetheart of the Rodeo 和 Bob Dylan 的 Nashville Skyline 打开了通往乡村摇滚的道路，不久之后，又通向了"法外之徒"乡村。</value>
+    <comment>Article about the decade playlist 'Decade in Country: 60's': what Country did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Folk" xml:space="preserve">
+    <value>60年代的民谣复兴让每家咖啡馆都有一把木吉他、每座校园都有一首抗议歌曲，随后它插上了电，永远地改变了摇滚。
+
+中心是格林威治村，Gerde's Folk City 和 Gaslight 这样的俱乐部向任何一个带着吉他和歌谣的人敞开舞台。Joan Baez 纯净的女高音让她在1960年成为这场复兴的第一位明星，Peter, Paul and Mary 把民谣送上了排行榜榜首，而从明尼苏达来的年轻人 Bob Dylan 重写了规则：1963年的 The Freewheelin' Bob Dylan 收录了"Blowin' in the Wind"和"A Hard Rain's a-Gonna Fall"，随后又有了"The Times They Are a-Changin'"。民谣成了民权运动的配乐之一：1963年的华盛顿大游行上，Dylan、Baez 以及 Peter, Paul and Mary 都登台献唱，Phil Ochs 和 Buffy Sainte-Marie 则写下了反战歌曲。
+
+接着，音箱打开了。The Byrds 把 Dylan 的"Mr. Tambourine Man"和 Pete Seeger 的"Turn! Turn! Turn!"变成了吉他叮当作响的热门单曲，Dylan 在1965年的新港民谣节换上电吉他，制作人 Tom Wilson 为 Simon &amp; Garfunkel 的"The Sound of Silence"叠录了乐队伴奏，把它送上了冠军宝座。在英国，Davy Graham 和 Bert Jansch 重新发明了木吉他，Donovan 成了明星，Pentangle 把民谣与爵士融为一体；1969年，Fairport Convention 的 Liege &amp; Lief 为"Matty Groves"这样的古老歌谣插上了电。加拿大送来了 Gordon Lightfoot、Leonard Cohen 和 Joni Mitchell，她的"Both Sides Now"最早是 Judy Collins 唱红的。
+
+到了十年尾声，民谣开始转向内心。Nick Drake 的 Five Leaves Left、Joni Mitchell 的 Clouds 以及 Crosby, Stills &amp; Nash 的和声预示着创作歌手时代的到来；在伍德斯托克，Joan Baez 和 Arlo Guthrie 在一片草地上为整整一代人歌唱。70年代那种自白式的创作，正是从这个十年的咖啡馆里直接生长出来的。</value>
+    <comment>Article about the decade playlist 'Decade in Folk: 60's': what Folk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Metal" xml:space="preserve">
+    <value>60年代的金属乐还没有名字，但到了这个十年的末尾，音箱更响了，riff 更重了，蓝调也被扭曲成了某种全新而充满威胁的东西。
+
+第一道裂缝出现在1964年：The Kinks 的 Dave Davies 划破了他那台小音箱的喇叭纸盆，找到了"You Really Got Me"里那种粗糙失真的强力和弦。The Who 把音量变成了武器，Marshall 造出越来越高的音箱墙，The Yardbirds 先后在 Jeff Beck 和 Jimmy Page 的带领下，把蓝调吉他变成了一场法兹与回授的风暴。1966和1967年，Jimi Hendrix 与 Cream 相继登场，riff 成了歌曲本身："Purple Haze"和"Sunshine of Your Love"至今仍是每个拿起电吉他的人的第一课。
+
+1968年，摇滚变重了。旧金山的 Blue Cheer 以碾压一切的音量翻唱了"Summertime Blues"，Iron Butterfly 把"In-A-Gadda-Da-Vida"拉长到占满整整一面唱片，Steppenwolf 的"Born to Be Wild"唱到了"heavy metal thunder"，这个词后来成了一整个流派的名字。Jeff Beck Group 的 Truth、Deep Purple 的首张专辑和 Vanilla Fudge 放慢速度的翻唱都指向同一个方向，The Beatles 在"Helter Skelter"里咆哮，而在底特律，MC5 和 The Stooges 的演奏比谁都更响、更生猛。
+
+接着是1969年。Led Zeppelin 一年之内发行了两张专辑，从"Communication Breakdown"到"Whole Lotta Love"，展示了一支蓝调乐队能承载多大的重量。Grand Funk Railroad 开始填满体育馆，而在伯明翰，一支名叫 Earth 的乐队改名为 Black Sabbath，他们的首张专辑于1970年2月面世。70年代的重金属，正是在这个十年的最后几年里诞生的。</value>
+    <comment>Article about the decade playlist 'Decade in Metal: 60's': what Metal did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Punk" xml:space="preserve">
+    <value>朋克还要再等好几年才出现，但60年代早已在美国的车库里把它发明了出来：三个和弦、一台廉价风琴、一脸不屑，再加上一声摔门。
+
+The Beatles 和 Stones 席卷美国之后，仿佛每个郊区都冒出了一支乐队，而其中最好的恰恰是最粗糙的。The Kingsmen 的"Louie Louie"1963年在波特兰几乎零成本录成，它能成为车库摇滚的圣歌，部分原因正是谁也听不清歌词。来自塔科马的 The Sonics 以至今仍让人吃惊的野蛮演奏"Psycho"和"Strychnine"，The Trashmen 吼出"Surfin' Bird"；1966年更是热门不断：? &amp; the Mysterians 带着 Vox 风琴的"96 Tears"、The Standells 的"Dirty Water"、Count Five 的"Psychotic Reaction"、The Seeds 的"Pushin' Too Hard"，还有来自英国的 The Troggs 那首原始的"Wild Thing"。在奥斯汀，13th Floor Elevators 尖叫着"You're Gonna Miss Me"；在西德，五名美国退伍军人组成的 The Monks 剃了修士头，敲打出"Monk Time"。
+
+在纽约，声音变得更加阴暗。在 Andy Warhol 羽翼下的 The Velvet Underground 于1967年发行了收录"I'm Waiting for the Man"的首张专辑，紧接着推出 White Light/White Heat，一堵失真之墙，以长达十七分钟的"Sister Ray"作结。在底特律一带，MC5 在 Grande Ballroom 现场录下了 Kick Out the Jams，而由 Iggy Pop 领衔、John Cale 担任制作的 The Stooges 则在1969年以"I Wanna Be Your Dog"和"No Fun"出道。
+
+当时，这些唱片大多只卖出了一两首单曲。但在1972年，Lenny Kaye 把这些车库乐队收进了合辑 Nuggets，其内页文字推动了"朋克"一词的流行；几年之后，Ramones 和 Sex Pistols 演奏的，正是这些乐队开了头的东西。Sex Pistols 甚至翻唱了"No Fun"。</value>
+    <comment>Article about the decade playlist 'Decade in Punk: 60's': what Punk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_AvantGarde" xml:space="preserve">
+    <value>60年代，先锋音乐走出了讲堂：自由爵士、磁带循环、音簇和简约主义，都落进了你可以带回家的唱片里。
+
+在音乐厅里，这个十年以一声尖叫开场。Krzysztof Penderecki 1960年为五十二件弦乐器写下的《广岛受难者的挽歌》，用密集的音簇和尖利的滑奏取代了旋律；György Ligeti 则以 Atmosphères 缓慢流转的声云和 Lux Aeterna 微光闪烁的合唱作答，两部作品都被 Stanley Kubrick 用在了《2001太空漫游》里。Karlheinz Stockhausen 用各国国歌和短波广播构筑了 Hymnen，Luciano Berio 的 Sinfonia 则把马勒、贝克特和 Swingle Singers 的人声编织成一幅密实的拼贴。Stockhausen 的面孔甚至出现在了 Sgt. Pepper's Lonely Hearts Club Band 的封面上。
+
+在加州和纽约，一个新的想法扎下了根：重复。Terry Riley 的 In C 于1964年首演，让几十个短乐句在稳定的脉冲上漂移；Steve Reich 在"It's Gonna Rain"里让两段街头布道者的磁带循环逐渐错位，由此发现了相位手法，随后又在"Come Out"里用一个年轻人的证词重复了这一实验。与此同时，爵士乐也被炸开了。Ornette Coleman 的 Free Jazz、Albert Ayler 狂喜的 Spiritual Unity、Cecil Taylor 的 Unit Structures、Sun Ra 的 Arkestra 和 John Coltrane 的 Ascension 撕碎了和弦进行，为灵魂而演奏。
+
+摇滚乐在听。John Cale 在与人共同创立 The Velvet Underground 之前，曾在 La Monte Young 的持续音乐团演奏，而"Sister Ray"就是一首漫长的回授圣歌。Frank Zappa 的 Mothers of Invention 以一段庞杂的声音拼贴结束了1966年的首张专辑，The Beatles 把"Revolution 9"放进了白色专辑，1969年 Captain Beefheart 发行了 Trout Mask Replica。氛围音乐、德国泡菜摇滚、No Wave 和噪音音乐，都将从这些种子里生长出来。</value>
+    <comment>Article about the decade playlist 'Decade in Avant-Garde: 60's': what Avant-Garde did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Reggae" xml:space="preserve">
+    <value>牙买加接连为60年代献上了三种新节奏：斯卡、洛克斯代迪和雷鬼，一个比一个更慢、更深沉、影响更远。
+
+斯卡随着1962年的独立一起到来。金斯敦的流动音响原本播放美国 R&amp;B，Clement "Coxsone" Dodd 和 Duke Reid 等制作人开始录制本地乐手来供应它们，把重音放在反拍上，配以短促切音的吉他和明亮的铜管组。由长号手 Don Drummond、萨克斯手 Tommy McCook 和 Roland Alphonso 组成的 The Skatalites 是这一流派的发动机，Prince Buster 用"Al Capone"带来了十足的派头，而在 Dodd 的 Studio One，一支名叫 The Wailers 的年轻组合于1964年凭"Simmer Down"拿下了第一首热门歌曲。同年，Chris Blackwell 制作的 Millie Small 单曲"My Boy Lollipop"红遍全球。
+
+1966年前后，速度慢了下来，贝斯走到了前台。洛克斯代迪更甜美、更有灵魂乐味道，适合贴身慢舞和人声和声：Alton Ellis 用"Rock Steady"为它命名，The Paragons 为 Duke Reid 的 Treasure Isle 厂牌录下了"The Tide Is High"，Desmond Dekker 则以"007 (Shanty Town)"为街头的 rude boy 们献上了一首圣歌。
+
+到1968年，节拍再次变化，变得更加顿挫，也有了自己的名字。Toots &amp; the Maytals 的"Do the Reggay"是最早使用这个词的唱片之一，Lee "Scratch" Perry 的 Upsetters 凭"Return of Django"在英国走红，Desmond Dekker 的"Israelites"在1969年登上英国榜首，并打进了美国前十。Trojan 唱片把这种声音带给了英国青年，Jimmy Cliff 录下了"Many Rivers to Cross"，舞台已为70年代的 The Harder They Come 和 Bob Marley 的崛起搭好。</value>
+    <comment>Article about the decade playlist 'Decade in Reggae: 60's': what Reggae did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Latin" xml:space="preserve">
+    <value>拉丁音乐度过了一个躁动的60年代：波萨诺瓦从里约轻声细语地传出，布加洛从纽约高声呐喊，而到了1969年，Santana 已经把这一切都接上了摇滚的电。
+
+波萨诺瓦是巴西一场安静的革命。João Gilberto 低回的嗓音和切分的吉他、Antonio Carlos Jobim 的歌曲和 Vinicius de Moraes 的歌词，把桑巴放慢成了呢喃，美国爵士乐为之倾倒。1962年，Stan Getz 与 Charlie Byrd 的 Jazz Samba 掀起热潮；1964年的 Getz/Gilberto 由 Astrud Gilberto 用英语唱出"The Girl from Ipanema"，把它带向了全世界。Sérgio Mendes &amp; Brasil '66 让 Jorge Ben 的"Mas que nada"成为国际热门。在巴西国内，电视歌曲节捧红了 Elis Regina 和 Chico Buarque；1968年，Caetano Veloso、Gilberto Gil 和 Os Mutantes 发起了热带主义运动，把巴西歌谣与迷幻摇滚混在一起。同年12月，军政府逮捕了 Caetano 和 Gil，此后几年他们流亡伦敦。
+
+在纽约，60年代初录下"Oye cómo va"的 Tito Puente 和 Eddie Palmieri 的乐队让舞厅座无虚席，Mongo Santamaría 演绎的 Herbie Hancock 作品"Watermelon Man"和 Ray Barretto 的"El Watusi"则闯进了流行榜。到了年代中期，纽约的年轻波多黎各裔开始把拉丁节奏与灵魂乐和英语歌词混合：拉丁布加洛为我们带来了 Joe Cuba Sextet 的"Bang Bang"、Pete Rodríguez 的"I Like It Like That"以及 Joe Bataan。1964年由 Johnny Pacheco 和 Jerry Masucci 创立的 Fania 唱片签下了一位名叫 Willie Colón 的少年长号手，他与歌手 Héctor Lavoe 合作的 El Malo，预示了那种很快被称作萨尔萨的更硬朗的声音。
+
+随后，西海岸也加入进来。由吉他手 Carlos Santana 领衔的旧金山乐队 Santana 把非洲古巴打击乐与蓝调摇滚融为一体，1969年8月在伍德斯托克奉上了一场传奇演出，并在同月发行了收录"Evil Ways"和"Jingo"的首张专辑。1970年，他们把"Oye Como Va"变成了摇滚经典，而70年代将属于萨尔萨和 Fania All-Stars。</value>
+    <comment>Article about the decade playlist 'Decade in Latin: 60's': what Latin did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_World" xml:space="preserve">
+    <value>60年代，人们开始把耳朵伸向更远的地方：Miriam Makeba 的南非、Ravi Shankar 的印度，还有一首登上美国榜首的日语歌。
+
+许多非洲的声音是经由流亡传向世界的。1960年被禁止返回南非的 Miriam Makeba，同年在她的第一张美国专辑里录下了"The Click Song"，1967年又把"Pata Pata"送进了美国排行榜。同样流亡海外的 Hugh Masekela 在1968年凭器乐曲"Grazing in the Grass"拿下美国冠军。1960年在布鲁塞尔，人称 Le Grand Kallé 的 Joseph Kabasele 与他的乐队 African Jazz 录下了"Indépendance Cha Cha"，庆祝刚果独立，刚果伦巴由此开始了它在整个非洲大陆的漫长统治。
+
+印度音乐经由 Ravi Shankar 来到西方。George Harrison 从1966年起跟他学习西塔琴，而他在1967年蒙特雷流行音乐节和两年后伍德斯托克的演出，让一代人认识了拉格。在印度本土，这是印地语电影歌曲的黄金时代，Lata Mangeshkar、Mohammed Rafi 和 Asha Bhosle 为 R.D. Burman 等作曲家献唱。在开罗，阿拉伯世界最受尊崇的歌喉 Umm Kulthum 于1964年唱出"Enta Omri"，这是她与 Mohammed Abdel Wahab 的首次合作；在贝鲁特，Fairuz 和 Rahbani 兄弟创作了"Zahrat al-Mada'en"这样的歌曲。希腊输出了 Mikis Theodorakis 的"Zorba's Dance"和 Manos Hadjidakis 为电影《痴汉艳娃》写的音乐；1963年，坂本九的"Sukiyaki"成为第一首登上 Billboard Hot 100 榜首的日语歌曲。
+
+"世界音乐"要到80年代才成为唱片店里的一个分类，但这个概念诞生于此：在这个十年里，一张来自约翰内斯堡、孟买、开罗或东京的唱片，可以在任何一台唱机上找到归宿。</value>
+    <comment>Article about the decade playlist 'Decade in World: 60's': what World did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Religious" xml:space="preserve">
+    <value>福音音乐是60年代音乐的动力舱：它是灵魂乐背后的声音、民权运动的歌声，而在1969年，一支来自伯克利的教会合唱团唱出了一首风靡全球的歌。
+
+在民权运动的岁月里，圣歌走上了街头。1963年的华盛顿大游行上，Mahalia Jackson 在马丁·路德·金发表演讲前不久登台献唱；以 Pops Staples 的颤音吉他和 Mavis Staples 浑厚嗓音为核心的芝加哥家族组合 The Staple Singers，在1965年为塞尔玛至蒙哥马利大游行写下了"Freedom Highway"。1963年，James Cleveland 与 Angelic Choir 录下了"Peace Be Still"，成为合唱福音的里程碑；Curtis Mayfield 则带着 The Impressions 把教堂搬进了灵魂乐，从"Amen"到"People Get Ready"。
+
+信仰也以意想不到的方式登上了流行榜。一位名叫 Jeanine Deckers 的比利时修女，以"微笑修女"之名，在1963年凭"Dominique"登上美国榜首。始终热爱福音音乐的 Elvis Presley 在1965年把1960年录制的"Crying in the Chapel"作为单曲发行，他的福音专辑 How Great Thou Art 为他赢得了第一座格莱美奖。Johnny Cash 在"Daddy Sang Bass"里唱一家人一起唱圣诗的故事，The Byrds 则用"Turn! Turn! Turn!"把《传道书》的经文送上了冠军宝座。
+
+这个十年以一个惊喜作结。1968年，北加州州立青年合唱团为筹措旅费，在伯克利的一座教堂里录了一张专辑；旧金山的一位电台 DJ 播放了其中一首古老圣诗的改编版，它以 The Edwin Hawkins Singers 的"Oh Happy Day"之名，在1969年红遍世界。同年，Larry Norman 发行了常被称为第一张基督教摇滚专辑的 Upon This Rock，Norman Greenbaum 的"Spirit in the Sky"则为福音讯息配上了法兹吉他。我们今天所知的当代福音与基督教流行音乐，正是从这里开始的。</value>
+    <comment>Article about the decade playlist 'Decade in Religious: 60's': what Religious did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Soundtrack" xml:space="preserve">
+    <value>60年代让电影音乐有了范儿：意大利西部片的口哨、James Bond 的铜管、Henry Mancini 的酷，还有替电影卖座的流行歌曲。
+
+两对搭档定义了这个十年的声音。在意大利，Ennio Morricone 为 Sergio Leone 的西部片配乐，从1964年的《荒野大镖客》到《黄金三镖客》和《西部往事》，口哨、铮铮作响的电吉他、甩鞭声、无词的女高音和合唱，把沙漠中的对峙变成了歌剧。在英国，John Barry 于1962年为《诺博士》编配了"James Bond Theme"，随后又以充满威胁感的铜管在由 Shirley Bassey 演唱的《金手指》、《雷霆谷》和《女王密使》中定义了007。他还凭《生来自由》拿下奥斯卡，并为《午夜牛郎》写下了孤独的口琴主题。
+
+好莱坞也有自己的大师。Bernard Herrmann 在1960年只用弦乐为《惊魂记》配乐，浴室一场戏里尖叫般的小提琴至今仍是影史上被模仿最多的段落。Henry Mancini 用《蒂凡尼的早餐》里的"Moon River"和《粉红豹》里蹑手蹑脚的萨克斯把爵士乐带上了银幕。Elmer Bernstein 的《豪勇七蛟龙》策马奔腾，Maurice Jarre 为《阿拉伯的劳伦斯》和《日瓦戈医生》写下的恢弘乐章为世界留下了"Lara's Theme"，Lalo Schifrin 则为电视剧写了五拍子的"Mission: Impossible"主题，又为《警网铁金刚》写下了爵士味十足的追车音乐。在法国，Michel Legrand 全程演唱的《瑟堡的雨伞》和 Francis Lai 的《一个男人和一个女人》让旋律成了主角。
+
+到了十年尾声，流行歌曲开始撑起电影。Simon &amp; Garfunkel 为《毕业生》定下了基调，《逍遥骑士》用 Steppenwolf 的"Born to Be Wild"等摇滚唱片组成原声，Harry Nilsson 演唱的"Everybody's Talkin'"成了《午夜牛郎》的声音，B.J. Thomas 则为《虎豹小霸王》唱起了 Burt Bacharach 的"Raindrops Keep Fallin' on My Head"。接下来，便是70年代那些大片的宏伟配乐。</value>
+    <comment>Article about the decade playlist 'Decade in Soundtrack: 60's': what Soundtrack did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1960_Musical" xml:space="preserve">
+    <value>60年代的音乐剧为流行乐留下了一些最经得起时间考验的歌曲，从 Fiddler on the Roof、Funny Girl 到 Hair 的嬉皮摇滚。
+
+这个十年开场时，百老汇状态正佳。1960年的 Camelot 由 Richard Burton 和 Julie Andrews 主演，Robert Goulet 唱出了"If Ever I Would Leave You"。Bye Bye Birdie 调侃了摇滚乐和 Elvis 应征入伍的风波，Lionel Bart 的 Oliver! 同年在伦敦首演，后来又征服了百老汇；Stephen Sondheim 首部包揽词曲的作品 A Funny Thing Happened on the Way to the Forum 于1962年上演，由 Zero Mostel 主演，开场曲正是"Comedy Tonight"。
+
+1964年是非凡的一年。Hello, Dolly! 让 Carol Channing 成为传奇，Louis Armstrong 录制的同名歌曲更把 The Beatles 从美国榜首挤了下来。Barbra Streisand 凭 Funny Girl 里的"People"和"Don't Rain on My Parade"一跃成为巨星，Zero Mostel 带领 Fiddler on the Roof 唱出"If I Were a Rich Man"，迪士尼的《欢乐满人间》配上 Sherman 兄弟的歌曲，为 Julie Andrews 赢得了奥斯卡。一年后，电影版《音乐之声》成了一种现象。Man of La Mancha 带来了"The Impossible Dream"，Sweet Charity 让 Shirley Bassey 唱红了"Big Spender"，Kander 与 Ebb 的 Cabaret 则由 Joel Grey 饰演司仪，以一丝寒意回望魏玛时期的柏林。
+
+随后，反主流文化走上了舞台。Hair 于1967年在外百老汇首演，1968年登上百老汇，配以 Galt MacDermot 的摇滚乐谱；1969年，The 5th Dimension 把"Aquarius / Let the Sunshine In"送上了冠军。迪士尼的《奇幻森林》和 Sherman 兄弟的《飞天万能车》让全家人一起歌唱，而 The Who 在1969年推出的 Tommy，则预示了下一个十年的摇滚歌剧，其中就有 Jesus Christ Superstar。</value>
+    <comment>Article about the decade playlist 'Decade in Musical: 60's': what Musical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970" xml:space="preserve">
+    <value>七十年代把摇滚拆成了十几种新形态，把舞池变成了教堂，又把麦克风递给了布朗克斯。没有哪个年代比它更像它自己。
+
+这个年代开始于披头士解散的漫长阴影之下，结束时朋克、迪斯科和嘻哈都在争夺未来。在这之间，专辑成了一门艺术：Pink Floyd 的 The Dark Side of the Moon、Fleetwood Mac 的 Rumours、Stevie Wonder 的 Songs in the Key of Life，还有 Led Zeppelin 的第四张专辑，都是要戴上耳机、在黑暗中从头听到尾的作品。硬摇滚在 Black Sabbath 和 Deep Purple 手中愈发沉重，华丽摇滚把 David Bowie、T. Rex 和 Queen 变成了一场场大戏，而洛杉矶的月桂谷则为世界带来了 Joni Mitchell、Carole King 和 Eagles。
+
+黑人音乐迎来了黄金时期。Marvin Gaye 发问“What's Going On”，Al Green 和费城之声把灵魂乐打磨得如丝绸般顺滑，James Brown、Parliament 和 Sly Stone 则把放克的律动推向更深处。在纽约的俱乐部里，这种律动变成了迪斯科，到了七十年代末，Bee Gees、Donna Summer 和 Chic 统治了全世界的电台。牙买加通过 Bob Marley and the Wailers 把雷鬼送向世界，Kraftwerk 和 Giorgio Moroder 把流行乐接上了合成器，ABBA 则写出了一些史上最完美的流行歌曲。
+
+技术塑造了这一切。十六轨和二十四轨录音室让繁复华丽的制作成为可能，FM 电台和磁带把整张专辑带进汽车和卧室，12 英寸单曲让 DJ 有了拉长律动的空间。随后反弹到来：Ramones、Sex Pistols 和 The Clash 把摇滚削回三个和弦，而 DJ Kool Herc 在布朗克斯的派对则悄然发明了嘻哈。七十年代留下了体育场摇滚、俱乐部、混音，以及“谁都能组乐队”的信念，也就是此后几乎一切的源头。</value>
+    <comment>Article about the decade playlist 'Best of the 70's': the music of that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Rock" xml:space="preserve">
+    <value>七十年代的摇滚同时奔向所有方向：更重、更宏大、更精致，最后又更粗粝。它填满了体育场、双张专辑和深夜的 FM 电台。
+
+这个年代以六十年代巨头们的四散开场。Rolling Stones 录下了 Sticky Fingers 和 Exile on Main St.，The Who 在 Who's Next 里把合成器变成了雷鸣，Led Zeppelin 则凭 Led Zeppelin IV 和 Physical Graffiti 为此后五十年的硬摇滚下了定义。在英国，华丽摇滚带来了亮片和抓耳的旋律：David Bowie 的 Ziggy Stardust、T. Rex 的“Get It On”、Roxy Music 的艺术学院式时髦。前卫摇滚则走向反方向，投身长篇组曲和概念专辑，Pink Floyd 的 The Dark Side of the Moon 成为史上最经久不衰的专辑之一。
+
+美国用自己的声音回应。南方摇滚随 Lynyrd Skynyrd 和 The Allman Brothers Band 从杰克逊维尔和梅肯滚滚而来，Eagles 和 Fleetwood Mac 把加州摇滚打磨得近乎完美，Bruce Springsteen 的 Born to Run 让新泽西海岸听起来像一部史诗。Aerosmith、Kiss 和 Boston 证明了竞技场摇滚的商业力量，而 Queen 的“Bohemian Rhapsody”则证明，没人能预料一首热门歌曲会是什么样子。
+
+到了 1976 年，过度膨胀招来了清算。朋克从纽约的 Ramones 到伦敦的 Sex Pistols，让那些“恐龙”显得迟缓，幸存下来的乐队学会了加快脚步。Dire Straits、The Police 和 The Cars 以精干现代的姿态登场，Pink Floyd 用 The Wall 作答，AC/DC 的 Highway to Hell 则以最大音量为这个年代收尾。经典摇滚电台至今仍主要靠这十年撑着。</value>
+    <comment>Article about the decade playlist 'Decade in Rock: 70's': what Rock did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Indie" xml:space="preserve">
+    <value>七十年代的独立音乐还没有名字，但已经有了蓝图：小小的厂牌、廉价的单曲，以及更在乎理念而非排行榜的乐队。
+
+根源首先穿过美国。Big Star 在孟菲斯录下了两张完美却几乎无人问津的力量流行专辑 #1 Record 和 Radio City，Jonathan Richman 的 Modern Lovers 录下了“Roadrunner”，一封写给夜驾 128 号公路的情书。在纽约，围绕 CBGB 的场景为世界带来了 Television 的 Marquee Moon、Patti Smith 的 Horses 和 Talking Heads 的最早几张唱片：聪明、神经质、不以艺术学院出身为耻的吉他音乐。在克利夫兰，Pere Ubu 做出了更加古怪的东西。这些唱片起初很少成为热门，但都传到了对的耳朵里。
+
+随后，朋克撕碎了“必须有唱片公司”这条规矩。1977 年，Buzzcocks 自己发行了 Spiral Scratch EP，短短两年内，Rough Trade、Factory、Mute 和 Fast Product 就把自制单曲变成了一场运动。The Fall、Wire、Gang of Four 和 Magazine 把朋克的能量引向棱角分明、充满质疑的方向，The Raincoats 和 The Undertones 证明了做音乐没有唯一的方式，而在曼彻斯特，由 Martin Hannett 制作的 Joy Division 专辑 Unknown Pleasures 听起来前所未有。
+
+这是这个年代安静的遗产。后朋克、大学电台，以及 1980 年 1 月在英国推出的独立音乐排行榜这一构想本身，都直接从这些唱片中生长出来。把 Big Star 和 Joy Division 放在一起听，你就能听到此后每支独立乐队游走其间的两极：明亮的吉他叮当声，以及冰冷而美丽的不安。</value>
+    <comment>Article about the decade playlist 'Decade in Indie: 70's': what Indie did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Pop" xml:space="preserve">
+    <value>七十年代的流行乐由匠人打造、由明星演唱：斯德哥尔摩的 ABBA，钢琴前的 Elton John，每台收音机里的 Carpenters。这些歌至今仍响彻每一场婚礼。
+
+这个年代以温柔开场。Carole King 的 Tapestry、Carly Simon、James Taylor 和 Carpenters 让流行乐变得亲密而温暖，Karen Carpenter 的嗓音成了黄金标准；与 Bernie Taupin 合作写歌的 Elton John 则凭“Your Song”“Rocket Man”和“Crocodile Rock”成为那个时代最可靠的金曲制造者。在英国，华丽摇滚让流行乐重新响亮起来：Slade、Sweet、Mud 和 T. Rex 用一首首跺脚节奏、亮片满身的单曲挤满了排行榜。流行电台很少听起来如此自信。
+
+随后，ABBA 在 1974 年凭“Waterloo”赢得欧洲歌唱大赛，流行乐有了新的标杆。Benny Andersson 和 Björn Ulvaeus 写歌时既有工程师般的精确，又有浪漫主义者的心肠，“Dancing Queen”至今仍近乎完美。Fleetwood Mac 的 Rumours 把软摇滚推向巅峰，Bee Gees 以假声迪斯科明星的身份重塑自我，而长大成人的 Michael Jackson 携手 Quincy Jones，在 1979 年推出了直指八十年代的 Off the Wall。
+
+电视和电影的作用前所未有。Grease 把 John Travolta 和 Olivia Newton-John 变成了对唱机器，Saturday Night Fever 把迪斯科卖进了郊区，流行与舞曲的界线模糊到几乎无法分辨。Blondie 的“Heart of Glass”和 The Buggles 的“Video Killed the Radio Star”为这个年代收尾，也预告了即将到来的一切：合成器、音乐录像，以及作为纯粹影像的流行乐。</value>
+    <comment>Article about the decade playlist 'Decade in Pop: 70's': what Pop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Disco" xml:space="preserve">
+    <value>迪斯科诞生于纽约的同志、黑人和拉丁裔俱乐部，最后却统治了全世界。在那几年闪闪发光的日子里，四拍底鼓就是一切的声音。
+
+它的根源在灵魂乐，也在那些让人们通宵起舞的 DJ 场地里。David Mancuso 的 Loft，以及后来由 Larry Levan 打碟的 Paradise Garage，挑选音乐是为了舞池，而不是电台。费城国际唱片提供了模板：华丽的弦乐、永不停歇的踩镲、MFSB 的“TSOP”，还有 The O'Jays。1974 和 1975 年，The Hues Corporation、George McCrae、Gloria Gaynor 以及 Van McCoy 的“The Hustle”把这种声音送上了排行榜顶端。
+
+随后它走向全球。在慕尼黑，Giorgio Moroder 和 Pete Bellotte 为 Donna Summer 写出了“Love to Love You Baby”，接着是“I Feel Love”，一段完全由合成器生成、听起来像未来的脉动。Studio 54 于 1977 年开业，Saturday Night Fever 让 Bee Gees 成为这个年代的代言人，Nile Rodgers 和 Bernard Edwards 则把 Chic 打造成舞曲史上最优雅的乐队。Sylvester、Gloria Gaynor 的“I Will Survive”和 Sister Sledge 为这种音乐留下了欢乐与反抗的颂歌。
+
+反弹来得很难看。1979 年 7 月，芝加哥科米斯基公园的“迪斯科拆除之夜”上，一箱唱片在球场中央被炸毁，唱片业急忙与这个词划清界限。但这种音乐从未离开：它转入地下，又以芝加哥的浩室、纽约的车库舞曲、欧洲的意大利迪斯科和 Hi-NRG 重新归来。此后的每一个舞池，在某种意义上都是一间迪斯科舞厅。</value>
+    <comment>Article about the decade playlist 'Decade in Disco: 70's': what Disco did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Funk" xml:space="preserve">
+    <value>七十年代的放克一切围绕“一”展开：小节的第一拍，重重砸下，其余一切都紧紧扣在它周围。从 James Brown 到 Parliament，这是那个年代最深的律动。
+
+James Brown 在六十年代末就定下了规矩，1970 年他围绕十几岁的 Bootsy Collins 重组乐队，录下了“Get Up (I Feel Like Being a) Sex Machine”。Sly and the Family Stone 用浑浊而才华横溢的 There's a Riot Goin' On 回应了六十年代乐观情绪的消散，新奥尔良的 The Meters 和代顿的 Ohio Players 则证明放克可以来自任何地方。Curtis Mayfield 的 Super Fly 和 Isaac Hayes 的“Theme from Shaft”把这种声音带进了电影院。
+
+这个年代的中段属于大编制乐队。George Clinton 把 Parliament 和 Funkadelic 当作同一个宇宙计划的两面来经营，用 Mothership Connection 和“Give Up the Funk (Tear the Roof off the Sucker)”让母舰降落。Earth, Wind &amp; Fire 加入了铜管和灵性，Kool &amp; the Gang 凭“Jungle Boogie”走红，Stevie Wonder 在“Superstition”里的 clavinet 则成了每个放克乐手必学的 riff。War、Tower of Power、Average White Band 和 Commodores 也各自找到了自己的律动口袋。
+
+到了七十年代末，放克逐渐滑向迪斯科，也变得更加光滑：电台里有 Rick James 的“You and I”和 Chic，Zapp 则蓄势待发。但它真正的来世在于 break。嘻哈的第一代 DJ 循环播放这些唱片中的鼓点段落，James Brown 和 Parliament 的采样贯穿了此后数十年的说唱。放克并没有褪色，而是成了其他一切赖以站立的地板。</value>
+    <comment>Article about the decade playlist 'Decade in Funk: 70's': what Funk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Soul" xml:space="preserve">
+    <value>灵魂乐在七十年代长大成人。它变得关心政治、富有交响气质、深深地感性，最伟大的歌手们录下的专辑，至今听来仍像是与听者的私密对话。
+
+Motown 的艺人们首先赢得了自由。Marvin Gaye 1971 年的 What's Going On 把灵魂乐变成了一组关于战争、生态与信仰的套曲，Stevie Wonder 随后从 Talking Book 到 Songs in the Key of Life 的一连串专辑，或许是流行音乐史上最辉煌的连胜。Curtis Mayfield 和 Donny Hathaway 以柔情与刚毅歌唱黑人的生活，Bill Withers 则让“Ain't No Sunshine”和“Lean on Me”听起来如同古老的圣歌。
+
+在孟菲斯，Willie Mitchell 的 Hi Records 为 Al Green 的“Tired of Being Alone”和“Let's Stay Together”提供了温暖而从容的伴奏，Isaac Hayes 则把灵魂乐延展成长篇的管弦氛围。费城以 Kenny Gamble、Leon Huff 和 Thom Bell 作答：The O'Jays、Harold Melvin &amp; the Blue Notes、The Spinners 和 The Stylistics，满是弦乐、假声和一路通向迪斯科的律动。Barry White 低沉的嗓音和华丽的管弦乐把诱惑变成了一门艺术。
+
+Aretha Franklin、Gladys Knight &amp; the Pips、Roberta Flack 和 The Staple Singers 让福音的火焰与爵士的优雅始终处在核心。到这个年代末，灵魂乐分化为迪斯科、quiet storm 和八十年代的柔滑 R&amp;B，但这些唱片定下的标准，此后每一位灵魂歌手都要拿来衡量自己。五十年过去，它们听来依然真挚。</value>
+    <comment>Article about the decade playlist 'Decade in Soul: 70's': what Soul did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_RB" xml:space="preserve">
+    <value>正是在这里，灵魂乐变成了我们今天所熟知的 R&amp;B：慢摇情歌、甜美和声，还有一种名为 quiet storm 的深夜电台形式。
+
+随着年代推进，节奏布鲁斯变得更柔滑、更成熟。The Jackson 5 以“I'll Be There”高调开场，Roberta Flack 用“Feel Like Makin' Love”放慢了一切，Minnie Riperton 的“Lovin' You”凭借著名的哨音高音，展示了这种音乐能容纳多少温柔。声乐组合蓬勃发展：The Manhattans、The Emotions、Heatwave 和 Rose Royce 都留下了至今仍在每场家庭聚会上播放的歌曲。他们的秘诀是耐心：从不匆忙的律动，从容不迫的嗓音。
+
+Smokey Robinson 1975 年的专辑 A Quiet Storm 为一种新电台形式命名：播放缓慢浪漫 R&amp;B 的深夜节目，从华盛顿的 WHUR 电台传遍全国。这一形式捧红了 Teddy Pendergrass，他的个人唱片把卧室情歌变成了一场演出；它也离不开 The Isley Brothers 的“For the Love of You”、Marvin Gaye 的“Got to Give It Up”，以及由年轻的 Lionel Richie 主唱的 Commodores 名曲“Easy”。
+
+到 1979 年，八十年代 R&amp;B 的拼图已经就位。Chaka Khan 的“I'm Every Woman”、Peaches &amp; Herb 的“Reunited”和 Smokey 的“Cruisin'”都在电台热播，Michael Jackson 与 Quincy Jones 合作 Off the Wall，让“Rock with You”听起来是世界上最顺滑的东西。慢摇情歌、爱情对唱和精致的 R&amp;B 抒情曲，都从这里开始。</value>
+    <comment>Article about the decade playlist 'Decade in R&amp;B: 70's': what R&amp;B did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_OldSchoolHipHop" xml:space="preserve">
+    <value>嘻哈诞生于七十年代的布朗克斯，诞生在没有人录音的派对上。等到 1979 年它登上黑胶时，作为一种文化，它已经存在了六年。
+
+故事通常从 1973 年 8 月 11 日讲起：在塞奇威克大道 1520 号的活动室里，一场返校派对上，DJ Kool Herc 专门播放放克唱片里的 break，也就是乐队停下、只剩鼓点的短小段落，并在一个又一个 break 之间跳接，让舞者停不下来。Afrika Bambaataa 从布朗克斯河住宅区的帮派文化中建立了 Universal Zulu Nation，Grandmaster Flash 则把切音与混音打磨成一门精确的手艺。MC 们起初只是负责炒热气氛，后来开始独立押韵说唱。
+
+这些 DJ 播放的唱片才是这个年代真正的原声：James Brown 的“Give It Up or Turnit a Loose”、Incredible Bongo Band 的“Apache”、The Jimmy Castor Bunch 的“It's Just Begun”、Babe Ruth 的“The Mexican”、Dennis Coffey 的“Scorpio”。很多唱片默默无闻，有些甚至是摇滚唱片，但每一张都有一段能让全场沸腾的 break。与此同时，Gil Scott-Heron 和 The Last Poets 早已把节奏垫在了朗诵的诗句之下。
+
+然后，在 1979 年，它登上了黑胶。The Fatback Band 的“King Tim III (Personality Jock)”率先问世，几周后，The Sugarhill Gang 以重新演奏的 Chic 律动为基础的“Rapper's Delight”风靡全球。Kurtis Blow 的“Christmas Rappin'”由大厂牌发行，Funky 4 + 1 和 The Sequence 录下了首批唱片，Grandmaster Flash and the Furious Five 推出了“Superrappin'”。八十年代初的奠基者时代即将开启。</value>
+    <comment>Article about the decade playlist 'Decade in Old School Hip Hop: 70's': what Old School Hip Hop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_ElectronicDance" xml:space="preserve">
+    <value>七十年代，合成器走出了实验室，找到了自己的脉搏。杜塞尔多夫、慕尼黑、巴黎和东京共同打造了我们至今仍随之起舞的机器音乐。
+
+起初，电子音乐大多还只是新奇玩意或实验：Hot Butter 1972 年翻唱的“Popcorn”成为全球热门，而在柏林，Tangerine Dream 和 Klaus Schulze 用成排的合成器和音序器创作悠长飘渺的太空音乐。随后，来自杜塞尔多夫的 Kraftwerk 在 1974 年发行了 Autobahn，同名曲的剪辑版单曲把他们极简、机械律动的电子流行乐带到了德国以外的众多电台。Trans-Europe Express 和 The Man-Machine 让他们成为此后二十年最具影响力的乐队之一。
+
+在慕尼黑，Giorgio Moroder 让音序器为舞池服务，Donna Summer 1977 年的“I Feel Love”常被视为电子舞曲真正诞生的时刻。在法国，Jean-Michel Jarre 的 Oxygène 和 Space 的“Magic Fly”让合成器旋律成为畅销作品，Cerrone 的 Supernature 则把它们带进了迪斯科舞厅。Vangelis、富田勋和 Brian Eno 展示了这些新乐器能走多远，Eno 的 Music for Airports 更为氛围音乐命了名。
+
+这个年代以机器进入主流收尾。东京的 Yellow Magic Orchestra 在 1978 和 1979 年发行了最初的专辑，为日本乃至世界的合成器流行乐奠定了基础；Gary Numan 把“Are 'Friends' Electric?”和“Cars”送上英国榜首；M 的“Pop Muzik”登上美国榜首；Giorgio Moroder 为 Midnight Express 创作的配乐赢得了奥斯卡。合成器流行、Techno、浩室和 Electro，都能追溯到这些年。</value>
+    <comment>Article about the decade playlist 'Decade in Electronic / Dance: 70's': what Electronic / Dance did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Jazz" xml:space="preserve">
+    <value>七十年代，爵士乐通了电，随后流向四面八方：融合爵士、放克、ECM 空灵的钢琴，还有柔和的电台爵士。这是爵士乐学会面对一个大得多的房间说话的年代。
+
+Miles Davis 用 1970 年发行的 Bitches Brew 点燃了引信，这锅浓稠的电声“魔酿”让他的乐手们纷纷出走，组建了这个年代最重要的乐队。Wayne Shorter 和 Joe Zawinul 成立了 Weather Report，John McLaughlin 领导 Mahavishnu Orchestra，Chick Corea 创立 Return to Forever，而 Herbie Hancock 的 Head Hunters 凭借 clavinet 驱动的“Chameleon”，成为当时最畅销的爵士专辑之一。Billy Cobham、Stanley Clarke 和 Lenny White 把节奏组推到了摇滚的音量。
+
+并非所有人都插上了电。在慕尼黑，Manfred Eicher 的 ECM 厂牌录制着空灵、室内乐般的爵士，Keith Jarrett 1975 年的独奏现场 The Köln Concert 成了这个厂牌最受喜爱的唱片。Pharoah Sanders 和 Alice Coltrane 让灵性爵士的火焰持续燃烧，Sun Ra 把它送入轨道，Dexter Gordon 则在 1976 年从欧洲回到纽约，受到英雄般的欢迎。Jaco Pastorius 重新定义了电贝斯，Weather Report 的“Birdland”意外成为一首标准曲。
+
+这个年代的后半段让爵士更接近流行和灵魂乐。George Benson 的 Breezin' 登上 Billboard 专辑榜榜首，Grover Washington Jr.、Bob James、Roy Ayers 以及 Chuck Mangione 的“Feels So Good”占满了电台播放列表，年轻的 Pat Metheny 则开始了他在 ECM 的漫长旅程。纯粹主义者颇有怨言，但这些唱片打开的大门，通向柔顺爵士、爵士放克，乃至后来的嘻哈采样，再也没有关上。</value>
+    <comment>Article about the decade playlist 'Decade in Jazz: 70's': what Jazz did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Blues" xml:space="preserve">
+    <value>七十年代本不该是布鲁斯的年代，然而老一辈大师们录下了一些最硬朗的唱片，新一代人则把布鲁斯接上了体育场的音箱。
+
+英国布鲁斯热潮已经过了巅峰，但它的影响无处不在。Derek and the Dominos 的 Layla and Other Assorted Love Songs 由 Duane Allman 与 Eric Clapton 并肩演奏，骨子里是一张布鲁斯唱片；The Allman Brothers Band 的 At Fillmore East 让滑棒吉他听起来像人声。Johnny Winter、Rory Gallagher 和 ZZ Top 让十二小节布鲁斯保持响亮和鲜活，ZZ Top 的“La Grange”在 1973 年从得克萨斯一路摇摆而来；J.J. Cale 慵懒的塔尔萨曳步节奏，则教会了一代吉他手少弹几个音。
+
+元老们远未退场。B.B. King 在“The Thrill Is Gone”之后推出了一系列精致、配有管弦乐的专辑，把他带上电视、带进音乐厅。Albert King 为 Stax 录下 I'll Play the Blues for You，Freddie King 凭“Going Down”重拳出击，Bobby "Blue" Bland 的“Ain't No Love in the Heart of the City”成为这个年代最伟大的演唱之一。在芝加哥，Bruce Iglauer 于 1971 年创办 Alligator Records，为 Hound Dog Taylor and the HouseRockers 录音，之后又签下了 Koko Taylor 和 Albert Collins。
+
+这个年代最令人振奋的复出属于 Muddy Waters。1977 年，Johnny Winter 制作了 Hard Again，这是一场粗粝而咆哮的录音，让 Muddy 站在一支全力以赴的乐队前面，他重录的“Mannish Boy”依旧危险十足。Bonnie Raitt 和 Taj Mahal 把传统继续向前推进，而到这个年代末，一位名叫 Stevie Ray Vaughan 的得州年轻人已经在奥斯汀的俱乐部里大杀四方。</value>
+    <comment>Article about the decade playlist 'Decade in Blues: 70's': what Blues did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Country" xml:space="preserve">
+    <value>七十年代的乡村音乐一直在与自己争论：一边是精致的纳什维尔之声，一边是留起长发、夺回唱片主导权的“亡命之徒”。双方都留下了经典。
+
+纳什维尔的金曲工厂全速运转。Loretta Lynn 用“Coal Miner's Daughter”开启了这个年代，Conway Twitty 与 Loretta 的对唱成为排行榜上的常客，George Jones 和 Tammy Wynette 则唱出了他们自己婚姻的起起落落。Dolly Parton 在同一段短暂时间里写下了“Jolene”和“I Will Always Love You”，并在 1974 年离开 Porter Wagoner 的电视节目，独立成为巨星。Charlie Rich 的“Behind Closed Doors”和 Glen Campbell 的“Rhinestone Cowboy”展示了柔顺的 countrypolitan 风格能够跨界到多远。
+
+而在得克萨斯，一种更粗粝的东西正在酝酿。厌倦了纳什维尔制作人的 Willie Nelson 于 1975 年按自己的方式录下了 Red Headed Stranger，Waylon Jennings 也争取到了与自己乐队录音的权利。1976 年的合辑 Wanted! The Outlaws 收录了两人以及 Jessi Colter 和 Tompall Glaser 的作品，成为第一张获得白金认证的乡村专辑。Kris Kristofferson、Johnny Cash 和 Merle Haggard 则为这种音乐提供了诗人和叛逆者。
+
+乡村音乐也发现了一种更柔和、更开阔的声音。受与 Gram Parsons 合作影响的 Emmylou Harris 把酒馆乡村与民谣和摇滚融为一体，John Denver 用“Take Me Home, Country Roads”把乡村音乐卖给了全世界，Kenny Rogers 的“The Gambler”则把一首叙事歌曲变成了现象级作品。1979 年，The Charlie Daniels Band 在“The Devil Went Down to Georgia”里拉响小提琴，八十年代跨界热潮的舞台已经搭好。</value>
+    <comment>Article about the decade playlist 'Decade in Country: 70's': what Country did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Folk" xml:space="preserve">
+    <value>七十年代让民谣转向内心。六十年代的抗议歌曲让位给了唱作人：一把木吉他，一份坦白的勇气，还有一首首读来像私人信件的歌。
+
+这个年代以 Simon &amp; Garfunkel 的告别之作 Bridge Over Troubled Water 开场，很快又找到了新的声音。Joni Mitchell 1971 年的 Blue 为毫无防备的创作立下了标准，James Taylor 的“Fire and Rain”让心碎听起来温柔，Cat Stevens 的 Tea for the Tillerman 把民谣流行带到了世界各地。Don McLean 的“American Pie”把摇滚乐的历史写成了一首八分钟的民谣叙事曲，Crosby, Stills, Nash &amp; Young 时而和声、时而愤怒，Neil Young 的 Harvest 则把“Heart of Gold”送上了电台。
+
+英国的民谣场景更深沉、也更奇异。Nick Drake 的唱片在他生前几乎卖不出去，如今却听来永恒；John Martyn 在 Solid Air 里让木吉他穿过回声效果器；Fairport Convention 和 Steeleye Span 为古老的叙事歌谣插上电，甚至把“All Around My Hat”送进了排行榜。Sandy Denny 以及 Richard and Linda Thompson 让一条幽暗而十分英国的脉络得以延续。
+
+在美国，民谣与乡村和摇滚相遇。Gordon Lightfoot 的“If You Could Read My Mind”和“The Wreck of the Edmund Fitzgerald”、John Prine 冷幽默的首张专辑、Townes Van Zandt 安静的悲恸、Joan Baez 的“Diamonds &amp; Rust”，以及 Bob Dylan 凭 Blood on the Tracks 重回巅峰，都出自这个年代。它的遗产，是此后每一位独自抱着吉他走上舞台、说出真话的唱作人。</value>
+    <comment>Article about the decade playlist 'Decade in Folk: 70's': what Folk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Classical" xml:space="preserve">
+    <value>七十年代是古典音乐找到新的简朴的年代。简约主义、神圣简约主义，以及缓慢而光芒四射的交响曲，把音乐厅里的音乐带到了谁也没有料到的地方。
+
+对一代作曲家来说，战后先锋派的繁复已经走到尽头。在纽约，Steve Reich 和 Philip Glass 用缓慢变化的重复音型构建音乐，宛如光线在墙上缓缓移动。Reich 的 Drumming 以及随后 1976 年首演、由 ECM 录制的 Music for 18 Musicians 是这个年代的里程碑，Glass 与导演 Robert Wilson 合作的歌剧 Einstein on the Beach 则改变了“去听一晚歌剧”的含义。
+
+在爱沙尼亚，Arvo Pärt 在近乎沉默多年之后，于 1976 年带着“钟鸣”风格重新出现，那是由钟声般的三和弦与静止构成的音乐：Fratres、Tabula Rasa、Spiegel im Spiegel 以及 Cantus in Memory of Benjamin Britten 在两年内相继问世。在波兰，Henryk Górecki 于 1976 年写下第三交响曲“悲歌交响曲”，尽管更广泛的世界直到 1992 年才爱上它。Alfred Schnittke 的第一大协奏曲以黑色幽默把巴洛克、探戈与不协和音混在一起，Einojuhani Rautavaara 则在 Cantus Arcticus 中让录下的鸟鸣与管弦乐团对话。
+
+在别处，Dmitri Shostakovich 在 1975 年去世前写下了最后一部交响曲和中提琴奏鸣曲，Olivier Messiaen 在 Des canyons aux étoiles... 中描绘了犹他州的峡谷。John Adams 1978 年的 Shaker Loops 把简约主义的脉动带进了弦乐团。这也是唱片录音的黄金时代，但真正塑造了此后电影配乐、氛围音乐和现代古典音乐的，是这些安静而明亮的新作品。</value>
+    <comment>Article about the decade playlist 'Decade in Classical: 70's': what Classical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Metal" xml:space="preserve">
+    <value>重金属诞生于七十年代的英格兰工业重镇中部地区，伴随着一段听起来像工厂的 riff 和一声在其上嚎叫的嗓音。到 1979 年，它已经拥有了一支大军。
+
+1970 年，Black Sabbath 在伯明翰发行了两张专辑 Black Sabbath 和 Paranoid，发明了一种全新的沉重：Tony Iommi 缓慢而充满厄运感的 riff，Ozzy Osbourne 的哀嚎，以及关于战争、疯狂与神秘学的歌词。Led Zeppelin 和 Deep Purple 凭借“Immigrant Song”和 Machine Head 让硬摇滚更响、更快，这三支乐队至今仍被并称为这种音乐形式的奠基者。
+
+这个年代的中段让声音更加锋利。同样来自伯明翰的 Judas Priest 加入了双主音吉他、歌剧式的演唱，不久后又添上了成为金属乐制服的皮衣和铆钉。Ritchie Blackmore 的 Rainbow 引入了 Ronnie James Dio 和对奇幻题材的偏爱，Scorpions 和 UFO 让 riff 更加坚硬，Blue Öyster Cult 和 Kiss 则为美国带来了自己的重型剧场。澳大利亚的 AC/DC 把硬摇滚演奏得如此精简而无情，连金属乐迷也把他们视为自己人。
+
+接着是速度。Motörhead 1979 年的“Overkill”比之前几乎所有音乐都更响、更快，Van Halen 1978 年的首张专辑让 Eddie Van Halen 成为全世界被模仿最多的吉他手，而在英国，以 Iron Maiden、Saxon 和 Def Leppard 为代表的一批新乐队正准备爆发。英国重金属新浪潮、鞭挞金属，以及此后一切沉重的音乐，都可以直接追溯到这些唱片。把其中任何一张调大音量，这条血脉都清晰可闻。</value>
+    <comment>Article about the decade playlist 'Decade in Metal: 70's': what Metal did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Punk" xml:space="preserve">
+    <value>朋克作为一种纯粹的理念只存在了短短三年，却依然改变了一切。它快速、廉价、愤怒又好笑，它告诉一整代人：你们可以自己动手。
+
+它的根在底特律和纽约：七十年代初的 The Stooges 和 MC5，New York Dolls 邋遢的华丽摇滚，然后是包厘街 CBGB 周围的场景，Patti Smith、Television、Blondie 和 Talking Heads 都在那里演出。Ramones 是模板。他们 1976 年的首张专辑在半小时内塞进十四首歌，把摇滚乐削减到嗡嗡作响的吉他、泡泡糖式的旋律和一声吼出来的起拍。
+
+同一年，伦敦被点燃了。Malcolm McLaren 经纪的 Sex Pistols 在下午茶时段的电视节目上爆粗口，发行了“Anarchy in the U.K.”和“God Save the Queen”，只录了一张专辑就分崩离析。The Clash 把朋克与政治和雷鬼结合，The Damned 发行了英国第一首朋克单曲，Buzzcocks 自己出版了 EP，Siouxsie and the Banshees、The Jam、X-Ray Spex 和 The Slits 都诞生于同一场爆炸。Sniffin' Glue 这样的爱好者杂志和独立唱片店让它的传播速度远超音乐媒体的报道。
+
+到 1978 年，第一波浪潮已经燃尽，朋克开始分裂为后朋克、新浪潮、Oi! 和硬核。在北爱尔兰，Stiff Little Fingers 和 The Undertones 证明朋克属于任何地方；1979 年 The Clash 的 London Calling 展示了这种音乐能走多远；而在加州，Black Flag 和 Dead Kennedys 正在打造更快、更狠的东西。每一个自主厂牌、每一场地下室演出、每一支只学会三个和弦就照样开干的乐队，都欠它一份情。</value>
+    <comment>Article about the decade playlist 'Decade in Punk: 70's': what Punk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_AvantGarde" xml:space="preserve">
+    <value>七十年代是拒绝规则的音乐人的黄金时代，从骑着同一段律动跑上二十分钟的德国乐队，到艺术学院里的捣鼓者和宇宙爵士的先知。
+
+在西德，一代人决心建立属于自己的文化，既摆脱英美摇滚，也摆脱国家的过去，他们创造了被英国媒体称为 krautrock 的音乐。科隆的 Can 把数小时的即兴剪辑成 Tago Mago 和 Ege Bamyasi 里催眠般的律动，Faust 在维梅一座改建的校舍里剪碎磁带也剪碎类型，Neu! 的“Hallogallo”则为世界带来了 motorik 节拍。Cluster 和 Harmonia 让电子音乐变得田园而奇异。
+
+在英国和美国，局外人同样蓬勃生长。Captain Beefheart、Frank Zappa 和匿名的 The Residents 让摇滚像梦一样超现实，Robert Wyatt 的 Rock Bottom 把个人悲剧化为漂浮的美，离开 Roxy Music 后的 Brian Eno 则发明了一个又一个方法，从他的 Oblique Strategies 卡片到氛围音乐。David Bowie 与 Eno 合作，用无词而幽深的器乐曲填满了 Low 的 B 面。
+
+爵士乐也有自己的幻想家。Sun Ra 在 Space Is the Place 中带着他的 Arkestra 往返土星，Art Ensemble of Chicago 演奏他们所称的“伟大黑人音乐”，从远古到未来，而在纽约下城的阁楼里，新一代自由爵士乐手找到了工作的空间。这个年代末，Suicide、Pere Ubu、Devo 和 Throbbing Gristle 把实验精神带进了朋克的废墟，后朋克、工业音乐和大部分电子音乐正是从那里开始的。</value>
+    <comment>Article about the decade playlist 'Decade in Avant-Garde: 70's': what Avant-Garde did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Reggae" xml:space="preserve">
+    <value>七十年代，雷鬼走出金斯敦，征服了世界，承载它的是 Bob Marley 的歌声、沉重的 one drop 节奏，以及信仰与抵抗的讯息。
+
+这个年代开始时，雷鬼还是牙买加本土的流行音乐，但已经人才辈出。Perry Henzell 1972 年由 Jimmy Cliff 主演的电影 The Harder They Come 及其原声带，收录了 Cliff、Desmond Dekker、The Melodians 以及 Toots and the Maytals 的作品，把这种声音介绍给了海外听众。随后，Chris Blackwell 的 Island Records 签下 The Wailers，于 1973 年发行 Catch a Fire，像包装一支摇滚乐队那样推出了一支牙买加乐队。
+
+Bob Marley 成为这种音乐的全球先知。Peter Tosh 和 Bunny Wailer 离队单飞之后，Bob Marley &amp; the Wailers 录下了 Natty Dread、Rastaman Vibration、Exodus 和 Kaya，“No Woman, No Cry”和“Three Little Birds”等歌曲把拉斯塔法里信仰带到了全世界。Burning Spear、Culture、The Abyssinians、Third World 和 Toots and the Maytals 各自燃起了自己的火焰，根源雷鬼成了一场精神与政治觉醒的原声。
+
+在歌手背后，制作人们正在重新定义唱片。Lee "Scratch" Perry 在他的 Black Ark 录音室、King Tubby 在他的调音台前，把歌曲拆解成回声与低音，发明了 dub，而 sound system 则让这些版本成为一种文化。雷鬼传到伦敦，Steel Pulse、Aswad、Janet Kay 的 lovers rock 和 Linton Kwesi Johnson 的 dub 诗歌赋予它英国的声音；它也传进了朋克，朋克借走了它的低音和反叛。dub 的理念至今仍贯穿于混音文化、嘻哈和电子音乐之中。</value>
+    <comment>Article about the decade playlist 'Decade in Reggae: 70's': what Reggae did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Latin" xml:space="preserve">
+    <value>七十年代是萨尔萨的年代：纽约的 Fania 唱片把非裔古巴音乐变成了一整代拉丁裔的声音，而浪漫情歌歌手则统治着从马德里到墨西哥城的电台。
+
+在纽约，Johnny Pacheco 和 Jerry Masucci 的 Fania 厂牌聚集了全城最好的乐手，Fania All-Stars 1971 年在 Cheetah 俱乐部的演出被拍成纪录片 Our Latin Thing，让“萨尔萨”这个词迎来了属于它的时刻。Willie Colón 和 Héctor Lavoe 写出了“Calle Luna, Calle Sol”这样的街区颂歌，Lavoe 单飞后的“El Cantante”则成了萨尔萨的伟大自画像。Celia Cruz 加入 Fania 大家庭，成为萨尔萨女王，Eddie Palmieri 和 Ray Barretto 则把这种音乐推向爵士与实验。
+
+Rubén Blades 带来了讲故事的笔。他与 Willie Colón 合作的 1978 年专辑 Siembra 收录了“Pedro Navaja”和“Plástico”，成为史上最畅销的萨尔萨唱片之一，也为这一类型注入了社会良知。与此同时，在美国西海岸，Carlos Santana 把拉丁打击乐与摇滚吉他融合，在 1970 年的 Abraxas 中把 Tito Puente 的“Oye Como Va”带给了全世界的听众。
+
+浪漫情歌从西班牙一路统治到阿根廷。Julio Iglesias、Camilo Sesto、Nino Bravo 以及 Mocedades 为数以百万计的听众歌唱，Mocedades 的“Eres tú”在 1973 年欧洲歌唱大赛中获得第二名；José José 的“El triste”和 Juan Gabriel 的歌曲让墨西哥成为拉丁流行乐的心脏，智利的 Los Ángeles Negros 则把心碎变成了一首首热门歌曲。Joan Manuel Serrat 和 Mercedes Sosa 把诗歌与抗议带遍整个西语世界。七十年代的拉丁音乐无处不在，全世界也开始侧耳倾听。</value>
+    <comment>Article about the decade playlist 'Decade in Latin: 70's': what Latin did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_World" xml:space="preserve">
+    <value>七十年代，世界其他地方开始发声：拉各斯的非洲节拍、里约的桑巴灵魂乐、亚的斯亚贝巴的埃塞俄比亚爵士。其中许多唱片直到今天才得到应有的评价。
+
+在拉各斯，Fela Kuti 把高生活音乐、爵士和 James Brown 的放克融合成非洲节拍，由 Tony Allen 的鼓驱动的悠长而催眠的律动，配上在“Zombie”等唱片中直指尼日利亚军政府的歌词。喀麦隆的 Manu Dibango 凭“Soul Makossa”在纽约的俱乐部里意外走红，由旅居伦敦的加纳和加勒比乐手组成的 Osibisa 把非洲摇滚送上了排行榜，而在亚的斯亚贝巴，Mulatu Astatke 的埃塞俄比亚爵士和 Mahmoud Ahmed 等歌手大放异彩，直到军政府的宵禁让夜生活黯淡下来。
+
+巴西迎来了它最丰富的年代之一。流亡归来的 Caetano Veloso 和 Gilberto Gil 录下了一些最出色的唱片，Jorge Ben 的桑巴灵魂乐填满了舞池，Milton Nascimento 和 Lô Borges 发行了 Clube da Esquina，Elis Regina 和 Tom Jobim 则在 1974 年合作录下了“Águas de Março”。Tim Maia 让灵魂乐说起了葡萄牙语，Novos Baianos 把桑巴与摇滚混在一起，Chico Buarque 的歌曲巧妙地躲过了军政府的审查，使这个年代成为巴西音乐的高峰之一。
+
+在别处，Astor Piazzolla 的“Libertango”把探戈带进了当下，Hugh Masekela 在流亡中延续着南非爵士，Prince Nico Mbarga 的“Sweet Mother”成为非洲最受喜爱的歌曲之一，而在马里、塞内加尔和几内亚，Rail Band、Orchestra Baobab 和 Bembeya Jazz 等乐团录下的音乐，要到数十年后才被世界音乐厂牌重新发现。许多这样的声音只是通过再版才传到西方人的耳中，这也正是它们今天听来如此新鲜的原因。</value>
+    <comment>Article about the decade playlist 'Decade in World: 70's': what World did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Religious" xml:space="preserve">
+    <value>七十年代为宗教音乐带来了两种新的声音：诞生于加州海滩、留着长发的“耶稣音乐”，以及强大到连流行明星都走进教堂的福音传统。
+
+六十年代末在加州年轻人中兴起的耶稣运动需要歌曲，它在 Larry Norman 那里找到了答案，他的专辑 Only Visiting This Planet 发问“Why Should the Devil Have All the Good Music”；也在 Love Song 等乐队那里找到了答案，这些乐队在科斯塔梅萨的 Calvary Chapel 成长起来。这座教会自己的厂牌 Maranatha! Music 把他们的敬拜歌曲变成了一场运动，到这个年代末，Keith Green、2nd Chapter of Acts 和 B.J. Thomas 已经为后来的当代基督教音乐打下了基础。
+
+与此同时，福音音乐迎来了巅峰之一。Aretha Franklin 于 1972 年回到教会，与 James Cleveland 牧师在洛杉矶现场录制了 Amazing Grace，它成为史上最畅销的福音专辑之一。Andraé Crouch &amp; the Disciples 写下的“Through It All”和“Soon and Very Soon”等歌曲至今仍在世界各地的教堂传唱，Walter Hawkins 的 Love Alive、Shirley Caesar 和 The Mighty Clouds of Joy 则把福音音乐带上了灵魂乐电台。
+
+信仰也走进了流行音乐。George Harrison 的“My Sweet Lord”、Cat Stevens 的“Morning Has Broken”、Ocean 的“Put Your Hand in the Hand”、Kris Kristofferson 的“Why Me”以及 The Staple Singers 的“I'll Take You There”让流行电台充满了灵性的渴望，1979 年，Bob Dylan 更以福音专辑 Slow Train Coming 和“Gotta Serve Somebody”震惊了他的歌迷。这是一个神圣与世俗用同一个调子歌唱的年代。</value>
+    <comment>Article about the decade playlist 'Decade in Religious: 70's': what Religious did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Soundtrack" xml:space="preserve">
+    <value>七十年代让电影配乐成了排行榜上的大事。从 Shaft 到 Star Wars，电影音乐跳出银幕，走进了唱片收藏、迪斯科舞厅和学校的军乐队。
+
+起初是黑人电影一马当先。Isaac Hayes 的“Theme from Shaft”登上榜首并赢得奥斯卡，Curtis Mayfield 为 Super Fly 创作的原声带变得和电影本身一样出名。Wendy Carlos 为《发条橙》用 Moog 合成器重新演绎贝多芬，Nino Rota 为《教父》写下的萦绕不去的音乐定义了一部史诗，而在《驱魔人》中响起的 Mike Oldfield 的 Tubular Bells，则显示了一段音乐能在多大程度上塑造一部电影的气质。
+
+随后，John Williams 改变了一切的尺度。他在 1975 年为《大白鲨》写下的两音动机成为电影史上最著名的两个音符，1977 年为 Star Wars 创作的交响配乐让完整的管弦乐团重回好莱坞，此后又有《第三类接触》和《超人》。Bill Conti 为《洛奇》创作的“Gonna Fly Now”成为健身房的颂歌，从 Wings 到 Carly Simon 的詹姆斯·邦德主题曲不断登上排行榜，Giorgio Moroder 为《午夜快车》创作的电子配乐也赢得了奥斯卡。
+
+这个年代还发明了“原声专辑大片”。以 Bee Gees 歌曲为核心的 Saturday Night Fever 成为史上最畅销的专辑之一，一年后 Grease 紧随其后。在意大利，Ennio Morricone 以惊人的速度持续创作，Goblin 乐队为 Dario Argento 的 Profondo rosso 和 Suspiria 配乐，而 John Carpenter 亲自为《月光光心慌慌》写下的合成器主题，证明了导演可以为自己的噩梦配乐。很少有哪个年代能留下这么多人们没看过电影也耳熟能详的旋律。</value>
+    <comment>Article about the decade playlist 'Decade in Soundtrack: 70's': what Soundtrack did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1970_Musical" xml:space="preserve">
+    <value>七十年代改写了百老汇的规则。摇滚歌剧、概念音乐剧，以及一位极具旋律天赋的年轻伦敦作曲家，让剧场歌曲重新回到了电台。
+
+一切从摇滚开始。Andrew Lloyd Webber 和 Tim Rice 在 1970 年先以双张专辑的形式发行了 Jesus Christ Superstar，那时它还从未登上舞台，早在 1971 年百老汇上演之前，其中的歌曲就已经在电台播放。Godspell 以更温柔的“Day by Day”作答，而在伦敦，Richard O'Brien 的 The Rocky Horror Show 于 1975 年被拍成电影，成为终极的邪典音乐剧，观众至今仍在午夜场里跳着“Time Warp”。
+
+在百老汇，Stephen Sondheim 与 Harold Prince 合作，把概念音乐剧变成了一门艺术：Company、Follies、A Little Night Music，其中的“Send in the Clowns”成为标准曲，1979 年又有黑暗而富歌剧气质的 Sweeney Todd。Bob Fosse 的 Chicago 和成为当时百老汇演出时间最长剧目的 A Chorus Line，把聚光灯对准了演艺圈本身，Grease 则把五十年代的怀旧变成了舞台上的大热门，并在 1978 年登上大银幕。
+
+黑人百老汇也迎来了高光时刻，The Wiz 留下了颂歌“Ease on Down the Road”，Annie 则在 1977 年为世界献上“Tomorrow”。Jeff Wayne 的音乐剧版 The War of the Worlds 让科幻故事成为畅销双张专辑，Lloyd Webber 和 Rice 则以 Evita 为这个年代收尾，剧还没正式开演，Julie Covington 演唱的“Don't Cry for Me Argentina”就已成为热门单曲。八十年代那些从头唱到尾的大型音乐剧，已经在侧台候场了。</value>
+    <comment>Article about the decade playlist 'Decade in Musical: 70's': what Musical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980" xml:space="preserve">
+    <value>八十年代给流行音乐接上了电源：合成器、鼓机和音乐录像让每一首热门歌都成了一场盛事，这个十年听起来至今仍像一场没人舍得离开的派对。
+
+一切从一个新频道开始。MTV于1981年8月开播，一首歌忽然需要一张脸、一个发型和一个故事。Michael Jackson在1982年以Thriller作答，此后的每一张大热专辑都要拿它来比较，Madonna、Prince和Whitney Houston也随之走上荧屏。在英国，The Human League、Duran Duran、Eurythmics和Depeche Mode用刚刚变得买得起的合成器打造热门单曲，而Roland TR-808和Linn鼓机则赋予了这个十年那种一听就认得出的清脆节拍。
+
+摇滚变得庞大而光鲜。Bruce Springsteen在体育场里高唱Born in the U.S.A.，U2在The Joshua Tree中找到了辽阔的天空，Bon Jovi、Def Leppard和Guns N' Roses把硬摇滚变成了体育馆里的大戏。在光鲜之下，R.E.M.、The Smiths和Pixies正在搭建大学电台的地下圈子，它将在下一个十年接管一切；金属乐则分化出激流金属，Metallica和Slayer弹得比以往任何人都更快、更黑暗。
+
+但最重要的故事发生在街头。嘻哈从布朗克斯的街区派对一路走到“The Message”、Run-D.M.C.、Public Enemy和N.W.A，到1989年，说唱已经成为一代人的声音。在芝加哥和底特律，DJ们用廉价鼓机发明了浩室和Techno，到十年末，酸性浩室点燃了英国的锐舞之夏。1982年CD问世，Walkman把音乐装进了每个人的口袋。八十年代留下的东西无处不在：采样器、混音、音乐录像，以及一套至今仍被模仿的流行音乐法则。</value>
+    <comment>Article about the decade playlist 'Best of the 80's': the music of that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Rock" xml:space="preserve">
+    <value>八十年代的摇滚一切都往大里做：体育场式的副歌、轰鸣的鼓声和MTV上的吉他英雄，而那些最真诚的乐队始终有一只脚踩在街头。
+
+这个十年一开场就声势浩大。1980年，AC/DC以Back in Black回应了Bon Scott的离世，Queen凭“Another One Bites the Dust”迈入体育场级别，Pat Benatar和Joan Jett证明了女性也能带领摇滚乐队直登榜首。The Clash在Sandinista!和Combat Rock中把朋克拉向雷鬼、放克和Dub，Talking Heads则在Remain in Light里找到了全新的律动。
+
+随后，制作规模变得空前庞大。Bruce Springsteen的Born in the U.S.A.和Dire Straits的Brothers in Arms成为CD时代的声音，Van Halen在“Jump”里把合成器推到最前面，Bon Jovi和Def Leppard做出的硬摇滚即使从车载收音机里传出来，也像一座灯火通明的体育馆。U2从War的急迫走向The Joshua Tree的辽阔天空，INXS和Midnight Oil扛起了澳大利亚的大旗，Tom Petty、John Mellencamp和ZZ Top则让美国根源摇滚继续前行。
+
+到1987年，Guns N' Roses用Appetite for Destruction把那份张扬重新拖回了街头阴沟，精雕细琢的声音开始显得疲惫。大学电台整整十年都在培育一种更粗粝、更聪明的另类声音，到八十年代落幕时，这股地下力量已经准备好接管主流。这个十年留给摇滚的是一种尺度感：为体育场而写的颂歌、作为舞台的音乐录像，以及一支吉他乐队可以成为世界上最大明星的信念。</value>
+    <comment>Article about the decade playlist 'Decade in Rock: 80's': what Rock did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Indie" xml:space="preserve">
+    <value>在“独立”沦为营销词汇之前，它是一张由小厂牌、大学电台和唱片店织成的网，而在八十年代，它诞生了一批史上最受喜爱的吉他音乐。
+
+在英国，独立起初只是一个务实的选择。Rough Trade、Factory、Mute、Creation和4AD绕开大唱片公司发行唱片，独立榜则给了它们一个家。Joy Division的“Love Will Tear Us Apart”以一阵战栗揭开了这个十年，New Order从那份悲痛中重新站起，Echo &amp; the Bunnymen、Orange Juice和Aztec Camera在叮当作响的吉他里找到了浪漫。随后The Smiths在1983年登场，Johnny Marr清亮的吉他连复段和Morrissey的机智，成了一代卧室吉他手的范本。
+
+美国则一座城一座城地建起了自己的地下圈子。R.E.M.带着“Radio Free Europe”那种喃喃低语般的神秘感，从佐治亚州的雅典市走了出来；The Replacements、Hüsker Dü、Minutemen和Sonic Youth为SST和Twin/Tone这样的厂牌无休止地巡演。大学电台是他们的生命线，“大学摇滚”这个名字也由此流传开来。在波士顿，Pixies在Surfer Rosa和Doolittle中画出了“轻响轻”的动态蓝图，Dinosaur Jr.则把流行旋律埋进了一堵失真之墙。
+
+到十年末，这个圈子正朝着各种迷人的方向分化。The Jesus and Mary Chain和My Bloody Valentine把噪音推向梦境，曼彻斯特的The Stone Roses和Happy Mondays把吉他与舞曲节拍融为一体，而在西雅图，Sub Pop正在发行Mudhoney和Nirvana的早期唱片。短短几年后，这些小厂牌守护下来的音乐就将成为主流。</value>
+    <comment>Article about the decade playlist 'Decade in Indie: 80's': what Indie did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Pop" xml:space="preserve">
+    <value>八十年代的流行乐明亮、响亮，又带着一种辉煌的人工感：为录像时代打造的巨星、每段副歌里的合成器，以及至今几秒钟就能填满舞池的歌曲。
+
+没有哪个十年能像这样造就流行巨星。Michael Jackson的Thriller在1982年改写了规则，“Billie Jean”和“Beat It”的音乐录像帮助MTV向黑人艺人敞开了大门。Madonna把不断变身变成了一门艺术，从“Holiday”到“Like a Prayer”；Prince在Purple Rain中融合了摇滚、放克与流行；Whitney Houston则带着一副能让每首抒情歌都像加冕礼的嗓子登场。
+
+英国一波接一波地跨过大西洋。Duran Duran、Culture Club、Wham!、Eurythmics、Tears for Fears和The Human League凭借合成器、利落的剪裁和充满异国情调的录像走进了美国人的客厅，媒体称之为“第二次英国入侵”。欧洲也加入进来，带来了a-ha的“Take On Me”和Nena的“99 Luftballons”；1984年和1985年，Band Aid和USA for Africa则展示了流行巨星们齐聚一堂时拥有多大的力量。
+
+这个十年的后半段属于制作人。Stock Aitken Waterman在伦敦为Rick Astley、Kylie Minogue和Bananarama开起了金曲工厂，Jimmy Jam和Terry Lewis则在Control和Rhythm Nation 1814中为Janet Jackson打造了坚硬而现代的声音。到1989年，青少年流行、舞曲流行和强力抒情曲都已成形，流行音乐也学会了它沿用至今的诀窍：歌曲、造型和录像，打包成一件商品出售。</value>
+    <comment>Article about the decade playlist 'Decade in Pop: 80's': what Pop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Disco" xml:space="preserve">
+    <value>迪斯科并没有在1980年死去。它转入地下、走向海外，又以Hi-NRG、意大利迪斯科和光滑的后迪斯科之姿回归，整整十年填满了各地的俱乐部。
+
+美国的反迪斯科浪潮确实存在，到1980年，“迪斯科”这个词在电台上已经成了负担。但音乐本身换了个名字继续前行。由Chic的Nile Rodgers和Bernard Edwards创作并制作的Diana Ross的“Upside Down”，以及Lipps Inc.的“Funkytown”，在那一年大红大紫，Kool &amp; the Gang的“Celebration”则成了从未退场的派对标配。声音变得更精简、更电子，合成器贝斯和鼓机取代了弦乐组。
+
+在旧金山、纽约和伦敦的同志俱乐部里，这种更精简的声音变成了Hi-NRG：快速、重击，毫不掩饰地张扬华丽。Patrick Cowley为Sylvester制作的唱片、Divine的作品以及Miquel Brown的“So Many Men, So Little Time”定下了节奏，Evelyn Thomas以“High Energy”为这一风格献上了颂歌，年轻的制作组合Stock Aitken Waterman则凭Dead or Alive的“You Spin Me Round (Like a Record)”把它送进了英国排行榜。
+
+与此同时，意大利也建起了自己的造梦工厂。意大利迪斯科混合了廉价合成器、忧郁的旋律和带着迷人口音的英语，Gazebo的“I Like Chopin”、Ryan Paris的“Dolce Vita”和Baltimora的“Tarzan Boy”都成了风靡欧洲的夏日金曲。在德国，Modern Talking把更光鲜的版本卖给了数以百万计的听众。Hi-NRG和意大利迪斯科直接汇入了浩室和欧陆舞曲，它们闪闪发光的合成器旋律至今仍不断被DJ们重新发掘。</value>
+    <comment>Article about the decade playlist 'Decade in Disco: 80's': what Disco did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Funk" xml:space="preserve">
+    <value>八十年代的放克用合成器和人声效果器换掉了铜管组，变得更精简也更古怪，并把它的贝斯线传给了从Prince到第一代说唱歌手的每一个人。
+
+这个十年开场时，老一辈依然掌舵。Kool &amp; the Gang、The Gap Band、Lakeside和Cameo场场爆满，Rick James把“Super Freak”变成了1981年的朋克放克金曲。在俄亥俄州代顿，Roger Troutman和Zapp在“More Bounce to the Ounce”里让人声效果器唱起歌来，这段律动后来被西海岸说唱借用了许多年。摆脱了Parliament和Funkadelic的George Clinton，在1982年凭“Atomic Dog”迎来了个人生涯最辉煌的时刻。
+
+接着轮到明尼阿波利斯。Prince在Dirty Mind、Controversy和1999中用鼓机、合成器短音和摇滚吉他造出了一种全新的放克，并把它传遍了一整个艺人家族：The Time、Vanity 6、Sheila E.。从The Time走出来的Jimmy Jam和Terry Lewis，后来作为制作人塑造了这个十年余下时间的R&amp;B。与此同时，Chaka Khan的“I Feel for You”加入了Melle Mel的说唱，显示出放克与嘻哈已经靠得多么近。
+
+在华盛顿特区，Go-go让现场打击乐继续鲜活，Trouble Funk和Experience Unlimited能把一段律动延展好几个小时。Cameo在1986年的“Word Up!”是放克在融入新杰克摇摆和嘻哈之前最后几首跨界大热之一。但它从未真正离开。它的贝斯线和鼓点断奏成了采样的原材料，这个十年的大量说唱都建立在放克唱片之上。</value>
+    <comment>Article about the decade playlist 'Decade in Funk: 80's': what Funk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Soul" xml:space="preserve">
+    <value>八十年代的灵魂乐把汗水换成了绸缎：静谧风暴式的抒情曲、天鹅绒般的嗓音，还有一场英国复兴，为这个十年留下了几张最温暖的唱片。
+
+伟大的嗓音并没有离开，只是换了一身行头。Marvin Gaye在1982年带着以Roland TR-808鼓机打底的“Sexual Healing”回归，这也成了他最后一首大热歌曲。Stevie Wonder以Hotter than July及其中向Bob Marley致敬的“Master Blaster (Jammin')”为自己的黄金时期画上句号。Smokey Robinson轻盈地唱着“Being with You”，Aretha Franklin则凭“Jump to It”和“Freeway of Love”赢得了新一代听众。Bobby Womack在1981年的The Poet则证明，南方灵魂乐那份老派的粗粝，依然能在一片光鲜中存活下来。
+
+深夜电台给这种新情绪起了个名字：静谧风暴（quiet storm）。Luther Vandross是其中的大师，从1981年的“Never Too Much”到一连串无可挑剔的抒情曲；Anita Baker在1986年的Rapture让带着爵士色彩的灵魂乐重新变得亲密。Patti LaBelle、Freddie Jackson、Teddy Pendergrass和Alexander O'Neal让浪漫持续不断，而Womack &amp; Womack的“Teardrops”证明了温柔的律动依然能填满舞池。
+
+英国写下了属于自己的篇章。Sade在1984年的Diamond Life冷静、简约而优雅，Simply Red的“Holding Back the Years”在大西洋两岸都成了热门，Terence Trent D'Arby则在1987年带着满满的自信登场。就在这个十年的尾声，Soul II Soul的“Back to Life”和“Keep On Movin'”把灵魂乐的歌声放在缓慢的嘻哈节拍之上，为随后的新灵魂乐和R&amp;B提供了蓝图。</value>
+    <comment>Article about the decade playlist 'Decade in Soul: 80's': what Soul did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_RB" xml:space="preserve">
+    <value>八十年代的R&amp;B是灵魂乐与鼓机的相遇，到十年末，新杰克摇摆已经让它成为电台里最锋利、最现代的声音。
+
+这个十年以柔滑开场。Stephanie Mills、Shalamar、Jeffrey Osborne和DeBarge为电台和旱冰场制作精致浪漫的唱片，而由Jimmy Jam和Terry Lewis制作的The S.O.S. Band的“Just Be Good to Me”则指向了更硬朗的方向：合成器贝斯、冷峻的鼓机，以及飘浮其上的人声。这对搭档将定义整个十年的声音，尤其是在Janet Jackson 1986年的Control中，这张唱片让Jackson家最小的妹妹凭自己的实力成为巨星。
+
+在其他地方，R&amp;B变得更光鲜、更有野心。Whitney Houston把福音音乐的力量带进了排行榜，Chaka Khan凭“I Feel for You”成功跨界，Jody Watley、Pebbles和Karyn White则唱出了自信、适合跳舞的独立宣言。来自波士顿的少年组合New Edition在1983年凭“Candy Girl”走红，并在整个十年里当众成长，这个故事塑造了九十年代的男孩乐队。
+
+1987年，一位名叫Teddy Riley的哈莱姆年轻制作人改变了一切。他的新杰克摇摆把R&amp;B人声放在带着摇摆感的嘻哈鼓点之上，先是Keith Sweat的“I Want Her”，然后是他自己的组合Guy。由Riley、L.A. Reid和Babyface参与制作的Bobby Brown专辑Don't Be Cruel让它成为1988年的声音，Johnny Kemp的“Just Got Paid”则把周五夜晚变成了一首颂歌。从此嘻哈与R&amp;B紧紧相连，这种结合将主宰此后的二十年。</value>
+    <comment>Article about the decade playlist 'Decade in R&amp;B: 80's': what R&amp;B did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Rap" xml:space="preserve">
+    <value>八十年代把说唱变成了一门语言的艺术：MC们从派对口号走向密集、愤怒又幽默的押韵，十年末的黄金时代至今仍是标杆。
+
+说唱最早的唱片是为了让派对动起来，但MC们很快开始比拼技艺。Melle Mel在“The Message”中的段落证明了说唱可以讲出一座城市的真相，Run-D.M.C.则把MC变成了摇滚明星，1986年凭“Walk This Way”打进了MTV。还是少年的LL Cool J在“I Can't Live Without My Radio”里尽情炫耀，Beastie Boys则把一身顽劣变成了Licensed to Ill，这是第一张登上Billboard 200榜首的说唱专辑。
+
+随后迎来了黄金时代，大约从1986年到1989年，采样器让几乎一切成为可能，歌词也愈发深刻。Rakim在Eric B. &amp; Rakim的Paid in Full中冷静的内韵，改变了MC们对flow的理解。KRS-One和Boogie Down Productions把斗嘴说唱变成了一堂课，Big Daddy Kane和Kool G Rap把速度与文字游戏推向极致，Slick Rick在“Children's Story”里像小说家一样讲故事。Public Enemy的It Takes a Nation of Millions to Hold Us Back则把Chuck D的政治主张包裹在一堵噪音之墙里。
+
+到十年末，说唱已无处不在。Salt-N-Pepa和MC Lyte站稳了脚跟，De La Soul的3 Feet High and Rising打开了一扇俏皮、采样成瘾的大门，而在西海岸，N.W.A的Straight Outta Compton以来自洛杉矶的粗粝报道掀起了一场风暴。1988年MTV推出Yo! MTV Raps，次年格莱美颁出了第一个说唱奖项。说唱不再是在门外敲门，它已经站在了房间正中央。</value>
+    <comment>Article about the decade playlist 'Decade in Rap: 80's': what Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_OldSchoolHipHop" xml:space="preserve">
+    <value>八十年代初，嘻哈从布朗克斯的公园走上了黑胶唱片，奠基者们的唱片至今仍带着一种文化在实时自我发明时的欢乐与胆量。
+
+嘻哈诞生于派对，而不是录音室。Kool Herc、Afrika Bambaataa和Grandmaster Flash这样的DJ在整个七十年代里循环播放放克唱片的鼓点断奏，MC们则在一旁调动人群。当“Rapper's Delight”在1979年底走红后，Sugar Hill和Enjoy等厂牌争先恐后地录下这个场景。1980年，Kurtis Blow的“The Breaks”获得金唱片，Funky 4 + 1让一位女性MC Sha-Rock站到了麦克风前，Grandmaster Flash则在“The Adventures of Grandmaster Flash on the Wheels of Steel”中现场用唱机切割拼接Chic、Queen和Blondie。
+
+接着，这种音乐迅速成长。Grandmaster Flash and the Furious Five在1982年的“The Message”用对城市生活的冷峻审视取代了派对口号，Afrika Bambaataa and the Soulsonic Force的“Planet Rock”把Kraftwerk嫁接到Roland TR-808上，开启了电子放克（electro）。霹雳舞、涂鸦以及Wild Style和Beat Street等电影把这种文化带向全世界，Herbie Hancock的“Rockit”则让搓碟登上了MTV。
+
+1983年，Run-D.M.C.在“It's Like That”和“Sucker M.C.'s”中把一切精简为一台鼓机和两个呐喊的声音，那些以迪斯科为伴奏的唱片顿时显得过时。Whodini、UTFO、Roxanne Shanté，以及Doug E. Fresh与Slick Rick，带着这种音乐跨过了通往新时代的桥梁。很快，人们把这一切统称为“老派”，因为新的东西已经取而代之，但此后的每一位说唱歌手都欠它最基本的东西：断奏、搓碟和人群。</value>
+    <comment>Article about the decade playlist 'Decade in Old School Hip Hop: 80's': what Old School Hip Hop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_HipHopRap" xml:space="preserve">
+    <value>八十年代让嘻哈从布朗克斯派对里的秘密成长为一种世界文化，DJ、MC、霹雳舞者和涂鸦手用两台唱机和一支麦克风造出了一门新的语言。
+
+这个十年开始时，嘻哈还只是地方性的东西：街区派对、公园即兴和手工录制的磁带。唱片改变了这一切。Kurtis Blow、The Sugarhill Gang以及Grandmaster Flash and the Furious Five证明了它能卖钱，“The Message”则证明了它能言之有物。Afrika Bambaataa的Zulu Nation通过DJ、MC、霹雳舞和涂鸦这四大元素宣扬和平，到八十年代中期，Wild Style和Beat Street等电影已把这些元素带到了巴黎、伦敦和东京。
+
+是机器造就了这种音乐。Roland TR-808给了嘻哈轰鸣的底鼓，E-mu SP-1200和Akai MPC等采样器则让制作人可以从整部录音史中取材构建曲目。由Russell Simmons和Rick Rubin执掌的Def Jam推出了LL Cool J、Beastie Boys和Public Enemy，Marley Marl的Juice Crew则把皇后桥变成了一座大本营。Run-D.M.C.成为第一个登上Rolling Stone封面的说唱组合，他们脚上的Adidas让造型和声音一样出名。
+
+到1988年，版图已经扩大。洛杉矶以Ice-T、Eazy-E和N.W.A回应纽约，迈阿密有2 Live Crew的贝斯音乐，费城则有DJ Jazzy Jeff &amp; the Fresh Prince。Eric B. &amp; Rakim、Boogie Down Productions、Big Daddy Kane和De La Soul的黄金时代唱片，展示了这种音乐的宽广维度。当这个十年结束时，嘻哈已是流行文化中最重要的新生力量，而这一切才刚刚开始。</value>
+    <comment>Article about the decade playlist 'Decade in Hip-Hop / Rap: 80's': what Hip-Hop / Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_House" xml:space="preserve">
+    <value>浩室音乐诞生于八十年代的芝加哥，源自迪斯科唱片、廉价鼓机和寥寥几位DJ，到1989年，它已经改变了两个大陆的夜生活。
+
+它的名字来自Warehouse，Frankie Knuckles从1977年起在这家芝加哥俱乐部打碟，把迪斯科、灵魂乐和欧洲合成器唱片延展成悠长而迷幻的演出。当大唱片公司对迪斯科失去兴趣后，当地的DJ和制作人开始用他们买得起的任何设备制作自己的曲目：一台Roland TR-808或TR-909、一架键盘和一台四轨录音机。Jesse Saunders在1984年的“On and On”常被称为第一张浩室唱片，Trax和DJ International等厂牌随后又压制了数以百计的作品。
+
+经典接踵而至。Marshall Jefferson的“Move Your Body”凭借滚动的钢琴成了浩室的颂歌，Larry Heard以Mr. Fingers之名推出的“Can You Feel It”和“Mystery of Love”带来了深沉而充满灵魂的温度，Farley "Jackmaster" Funk和Steve "Silk" Hurley则凭“Love Can't Turn Around”和“Jack Your Body”把这种声音送进了英国排行榜。1987年，Phuture在“Acid Tracks”中拧动Roland TB-303贝斯机的旋钮，酸性浩室由此诞生。
+
+英国双手接住了它。在伊维萨度过一个夏天后，伦敦的DJ们带回了巴利阿里精神，1988年成了“第二个爱之夏”，笑脸标志、仓库派对和最早的锐舞纷纷出现。英国制作人以A Guy Called Gerald的“Voodoo Ray”和S'Express的“Theme from S-Express”等唱片作答，意大利则在1989年以Black Box的钢琴浩室加入合唱。到十年末，浩室已成为一门全球通用的语言，此后几乎每一种舞曲都在说这门语言。</value>
+    <comment>Article about the decade playlist 'Decade in House: 80's': what House did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Techno" xml:space="preserve">
+    <value>Techno诞生于八十年代的底特律，三位来自贝尔维尔的朋友把一座满目疮痍的工业城市、Kraftwerk的唱片和廉价的机器，变成了未来的声音。
+
+Juan Atkins、Derrick May和Kevin Saunderson是听着电台DJ The Electrifying Mojo不拘一格的混音长大的，他会把Kraftwerk、Prince、Parliament和The B-52's放在一起播。1981年，Atkins和Rick Davis以Cybotron之名发行了“Alleys of Your Mind”，1983年又推出“Clear”，那种冰冷的电子放克听起来就像机器在做梦。Atkins把自己的音乐称为Techno，这个词借自Alvin Toffler的著作《第三次浪潮》及其中“科技叛逆者”的概念。
+
+到八十年代中期，三人都有了自己的厂牌：Atkins的Metroplex、May的Transmat和Saunderson的KMS。Model 500在1985年的“No UFO's”立下了范式，1987年，Derrick May以Rhythim Is Rhythim之名发行了“Strings of Life”，钢琴和弦与合成弦乐汹涌而来，至今仍能点燃任何一个房间。1988年，Saunderson凭Inner City由Paris Grey演唱的“Big Fun”和“Good Life”把这种声音带进了流行榜。
+
+英国是最早把它当作一个场景来聆听的地方。1988年的合辑Techno! The New Dance Sound of Detroit让这种音乐在海外有了名字，到1989年，谢菲尔德新成立的Warp厂牌以及Unique 3和808 State等英格兰北部制作人，正在打造他们自己的bleep和酸性版本。1989年11月柏林墙倒塌后，柏林即将成为Techno的第二故乡。这种音乐很快就将成为锐舞年代的配乐，但它始终没有完全失去诞生时那份底特律式的忧郁。</value>
+    <comment>Article about the decade playlist 'Decade in Techno: 80's': what Techno did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Club" xml:space="preserve">
+    <value>八十年代的俱乐部音乐是为舞池里的人而做的：纽约车库、拉丁自由风格和布吉，这些唱片就是为了在凌晨四点、透过一套顶级音响放出震撼的声音。
+
+纽约树立了标杆。在Paradise Garage，Larry Levan在有史以来最出色的音响系统之一上为一群忠实的观众打碟，他力捧的唱片让一整个风格有了名字：车库（garage）。Taana Gardner的“Heartbeat”、Peech Boys的“Don't Make Me Wait”、Jocelyn Brown的“Somebody Else's Guy”和Gwen Guthrie的“Ain't Nothin' Goin' On but the Rent”充满灵魂、空间开阔、低音厚重。在下城区，大提琴手Arthur Russell在Loose Joints的“Is It All Over My Face”和Dinosaur L的“Go Bang”等唱片中模糊了艺术音乐与舞曲的界限。
+
+布吉是D Train的“You're the One for Me”和Class Action的“Weekend”所代表的后迪斯科声音，它保留了放克，却用合成器取代了管弦乐队。1983年，Shannon的“Let the Music Play”在流行旋律和拉丁打击乐之下铺上电子节拍，自由风格（freestyle）由此诞生。它成为纽约和迈阿密拉丁社区的声音，由Lisa Lisa &amp; Cult Jam、Exposé、Stevie B和The Cover Girls发扬光大，在这个十年余下的时间里统治着俱乐部和青少年电台。
+
+Madonna正是从这个世界里走出来的：“Holiday”首先是一张俱乐部唱片，由DJ John "Jellybean" Benitez制作。到八十年代末，纽约车库在纽瓦克的Zanzibar等俱乐部和Ten City的唱片中与芝加哥浩室相遇，两种声音一同成长。今天的俱乐部文化对DJ和漫漫长夜的那份虔诚，在很大程度上要归功于这些舞厅。</value>
+    <comment>Article about the decade playlist 'Decade in Club: 80's': what Club did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_ElectronicDance" xml:space="preserve">
+    <value>在八十年代，合成器不再是新奇玩意儿，而是变成了一整支乐队，电子音乐也从艺术学院走上了排行榜顶端，走进了每一个舞池。
+
+Kraftwerk在七十年代已经绘好了地图，1981年的Computer World听起来就像一份预言。在英国，听着Bowie和Roxy Music长大的一代人抓起了廉价的新合成器：Gary Numan、OMD、Ultravox、Visage、Soft Cell、Yazoo和The Human League用机器做出了流行乐，Depeche Mode则从明亮的“Just Can't Get Enough”成长为Black Celebration和Music for the Masses那种黑暗而工业感十足的厚重。New Order在1983年的“Blue Monday”把曼彻斯特的阴郁与纽约俱乐部的节拍融为一体，成为史上最著名的舞曲唱片之一。
+
+技术进步飞快。1983年推出的Yamaha DX7给电台里一半的唱片镀上了一层金属光泽，Fairlight和Synclavier让买得起它们的人能够采样，MIDI则让机器之间可以互相对话。Jean-Michel Jarre举办了规模庞大的露天音乐会，Vangelis凭《烈火战车》赢得奥斯卡，Art of Noise几乎完全用采样构建作品，Yello的“Oh Yeah”则成了电影和广告里的常客。
+
+在这个十年的后半段，舞池接管了一切。Pet Shop Boys和Erasure把合成器流行乐打磨得光滑又机智，浩室和Techno从芝加哥和底特律到来，而在比利时和德国，Front 242和DAF让坚硬而脉动的EBM成形。到1989年，锐舞即将来临，电子音乐此后做的几乎每一件事，都始于这十年。</value>
+    <comment>Article about the decade playlist 'Decade in Electronic / Dance: 80's': what Electronic / Dance did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Jazz" xml:space="preserve">
+    <value>八十年代的爵士乐在和自己争论，而且争得很精彩：西装笔挺的年轻传统派、追逐电台的融合乐手，以及依旧拒绝回头的Miles Davis。
+
+这个十年最响亮的争论是关于传统的。来自新奥尔良的小号神童Wynton Marsalis，同时也录制古典协奏曲，他在八十年代初登场，主张原声摇摆和布鲁斯才是爵士的根基。随后涌现出一批“年轻雄狮”，其中包括他的哥哥Branford，唱片公司争相签约。Keith Jarrett于1983年与Gary Peacock和Jack DeJohnette组成的Standards Trio则证明，那些老曲目里仍藏着有待发掘的秘密。
+
+与此同时，爵士乐也在不断寻找新听众。Grover Washington Jr.的Winelight由Bill Withers演唱“Just the Two of Us”，与George Benson的“Give Me the Night”一起直接打入流行榜，Kenny G、David Sanborn和Spyro Gyra的柔顺之声则填满了一种新的电台类型。Herbie Hancock朝相反方向走去，凭搓碟加电子的单曲“Rockit”在MTV上引起轰动。Pat Metheny的乐队制作了Still Life (Talking)这样开阔而旋律优美的唱片，The Manhattan Transfer则把人声爵士带回了排行榜。
+
+Miles Davis用整个十年证明他依然能让所有人吃惊。他在1981年复出，在You're Under Arrest中录制了Cyndi Lauper的“Time After Time”和Michael Jackson的“Human Nature”，1986年又与Marcus Miller合作了Tutu。在伦敦，Courtney Pine引领了一场年轻的英国爵士复兴；1989年，Harry Connick Jr.以为《当哈利遇到莎莉》创作的音乐让标准曲重新流行起来。爵士乐走出八十年代时比以往任何时候都更分裂，也因此更加丰富。</value>
+    <comment>Article about the decade playlist 'Decade in Jazz: 80's': what Jazz did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Blues" xml:space="preserve">
+    <value>布鲁斯在八十年代开局平静、收尾轰鸣：一位得克萨斯吉他手提醒了所有人这种音乐的能量，而它的老前辈们也迎来了迟到已久的谢幕返场。
+
+这个十年开始时，布鲁斯只是一个小众领域。许多传奇人物在小俱乐部里演出，靠芝加哥的Alligator和密西西比灵魂布鲁斯厂牌Malaco这样的独立厂牌，它才得以继续被录制发行。Z.Z. Hill在1982年的“Down Home Blues”成了南方黑人电台的颂歌，Little Milton的“The Blues Is Alright”则准确唱出了那批听众的心声。
+
+然后Stevie Ray Vaughan出现了。他与乐队Double Trouble在1983年发行的首张专辑Texas Flood，把Hendrix般的烈焰注入从Albert King和Buddy Guy那里学来的乐句，新一代摇滚乐迷跟随他一路回溯到了源头。Robert Cray为这种音乐带来了干净而充满灵魂的创作，1986年凭Strong Persuasion成功跨界，而在前一年，他与Albert Collins和Johnny Copeland的巅峰合作Showdown!刚刚赢得格莱美。由Stevie Ray的哥哥Jimmie Vaughan担任吉他手的The Fabulous Thunderbirds凭“Tuff Enuff”走红，George Thorogood则以“Bad to the Bone”让布吉节奏继续震耳欲聋。
+
+这个十年以老前辈们的复兴作结。John Lee Hooker在1989年的The Healer邀来了Carlos Santana和Bonnie Raitt等嘉宾，让年过七旬的他赢得了新听众，Raitt自己的Nick of Time不久后也横扫格莱美。B.B. King与U2合作了“When Love Comes to Town”，Eric Clapton则在Journeyman中回归自己的根源。布鲁斯带着多年未见的庞大听众群走进了九十年代。</value>
+    <comment>Article about the decade playlist 'Decade in Blues: 80's': what Blues did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Country" xml:space="preserve">
+    <value>乡村音乐在八十年代过了两种人生：先是由《都市牛仔》点燃的光鲜跨界热潮，随后是一场回归小提琴、鼻音唱腔和真实故事的运动，挽救了它的灵魂。
+
+这个十年开场时，好莱坞说了算。1980年的电影《都市牛仔》把流行乐听众送进了乡村酒馆，纳什维尔则以柔滑的跨界金曲作答：Kenny Rogers与Dolly Parton的“Islands in the Stream”、Eddie Rabbitt的“I Love a Rainy Night”、Juice Newton的“Angel of the Morning”。Dolly的“9 to 5”登上流行榜冠军，来自佩恩堡的乐队Alabama把乡村摇滚变成了体育场级别的演出。Willie Nelson在两个世界之间游刃有余，唱着“On the Road Again”和“Always on My Mind”，并与Johnny Cash、Waylon Jennings和Kris Kristofferson组成了The Highwaymen。
+
+George Jones在1980年的“He Stopped Loving Her Today”常被称为史上最伟大的乡村歌曲，它提醒所有人这种音乐的心在哪里。到十年中期，精雕细琢的声音逐渐失势，新传统派登场。George Strait带回了西部摇摆和朴实的酒馆乡村，Ricky Skaggs带来了蓝草的拨弦技巧，Randy Travis在“Forever and Ever, Amen”中献上深沉的男中音，Dwight Yoakam则带回了Buck Owens那种贝克斯菲尔德鼻音。The Judds、Reba McEntire和Kathy Mattea为女性的故事赋予了新的深度。
+
+在边缘地带，Steve Earle的“Copperhead Road”和k.d. lang的深情歌曲把乡村乐拉向摇滚和另类。1989年，Garth Brooks和Clint Black发行了首张专辑，Alan Jackson推出了第一首单曲，“89届”即将让乡村音乐成为美国最响亮的声音之一。八十年代结束时，乡村音乐比多年来任何时候都更年轻、更响亮，也更贴近自己的根。</value>
+    <comment>Article about the decade playlist 'Decade in Country: 80's': what Country did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Folk" xml:space="preserve">
+    <value>八十年代的民谣甩掉了咖啡馆的刻板印象，找到了新的声音：手持电吉他的抗议歌手、弹着班卓琴的爱尔兰朋克，还有几首让世界为之停顿的安静歌曲。
+
+在英国，民谣再次成为武器。撒切尔年代里，Billy Bragg带着一把孤零零的电吉他走上罢工纠察线、走进酒吧，唱着“A New England”和“Between the Wars”。满腔怒火的伦敦爱尔兰裔乐队The Pogues在Rum Sodomy &amp; the Lash中把朋克撞进了传统音乐，他们与Kirsty MacColl合唱的“Fairytale of New York”成了圣诞经典。Richard和Linda Thompson的Shoot Out the Lights、爱尔兰的Christy Moore、Clannad萦绕心头的“Theme from Harry's Game”以及The Waterboys的Fisherman's Blues，让古老的传统继续前行。
+
+美国也有自己的复兴，由抱着吉他的女性引领。Suzanne Vega在1987年的“Luka”是一首关于虐待儿童的轻声之歌，却意外走红，她的无伴奏作品“Tom's Diner”后来更迎来了第二次生命。一年后，Tracy Chapman在温布利球场的Nelson Mandela七十岁生日致敬演唱会上演唱了“Fast Car”，她的首张专辑随即风靡全球。Michelle Shocked、Nanci Griffith、Indigo Girls和Shawn Colvin紧随其后，来自苏格兰的The Proclaimers则带着自豪的口音登上了排行榜。
+
+老一辈巨匠也在这些年里交出了一些最好的作品。Leonard Cohen在1984年的Various Positions收录了“Hallelujah”，当时几乎无人注意，如今却是被翻唱最多的歌曲之一；Bruce Springsteen则在1982年独自用一台四轨磁带录音机录下了Nebraska。这个十年让民谣的销量变小了，声音却更锋利，它所推出的创作歌手至今仍在我们的唱片架上。</value>
+    <comment>Article about the decade playlist 'Decade in Folk: 80's': what Folk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_NeoClassical" xml:space="preserve">
+    <value>当流行乐越来越响时，一场更安静的革命在八十年代重塑了作曲音乐，那些脉动而明亮的作品远远走出了音乐厅。
+
+极简主义走向成熟，也走进了大众。刚完成Einstein on the Beach的Philip Glass签约CBS，于1982年发行Glassworks，这组短小而脉动的作品正是为手持Walkman的听众而作。同年他为《失衡生活》（Koyaanisqatsi）创作的配乐，让他滚动的琶音成为电影语言的一部分，随后又有歌剧Satyagraha和Akhnaten问世。Steve Reich写下了Tehillim和The Desert Music，1988年的Different Trains则让Kronos Quartet与一段段录音对话，录音里的人们回忆着战争期间在美国和欧洲的火车旅程。
+
+一种更缓慢、更具灵性的音乐来自爱沙尼亚。Arvo Pärt的专辑Tabula Rasa是ECM New Series在1984年的首张发行，它通过“Fratres”和“Cantus in Memory of Benjamin Britten”让西方听众认识了他如钟声般的“钟鸣”风格，这个厂牌也成了这种新式神圣静谧的家园。在美国，John Adams以Harmonielehre、“Short Ride in a Fast Machine”和歌剧Nixon in China带来了更明亮、更响亮的极简主义。
+
+这个十年也有它的局外人。在比利时，Wim Mertens写下了“Struggle for Pleasure”；Michael Nyman为Peter Greenaway创作的强劲配乐让巴洛克固定低音变得急迫；Simon Jeffes的Penguin Cafe Orchestra把室内乐做得像民谣；坂本龙一的“Merry Christmas, Mr. Lawrence”成了钢琴爱好者的心头好。Dead Can Dance甚至把圣咏和早期音乐带进了哥特俱乐部。今天被称为新古典的许多音乐，从电影感的钢琴到氛围弦乐，都生长自这个十年。</value>
+    <comment>Article about the decade playlist 'Decade in Neo-Classical: 80's': what Neo-Classical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Metal" xml:space="preserve">
+    <value>八十年代是重金属的黄金十年：英国新浪潮、激流金属大爆发，还有满头发胶的体育馆岁月，音量永远拧过了头。
+
+一切始于英国。英国重金属新浪潮（NWOBHM）汲取了朋克的能量，再配上双吉他和皮衣，Iron Maiden、Saxon、Def Leppard和Diamond Head带领着一批自己发行单曲的年轻乐队。Judas Priest的British Steel和Motörhead的Ace of Spades都发行于1980年，树立了标准；Black Sabbath与Ronnie James Dio在Heaven and Hell中重获新生；Ozzy Osbourne则与吉他手Randy Rhoads一起以Blizzard of Ozz回归。1982年，Iron Maiden的The Number of the Beast让他们成为这一场景的王者。
+
+在美国，这种音乐分成了两支。在加州，Metallica、Slayer和Megadeth，加上来自纽约的Anthrax，把英国人的速度推向了激流金属。同在1986年发行的Master of Puppets和Reign in Blood至今仍是极端音乐的里程碑；到十年末，死亡金属在佛罗里达成形，Bathory和Celtic Frost则在欧洲让声音变得更加黑暗。与此同时，在日落大道上，Mötley Crüe、Ratt和Poison把华丽金属卖给了MTV，Bon Jovi和Def Leppard则让硬摇滚成为一种流行现象。
+
+德国为世界贡献了Scorpions、Accept以及Helloween的旋律速度金属，Guns N' Roses在1987年的Appetite for Destruction则把真正的危险气息带回了日落大道。当Metallica的“One”在1989年成为热门录像时，地下力量显然已经赢得了这场争论。这个十年为金属乐长出了完整的家族树，九十年代生长出的每一根枝杈都始于此。</value>
+    <comment>Article about the decade playlist 'Decade in Metal: 80's': what Metal did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Punk" xml:space="preserve">
+    <value>八十年代的朋克变得更快、更愤怒、更独立，硬核少年们亲手搭起的那张DIY网络至今仍在运转。
+
+到1980年，第一波朋克已在变异。The Clash在Sandinista!中把朋克延展到五花八门的声音世界，并凭“Rock the Casbah”打进美国排行榜，Ramones则继续让他们的电锯声轰鸣。但真正的能量已经转移到郊区和小城市，那里的青少年把朋克弹得更快、更短、更响。在加州，Black Flag、Circle Jerks、Descendents和Social Distortion定下了节奏，而在旧金山，Dead Kennedys借“Holiday in Cambodia”把Jello Biafra辛辣的讽刺对准了权力。
+
+硬核不只是一种声音。在华盛顿特区，Minor Threat和Ian MacKaye的Dischord厂牌给世界带来了“直刃”（straight edge）理念，Bad Brains把闪电般的硬核与雷鬼融为一体，由Black Flag的Greg Ginn经营的SST则发行了Minutemen、Hüsker Dü和Meat Puppets的唱片。乐队开着面包车巡演、自己安排演出、自己印制杂志，在全美织出一张独立摇滚此后几十年都在沿用的网络。在英国，Discharge、The Exploited和GBH撑起了一个平行的街头朋克场景。
+
+到八十年代末，许多最好的乐队已经长成了别的模样，硬核分化为激流跨界、情绪化的后硬核和旋律朋克。Fugazi于1987年成立，Bad Religion在1988年的Suffer为九十年代的旋律滑板朋克立下模板，Operation Ivy的东湾斯卡朋克则为Green Day和Rancid铺好了路。朋克在八十年代从未发财，但它示范了如何不经任何人许可就去做音乐。</value>
+    <comment>Article about the decade playlist 'Decade in Punk: 80's': what Punk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_AvantGarde" xml:space="preserve">
+    <value>八十年代的先锋音乐从流行乐的缝隙中钻了出来：Laurie Anderson的声码器热门曲、Eno与Byrne的“拾得之声”，还有用废铁重建摇滚的柏林人。
+
+这个十年最奇特的排行榜时刻出现在1981年：Laurie Anderson的“O Superman”，八分钟的循环人声、声码器和静默的不安，竟爬上了英国排行榜第二名。它为一个从七十年代起就在实验的艺术世界打开了一扇门。同年，Brian Eno和David Byrne的My Life in the Bush of Ghosts把电台布道者和各种拾得的人声叠加在放克与非洲节奏之上，这是采样艺术的一个早期高峰，而那时采样器还远未普及。
+
+在西柏林，Einstürzende Neubauten敲打着废铁、电钻和混凝土；在纽约，No Wave的余震滋养了Glenn Branca的吉他交响曲、Swans令人窒息的缓慢，以及John Zorn在各种风格间跳跃的“游戏作品”。在极简主义和迪斯科之间自由穿梭的大提琴手Arthur Russell录下了回声缭绕的World of Echo，Meredith Monk则把人声变成了一件独立的乐器。名字取自一篇未来主义宣言的Art of Noise，把具体音乐悄悄带进了英国排行榜前十。
+
+即便在流行乐内部，艺术家们也在用力推开边界。Scott Walker在1984年以黑暗而支离破碎的Climate of Hunter重新现身，Kate Bush用一组讲述女子夜间在海上漂流的组曲填满了Hounds of Love的第二面，Talk Talk则在1988年告别合成器流行，走进了Spirit of Eden近乎寂静的世界。Tom Waits在Swordfishtrombones中用叮当作响的废品场打击乐重建了自己的声音。这些唱片的销量不及身边的作品，但它们的影响力与日俱增。</value>
+    <comment>Article about the decade playlist 'Decade in Avant-Garde: 80's': what Avant-Garde did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Reggae" xml:space="preserve">
+    <value>雷鬼在1981年失去了它最伟大的明星，却找到了一种新语言：数字节奏和喊麦DJ接管了牙买加，英国乐队则把它带进了排行榜。
+
+这个十年开始时，Bob Marley的影响力正值巅峰。1980年的Uprising为世界带来了“Could You Be Loved”和朴素的原声曲“Redemption Song”，他在1981年5月的离世留下了一个无人能填补的空缺。Black Uhuru在Sly Dunbar和Robbie Shakespeare这对节奏组的支持下接过了根源雷鬼的火炬，并凭Anthem赢得了史上第一座颁给雷鬼专辑的格莱美。Gregory Isaacs的“Night Nurse”则让浪漫雷鬼柔顺得人人都爱。
+
+在牙买加，舞厅雷鬼（dancehall）接管了一切。Yellowman、Eek-A-Mouse和Sister Nancy等DJ在老节奏上喊唱，1985年，Wayne Smith由King Jammy制作、用一台Casio键盘的预设音色搭成的“Under Mi Sleng Teng”几乎在一夜之间开启了数字时代。制作人争相打造电脑节奏，Tenor Saw、Half Pint和Barrington Levy等歌手乘着这些节奏登上了舞厅雷鬼的荣耀之巅。
+
+英国为雷鬼贡献了最大的跨界金曲。UB40翻唱Neil Diamond的“Red Red Wine”在1983年登上榜首，Musical Youth的“Pass the Dutchie”成了校园里的颂歌，Aswad、Steel Pulse和Maxi Priest的事业也远远超出了音响系统派对的范围。Eddy Grant的“Electric Avenue”把加勒比节奏带上了美国电台和MTV。到1989年，舞厅雷鬼正在嘻哈和流行乐中扩散，通往ragga和雷鬼顿的道路已经开始铺就。</value>
+    <comment>Article about the decade playlist 'Decade in Reggae: 80's': what Reggae did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Latin" xml:space="preserve">
+    <value>八十年代的拉丁音乐同时说着多种方言：浪漫萨尔萨、西语摇滚、墨西哥的抒情歌王，还有征服排行榜的迈阿密节拍。
+
+在纽约和波多黎各，萨尔萨换了一种情绪。经历了锋芒毕露的七十年代后，Rubén Blades在1984年的Buscando América中延续了社会叙事，而更柔和、适合贴身共舞的浪漫萨尔萨则带来了Eddie Santiago、Frankie Ruiz和Lalo Rodríguez的热门歌曲。在多米尼加共和国，Juan Luis Guerra与4.40用诗意的歌词和带爵士味的和声让梅伦格焕然一新，1989年的Ojalá que llueva café成了整个美洲大陆的经典。
+
+墨西哥歌手统治着电台。Juan Gabriel写出了一首又一首热门歌，包括“Querida”以及由Rocío Dúrcal唱红的“Amor eterno”；José José被誉为“歌曲王子”；年轻的Luis Miguel则从童星成长为万人迷。来自波多黎各的Menudo把拉丁流行乐变成了青少年现象，而来自西班牙的Mecano和Julio Iglesias把西语歌曲带到了全世界。
+
+西语摇滚是这个十年最大的新故事。阿根廷的Soda Stereo、智利的Los Prisioneros、西班牙的Hombres G和墨西哥的Caifanes，给了一代人属于他们自己、用自己语言唱的摇滚。在美国，Gloria Estefan与Miami Sound Machine凭“Conga”和“Rhythm Is Gonna Get You”把古巴节奏带进了英语排行榜，Los Lobos翻唱的“La Bamba”在1987年登上榜首。到1989年，Kaoma的“Lambada”风靡全球，拉丁音乐已经为随后的热潮做好了准备。</value>
+    <comment>Article about the decade playlist 'Decade in Latin: 80's': what Latin did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_World" xml:space="preserve">
+    <value>八十年代，西方的耳朵向整个星球敞开：南非乡镇摇摆、西非吉他流行、保加利亚合唱和弗拉门戈伦巴都找到了新的听众。
+
+“世界音乐”这个标签诞生于1987年，当时伦敦的一批唱片公司需要为唱片店里的货架起个名字，好摆放他们发行的种种唱片，但这些音乐早已跨越国界多年。1986年，Paul Simon在反种族隔离抵制运动的高峰期与南非音乐人合作录制了Graceland，把Ladysmith Black Mambazo的和声带给了数以百万计的听众；Peter Gabriel在1982年创办的WOMAD音乐节，则为来自非洲、亚洲和加勒比的艺人提供了欧洲舞台。
+
+非洲是这一切的核心。King Sunny Adé在1982年的Juju Music把尼日利亚的朱朱音乐介绍给了西方，Fela Kuti让非洲节拍继续燃烧，塞内加尔的Youssou N'Dour、马里的Salif Keita以及几内亚的Mory Kanté（他的“Yé ké yé ké”在1987年红遍欧洲）把西非的声音带进了舞池。在南非，Johnny Clegg的多种族乐队Juluka和Savuka公然挑战种族隔离，Hugh Masekela的“Bring Him Back Home”则成了呼吁释放Nelson Mandela的颂歌。
+
+其他的大门也随之打开。4AD在1986年重新发行Le Mystère des Voix Bulgares，令听众震撼；以色列歌手Ofra Haza把一首也门诗歌“Im Nin'alu”变成了舞曲热门；来自法国南部的Gipsy Kings则让“Bamboléo”和“Djobi, Djoba”成为夏日必备。Nusrat Fateh Ali Khan的歌声也开始远远传出巴基斯坦。八十年代并没有发明全球音乐，但它搭起了舞台、建立了厂牌，也在唱片店里开辟出能找到这些音乐的专区。</value>
+    <comment>Article about the decade playlist 'Decade in World: 80's': what World did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Religious" xml:space="preserve">
+    <value>基督教音乐在八十年代迎来繁荣：Amy Grant打进了流行电台，福音音乐走向现代，就连重金属也找到了通往教堂的路。
+
+当代基督教音乐源自七十年代的耶稣运动，到了八十年代，它发展成了一个独立的产业。Amy Grant是它第一位真正的明星：1982年的Age to Age让“El Shaddai”成为一首现代圣诗，1985年的“Find a Way”则把她带上了流行榜。曾在她的乐队里演奏、与她一起写歌的Michael W. Smith，把“Friends”变成了无数告别场合都会唱起的歌，Sandi Patty高亢的嗓音则为她赢得了满满一架子的鸽子奖。
+
+敬拜歌曲也开始传播开来。Twila Paris的“He Is Exalted”、Keith Green的“There Is a Redeemer”和Rich Mullins的“Awesome God”从唱片走进了世界各地的礼拜，至今仍被会众传唱。摇滚和金属也加入进来：Petra以基督教摇滚填满了体育馆，Steve Taylor带来了讽刺和新浪潮的能量，身穿黄黑条纹的Stryper则让To Hell with the Devil成为白金唱片。
+
+福音音乐的变化同样迅速。The Winans为底特律福音音乐带来了柔顺的R&amp;B制作，BeBe &amp; CeCe Winans和Take 6以精致的和声触及了教堂之外的广大听众，Shirley Caesar和Hawkins家族则让古老传统的火焰继续燃烧。到十年末，基督教音乐和福音音乐已有了各自的排行榜、明星和电台类型，八十年代的跨界雄心也为随后的敬拜音乐热潮铺好了舞台。</value>
+    <comment>Article about the decade playlist 'Decade in Religious: 80's': what Religious did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Soundtrack" xml:space="preserve">
+    <value>八十年代是电影原声的黄金时代：能随口哼出的合成器主题、大片级的配乐，还有搭配预告片和音乐录像一起推销的强力抒情曲。
+
+好莱坞发现，一张原声专辑本身就能成为热门唱片。1983年的《闪电舞》、1984年的《浑身是劲》、1986年的《壮志凌云》和1987年的《辣身舞》都把片中歌曲变成了电台盛事，一首安排得当的单曲足以撑起整部电影。Irene Cara的“Flashdance... What a Feeling”、Kenny Loggins的“Footloose”和“Danger Zone”、Berlin的“Take My Breath Away”以及Bill Medley与Jennifer Warnes的“(I've Had) The Time of My Life”，都是同时为银幕和MTV打造的。
+
+合成器为这个十年的电影带来了新的声音。Vangelis为《烈火战车》创作的奥斯卡获奖配乐让慢镜头奔跑成为经典画面，Harold Faltermeyer为《比佛利山超级警探》写的“Axel F”和Jan Hammer的“Miami Vice Theme”都成了排行榜热门，Giorgio Moroder、Tangerine Dream和John Carpenter则完全用机器构建整部配乐。坂本龙一为《圣诞快乐，劳伦斯先生》写的主题曲证明了电子配乐也可以如此私密动人。
+
+管弦乐也有它的英雄。John Williams为《帝国反击战》写下了帝国进行曲，为《夺宝奇兵》写下了进行曲，又为《E.T.外星人》谱写了翱翔的飞行段落；Alan Silvestri赋予了《回到未来》一往无前的冲劲；Ennio Morricone写下了《教会》；Danny Elfman则开始了与Tim Burton的长期合作，从《荒唐小混蛋奇遇记》一直到《蝙蝠侠》。Ray Parker Jr.的“Ghostbusters”、Survivor的“Eye of the Tiger”和Simple Minds的“Don't You (Forget About Me)”如今已与各自的电影密不可分，歌曲与画面的这种结合，正是这个十年留给电影的长久礼物。</value>
+    <comment>Article about the decade playlist 'Decade in Soundtrack: 80's': what Soundtrack did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_VideoGame" xml:space="preserve">
+    <value>八十年代给了电子游戏第一批音乐：寥寥几个哔哔作响的声道，在高手手中却谱出了数百万人至今仍能一个音一个音哼出来的旋律。
+
+早期的街机连一段简单的提示音都勉强，但作曲家们学得很快。1980年，Pac-Man用一段轻快的小曲迎接玩家；到十年中期，在日本被称为Famicom的Nintendo Entertainment System提供了五个声道，一代作曲家已准备好施展身手。近藤浩治（Koji Kondo）在1985年写下了Super Mario Bros.的主题曲，1986年又为The Legend of Zelda作曲，这些旋律强大到已成为流行文化的一部分。
+
+日本走在最前面。Konami的作曲家们，包括为Castlevania作曲的山下絹代（Kinuyo Yamashita）和为Gradius作曲的東野美紀（Miki Higashino），写出了充满驱动力又抓耳的主题；Capcom的Mega Man 2拥有那个时代最受喜爱的配乐之一；植松伸夫（Nobuo Uematsu）和すぎやまこういち（Koichi Sugiyama）则为Final Fantasy和Dragon Quest注入了管弦乐的雄心，Sugiyama的音乐在这个十年结束前就已由真正的管弦乐团演奏。在街机厅里，川口博史（Hiroshi Kawaguchi）为Sega的OutRun写的轻快曲目“Magical Sound Shower”，让玩家可以在车载收音机上自选音乐。
+
+在欧洲，家用电脑有它们自己的英雄。Commodore 64的SID芯片让Rob Hubbard和Martin Galway等作曲家成了偶像人物，他们为Commando和Monty on the Run写的曲子把芯片的三个声部逼到了极限。1989年，Game Boy随机附带了Tetris，以及其中改编自俄罗斯民歌“Korobeiniki”的音乐。到十年末，游戏音乐已经有了自己的专辑和音乐会，这些作曲家发明的芯片音乐之声至今仍回荡在电子音乐之中。</value>
+    <comment>Article about the decade playlist 'Decade in Video Game: 80's': what Video Game did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1980_Musical" xml:space="preserve">
+    <value>八十年代是超级音乐剧的十年：吊灯坠落、街垒高筑的伦敦大制作征服了百老汇，并巡演到世界各地。
+
+伦敦走在了前面。Andrew Lloyd Webber继Evita之后，在1981年推出了Cats，Elaine Paige在剧中演唱了“Memory”，随后又有Starlight Express，以及1986年由Michael Crawford和Sarah Brightman主演的The Phantom of the Opera。制作人Cameron Mackintosh支持法国作者Claude-Michel Schönberg和Alain Boublil，于1985年把Les Misérables搬上皇家莎士比亚剧团的舞台，剧中的“I Dreamed a Dream”、“On My Own”和“Bring Him Home”都成了经典曲目。同一团队又在1989年推出了Miss Saigon。
+
+百老汇则以多样性回应。1981年的Dreamgirls为Jennifer Holliday送上了压轴名曲“And I Am Telling You I'm Not Going”，La Cage aux Folles把“I Am What I Am”变成了一首颂歌，1982年起在外百老汇上演的Little Shop of Horrors成了一部邪典名作，后来还拍成了电影。永远在实验的Stephen Sondheim写下了Merrily We Roll Along、Sunday in the Park with George和Into the Woods，由Tim Rice与ABBA的Benny Andersson和Björn Ulvaeus合作的Chess，则为排行榜贡献了“One Night in Bangkok”和“I Know Him So Well”。
+
+超级音乐剧改变了整个行业。剧目变成了全球品牌，在多个大洲上演一模一样的版本，剧中歌曲也由Barbra Streisand、Cliff Richard等无数歌手唱进了流行榜。评论家抱怨这些作品重排场轻内涵，观众却源源不断，其中一些剧目至今仍在上演。对听众而言，八十年代的原卡司专辑依然是任何音乐剧收藏的核心。</value>
+    <comment>Article about the decade playlist 'Decade in Musical: 80's': what Musical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990" xml:space="preserve">
+    <value>九十年代给了我们垃圾摇滚与英伦摇滚、匪帮说唱与女孩力量、锐舞派对与男子组合：那是一个所有音乐场景仿佛同时破土而出的十年。
+
+一切从吉他开始。1991年，Nirvana的Nevermind问世，把西雅图拽进了主流，Pearl Jam和Soundgarden紧随其后，另类摇滚一夜之间成了电台里最响亮的声音。英国以英伦摇滚回应：Oasis与Blur之间那场张扬又十足英式的较量，而Pulp的“Common People”是其中最犀利的一句台词。到1997年，Radiohead已经从“Creep”的自我厌弃走到了OK Computer，R.E.M.、Red Hot Chili Peppers和Alanis Morissette也证明了，局外人如今掌控着排行榜。
+
+然而，这或许首先是嘻哈的十年。Dr. Dre的The Chronic确立了西海岸缓慢而律动的G-funk之声，纽约则以Wu-Tang Clan、Nas的Illmatic和The Notorious B.I.G.的Ready to Die回敬。这场对抗以2Pac和Biggie的离世悲剧收场，但这些音乐征服了世界。R&amp;B与之并肩前行：Mariah Carey和Whitney Houston火力全开，TLC和Mary J. Blige把街头态度融入丝滑和声，而The Miseducation of Lauryn Hill则以里程碑之姿为这个十年画上句号。
+
+与此同时，英国的仓库和田野挤满了锐舞人群，舞曲分化为house、techno、jungle和big beat。布里斯托尔把一切放慢，催生了Massive Attack和Portishead的trip-hop，Daft Punk则让巴黎成了律动之都。CD统治着唱片店，MTV统治着客厅，流行乐也兜了一圈回到原点：先是Spice Girls，再是Backstreet Boys和Britney Spears，他们最大的热门歌曲都诞生于斯德哥尔摩的一间录音室。随后，1999年，Napster来了。这个十年留给我们一个至今未改的习惯：什么都听，而且一起听。</value>
+    <comment>Article about the decade playlist 'Best of the 90's': the music of that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Rock" xml:space="preserve">
+    <value>九十年代，摇滚再次变得响亮、粗粝而真诚：垃圾摇滚从西雅图席卷而来，英伦摇滚则从伦敦昂首归来。
+
+这个十年的第一次冲击来自美国西北部。听着朋克和Black Sabbath长大的乐队，许多出自Sub Pop厂牌，把沉重阴郁的声音变成了一场群众运动。1992年1月，Nirvana的Nevermind把Michael Jackson挤下了美国专辑榜榜首。Pearl Jam的Ten、Soundgarden的Superunknown和Alice in Chains的Dirt随后走进千家万户，八十年代的华丽金属几乎一夜消失。1994年Kurt Cobain的离世为这一章画上句点，但Dave Grohl很快用Foo Fighters开启了新的一章。
+
+在垃圾摇滚周围，一切曾被称为另类的东西忽然成了主流。Lollapalooza音乐节巡演全美，Red Hot Chili Peppers在Blood Sugar Sex Magik里展露温柔一面，Rage Against the Machine把嘻哈的怒火焊进金属连复段，The Smashing Pumpkins则在双专辑Mellon Collie and the Infinite Sadness中铺陈雄心。老将们要么转型，要么谢幕：U2以在柏林开工的Achtung Baby重塑自我，Guns N' Roses则用“November Rain”为体育场摇滚时代作别。
+
+英国以英伦摇滚回应，这种吉他音乐带着一抹坏笑回望The Beatles和The Kinks。Blur的Parklife与Oasis的(What's the Story) Morning Glory?把一场竞争变成了全国新闻，1995年夏天更上演了所谓的英伦摇滚之战。到1997年，情绪变得更加迷惘深沉，The Verve的Urban Hymns和Radiohead的OK Computer相继问世，而美国电台里则充满了Bush、Live和Third Eye Blind打磨光滑的后垃圾摇滚。十年终了，摇滚在等待下一次重生，而纽约的车库乐队只在几年之后。</value>
+    <comment>Article about the decade playlist 'Decade in Rock: 90's': what Rock did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Indie" xml:space="preserve">
+    <value>九十年代的独立音乐，是卧室、大学电台和小厂牌的声音，而在那几年奇妙的时光里，全世界都在侧耳倾听。
+
+Nevermind之后，大唱片公司几乎签下了每一个拥有失真效果器的人，但美国独立音乐真正的生命仍留在本地，在Matador、Merge、K和Sub Pop这样的厂牌里。Pavement在Slanted and Enchanted和Crooked Rain, Crooked Rain中用歪斜的吉他写出懒散的诗意，Sonic Youth和Dinosaur Jr.把八十年代的噪音继续向前推，The Breeders则让“Cannonball”成了意想不到的热门歌曲。Liz Phair的Exile in Guyville以机智和胆识回应男孩俱乐部，Beck的“Loser”把一个低保真玩笑变成了圣歌，Weezer的蓝色专辑证明书呆子也能大红大紫。
+
+英国有自己的潮流。Creation厂牌旗下的自赏派乐队把歌曲埋进美丽的声墙，My Bloody Valentine的Loveless是其中耸立的丰碑，Slowdive和Ride在一旁飘荡。随后气氛变得更锋利、更华丽：Suede、Elastica和Pulp把艺术学院式的傲气带上排行榜，为英伦摇滚铺好了路。在格拉斯哥，Belle and Sebastian凭Tigermilk和If You're Feeling Sinister低声细语地收获了一批忠实拥趸，而PJ Harvey独树一帜，凶猛又富戏剧性。
+
+这个十年的最后几年属于更安静、更奇特的唱片。Elliott Smith的Either/Or、Neutral Milk Hotel的In the Aeroplane Over the Sea，以及Modest Mouse、Built to Spill和Yo La Tengo，做出的音乐即便开到最大声也像私语。The Flaming Lips和Mercury Rev则反其道而行，以The Soft Bulletin和Deserter's Songs走进丰盛的管弦梦境。这些专辑起初大多销量平平，却成了此后独立音乐一切的秘密蓝图，在人们手中传递，很快又在一个个博客间流传。</value>
+    <comment>Article about the decade playlist 'Decade in Indie: 90's': what Indie did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Pop" xml:space="preserve">
+    <value>九十年代的流行乐以超级天后开场，以青春偶像收尾，而在这中间，它学会了明亮、全球化，以及毫不掩饰的洗脑。
+
+最初几年属于大嗓门。Whitney Houston出自电影《保镖》的“I Will Always Love You”成了这个十年的情歌，Mariah Carey把横跨多个八度的音域变成了热门歌曲制造机，Celine Dion则一路走向1997年那一刻：“My Heart Will Go On”随泰坦尼克号启航。Michael Jackson以Dangerous和“Black or White”拉开十年序幕，Madonna用“Vogue”摆出造型，又在十年将尽时借Ray of Light闪烁的电子声响再次自我重塑。
+
+这个十年的流行乐有很大一部分产自欧洲，其中出人意料的一大块来自瑞典。Ace of Base凭“The Sign”把带着雷鬼味的忧郁卖给全世界，The Cardigans让“Lovefool”听起来像带着淤青的糖果，而在斯德哥尔摩，Denniz Pop和Max Martin的Cheiron录音室正悄悄打磨一套配方。英国有Take That，他们的“Back for Good”是男子组合难得的成熟之作；1996年，Spice Girls以“Wannabe”横空出世，把女孩力量变成了校园口号。Robbie Williams单飞后，“Angels”让他成了国民宝藏。
+
+终章是纯粹的青少年流行。同样从奥兰多起步的Backstreet Boys和*NSYNC在尖叫的体育馆里歌唱，两位米老鼠俱乐部出身的女孩Britney Spears和Christina Aguilera分别在1998年和1999年带着“...Baby One More Time”和“Genie in a Bottle”登场。Cher的“Believe”让Auto-Tune成了听得见的效果，Ricky Martin的“Livin' la Vida Loca”则为拉丁流行乐打开了大门。当MTV的TRL每天下午倒数热门歌曲时，下一个十年的声音早已定调。</value>
+    <comment>Article about the decade playlist 'Decade in Pop: 90's': what Pop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Soul" xml:space="preserve">
+    <value>九十年代，灵魂乐回到根源，又以全新的声音归来：D'Angelo、Erykah Badu和Lauryn Hill赋予它温暖的手感和嘻哈的心跳。
+
+九十年代初，大多数R&amp;B已变得光鲜而机械般精准。新一代人的回应是回望Marvin Gaye、Stevie Wonder、Al Green和Curtis Mayfield，用真实的贝斯、Rhodes电钢琴，以及稍稍落在拍子后面的鼓。Tony! Toni! Toné!以Sons of Soul指明方向，1995年，D'Angelo的Brown Sugar问世，烟雾缭绕、不疾不徐，在鼓机时代听起来像一张手工打造的唱片。Maxwell随后推出Urban Hang Suite，业界很快为这一切起了个名字：新灵魂乐。
+
+1997年，Erykah Badu把头巾、熏香和爵士歌手的乐句带进Baduizm，同年的现场专辑又把“Tyrone”送给了世界。接着是The Miseducation of Lauryn Hill，这张唱片带着十足的自信穿梭于doo-wop、雷鬼、福音和嘻哈之间，并摘得格莱美年度专辑。灵魂乐同时找回了它的良知与神气。
+
+英国有自己的灵魂乐脉络，从Soul II Soul的伦敦，到Omar，再到The Brand New Heavies的acid jazz律动。Simply Red凭打磨精致的Stars卖出数百万张，来自罗奇代尔的Lisa Stansfield带来一丝迪斯科式的优雅，Seal的“Kiss from a Rose”则慢慢升温，成为全球热门歌曲。十年将尽时，Angie Stone和Macy Gray带着辨识度极高的嗓音登场，而D'Angelo正与Questlove和J Dilla埋头于Electric Lady Studios，录制将开启下一个十年的专辑Voodoo。</value>
+    <comment>Article about the decade playlist 'Decade in Soul: 90's': what Soul did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_RB" xml:space="preserve">
+    <value>九十年代是R&amp;B的黄金时刻：天鹅绒般的和声、嘻哈节拍，以及一批能把一首慢歌唱成一桩大事的歌手。
+
+这个十年在new jack swing的弹跳中开场，那是Teddy Riley把R&amp;B人声与强硬鼓机编程融为一体的声音，Bell Biv DeVoe的“Poison”就是代表。很快，音乐更加贴近街头。Mary J. Blige的What's the 411?把福音训练出的嗓音嫁接到嘻哈节拍上，为她赢得“嘻哈灵魂女王”之名，Jodeci则给慢歌添上粗粝的棱角。这也是合唱组合的伟大年代：Boyz II Men让“End of the Road”成为十年间最大的热门歌曲之一，En Vogue和SWV则以和她们的造型一样犀利的和声回应。
+
+嗓音背后站着本身也成了明星的制作人。Jimmy Jam和Terry Lewis打造了Janet Jackson的janet.，在亚特兰大，Babyface和L.A. Reid的LaFace厂牌推出了Toni Braxton和TLC，后者的CrazySexyCool融合了俏皮、社会关怀和“Waterfalls”。Mariah Carey和Whitney Houston把嘻哈混音带进了天后唱片，Brandy和Monica则联手唱出“The Boy Is Mine”。
+
+最后几年，声音变得未来感十足。Timbaland和Missy Elliott搭建起结巴般跳跃、留白充足的节拍，Aaliyah在One in a Million和“Are You That Somebody?”中以冷静的精准驾驭它们，Ginuwine的“Pony”则前所未闻。Usher从少年明星成长为万人迷，TLC带着“No Scrubs”回归，来自休斯敦的Destiny's Child则以“Bills, Bills, Bills”直指2000年代，那时R&amp;B和它的新巨星Beyoncé将统治排行榜。</value>
+    <comment>Article about the decade playlist 'Decade in R&amp;B: 90's': what R&amp;B did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Rap" xml:space="preserve">
+    <value>九十年代，说唱从一个响亮的新声音成长为一代人的声音，拥有音乐界最鲜明的个性、最硬的节拍和最高的赌注。
+
+西海岸率先出手。N.W.A解散后，Dr. Dre在1992年用取样自Parliament-Funkadelic的缓慢律动，加上尖细的合成器，打造了The Chronic，并称之为G-funk。他的门生Snoop Doggy Dogg在Doggystyle里慵懒地唱出“Gin and Juice”，Ice Cube有“It Was a Good Day”，Warren G和Nate Dogg则凭“Regulate”悠然登上热门。随后，那个时代最有魅力也最矛盾的说唱歌手2Pac签约Death Row，推出了All Eyez on Me。
+
+纽约以粗粝回应。Wu-Tang Clan带着功夫片取样和九种截然不同的声音从史坦顿岛杀出，Nas在Illmatic中把皇后桥的公屋写成了诗，Mobb Deep让“Shook Ones, Pt. II”听起来像一个寒冷的夜晚。在布鲁克林，The Notorious B.I.G.与Sean Combs和Bad Boy联手推出Ready to Die，其叙事生动自如，至今仍是标杆。东西岸之争变得恶毒，2Pac在1996年、Biggie在1997年先后遇害，让整个乐坛陷入哀悼。
+
+此后是扩张。南方和中西部分得了自己的份额：新奥尔良有Master P的No Limit和Cash Money，克利夫兰有Bone Thugs-n-Harmony机关枪般的和声。Jay-Z从Reasonable Doubt里的街头故事走到全球热门歌曲“Hard Knock Life”，DMX一路咆哮登顶，Big Pun的Capital Punishment成为白金唱片，这在拉丁裔独唱说唱歌手中尚属首次。1999年，Dr. Dre携“Still D.R.E.”回归并推出了Eminem，说唱以主流本身而非挑战者的身份迈入了新世纪。</value>
+    <comment>Article about the decade playlist 'Decade in Rap: 90's': what Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_HipHopRap" xml:space="preserve">
+    <value>在头条和恩怨之外，九十年代的嘻哈是一种广阔而躁动的文化：爵士循环、南方放克、背包诗意，还有把采样器当乐器演奏的DJ。
+
+这是制作人的黄金时代。带着采样器和成箱的老爵士、老灵魂唱片，节拍制作人把被遗忘的铜管乐句和鼓点间奏变成全新的东西。A Tribe Called Quest的The Low End Theory请来爵士贝斯手Ron Carter，为温暖、让人跟着点头的嘻哈立下范本，与之同行的还有De La Soul、Digable Planets，以及远在洛杉矶的The Pharcyde。Pete Rock用一段哀伤的萨克斯包裹住“They Reminisce Over You (T.R.O.Y.)”，DJ Premier为Gang Starr切碎重组的节拍则成了后来者的教科书。
+
+嘻哈也渗入了流行文化的每个角落。Beastie Boys在“Sabotage”里把它和朋克混在一起，House of Pain让“Jump Around”成了体育场必备曲目，Salt-N-Pepa和Queen Latifah以自信和机智为女性发声。来自亚特兰大的OutKast证明南方大有话说，从Southernplayalisticadillacmuzik到充满躁动创意的Aquemini；Fugees的The Score和Missy Elliott与Timbaland合作的Supa Dupa Fly，听起来像提前到来的未来。
+
+在这一切之下，地下场景蓬勃生长。Mos Def和Talib Kweli组成Black Star，The Roots在费城用现场乐队演奏嘻哈，奥克兰的Hieroglyphics团体把“93 'til Infinity”献给世界。DJ Shadow完全用采样搭建起Endtroducing.....，而在海外，这种文化用当地语言扎下了根：法国有MC Solaar和IAM，德国有Die Fantastischen Vier。塑造下一个十年的那些灵魂乐采样制作人，正是听着这些唱片长大的。</value>
+    <comment>Article about the decade playlist 'Decade in Hip-Hop / Rap: 90's': what Hip-Hop / Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_House" xml:space="preserve">
+    <value>浩室音乐在九十年代长大成人：它离开芝加哥的仓库，用四四拍的福音填满了伦敦的超级俱乐部、伊维萨岛的露台和巴黎的卧室录音室。
+
+这个十年开场时，浩室已经登上电台。Deee-Lite的“Groove Is in the Heart”是一场五彩斑斓的派对，一批嗓音强劲的女歌手让人声浩室成为流行力量：Crystal Waters的“Gypsy Woman (She's Homeless)”、CeCe Peniston的“Finally”、Robin S的“Show Me Love”。在纽约，源自Paradise Garage的灵魂味车库之声通过Strictly Rhythm等厂牌、Masters at Work带拉丁色彩的律动和Todd Terry有力的制作延续下去，而教父本人Frankie Knuckles也凭“The Whistle Song”大获成功。芝加哥保持着生猛的锋芒，Curtis Jones先以Cajmere、后以Green Velvet之名推出一首首jacking舞曲。
+
+英国接过这种音乐，围绕它建起了一种周末信仰。Ministry of Sound于1991年在伦敦开张，Cream随后在利物浦登场，一代夜店客每年夏天南飞伊维萨岛。浩室混音把一些意想不到的唱片变成了圣歌，其中最著名的是Todd Terry对Everything but the Girl“Missing”的改编；到1999年，Basement Jaxx用“Red Alert”把布里克斯顿融合浩室、ragga和拉丁热力的声音带上了排行榜。
+
+接着，法国找到了自己的声音。1997年发行的Daft Punk专辑Homework把迪斯科循环滤波到像心跳一样搏动，法式浩室由此诞生。Thomas Bangalter的副业项目Stardust让“Music Sounds Better with You”成为史上最受喜爱的舞曲之一，Cassius和Bob Sinclar紧随其后，浩室在十年结束时已成为世界各地舞池的共同语言。</value>
+    <comment>Article about the decade playlist 'Decade in House: 90's': what House did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Techno" xml:space="preserve">
+    <value>九十年代，techno离开底特律征服了世界，从柏林的废墟到谢菲尔德、根特和东京，再回来时变得更硬、更深、更奇异。
+
+底特律自身仍在向前推进。开创者的声音传给了更激进、更神秘的第二代。Underground Resistance隐藏面孔，称自己的唱片为武器；Jeff Mills同时操作三台唱机，把“The Bells”献给世界；Robert Hood把音乐削到只剩骨架，参与开创了后来所谓的极简techno。Carl Craig把爵士和灵魂乐带进机器，而在河对岸的温莎，Richie Hawtin以Plastikman之名让acid音色在近乎黑暗中冒泡。
+
+在欧洲，techno成了一个新时代的配乐。柏林墙倒塌后，柏林的空置建筑变成了俱乐部，Tresor于1991年在一座旧百货公司的金库里开张，Love Parade从小型街头派对发展为大众盛事。Basic Channel把techno溶解进dub回声，法兰克福有Sven Väth，他的Harthouse厂牌掀起了Hardfloor的acid复兴，比利时的R&amp;S厂牌发行了Joey Beltram的“Energy Flash”，这张唱片至今听来依然令人血脉偾张。英国以谢菲尔德Warp厂牌的哔哔声和超低音、格拉斯哥Slam的声音回应，法国有Laurent Garnier，Ken Ishii则把这种音乐带到了东京。
+
+到九十年代末，techno已分化出千般色调，从仓库里重锤般的循环，到Josh Wink“Higher State of Consciousness”深沉的acid，再到出自Underground Resistance阵营、旋律高扬的“Knights of the Jaguar”。2000年代的极简之声和今日柏林的马拉松式俱乐部，都建立在这些制作人用几台鼓机和对律动不可动摇的信念所创造的一切之上。</value>
+    <comment>Article about the decade playlist 'Decade in Techno: 90's': what Techno did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Club" xml:space="preserve">
+    <value>九十年代的俱乐部音乐意味着大大的副歌、更大的合成器，以及主歌里的一段说唱：欧陆舞曲和trance把每个周六夜都变成了大合唱。
+
+这套公式诞生于德国、意大利、比利时和荷兰的录音室：高亢的女声副歌、主歌里的男声说唱，再加上为最大推升力而调校的节拍。由两位法兰克福制作人打造的Snap!在1990年以“The Power”定下格式，又以“Rhythm Is a Dancer”将其完善。2 Unlimited的“No Limit”登上欧洲各国榜首，“Get Ready for This”则成了体育馆常客；Culture Beat的“Mr. Vain”和Haddaway的“What Is Love”统治了1993年，Corona、Dr. Alban、Real McCoy和La Bouche让这条流水线在欧洲持续运转，并一路开进美国电台，而C+C Music Factory早已在那里证明了一张俱乐部唱片的冲击力。
+
+十年过半，气氛变得更加梦幻。Robert Miles以钢琴为主导的“Children”开创了意大利梦幻浩室这一整个风格，Gala的“Freed from Desire”开始了一段至今未曾真正结束的生命，Faithless则把“Insomnia”打造成最伟大的慢热圣歌之一。度假胜地的舞池也爱那些搞怪金曲，从Whigfield“Saturday Night”的舞步，到Vengaboys和Eiffel 65的“Blue (Da Ba Dee)”。
+
+到十年末，trance已经戴上王冠。ATB的“9 PM (Till I Come)”、Alice Deejay的“Better Off Alone”和Darude的“Sandstorm”从俱乐部传到每一场校园舞会，Paul van Dyk和Tiësto等DJ本身也成了明星。这些唱片从未真正离开：它们的旋律至今仍让舞池爆满，2010年代的EDM热潮欠它们的，比它愿意承认的还多。</value>
+    <comment>Article about the decade playlist 'Decade in Club: 90's': what Club did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_ElectronicDance" xml:space="preserve">
+    <value>九十年代，电子音乐逃出了锐舞派对，占领了一切：排行榜、放松室、电影配乐，以及一代人的耳机。
+
+它始于英国的田野和仓库，acid house的夏天在那里蔓延成一个完整的锐舞国度。The KLF把它变成体育场规模的波普艺术，Primal Scream的Screamadelica把它焊接到摇滚乐上，The Orb和Orbital则发明了属于第二天清晨的音乐，氛围而催眠。The Prodigy带着碎拍和态度从埃塞克斯的锐舞场景中杀出；1994年政府通过一项针对“重复节拍”聚会的法律时，距离“Firestarter”登上榜首只剩两年。
+
+音乐不断变异。在布里斯托尔，Massive Attack的Blue Lines和Portishead的Dummy把嘻哈节拍放慢成烟雾缭绕、充满电影感的trip-hop。在伦敦，jungle把碎拍加速成鼓打贝斯，代表作有Goldie的“Inner City Life”，以及凭New Forms赢得水星奖的Roni Size和Reprazent。谢菲尔德的Warp厂牌做的是给脑袋而非双脚的电子乐，Aphex Twin是其中顽皮的天才，来自冰岛的Björk则在Post和Homogenic里让这一切听来亲密无间。
+
+十年的后半段属于big beat，一种把碎拍、acid怪响和摇滚连复段混在一起、喧闹又咧嘴大笑的声音。The Chemical Brothers和Fatboy Slim用“Block Rockin' Beats”和“The Rockafeller Skank”填满了音乐节草地，Underworld的“Born Slippy .NUXX”从《猜火车》中咆哮而出，巴黎则以Daft Punk的律动和Air梦幻的Moon Safari回应。1999年，Moby的Play把古老的布鲁斯和福音人声带进机器，并把每一首歌都授权给了电影、电视和广告。电子音乐已成为现代生活的默认声音。</value>
+    <comment>Article about the decade playlist 'Decade in Electronic / Dance: 90's': what Electronic / Dance did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Jazz" xml:space="preserve">
+    <value>九十年代的爵士乐同时望向过去与未来：从西装笔挺的年轻传统派，到嘻哈循环、北欧音景，再到新一代的低吟歌手。
+
+这个十年的主流面孔精致而以自身历史为傲。Wynton Marsalis在Jazz at Lincoln Center领军捍卫传统，1997年他的清唱剧Blood on the Fields成为第一部获得普利策音乐奖的爵士作品。Joshua Redman、Roy Hargrove和Christian McBride等一批年轻乐手，为新听众复兴了原声爵士。把爵士带得最远的是歌手：Harry Connick Jr.让大乐队摇摆乐重新浪漫起来，Natalie Cole的Unforgettable... with Love让她的歌声与已故父亲的嗓音相遇，Diana Krall的Love Scenes则让钢琴酒吧成了城里最有格调的地方。与此同时，Kenny G把smooth jazz推进主流的程度，超过了此前任何一位萨克斯手。
+
+同一时期，爵士乐也走上了舞池。由DJ Gilles Peterson力推的伦敦acid jazz场景把老律动与俱乐部文化相融合，Us3深入Blue Note的片库，把Herbie Hancock的“Cantaloupe Island”变成了热门歌曲“Cantaloop (Flip Fantasia)”。Guru的Jazzmatazz让说唱歌手与爵士老将同台，Medeski Martin &amp; Wood和John Scofield则把管风琴三重奏的放克带给了听jam band长大的人群。
+
+然而，最持久的变化来自钢琴三重奏和欧洲。Brad Mehldau的Art of the Trio系列专辑以对待标准曲一样的用心诠释Radiohead和Nick Drake，瑞典的Esbjörn Svensson Trio用摇滚乐队般的力度演奏爵士。在挪威，Nils Petter Molvær的Khmer把小号铺在电子节拍之上，Charlie Haden与Pat Metheny的Beyond the Missouri Sky则献上一种安静而辽阔的美。下一个世纪无边界的爵士乐，正是从这一切中生长出来的。</value>
+    <comment>Article about the decade playlist 'Decade in Jazz: 90's': what Jazz did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Blues" xml:space="preserve">
+    <value>布鲁斯在九十年代迎来第二次生命：老一辈大师在晚年东山再起，少年吉他天才纷纷登场，密西西比的山地也放开了手脚。
+
+这个十年善待了老将。John Lee Hooker在复出专辑The Healer之后推出Mr. Lucky，与知名崇拜者们对飙boogie；Buddy Guy终于凭Damn Right, I've Got the Blues获得应有的认可，Eric Clapton、Jeff Beck和Mark Knopfler都来助阵。Bonnie Raitt把自己的复兴延续到Luck of the Draw，Clapton以纯布鲁斯专辑From the Cradle致敬前辈，House of Blues连锁俱乐部则把这种音乐带给了新的听众。
+
+这个十年也以一场失去开场。1990年，Stevie Ray Vaughan死于直升机事故，几周后他与哥哥Jimmie合作的专辑Family Style才发行，遗作The Sky Is Crying成了他的墓志铭。与此同时，Gary Moore从硬摇滚转向布鲁斯，凭Still Got the Blues取得了职业生涯最大的成功。到九十年代末，新一代年轻吉他手接过了火炬：来自路易斯安那的Kenny Wayne Shepherd、少年Jonny Lang和Susan Tedeschi，而Keb' Mo'则找回了原声三角洲布鲁斯的亲密之声。
+
+最狂野的声音来自密西西比州的牛津，Fat Possum厂牌在那里录下R.L. Burnside和Junior Kimbrough粗粝而催眠的山地布鲁斯，一个和弦就能连绵滚动好几分钟。有朋克精神的乐迷为之倾倒，Jon Spencer Blues Explosion与Burnside联手，Blues Traveler甚至把布鲁斯口琴送上了流行电台。这股粗犷、简约的能量很快将推动The White Stripes和The Black Keys，把布鲁斯带进下一个世纪。</value>
+    <comment>Article about the decade playlist 'Decade in Blues: 90's': what Blues did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Country" xml:space="preserve">
+    <value>九十年代的乡村乐变成了体育馆规模：排舞、牛仔帽歌手和跨界女王把纳什维尔变成了乐坛最大的热门歌曲工厂之一。
+
+一切从Garth Brooks开始。他随着包括Alan Jackson和Clint Black在内的新传统派浪潮登场，把摇滚演出的能量带进乡村乐；No Fences里那首带着啤酒味的合唱曲“Friends in Low Places”，让他成为这个十年最大的明星。Billy Ray Cyrus的“Achy Breaky Heart”和Brooks &amp; Dunn的“Boot Scootin' Boogie”掀起了排舞热潮，George Strait和Alan Jackson则以“Check Yes or No”和“Chattahoochee”等歌曲让honky-tonk传统延续下去。
+
+女歌手们赋予了这个十年深度，最终也带来了最高的销量。Reba McEntire和Trisha Yearwood称霸电台，Mary Chapin Carpenter以小说家的眼光写歌，Martina McBride在“Independence Day”里唱出家庭暴力，13岁的LeAnn Rimes则以“Blue”令所有人震惊。随后，Shania Twain与制作人Robert John “Mutt” Lange合作，在The Woman in Me和Come On Over中把乡村与体育场流行乐融为一体，后者更成为史上最畅销的专辑之一。Faith Hill则以“This Kiss”紧随其后跨入流行乐。
+
+到十年末，Dixie Chicks凭Wide Open Spaces把小提琴和班卓琴带回了排行榜，Tim McGraw和Faith Hill成了乡村乐坛的王室伉俪。远离纳什维尔，Uncle Tupelo及其衍生乐队Wilco和Son Volt正在开创另类乡村，Johnny Cash则与Rick Rubin合作，开始了他晚年的American Recordings。这个十年的双重遗产，光鲜的跨界与质朴的真诚，至今仍在塑造这一曲风。</value>
+    <comment>Article about the decade playlist 'Decade in Country: 90's': what Country did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Folk" xml:space="preserve">
+    <value>九十年代的民谣属于那些抱着木吉他、心里有话要说的创作歌手，从Lilith Fair的舞台一直延伸到美国根源音乐尘土飞扬的乡间小路。
+
+这个十年的民谣复兴由女性引领。Tracy Chapman带着布鲁斯味的“Give Me One Reason”回归，Jewel大部分在圣迭戈一家咖啡馆现场录制的Pieces of You意外成为超级畅销唱片，Lisa Loeb的“Stay (I Missed You)”在她还没签约唱片公司时就登上了美国榜首。Shawn Colvin的“Sunny Came Home”用明亮的旋律讲述黑暗的故事，Indigo Girls以和声唱出“Galileo”，Ani DiFranco宁可创办自己的厂牌Righteous Babe，也不愿向任何人低头。1997年，Sarah McLachlan发起了全女性阵容的巡回音乐节Lilith Fair，证明了这群听众究竟有多庞大。
+
+老一辈大师们也度过了出色的十年。Bob Dylan凭疲惫而幽深的Time Out of Mind重回巅峰，并赢得格莱美年度专辑；Neil Young以Harvest Moon回到Harvest式的温柔情绪；Bruce Springsteen推出The Ghost of Tom Joad，一张承袭Woody Guthrie传统、低声讲述故事的专辑。Billy Bragg和Wilco在Mermaid Avenue中为Guthrie生前未录制的歌词谱曲，让他本人也重获新生。
+
+与此同时，一股更深沉、更扎根的潮流正在兴起。Gillian Welch和David Rawlings在Revival中复兴了阿巴拉契亚的old-time音乐，Lucinda Williams写出了饱经风尘的Car Wheels on a Gravel Road，Iris DeMent以令人心碎的朴素歌唱小镇。在英国，Beth Orton把民谣与轻柔的电子节拍融合，Elliott Smith低声吟唱的歌曲至今仍近得让人几乎难以承受。根源音乐热潮和2000年代的独立民谣，已在不远处等候。</value>
+    <comment>Article about the decade playlist 'Decade in Folk: 90's': what Folk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Metal" xml:space="preserve">
+    <value>九十年代的金属乐甩掉了发胶，练出了新肌肉：从Metallica的黑色专辑和Pantera的律动，到挪威的冰冷怒火，再到新金属赤裸的焦虑。
+
+这个十年以一个转折点开场。Metallica在1991年推出的同名专辑，也就是“黑色专辑”，用巨大而缓慢燃烧的连复段取代了激流金属的速度，“Enter Sandman”和“Nothing Else Matters”把金属乐带进了从未听过它的客厅。Megadeth以Countdown to Extinction变得更紧凑、更抓耳，垃圾摇滚则把华丽金属乐队一扫而空。Pantera以更硬的东西回应：Cowboys from Hell和Vulgar Display of Power开创了groove metal，满是碾压性的中速连复段和Phil Anselmo的咆哮，Sepultura、Machine Head和White Zombie随后各自开辟方向。
+
+在极端的一端，金属乐变得更黑暗、更奇异。在挪威，围绕Mayhem、Emperor和Darkthrone的一小撮臭名昭著的黑金属场景，做出冰冷颤音与低保真威胁感交织的音乐，其历史沾满了焚烧教堂和谋杀的污点。在瑞典，At the Gates和In Flames等哥德堡乐队把死亡金属与旋律相融合，佛罗里达则孕育了Death和Morbid Angel的残暴死亡金属。Nine Inch Nails凭The Downward Spiral让工业摇滚成为大众现象，Rammstein以“Du hast”从德国轰鸣而出，Tool则在Ænima中构筑悠长而催眠的史诗。
+
+这个十年以新金属收尾。Korn在1994年的首张专辑把降调七弦吉他、嘻哈节奏与赤裸的自白结合在一起，Deftones加入梦幻氛围；到1999年，Limp Bizkit、System of a Down和戴面具的Slipknot已经填满了体育馆和Ozzfest的舞台。与此同时，Marilyn Manson让惊悚摇滚重回头条。下一个十年的金属乐，从新金属的巅峰到金属核，都由此生长而来。</value>
+    <comment>Article about the decade playlist 'Decade in Metal: 90's': what Metal did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Punk" xml:space="preserve">
+    <value>九十年代，朋克从地下室走进了体育场：Green Day和The Offspring让三个和弦成为主流之声，新一代年轻人纷纷拿起了吉他。
+
+铺路的是独立厂牌。在洛杉矶，Bad Religion的Brett Gurewitz经营着Epitaph Records，NOFX的Fat Mike创办了Fat Wreck Chords；在伯克利，由志愿者运营的俱乐部924 Gilman Street和Lookout!厂牌培育出一批快速、风趣又旋律优美的乐队。八十年代的老将Social Distortion凭“Story of My Life”大获成功，朋克的自己动手精神依旧旺盛。
+
+然后到了1994年。Green Day首张大厂牌专辑Dookie，以及The Offspring在Epitaph发行、跻身史上最畅销独立唱片之列的Smash，让嚣张又洗脑的朋克铺满了MTV。Rancid为“Ruby Soho”注入街头版The Clash的精神，以Sublime和The Mighty Mighty Bosstones为首的第三波斯卡则加入了铜管。诞生于奥林匹亚和华盛顿特区的暴女运动为这个十年贡献了最凶猛的声音：Bikini Kill的“Rebel Girl”和Sleater-Kinney的Dig Me Out把朋克变成女性主义的战斗号角，而正是Kathleen Hanna的一句涂鸦，给了Kurt Cobain“Smells Like Teen Spirit”这个歌名。
+
+到九十年代末，Warped Tour每年夏天把朋克带进郊区，Blink-182的Enema of the State则凭“What's My Age Again?”和“All the Small Things”让流行朋克成为青春期的配乐。在水面之下，Jawbreaker和Jimmy Eat World正在塑造emo，瑞典的Refused则宣告了The Shape of Punk to Come。2000年代的流行朋克与emo热潮，正是从这里开始的。</value>
+    <comment>Article about the decade playlist 'Decade in Punk: 90's': what Punk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Reggae" xml:space="preserve">
+    <value>九十年代的雷鬼由舞厅雷鬼的数字riddim驱动，把牙买加的deejay送上了全球排行榜，而新一代根源雷鬼歌手则重新找回了信仰与火焰。
+
+到1990年，牙买加的舞厅已全面数字化，Steely &amp; Clevie和Dave Kelly等制作人打造出简约的riddim，供数十位歌手轮番演绎。Shabba Ranks是新时代的第一位巨人，这位嗓音粗粝的deejay两度赢得格莱美，并把“Mr. Loverman”送给了世界。他1990年的作品“Dem Bow”后来更成为雷鬼顿核心节奏的名字来源。Super Cat、Mad Cobra以及凭“Murder She Wrote”和“Tease Me”走红的二人组Chaka Demus &amp; Pliers，把bashment之声带向海外。
+
+十年过半，雷鬼大举跨界。Ini Kamoze的“Here Comes the Hotstepper”登上美国榜首，Shaggy用顺滑的男中音唱出全球热门歌曲“Boombastic”，Inner Circle让所有人都跟着唱“Sweat (A La La La La Long)”，就连多伦多deejay Snow也凭“Informer”登顶。Diana King和Maxi Priest为电台带来更柔和的lovers rock色彩，在英国，Aswad和Apache Indian则把雷鬼与自己的根源相融合。
+
+与此同时，一股精神复兴席卷牙买加。曾是舞厅雷鬼最火热新星的Buju Banton留起脏辫，推出了意识雷鬼的里程碑'Til Shiloh，Garnett Silk和Luciano等歌手则找回了根源雷鬼的温暖。Sizzla和Capleton点燃了一股激烈的拉斯塔法里新战斗精神，Beenie Man与Bounty Killer之间的较量则让舞厅持续沸腾。下一个十年由Sean Paul领衔的全球舞厅雷鬼热潮，正是直接从这些riddim中生长出来的。</value>
+    <comment>Article about the decade playlist 'Decade in Reggae: 90's': what Reggae did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Latin" xml:space="preserve">
+    <value>九十年代，拉丁音乐不再敲门，而是径直走了进来：从特哈诺音乐和西语摇滚，到哈瓦那的老一辈大师，再到1999年的拉丁流行大爆发。
+
+这个十年以一系列让年轻听众重拾根源的唱片开场。Juan Luis Guerra的Bachata Rosa凭“Burbujas de amor”把多米尼加的bachata和merengue带向全世界，Luis Miguel的Romance让古老的波莱罗在新一代中重焕浪漫，Gloria Estefan则在Mi Tierra中唱起父母那一辈的古巴音乐。在得克萨斯，Selena以“Como la flor”和“Bidi Bidi Bom Bom”把特哈诺音乐变成大众现象，1995年，正当她筹备进军英语市场之际惨遭杀害，整个美洲为之哀悼。
+
+与此同时，在MTV拉丁美洲台开播的助力下，西语摇滚走向成熟。阿根廷的Soda Stereo和Los Fabulosos Cadillacs、墨西哥的Maná和Café Tacvba用母语歌曲填满了体育场。来自哥伦比亚的少女Shakira推出Pies Descalzos和“Estoy aquí”，在西班牙，Alejandro Sanz的“Corazón partío”成了弗拉门戈流行现象。Carlos Vives让vallenato焕然一新，Elvis Crespo的“Suavemente”则让merengue变得无法抗拒。
+
+随后，世界其他地方也跟上了。“Macarena”成了全球舞蹈热潮；1997年，由Ry Cooder制作的Buena Vista Social Club把哈瓦那被遗忘的老将们带到了从未听说过古巴颂乐的听众面前。1999年2月，Ricky Martin在格莱美颁奖礼上演唱“La copa de la vida”，大门随之敞开：“Livin' la Vida Loca”、Enrique Iglesias的“Bailamos”、Marc Anthony以及Santana的Supernatural接踵而至，首届拉丁格莱美奖于2000年举行。雷鬼顿时代已近在眼前。</value>
+    <comment>Article about the decade playlist 'Decade in Latin: 90's': what Latin did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_World" xml:space="preserve">
+    <value>九十年代是世界音乐的繁荣岁月：来自塞内加尔、阿尔及利亚、佛得角和马里的歌声登上了排行榜，采样器则把遥远的传统编织进了流行乐。
+
+“世界音乐”这个标签本身才诞生几年，是英国唱片公司为了让这些唱片在店里有个归处而想出来的，而这个十年很快就把这排货架塞满了。Peter Gabriel的Real World厂牌和WOMAD音乐节把巴基斯坦卡瓦力歌手Nusrat Fateh Ali Khan介绍给西方听众，他的“Mustt Mustt”还经Massive Attack重新混音。Paul Simon与巴西Olodum鼓手合作录制了The Rhythm of the Saints，Ali Farka Touré和Ry Cooder的Talking Timbuktu则让马里沙漠布鲁斯与美国滑棒吉他并肩而立。
+
+接着，明星们登场了。Youssou N'Dour和Neneh Cherry用沃洛夫语、法语和英语演唱的“7 Seconds”红遍欧洲，raï之王Khaled从“Didi”唱到Jean-Jacques Goldman为他写的“Aïcha”。佛得角morna的赤脚天后Cesária Évora年过五十才凭“Sodade”成名，Angélique Kidjo把贝宁的放克带向世界，流行乐也从新的方向涌来：土耳其有Tarkan的“Şımarık”，埃及有Amr Diab的“Habibi Ya Nour El Ain”。
+
+与此同时，制作人们发现了采样器能对世界各地的人声做些什么。Enigma在“Sadeness (Part I)”中把格里高利圣咏铺在舞曲节拍上，Deep Forest围绕一首所罗门群岛摇篮曲打造出“Sweet Lullaby”，由此引发的署名问题至今仍有回响。Enya和Loreena McKennitt让凯尔特氛围音乐成了畅销品，Afro Celt Sound System把西非音乐与爱尔兰音乐结合在一起，而这个十年以Sting与Cheb Mami的“Desert Rose”和Manu Chao的Clandestino收尾。一个没有边界的流行乐世界已初具雏形。</value>
+    <comment>Article about the decade playlist 'Decade in World: 90's': what World did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Religious" xml:space="preserve">
+    <value>九十年代是基督教音乐商业上的黄金时代：当代基督教音乐人跨入流行乐坛，Kirk Franklin则把福音音乐带进了派对。
+
+这个十年以跨界开场。Amy Grant的Heart in Motion把“Baby Baby”送上美国流行榜榜首，Michael W. Smith凭“Place in This World”打入流行榜前十，Steven Curtis Chapman则成为基督教音乐界获奖最多的名字之一。更年轻、更响亮的一代紧随其后：DC Talk在Jesus Freak中从说唱转向带有垃圾摇滚色彩的摇滚，Jars of Clay阴郁的“Flood”闯进了另类电台，Newsboys和Audio Adrenaline填满了青年聚会场地。到1999年，Sixpence None the Richer的“Kiss Me”无处不在，从青春电影一直响到婚礼舞池。
+
+福音音乐也有自己的革命，它的名字叫Kirk Franklin。他1993年与The Family合作的首张专辑凭“Why We Sing”把合唱音乐带给了新的听众，与Salt-N-Pepa的Salt合作的“Stomp”更让福音音乐在MTV上走红。BeBe &amp; CeCe Winans把信仰融入顺滑的R&amp;B，CeCe Winans的Alabaster Box和Yolanda Adams的“Open My Heart”为这个十年漂亮收尾，Whitney Houston的电影原声The Preacher's Wife则成为史上最畅销的福音专辑之一。
+
+悄无声息间，最持久的变化正发生在教堂里。为会众创作的敬拜歌曲开始传遍世界：悉尼Hillsong的Darlene Zschech所作“Shout to the Lord”、来自英格兰南岸的Delirious?的歌曲、Michael W. Smith的“Agnus Dei”。就连Santo Domingo de Silos的本笃会修士们也凭Chant意外成为全球畅销唱片。1999年，一支名不见经传的乐队MercyMe录下了“I Can Only Imagine”，这首歌将定义即将到来的敬拜音乐时代。</value>
+    <comment>Article about the decade playlist 'Decade in Religious: 90's': what Religious did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Soundtrack" xml:space="preserve">
+    <value>九十年代，电影原声专辑本身就成了大片：从《泰坦尼克号》和《保镖》的抒情曲，到《低俗小说》的酷劲和Hans Zimmer的《狮子王》。
+
+这个十年最大的电影歌曲都是宏大而动情的抒情曲。Bryan Adams为《侠盗王子罗宾汉》演唱的“(Everything I Do) I Do It for You”在英国榜首停留之久创下纪录，Whitney Houston的“I Will Always Love You”让《保镖》原声成为史上最畅销的专辑之一，1997年，Celine Dion的“My Heart Will Go On”随《泰坦尼克号》驶进了地球上几乎每一个家庭。Aerosmith的“I Don't Want to Miss a Thing”和Goo Goo Dolls的“Iris”延续了这一传统，Bruce Springsteen则凭低语般的“Streets of Philadelphia”赢得奥斯卡。
+
+与此同时，导演们开始把原声当成一盘精选合辑。Quentin Tarantino的《低俗小说》让被遗忘的冲浪摇滚和灵魂乐重见天日，《猜火车》用Underworld、Blur和Pulp定格了九十年代中期的英国，Baz Luhrmann的《罗密欧与朱丽叶》则让一代人认识了Des'ree的“Kissing You”。嘻哈也有高光时刻：出自《危险游戏》的Coolio单曲“Gangsta's Paradise”是十年间最大的单曲之一，Will Smith则让《黑衣人》既是卖座电影，也是热门歌曲。
+
+然后是配乐。John Williams为自己的传奇添上了《侏罗纪公园》和《辛德勒的名单》中令人心碎的小提琴，Hans Zimmer凭《狮子王》摘得奥斯卡，片中Elton John和Tim Rice创作的歌曲也成了经典，James Horner则以磅礴之势谱写了《勇敢的心》和《泰坦尼克号》。Danny Elfman、Michael Nyman、Vangelis，以及用马林巴琴萦绕《美国丽人》的Thomas Newman，证明了一部电影可以多么仰仗它的音乐。</value>
+    <comment>Article about the decade playlist 'Decade in Soundtrack: 90's': what Soundtrack did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_VideoGame" xml:space="preserve">
+    <value>九十年代，游戏音乐长大成人，从哔哔声一跃而至管弦乐团，Mario、Sonic、Zelda和Final Fantasy为一代人献上了他们最早钟爱的旋律。
+
+这个十年以16位主机大战开场，两大阵营连声音都不一样。世嘉的Mega Drive采用FM合成，让由流行乐队Dreams Come True的中村正人作曲的Sonic the Hedgehog拥有明亮有力的弹跳感，也让古代祐三能在Streets of Rage里填满俱乐部风格的律动。超级任天堂由索尼设计的采样音源芯片，则给了近藤浩治、下村阳子和David Wise更温暖的调色盘，从“Guile's Theme”街头格斗的神气，到Donkey Kong Country里“Aquatic Ambience”的水下宁静。
+
+角色扮演游戏把作曲家变成了明星。植松伸夫为Final Fantasy VI写下了一整场歌剧，光田康典的Chrono Trigger和菊田裕树的Secret of Mana证明了卡带也能承载真正的情感；当CD随PlayStation到来，植松伸夫为Final Fantasy VII写下“One-Winged Angel”，用拉丁语合唱为那个时代最著名的头目战伴奏。Final Fantasy VIII甚至有一首真正的流行单曲：王菲的“Eyes on Me”。
+
+随后游戏进入三维世界，音乐也随之而行。近藤浩治的Super Mario 64和The Legend of Zelda: Ocarina of Time让旋律成为游戏玩法的一部分，Grant Kirkhope赋予Banjo-Kazooie调皮的魅力，山根美智留则为Castlevania: Symphony of the Night带来哥特巴洛克风格。在PC上，Bobby Prince为Doom写的金属连复段和Frank Klepacki的“Hell March”称霸一时，Wipeout则把The Chemical Brothers和Orbital放进了赛车游戏。如今，这些主题曲由完整的管弦乐团在音乐厅里演奏，台下的观众最初是从电视扬声器里听到它们的。</value>
+    <comment>Article about the decade playlist 'Decade in Video Game: 90's': what Video Game did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_1990_Musical" xml:space="preserve">
+    <value>九十年代，音乐剧既在银幕上歌唱，也在舞台上歌唱：迪士尼的动画复兴、Rent的摇滚歌剧以及欧洲的新晋大热剧目，赢得了整整一代新观众。
+
+这个十年最大的舞台是电影院。Alan Menken和Howard Ashman的《美女与野兽》成为第一部获得奥斯卡最佳影片提名的动画片，可惜Ashman没能等到它上映便已离世；随后的《阿拉丁》带来了“A Whole New World”和Robin Williams热闹非凡的“Friend Like Me”。Elton John和Tim Rice为《狮子王》写下“Circle of Life”和“Hakuna Matata”，这股势头又延续到《风中奇缘》《大力士》和《花木兰》，后者的“Reflection”还让Christina Aguilera崭露头角。Randy Newman为《玩具总动员》写的歌、梦工厂的《埃及王子》和Phil Collins的《泰山》让电影院一直唱到十年结束，Madonna则主演了电影版《贝隆夫人》。
+
+在百老汇，Jonathan Larson的Rent把《波希米亚人》改编成一部讲述纽约东村年轻艺术家的摇滚音乐剧。Larson在首场预演前夜猝然离世，这部剧后来赢得普利策奖，也让“Seasons of Love”成为一首圣歌。Andrew Lloyd Webber推出了Sunset Boulevard，迪士尼把《美女与野兽》搬上舞台，Julie Taymor那部满是偶戏的《狮子王》更成为史上最成功的舞台作品之一。
+
+欧洲大陆找到了自己的声音。在维也纳，Elisabeth以流行摇滚风格讲述奥地利皇后的故事，Tanz der Vampire则把Jim Steinman的磅礴气势用在一出吸血鬼喜剧上；在巴黎，Luc Plamondon和Richard Cocciante的Notre-Dame de Paris让“Belle”成为十年间最大的法语热门歌曲之一。而1999年在伦敦，Mamma Mia!开幕，预示了下个世纪的点唱机音乐剧。</value>
+    <comment>Article about the decade playlist 'Decade in Musical: 90's': what Musical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000" xml:space="preserve">
+    <value>2000年代，音乐离开了唱片店，钻进了你的口袋，歌却越来越大：车库摇滚、Crunk、R&amp;B和法式浩室挤进了同一场派对。
+
+2000年，Napster早已把大门撞开。2001年iPod问世，2003年iTunes Store上线，2005年YouTube诞生，到这十年结束时，专辑变成了歌单，卧室变成了发射台。Arctic Monkeys靠歌迷在网上互相传播的小样积累起听众，Lily Allen和Kate Nash在MySpace上找到了知音，单曲榜听起来像随机播放：一支底特律车库乐队、一位来自巴巴多斯的流行巨星和一位休斯敦说唱歌手前后相接，没人觉得奇怪。
+
+舞池属于嘻哈和R&amp;B。OutKast的“Hey Ya!”、Beyoncé的“Crazy in Love”以及Timbaland为Missy Elliott打造的“Get Ur Freak On”听起来与众不同，而Eminem、50 Cent、Jay-Z和Kanye West把说唱变成了流行乐里最大的舞台。The Neptunes和Timbaland让制作人成了明星，亚特兰大的Crunk和Trap把重心拉向南方。流行乐用Britney的“Toxic”、Justin Timberlake的单飞和Kylie最酷的金曲作答，之后Rihanna、Lady Gaga和Taylor Swift接管了最后几年。
+
+摇滚也迎来了复兴。2001年，The Strokes的Is This It和The White Stripes让吉他重新变得精瘦而紧绷，随后是The Killers、Franz Ferdinand、Arctic Monkeys和气势恢宏的Arcade Fire，Coldplay和Green Day则填满了体育场。俱乐部里，Daft Punk的Discovery和Justice的bloghouse岁月为即将到来的电子乐热潮铺好了路，Amy Winehouse的Back to Black把整整一代人带回了灵魂乐。这十年留下了什么？单曲经济、作为作者的制作人，以及什么都爱的快乐习惯。</value>
+    <comment>Article about the decade playlist 'Best of the 00's': the music of that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Rock" xml:space="preserve">
+    <value>2000年代，摇滚重新变得精瘦：穿紧身牛仔裤的车库乐队、沙漠里的重型即兴段和体育场颂歌，都想证明吉他还有话要说。
+
+这十年以电台里的后垃圾摇滚开场，Nickelback的“How You Remind Me”和3 Doors Down的“Kryptonite”打磨得厚重而光亮。然后在2001年，车库回来了。纽约的The Strokes、底特律的The White Stripes、瑞典的The Hives和悉尼的The Vines把歌曲削减到两三分钟的纯粹紧张感，音乐媒体有了自己的“复兴”。Jack White在降了八度的吉他上弹出的“Seven Nation Army”那段即兴段，从底特律的二人组一路传到了全世界的足球看台。
+
+重的一端依旧精彩。Queens of the Stone Age的Songs for the Deaf由Dave Grohl担任鼓手，让“No One Knows”成了沙漠摇滚的经典。Audioslave把Chris Cornell的嗓音放在Rage Against the Machine的乐手之上，Foo Fighters成了人人都认可的体育场乐队，Muse则从被拿来和Radiohead比较，长成了“Knights of Cydonia”那样的太空歌剧式宏大。一度被人看衰的Green Day在2004年凭American Idiot回归，这部关于布什时代美国的朋克摇滚歌剧后来还登上了百老汇。
+
+英国以Franz Ferdinand和Kasabian掀起了自己的吉他热潮，而来自拉斯维加斯、骨子里亲英的The Killers则为这十年献上了“Mr. Brightside”。Coldplay和U2让体育场的火焰继续燃烧，The Black Keys和Jack White的The Raconteurs把布鲁斯留在了引擎室，到2008年，Kings of Leon把南方布吉换成了“Sex on Fire”的巨大副歌。十年结束时，摇滚在排行榜上输给了嘻哈和流行，但这些乐队写下的即兴段至今仍在各地的音乐节上开场。</value>
+    <comment>Article about the decade playlist 'Decade in Rock: 00's': what Rock did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Indie" xml:space="preserve">
+    <value>2000年代，独立音乐从唱片店里的秘密变成了一代人的配乐，推着它的是纽约的酷、蒙特利尔的心碎，以及几百万个音乐博客。
+
+一切始于下东区。2001年，The Strokes的Is This It让邋遢又紧绷的吉他音乐重新变得迷人，纽约随即挤满了乐队：Karen O嘶吼着的Yeah Yeah Yeahs和令人心碎的“Maps”，一身黑西装的Interpol，布鲁克林的TV on the Radio，还有James Murphy的DFA厂牌，LCD Soundsystem在那里把独立乐迷变成了舞者。在英国，The Libertines把混乱活成了公开表演，Franz Ferdinand和Bloc Party带来棱角分明的艺术学院节奏，2006年Arctic Monkeys的首张专辑成为当时英国排行榜史上卖得最快的首张专辑。
+
+互联网改变了这一切的传播方式。Pitchfork和MP3博客一周之内就能捧红一支乐队，电视也来帮忙：The O.C.把Death Cab for Cutie推到了数百万青少年面前，电影Garden State让The Shins的“New Slang”成了名片。2004年在蒙特利尔诞生的Arcade Fire专辑Funeral证明，独立音乐可以同时宏大、集体而又摧心。The Postal Service这个在西雅图和洛杉矶之间靠邮寄完成的副业项目，靠口碑成了热门，Modest Mouse也终于凭“Float On”打进了排行榜。
+
+到这十年末，声音开始转向合成器和阳光。MGMT的“Kids”、Vampire Weekend带着非洲流行色彩的吉他、Phoenix的“1901”和Animal Collective的Merriweather Post Pavilion，在服装店里和在卧室里一样常见。“独立”不再指小厂牌，而是一种气质，到了2010年代，这种气质渗进了流行乐、广告和各地的音乐节阵容。</value>
+    <comment>Article about the decade playlist 'Decade in Indie: 00's': what Indie did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Pop" xml:space="preserve">
+    <value>2000年代的流行乐以MTV上的青春偶像开场，以Lady Gaga的漫天亮片收尾，中间它变得更古怪、更锋利，也有趣得多。
+
+这十年在TRL的光芒中开始：Britney Spears、Christina Aguilera和NSYNC，许多抓耳的旋律背后站着瑞典词曲作者Max Martin。随后，明星们在众目睽睽之下长大。Justin Timberlake离开NSYNC，和The Neptunes以及Timbaland一起做出了Justified，“Cry Me a River”像一部惊悚片。Britney的“Toxic”把宝莱坞式弦乐缠绕在冲浪吉他上。Kylie Minogue凭冷峻催眠的“Can’t Get You Out of My Head”回归，Gwen Stefani和Pharrell则把“Hollaback Girl”变成了军乐队式的口号。
+
+电视也在造星。American Idol在2002年让Kelly Clarkson夺冠，“Since U Been Gone”为流行乐留下一首充满吉他力量的分手颂歌。在英国，Girls Aloud从选秀节目中走出，与创作团队Xenomania合作，写出了这十年最有新意的一批单曲，Sugababes也按下了按钮。Avril Lavigne把滑板公园的态度带进了“Complicated”，P!nk点燃了派对，Christina Aguilera则以“Beautiful”的安静力量回应喧嚣。
+
+最后几年属于新一代。Rihanna的“Umbrella”统治了2007年的夏天，Beyoncé的“Single Ladies”带着一段全世界都想学的舞蹈到来，Leona Lewis和Katy Perry登场，Taylor Swift的Fearless把乡村音乐的叙事带进了流行主流。接着，Lady Gaga的The Fame把电子、华丽摇滚和行为艺术融进了“Just Dance”和“Poker Face”。俱乐部节拍无处不在，The Black Eyed Peas的“I Gotta Feeling”由David Guetta参与制作，2010年代即将把流行乐变成一座巨大的舞池。</value>
+    <comment>Article about the decade playlist 'Decade in Pop: 00's': what Pop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Soul" xml:space="preserve">
+    <value>2000年代的灵魂乐找回了真东西，从费城的新灵魂乐诗人，到一位顶着蜂窝头、让1960年代重新变得危险的伦敦姑娘。
+
+这十年开场正值新灵魂乐的巅峰。D’Angelo与Soulquarians在Electric Lady录音室录制的Voodoo于2000年问世，带来慢慢燃烧的“Untitled (How Does It Feel)”，同年还有Erykah Badu的Mama’s Gun和Jill Scott的Who Is Jill Scott?。费城是重镇，Jill Scott、Musiq Soulchild和Bilal都出自那里，India.Arie和Anthony Hamilton则带来原声的温暖和南方的粗粝。Alicia Keys在2001年凭“Fallin’”登场，古典钢琴配上福音之火，John Legend的“Ordinary People”只靠一副嗓子和一架钢琴就成了热门。
+
+随后，灵魂乐回到源头。布鲁克林的Daptone Records用老式设备把Sharon Jones &amp; The Dap-Kings直接录上磁带，2006年Mark Ronson和Salaam Remi为Amy Winehouse制作Back to Black时，Dap-Kings在Ronson负责的曲目里担任伴奏。“Rehab”和“Back to Black”听起来像失传的女子组合唱片，却有着现代的口吻和一颗破碎的心。英国随之涌现出一批年轻嗓音：Joss Stone、Corinne Bailey Rae、Duffy的“Mercy”和Adele的19。Gnarls Barkley的“Crazy”把CeeLo Green的福音式呐喊放在意大利西部片式的循环上，成为英国第一首仅凭下载量登上榜首的歌曲。
+
+这十年也给守火人留了位置。Raphael Saadiq在2008年的The Way I See It中满怀热爱地重建了摩城和费城灵魂乐，Erykah Badu在New Amerykah里依旧躁动而奇异，Mayer Hawthorne从密歇根冒出来，听起来像一张遗失的底特律单曲。2000年代的灵魂乐一半是复兴，一半是重塑，它为下一个十年铺好了桌子：Adele的21和新一代复古灵魂歌手把这种声音一路带上了顶峰。</value>
+    <comment>Article about the decade playlist 'Decade in Soul: 00's': what Soul did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_RB" xml:space="preserve">
+    <value>2000年代的R&amp;B同时属于夜店和卧室：断续跳跃的节拍、直冲云霄的和声，以及一连串让每个周五夜晚都像盛事的超级巨星。
+
+这十年开场时，未来提前到来。Timbaland跳跃的鼓点让Aaliyah的“Try Again”在电台里独一无二，她在2001年的离世给这个流派留下了多年难以填补的空缺。Destiny’s Child用“Survivor”和“Bootylicious”把自立变成了体育场级的流行，Mary J. Blige在Dr. Dre制作的“Family Affair”里用舞蹈甩掉心碎，伦敦的Craig David则乘着英国车库乐的two-step节奏唱出了“Fill Me In”。
+
+接着是重磅大作。Beyoncé在2003年凭Dangerously in Love和“Crazy in Love”的铜管轰鸣单飞，一年后，Usher的Confessions由Lil Jon制作的crunk&amp;B单曲“Yeah!”领衔，成为那个时代的代表专辑之一。亚特兰大是引擎室，从Ciara的“Goodies”到Jermaine Dupri的So So Def厂牌。Amerie的“1 Thing”敲出go-go节奏，Mario和Ne-Yo让甜美而从容的抒情歌回归，Ne-Yo的笔还帮Beyoncé写出了冷静分手的“Irreplaceable”。
+
+十年末带来了新的质感。T-Pain把Auto-Tune变成主奏乐器，又借给了所有人，The-Dream和Tricky Stewart为别人的大热单曲写下光亮而层层叠叠的副歌，Chris Brown和Keyshia Cole把这种声音带给了更年轻的听众。Alicia Keys的“No One”和Mary J. Blige的“Be Without You”证明大嗓门的抒情歌依然属于榜首。到2009年，R&amp;B正逐渐融入流行和说唱，2010年代的Drake、Frank Ocean和The Weeknd将用更幽暗的色调重塑它。</value>
+    <comment>Article about the decade playlist 'Decade in R&amp;B: 00's': what R&amp;B did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Rap" xml:space="preserve">
+    <value>2000年代让说唱成了音乐界最大的舞台，MC们当众争夺王冠：Eminem、Jay-Z、50 Cent、Kanye West，到最后还有Lil Wayne。
+
+Eminem以当时最受热议的艺人身份开启这十年。2000年的The Marshall Mathers LP好笑、愤怒，技术上令人目眩，电影8 Mile中的“Lose Yourself”成为第一首获得奥斯卡最佳原创歌曲奖的说唱歌曲。在纽约，Jay-Z于2001年9月11日发行The Blueprint，Kanye West和Just Blaze的灵魂乐采样让它温暖动人，他与Nas的恩怨催生了“Takeover”和“Ether”，堪称史上最锋利的两首对骂曲。Nas则用Stillmatic和层层推进的“One Mic”回应质疑者。
+
+2003年，靠街头混音带打响名号的皇后区狠角色50 Cent，在Dr. Dre和Eminem的撑腰下发行Get Rich or Die Tryin’，“In da Club”无处可逃。混音带成了新的试炼场，南方也分走了一份王冠：Ludacris弹性十足的妙语、T.I.的大摇大摆，以及Clipse在The Neptunes极简鼓点上冷冰冰的“Grindin’”。没人想听他说唱的制作人Kanye West，在2004年用The College Dropout和“Jesus Walks”证明所有人都错了。
+
+这十年结束时，人们对说唱歌手的想象已经改变。Lupe Fiasco踩着滑板带来“Kick, Push”，Lil Wayne自称在世最强说唱歌手，并用铺天盖地的混音带和重磅专辑Tha Carter III兑现了这句话。Kanye在808s &amp; Heartbreak里用Auto-Tune和心碎换掉了押韵，2009年，一位名叫Drake的多伦多演员把So Far Gone作为免费混音带放上网络。说唱的下一个十年已经在幕后等候。</value>
+    <comment>Article about the decade playlist 'Decade in Rap: 00's': what Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Trap" xml:space="preserve">
+    <value>Trap诞生于2000年代的亚特兰大：808低音、合成器刺音和街头自白组成的冰冷轰鸣，最终统治了整个世界。
+
+这个词来自trap，也就是贩毒的房子，亚特兰大的说唱歌手早已用了多年，直到T.I.把它印上了专辑封面。他2003年的Trap Muzik带着“Rubber Band Man”和“24’s”认领了这个名字，之后T.I.凭“What You Know”成为这十年最大的明星之一。2005年，Young Jeezy的Let’s Get It: Thug Motivation 101为这种声音定下了经典形态：专辑大部分由Shawty Redd打造的阴森合成器和嗒嗒作响的踩镲，口号般喊出的即兴叫声，以及亲身经历过的人那种疲惫而笃定的口吻。由Akon唱副歌的“Soul Survivor”把它带向了全国。
+
+Gucci Mane是这个场景里永不停歇的地下之王。2005年的“Icy”引发了他与Jeezy之间著名的恩怨，他铺天盖地的混音带常常建立在教堂出身的制作人Zaytoven的键盘之上，最终在2009年迎来了“Lemonade”。在他们周围，亚特兰大不断产出传遍南方的地区金曲：Boyz n da Hood的“Dem Boyz”、Yung Joc的“It’s Goin’ Down”、Young Dro的“Shoulder Lean”、Shawty Lo的“Dey Know”和OJ da Juiceman的“Make tha Trap Say Aye”。在迈阿密，Rick Ross把同样轰鸣的压迫感带进了“Hustlin’”。
+
+到十年末，这种声音变得更响、更野，来自Gucci旗下Brick Squad阵营的Waka Flocka Flame的“O Let’s Do It”指明了方向。进入2010年代，Trap离开亚特兰大，成为嘻哈的默认声音，随后又进入流行和舞曲，由Future、Migos和无数模仿者发扬光大。他们每一个人都欠这些唱片一份情。</value>
+    <comment>Article about the decade playlist 'Decade in Trap: 00's': what Trap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_HipHopRap" xml:space="preserve">
+    <value>2000年代，嘻哈不再是众多流派之一，而成了流行文化的中心，从亚特兰大的夜店到伦敦的公屋高楼。
+
+制作人成了新明星。Timbaland在“Get Ur Freak On”里为Missy Elliott搭起一个带着班格拉风味弦乐和结巴鼓点的世界，The Neptunes用光秃秃的鼓和古怪明亮的和弦为Nelly做出了“Hot in Herre”。OutKast从2000年的Stankonia和“Ms. Jackson”一路走到双专辑Speakerboxxx/The Love Below，André 3000的“Hey Ya!”成了每场婚礼和每个派对都要放的歌。Kanye West加速的灵魂乐采样贯穿了这十年的中段，“Gold Digger”借Jamie Foxx之口把Ray Charles请上了舞池。
+
+南方崛起了。Lil Jon的crunk让整个夜店跟着“Get Low”嘶吼，休斯敦慢速的“糖浆”声响借Mike Jones、Slim Thug和Paul Wall的“Still Tippin’”以及Chamillionaire的“Ridin’”滑进全国电台，2007年Soulja Boy的“Crank That”先在YouTube的自制舞蹈视频里传开，电台才后知后觉。地下场景同样繁荣。Common的“The Light”和Talib Kweli的“Get By”把意识说唱带上电波，The Roots高举现场乐队的旗帜，MF DOOM和Madlib在2004年做出了Madvillainy，J Dilla的Donuts于2006年发行，几天后他便离世。
+
+大西洋彼岸，Dizzee Rascal在2003年凭Boy in da Corner和紧张跳动的grime新声音拿下水星奖，The Streets则用Mike Skinner那把独一无二的嗓音讲述哥们、酒吧和心碎的日常故事。M.I.A.的“Paper Planes”把The Clash和枪声音效一起扔进了混音。到十年末，Kid Cudi阴郁的“Day ’n’ Nite”和Kanye的808s &amp; Heartbreak已经为2010年代内省、不分流派的嘻哈打开了大门。</value>
+    <comment>Article about the decade playlist 'Decade in Hip-Hop / Rap: 00's': what Hip-Hop / Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_House" xml:space="preserve">
+    <value>2000年代的浩室从滤波处理的法式迪斯科一路走到瑞典式的体育场级推进，其间为伊维萨岛的每一个夏天配上了音乐。
+
+这十年开场于French touch的余晖之中。Modjo以Chic吉他循环为基础的“Lady (Hear Me Tonight)”，以及由年轻的Sophie Ellis-Bextor献唱的Spiller“Groovejet (If This Ain’t Love)”，都在2000年登上英国榜首，Daft Punk的Discovery则让滤波迪斯科听起来像一场动画梦境。在伦敦，Basement Jaxx用一段咆哮的Gary Numan采样搭起了“Where’s Your Head At”，而灵魂味十足的人声浩室则靠Kings of Tomorrow的“Finally”和Roger Sanchez的“Another Chance”守住阵地。
+
+到了中段，浩室变得更大、更张扬。Eric Prydz把Steve Winwood的一句人声翻成了“Call on Me”，2004年登上英国榜首，那支健美操MV至今无人忘记。随着Mylo的“Drop the Pressure”、Armand Van Helden的“My My My”和Fedde le Grand的“Put Your Hands Up for Detroit”，声音变得更粗粝、更带电，Room 5的“Make Luv”和The Shapeshifters的“Lola’s Theme”则让迪斯科的阳光继续闪耀。Bob Sinclar的“Love Generation”一路吹着口哨走过2005年的夏天，并且远不止于此。
+
+到2000年代末，一群瑞典人接管了局面：Eric Prydz、Axwell、Steve Angello和Sebastian Ingrosso，他们在“I Found U”等作品里那种巨大而动情的推进，很快就会以Swedish House Mafia之名填满体育馆。在多伦多，deadmau5戴着发光的老鼠头把前卫浩室带给了新一代听众，David Guetta把俱乐部唱片变成了流行金曲，Dennis Ferrer的“Hey Hey”则让纽约深沉而有灵魂的一面延续下去。从这里出发，道路直通2010年代的EDM大爆发，以及一场不忘来路的深浩室复兴。</value>
+    <comment>Article about the decade playlist 'Decade in House: 00's': what House did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Techno" xml:space="preserve">
+    <value>2000年代，Techno搬到了柏林，削去多余，学会了摇摆，极简Techno成了一座夜店仿佛永不打烊的城市的声音。
+
+低廉的房租、空置的建筑和没有打烊时间的夜店文化，让柏林成了电子音乐之都，2004年在一座旧发电厂里开张的Berghain成了它的大教堂。这十年的标志性声音是极简Techno：咔哒声、dub式的空间、细小的打击乐细节，以及能连续滚动数小时的律动。Ricardo Villalobos是其中最古怪的天才，代表作有“Fizheuer Zieheuer”这样漫长而催眠的曲子，Richie Hawtin则在2003年以Plastikman之名带着黑暗而私密的Closer回归。科隆的Kompakt、Ellen Allien的BPitch Control和Hawtin的Minus等厂牌定义了这十年的审美。
+
+旋律把这种声音带给了更多人。Get Physical厂牌的Booka Shade和M.A.N.D.Y.为世界带来了“Body Language”和“Mandarine Girl”，哥本哈根的Trentemøller做出了阴暗而富有电影感的“Moan”，Kompakt更梦幻的一面则通过The Field的“Over the Ice”和来自圣保罗的Gui Boratto的“Beautiful Life”赢得了新听众。Matthew Dear以Audion之名把“Mouth to Mouth”变成了令人晕眩的高峰时段利器，在德国，Lützenkirchen的“3 Tage wach”和Oliver Koletzki的“Der Mückenschwarm”成了远远超出夜店范围的真正热门。
+
+十年末把一切串在了一起。2008年的电影Berlin Calling由Paul Kalkbrenner饰演一位饱受困扰的DJ，让“Sky and Sand”成了一代人的颂歌，Modeselektor和Apparat合体的Moderat在2009年发行了首张专辑。老英雄也从未离开：Laurent Garnier在这十年之初就用“The Man with the Red Face”把一支狂放的萨克斯塞进了高峰时段的Techno里。进入2010年代，极简派对渐渐散场，更硬更暗的Techno重新夺回舞池，但这些年的柏林始终是范本。</value>
+    <comment>Article about the decade playlist 'Decade in Techno: 00's': what Techno did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Club" xml:space="preserve">
+    <value>2000年代的俱乐部音乐为高峰时刻而生：超级夜店里的迷幻舞曲颂歌、暑假里的欧陆舞曲金曲，以及能让整间屋子同时跳起来的电子浩室即兴段。
+
+这十年开场于超级夜店和超级巨星DJ的时代，迷幻舞曲统治着最大的场子，荷兰人站在顶端。曾在2004年雅典奥运会开幕式上打碟的Tiësto为世界带来了“Traffic”和一连串体育场规模的演出，Armin van Buuren的每周电台节目A State of Trance把这种声音传遍全球，Ferry Corsten和Paul van Dyk则让狂喜持续不断。比利时和德国把这股能量变成了流行乐：Ian Van Dahl的“Castles in the Sky”、Lasgo的“Something”和Scooter适合大合唱的“Nessaja”从伊维萨岛一路响到学校舞会。
+
+随后，舞池变得更脏了。Benny Benassi在2002年推出的“Satisfaction”建立在嗡嗡作响的失真合成器即兴段上，MV里满是电动工具，它一脚踢开了电子浩室的大门。Dirty Vegas的“Days Go By”借一支美国汽车广告获得了第二次生命，之后伊维萨岛的夏天属于Freemasons的“Love on My Mind”、Bodyrox的“Yeah Yeah”，以及带着难忘萨克斯旋律的Alex Gaudino“Destination Calabria”。来自瑞典的Basshunter则把一首关于聊天室机器人的歌“Boten Anna”变成了风靡欧洲的热门。
+
+到2009年，俱乐部和排行榜之间的墙正在倒塌。David Guetta与Kelly Rowland的“When Love Takes Over”以及Cascada的“Evacuate the Dancefloor”听起来就像流行乐的未来，而Infernal的“From Paris to Berlin”早已证明俱乐部唱片也能在电台大红大紫。下一个十年将把这一切改名为EDM，卖给美国，并用它填满一片又一片音乐节场地。</value>
+    <comment>Article about the decade playlist 'Decade in Club: 00's': what Club did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_ElectronicDance" xml:space="preserve">
+    <value>2000年代，电子音乐离开仓库钻进耳机，又以更响亮的姿态归来：法国机器人、挪威白日梦、巴黎电气舞曲，以及南伦敦一个孤独的身影。
+
+这十年之初，许多最好的电子音乐是为在家聆听而做的。2001年来自卑尔根的Röyksopp专辑Melody A.M.带来了“Eple”和“Remind Me”，Air在Moon Safari之后用Talkie Walkie铺上更多天鹅绒，Zero 7和Groove Armada让沙发音乐既成了晚餐派对的标配，也成了真正美好的东西。The Avalanches用堆积如山的采样搭出了Since I Left You，Fatboy Slim的“Weapon of Choice”则配上了Christopher Walken在酒店大堂里起舞的画面。
+
+Daft Punk在2001年发行的Discovery悄悄重塑了这十年。“Harder, Better, Faster, Stronger”在2007年成了Kanye West“Stronger”的骨架，同一年，他们的金字塔现场被收录进Alive 2007。在巴黎，Ed Banger Records和Justice的“D.A.N.C.E.”让带着迪斯科光泽的失真电气舞曲成为博客和时装派对的声音，Digitalism和Simian Mobile Disco紧随其后。The Chemical Brothers用“Star Guitar”和“Galvanize”让大节拍的火焰继续燃烧，Basement Jaxx则一再证明舞曲可以既狂野又动听。
+
+地下，另一种东西正在萌动。在南伦敦，dubstep从英国车库乐的灰烬里长出来，Burial噼啪作响、幽灵般的Untrue成为2007年最受喜爱的唱片之一。Four Tet把民谣吉他缝进电子乐，M83则在“Kim &amp; Jessie”里为合成器写下了自赏派。2010年代将迎来喧闹的美国EDM热潮，但这些年里更安静的想法，从Burial的幽灵到Röyksopp的忧郁，同样传得很远。</value>
+    <comment>Article about the decade playlist 'Decade in Electronic / Dance: 00's': what Electronic / Dance did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Jazz" xml:space="preserve">
+    <value>2000年代，爵士乐靠轻声细语赢得了庞大的新听众：Norah Jones一张低声吟唱的钢琴唱片、重振美国经典歌本的年轻低吟歌手，以及把爵士和节拍混在一起的新浪潮。
+
+2002年，Norah Jones在Blue Note发行了Come Away with Me，一张安静、带着乡村色彩的人声与钢琴专辑，靠口口相传成为现象级作品，并在次年横扫格莱美。它的成功打开了许多扇门。加拿大的Michael Bublé和英格兰的Jamie Cullum把摇摆乐和标准曲带给流行乐听众，同时写出了“Home”和“All at Sea”这样的原创热门。Diana Krall在The Girl in the Other Room中与丈夫Elvis Costello合写歌曲，Madeleine Peyroux烟雾般的乐句处理让人联想到Billie Holiday。
+
+在欧洲，爵士遇上了舞池。St Germain于2000年在Blue Note发行的Tourist，在“Rose Rouge”等曲目里把巴黎浩室律动垫在现场铜管之下，最终响遍世界各地的咖啡馆和精品店。Ninja Tune旗下的The Cinematic Orchestra做出了“All That You Give”以及后来的“To Build a Home”这样宽银幕般、浸满弦乐的作品，瑞典的Koop把1930年代的摇摆乐变成了电子沙发音乐，斯德哥尔摩的Esbjörn Svensson Trio以摇滚乐队般的雄心演奏钢琴三重奏，直到Svensson于2008年离世。
+
+十年末指向了未来。Herbie Hancock的River: The Joni Letters在2008年获得格莱美年度专辑，这对一张爵士唱片来说是罕见的荣誉。同年，从容得惊人的贝斯手兼歌手Esperanza Spalding发行了Esperanza，Melody Gardot把车祸后漫长的康复化作了烟雾缭绕的Worrisome Heart，Robert Glasper则开始把爵士钢琴与嘻哈融合。到了2010年代，这座桥将把爵士重新带回讨论的中心。</value>
+    <comment>Article about the decade playlist 'Decade in Jazz: 00's': what Jazz did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Country" xml:space="preserve">
+    <value>2000年代的乡村音乐变得前所未有地庞大、光鲜，也更具政治色彩，然后一个抱着吉他的少女走了进来，改变了一切。
+
+这十年以一个意外开场。满是蓝草和老式福音的电影原声O Brother, Where Art Thou?意外大卖，提醒了纳什维尔自己从哪里来。9·11之后，乡村音乐成了受伤美国的声音，从Alan Jackson温柔的“Where Were You (When the World Stopped Turning)”到Toby Keith强硬的“Courtesy of the Red, White and Blue”。随后在2003年，Dixie Chicks在伦敦的舞台上批评了布什总统，几乎一夜之间被乡村电台封杀。她们在2006年以“Not Ready to Make Nice”作答，Taking the Long Way获得了格莱美年度专辑。
+
+主流乡村变得更响、更精致。Keith Urban、Rascal Flatts、Tim McGraw和Kenny Chesney用打磨光亮、摇滚尺寸的副歌填满体育馆，Big &amp; Rich和Gretchen Wilson则用“Save a Horse (Ride a Cowboy)”和“Redneck Woman”办起了一场喧闹的酒馆派对。电视捧红了Carrie Underwood，她在2005年赢得American Idol，并为这十年留下了拿球棒复仇的“Before He Cheats”。Brad Paisley与Alison Krauss的“Whiskey Lullaby”则证明，一首纯粹的心碎情歌依然能够脱颖而出。
+
+最后几年迎来了新面孔。Taylor Swift在2006年、年仅十六岁时发行首张专辑，2008年的Fearless把她关于小镇恋情的歌带到了乡村电台之外很远的地方。Miranda Lambert的“Kerosene”带来火焰，Sugarland和Lady Antebellum带来和声，Darius Rucker从Hootie &amp; the Blowfish转战而来，Zac Brown Band歌唱炸鸡和冰啤酒，Jamey Johnson的“In Color”让传统的火种继续燃烧。到了2010年代，乡村音乐将分化为“兄弟乡村”的派对歌曲和新一代讲故事的人，而Swift则把她的笔带进了流行乐。</value>
+    <comment>Article about the decade playlist 'Decade in Country: 00's': what Country did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Folk" xml:space="preserve">
+    <value>2000年代，民谣回到了森林，出来时带着胡子、班卓琴，以及这十年里最美的一批唱片。
+
+一切从古老的根开始。电影原声O Brother, Where Art Thou?让听众纷纷去寻找蓝草音乐，Gillian Welch和David Rawlings在2001年做出了尘土飞扬又超越时间的Time (The Revelator)，几乎只靠一把吉他的创作歌手们也赢得了大批听众：Damien Rice的首张专辑O让“The Blower’s Daughter”成为小众经典，Ray LaMontagne则带来粗粝而心痛的“Trouble”。在瑞典，José González把The Knife的“Heartbeats”改编成一首尼龙弦低语的圣歌，一支满是彩色弹力球的电视广告把它带向了全世界。
+
+到了中段，音乐变得更古怪也更有野心。Devendra Banhart和Joanna Newsom被贴上“怪胎民谣”的标签，后者以竖琴为主的Ys于2006年问世。Sufjan Stevens在Illinois里把一个州的历史写成了管弦民谣，Iron &amp; Wine的Sam Beam用低语走进了Sub Pop，Bright Eyes在I’m Wide Awake, It’s Morning里转向原声，The Decemberists则穿着戏服讲述水手歌谣和谋杀叙事曲。爱尔兰小成本电影Once让Glen Hansard和Markéta Irglová的“Falling Slowly”拿下了奥斯卡。
+
+然后是那间小木屋。Justin Vernon在威斯康星的寒冬里独自录下For Emma, Forever Ago，2007年以Bon Iver之名自行发行，“Skinny Love”成了似乎人人都会唱的歌。西雅图的Fleet Foxes在2008年带着唱诗班般的和声登场，伦敦则围绕Laura Marling、Noah and the Whale和Mumford &amp; Sons形成了新民谣场景，后者的“Little Lion Man”于2009年问世。到了2010年代，这种声音会长成体育场规模的跺脚合唱，但它的心始终留在这些安静的唱片里。</value>
+    <comment>Article about the decade playlist 'Decade in Folk: 00's': what Folk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_NeoClassical" xml:space="preserve">
+    <value>2000年代，几位钢琴家和作曲家把古典音乐转向内心，安静而富有电影感，为耳机时代创造了一个新流派。
+
+2001年，电影《天使爱美丽》把Yann Tiersen的玩具钢琴与手风琴圆舞曲送进了千万人的唱片架，“Comptine d’un autre été, l’après-midi”成了每个学钢琴的人的必经之路。在意大利，Ludovico Einaudi于2004年发行的Una Mattina带着“Nuvole Bianche”，把简单、回旋的钢琴线条变成了人们学习、入睡或只是思考时会放的音乐。在韩国，Yiruma的“River Flows in You”借由网上数不清的自制钢琴翻弹广为流传。
+
+也有人走得更远。Max Richter在2004年用弦乐、电子和Tilda Swinton朗读卡夫卡做成了The Blue Notebooks，为这十年留下了“On the Nature of Daylight”，这首作品后来出现在《禁闭岛》和《降临》等电影中。在冰岛，Jóhann Jóhannsson从细腻的Englabörn走到部分取材于一台老式大型计算机声音的IBM 1401, A User’s Manual，再到缓慢而庄严的Fordlândia。Clint Mansell为《梦之安魂曲》写下、由Kronos Quartet演奏的“Lux Aeterna”，则证明了寥寥几小节弦乐能传得多远。
+
+到十年末，新一代正在聚集。2007年在伦敦创立的Erased Tapes成了Ólafur Arnalds和Nils Frahm的家，前者的首张专辑同年问世，后者的The Bells于2009年推出，而Dustin O’Halloran的钢琴小品则飘荡在Sofia Coppola的《绝代艳后》中。到了2010年代，舒缓钢琴歌单让这种音乐成为全世界播放最多的音乐之一，这些作曲家也成了音乐厅和电影配乐里的常客。</value>
+    <comment>Article about the decade playlist 'Decade in Neo-Classical: 00's': what Neo-Classical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Metal" xml:space="preserve">
+    <value>2000年代的金属乐以垮裤开场，以一波与这个流派任何时期相比都同样沉重而富有创意的即兴段收尾：新金属、金属核、泥浆金属和交响金属同时绽放。
+
+这十年开场时，新金属正处于商业巅峰。Disturbed的“Down with the Sickness”和Drowning Pool的“Bodies”震撼着每一家摇滚俱乐部，System of a Down的Toxicity带着狂乱、近乎歌剧般的“Chop Suey!”在2001年9月登上美国专辑榜首。来自爱荷华的九个蒙面人Slipknot把极端变成了大众运动，Deftones在White Pony里带来梦幻的自赏式威胁感，Tool的Lateralus则让前卫金属在“Schism”中听起来像一场仪式。
+
+随后，一股更重、更传统的浪潮涌来。Killswitch Engage和Lamb of God领衔所谓的“美国重金属新浪潮”，把硬核的攻击性与瑞典死亡金属的旋律结合在一起，金属核的breakdown和清嗓副歌为这十年带来了Trivium、来自威尔士的Bullet for My Valentine，以及凭“Bat Country”大摇大摆的Avenged Sevenfold。来自亚特兰大的Mastodon做出了以《白鲸》为主题的概念专辑Leviathan，法国的Gojira和瑞典的Opeth探入新的深处，Slipknot则凭“Duality”和“Psychosocial”以前所未有的规模回归。
+
+欧洲也高举着自己的旗帜。Nightwish凭“Nemo”把交响金属带进排行榜，Rammstein用“Sonne”和挑衅的“Mein Teil”填满体育场，Evanescence哥特风的“Bring Me to Life”则跨进了流行电台。老将们也焕发新生：Iron Maiden在2000年迎回Bruce Dickinson和Adrian Smith，推出Brave New World，Metallica在饱受争议的St. Anger之后，于2008年用Death Magnetic重返鞭挞金属。2010年代将迎来djent、前卫金属和蓬勃的音乐节文化，而它们都建立在这十年的成果之上。</value>
+    <comment>Article about the decade playlist 'Decade in Metal: 00's': what Metal did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Punk" xml:space="preserve">
+    <value>2000年代的朋克住在购物中心里、Warped Tour上和黑色眼线下：流行朋克的副歌、emo的心碎，以及几首直指白宫的抗议歌曲。
+
+流行朋克打头阵。Blink-182的Take Off Your Pants and Jacket和“The Rock Show”、Sum 41的“Fat Lip”、Good Charlotte的“Lifestyles of the Rich &amp; Famous”以及Simple Plan的“I’m Just a Kid”让滑板朋克成了MTV的常客，在Warped Tour上度过一个夏天成了一代人的成年礼。与此同时，emo走向大众。Jimmy Eat World的“The Middle”告诉每个局外人一切都会好起来，Taking Back Sunday、Brand New和The Used则用告白式歌词、对唱交锋和嘶吼的桥段搭建起一个场景。
+
+到了中段，音乐变得戏剧化。My Chemical Romance从哥特式冲劲的“Helena”走到2006年的The Black Parade，一张像摇滚歌剧般上演的死亡主题概念专辑。Fall Out Boy带着超长的歌名和“Sugar, We’re Goin Down”从芝加哥杀出，来自田纳西、由少女Hayley Williams领衔的Paramore凭“Misery Business”一举成名。前辈Green Day则在2004年用American Idiot及其长达九分钟的组曲“Jesus of Suburbia”完成了自我重塑。
+
+朋克更愤怒的一面对布什时代有很多话要说。Bad Religion唱出“Los Angeles Is Burning”，NOFX做了The War on Errorism，Rise Against和Against Me!把政治的火炬一直举到十年末。Dropkick Murphys的“I’m Shipping Up to Boston”从Woody Guthrie的一段歌词变成了电影《无间行者》的配乐，The Gaslight Anthem则在“The ’59 Sound”里把朋克与Springsteen结合在一起。到了2010年代，emo之夜把这些唱片变成了怀旧，之后一场真正的流行朋克复兴又把它们带回了排行榜。</value>
+    <comment>Article about the decade playlist 'Decade in Punk: 00's': what Punk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Reggae" xml:space="preserve">
+    <value>2000年代，雷鬼和dancehall乘着一个又一个riddim冲进全球排行榜，随后又在一位Marley之子的带领下回归根源。
+
+这十年之初是dancehall的全球时刻。Shaggy收录“It Wasn’t Me”和“Angel”的Hot Shot是2001年最大的专辑之一，Sean Paul的Dutty Rock则让他机关枪般的帕图瓦方言成了流行电台的常客。“Get Busy”和Wayne Wonder的“No Letting Go”都建立在Steven “Lenky” Marsden打造的Diwali riddim之上，证明了牙买加那种众多歌手共用同一段节奏的riddim文化可以征服世界。Elephant Man的“Pon de River, Pon de Bank”和Beenie Man的“Dude”挤满了夜店，Sean Paul又用“Temperature”再下一城。
+
+随后，根源回来了。Damian Marley在2005年的Welcome to Jamrock中，以Sly &amp; Robbie厚重的riddim为底，描绘出一幅黑暗而鲜活的金斯敦图景，赢得格莱美，并与Nas合作了充满灵性的“Road to Zion”。Tanya Stephens的“It’s a Pity”和Richie Spice的“Earth a Run Red”表明有意识的歌词在岛上依然有一席之地，Matisyahu用“King Without a Crown”把哈西德派雷鬼带上了美国电台，音乐也在双向流动：来自科隆的Gentleman和来自西西里的Alborosie赢得了牙买加本土的心，Collie Buddz则带着“Come Around”从百慕大而来。
+
+与此同时，流行乐吸收了dancehall。来自巴巴多斯的Rihanna在2005年以“Pon de Replay”出道，两年后Sean Kingston的“Beautiful Girls”成了夏日大热。在牙买加，十年末属于Vybz Kartel与Mavado之间激烈的对立，而在2009年，Diplo和Switch组建了Major Lazer，把dancehall带进了全球俱乐部文化。整个2010年代，它的节奏贯穿了Rihanna、Drake以及半个流行排行榜的音乐。</value>
+    <comment>Article about the decade playlist 'Decade in Reggae: 00's': what Reggae did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Latin" xml:space="preserve">
+    <value>2000年代的拉丁音乐同时操着多种口音：哥伦比亚流行摇滚、西班牙式心碎、来自布朗克斯的巴恰塔，以及一种改变一切的波多黎各节拍，叫做雷鬼顿。
+
+这十年以2000年举办的首届拉丁格莱美奖和哥伦比亚的崛起开场。Shakira在2001年凭Laundry Service和“Whenever, Wherever”走向世界，却始终不断回到西班牙语，最令人难忘的是2005年与Alejandro Sanz合唱的“La tortura”。Juanes用“A Dios le pido”和“La camisa negra”让哥伦比亚流行摇滚成了当时的声音。在西班牙，La Oreja de Van Gogh的“Rosas”在每场聚会上被合唱，Bebe粗粝的“Malo”成了反对家庭暴力的颂歌，墨西哥则为这十年贡献了Julieta Venegas在“Me voy”里的手风琴流行、Maná的体育场情歌和电视剧现象级组合RBD。
+
+然后，雷鬼顿来了。它在波多黎各的地下诞生，建立在dembow节奏之上，这种节奏从牙买加dancehall经巴拿马传到那里，整个1990年代都在磁带和街头流传。Tego Calderón 2002年的El Abayarde和Don Omar 2003年的“Dale Don Dale”把它带到了台前，2004年Daddy Yankee的Barrio Fino和轰鸣如引擎的“Gasolina”让它传遍了全球。Wisin &amp; Yandel的“Rakata”、Ivy Queen凶悍的“Yo quiero bailar”和Calle 13机智的“Atrévete-te-te”证明，这个流派可以同时强硬、好笑又聪明。
+
+巴恰塔也找到了新一代。来自布朗克斯的四个年轻人组成的Aventura，用“Obsesión”把多米尼加吉他音乐变成了带着R&amp;B味道的浪漫，红遍拉丁美洲和欧洲。Marc Anthony用“Valió la pena”让萨尔萨稳居榜首，Luis Fonsi的情歌响彻电台。到了2010年代，流媒体会把这些音乐带到世界每个角落，而通往“Despacito”的路就从这里开始。</value>
+    <comment>Article about the decade playlist 'Decade in Latin: 00's': what Latin did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_World" xml:space="preserve">
+    <value>2000年代的世界音乐不再像一座博物馆：撒哈拉的沙漠布鲁斯、巴黎的电子探戈、纽约的吉普赛朋克，还有每家咖啡馆音响里的马里情歌。
+
+Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima Estación: Esperanza听起来像一座没有国界的海盗电台，一首歌里能换好几种语言。随后他为来自马里的盲人夫妇Amadou &amp; Mariam制作了Dimanche à Bamako，阳光灿烂的“Beaux dimanches”让他们成了欧洲各地音乐节的宠儿。这是马里的十年：Ali Farka Touré与Toumani Diabaté的In the Heart of the Moon赢得格莱美，经历过叛乱与流亡的图阿雷格乐手Tinariwen则在2004年凭Amassakoul把他们催眠般的电声沙漠布鲁斯带上了西方舞台。
+
+巴黎是一个十字路口。Gotan Project的La revancha del tango把班多钮手风琴和布宜诺斯艾利斯的忧郁与dub和电子节拍融合在一起，Bebel Gilberto在Tanto Tempo里为沙发音乐时代更新了波萨诺瓦，Rachid Taha和Souad Massi则把阿尔及利亚的摇滚与民谣带给了新的听众。来自金沙萨的Konono No.1在Congotronics里用自制功放演奏拇指琴，让摇滚乐迷目瞪口呆，而在里斯本，Mariza领衔了新一代法朵歌手。
+
+十年末变得热闹而欢乐。由乌克兰出生的Eugene Hütz领衔的Gogol Bordello在“Start Wearing Purple”里把东欧民间音乐变成了吉普赛朋克，德国的Shantel则用“Disko Partizani”里的巴尔干铜管挤满了舞池。2009年，索马里裔加拿大说唱歌手K’naan发行了“Wavin’ Flag”，它后来成为2010年世界杯的颂歌之一。在随后的岁月里，Afrobeats和全球俱乐部场景让单独设一个“世界音乐”货架的想法显得相当过时。</value>
+    <comment>Article about the decade playlist 'Decade in World: 00's': what World did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Religious" xml:space="preserve">
+    <value>2000年代，敬拜歌曲走向了全球：在英格兰、悉尼和美国南方的教会里写成的简单而高昂的赞美诗，每个星期天在各大洲被传唱。
+
+这是现代敬拜音乐的十年。在英格兰，Soul Survivor运动为世界带来了Tim Hughes的“Here I Am to Worship”和Matt Redman的“Blessed Be Your Name”，都是听一遍就能学会的歌。在美国，Passion大会让Chris Tomlin凭“How Great Is Our God”和“Indescribable”成为教会里传唱最广的词曲作者之一，悉尼的Hillsong教会则把“Mighty to Save”和Hillsong United的“Hosanna”送到了世界各地的会众手中。厚重的吉他、U2式的延迟效果和适合大合唱的副歌，成了星期天早晨的声音。
+
+基督教电台同样兴旺。由佐治亚州青年牧师Mark Hall领衔的Casting Crowns为这十年留下了“Who Am I”和“Voice of Truth”，MercyMe在成名后又推出“Word of God Speak”，Jeremy Camp在年轻妻子去世后写下的“I Still Believe”，成了许多听众难以忘怀的信仰见证。Natalie Grant的“Held”和Third Day的“Cry Out to Jesus”朴素地诉说着悲伤与盼望。基督教摇滚也打进了主流：Switchfoot的“Meant to Live”成为大众电台热门，Relient K、Skillet和TobyMac也各自填满了体育馆。
+
+福音音乐带来了喜乐。Mary Mary的“Shackles (Praise You)”在2000年打进R&amp;B电台，Kirk Franklin则在“Looking for You”等歌曲里继续把唱诗班的力量与嘻哈和灵魂乐融合。到十年末，David Crowder Band翻唱的John Mark McMillan作品“How He Loves”指向了一种更私密、更动情的风格，到了2010年代，Hillsong、Bethel和Elevation Worship让敬拜歌曲成为全世界流媒体播放量最高的音乐类型之一。</value>
+    <comment>Article about the decade playlist 'Decade in Religious: 00's': what Religious did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Soundtrack" xml:space="preserve">
+    <value>2000年代是电影系列的十年，它们的配乐成了人们真的会在家里播放的音乐：霍比特人、巫师、海盗，还有一个由一声刺耳长音宣告登场的小丑。
+
+《角斗士》开启了这十年，为现代史诗定下了范本，Hans Zimmer与Lisa Gerrard的“Now We Are Free”飘荡在最后一幕之上。Howard Shore为《指环王》写下的音乐是一张横跨三部电影的庞大主题网络，《护戒使者》和《王者无敌》都为他赢得了奥斯卡，Enya的“May It Be”和Annie Lennox的“Into the West”则伴着观众走出影院。John Williams用“Hedwig’s Theme”里的钢片琴开启了《哈利·波特》，Klaus Badelt与Zimmer团队为《加勒比海盗》写下的“He’s a Pirate”成了这十年最易辨认的旋律之一。
+
+更黑暗的配乐同样传得很远。Clint Mansell为《梦之安魂曲》创作、由Kronos Quartet演奏的“Lux Aeterna”逃出了它的电影，成了无数预告片的声音。Zimmer和James Newton Howard在《蝙蝠侠：侠影之谜》和《蝙蝠侠：黑暗骑士》中重塑了超级英雄配乐，“Why So Serious?”只用一个漫长而撕裂的声音就营造出威胁感。更安静的音乐也分得了荣誉：Gustavo Santaolalla为《断背山》写的简朴吉他、Dario Marianelli为《赎罪》写的打字机节奏，以及Michael Giacchino为皮克斯《飞屋环游记》写的“Married Life”，都赢得了奥斯卡。
+
+歌曲也有它们的高光时刻。8 Mile中Eminem的“Lose Yourself”成为第一首获得奥斯卡最佳原创歌曲的说唱歌曲，《红磨坊》为恋人们留下了“Come What May”，爱尔兰小成本电影Once凭“Falling Slowly”获奖，《贫民窟的百万富翁》里A. R. Rahman的“Jai Ho”让全世界跳起舞来。到了2010年代，Zimmer轰鸣而极简的风格主导了大片配乐，但人们至今哼唱的，仍是这十年的旋律。</value>
+    <comment>Article about the decade playlist 'Decade in Soundtrack: 00's': what Soundtrack did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_VideoGame" xml:space="preserve">
+    <value>2000年代，游戏音乐长大了：管弦乐团、合唱团和流行歌星纷纷入驻，Halo、Final Fantasy和Portal的主题曲走出主机，进入了歌单和音乐厅。
+
+光盘改变了一切。有了CD和DVD的容量，作曲家终于可以录制真正的管弦乐团和歌手。2001年的Halo以Martin O’Donnell和Michael Salvatori那段在弦乐之上升起的僧侣式吟唱开场，成为游戏史上最著名的开场之一。系列首部加入配音的Final Fantasy X为玩家带来了植松伸夫的钢琴曲“To Zanarkand”和抒情歌“Suteki da ne”，Kingdom Hearts则把下村阳子温柔的“Dearly Beloved”与宇多田光的流行金曲“Simple and Clean”搭配在一起。
+
+氛围成了一门艺术。山冈晃让Silent Hill 2充满了trip-hop式的恐惧和破碎的忧郁，大谷幸为Shadow of the Colossus写下辽阔而哀伤的配乐，Jeremy Soule为The Elder Scrolls IV: Oblivion创作的音乐让在开放世界中漫游像一场朝圣。Metal Gear Solid 3以一首十足间谍片风格的主题歌“Snake Eater”开场，Super Mario Galaxy则首次为马里奥请来现场管弦乐团，奏出昂扬的“Gusty Garden Galaxy”。
+
+到十年末，游戏音乐已成为更广泛文化的一部分。Christopher Tin为Civilization IV创作、用斯瓦希里语演唱主祷文的“Baba Yetu”，后来成为第一首获得格莱美的电子游戏作品。2007年的Portal以“Still Alive”收尾，这首Jonathan Coulton为游戏里的邪恶电脑写下的冷幽默歌曲被网友传唱了好多年。Video Games Live和Play! A Video Game Symphony等巡演填满了音乐厅，到了2010年代，游戏原声会被在线播放、压制成黑胶，并像任何一张专辑一样被人喜爱。</value>
+    <comment>Article about the decade playlist 'Decade in Video Game: 00's': what Video Game did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2000_Musical" xml:space="preserve">
+    <value>2000年代把音乐剧重新带回了流行文化的中心，从百老汇上挑战重力的绿皮女巫，到迪士尼频道里挤满歌唱少年的学校体育馆。
+
+百老汇迎来了一段非凡的时期。The Producers在2001年拿下创纪录的十二项托尼奖，Hairspray在2002年以令人无法抗拒的“Good Morning Baltimore”开演，2003年Stephen Schwartz的Wicked从女巫的视角讲述了奥兹国的故事。Idina Menzel高亢嗓音唱出的“Defying Gravity”成了这十年最震撼的高潮唱段，“Popular”则让Kristin Chenoweth奉献了一段喜剧绝活。同一季，Avenue Q里那些调皮的木偶凭“It Sucks to Be Me”和“The Internet Is for Porn”从Wicked手中抢走了托尼最佳音乐剧奖，Monty Python的Spamalot则在2005年把荒诞搬上了舞台。
+
+十年后段变得更年轻也更响亮。Spring Awakening用Duncan Sheik的摇滚歌曲改编了一部十九世纪的德国戏剧，捧红了Lea Michele和Jonathan Groff。Lin-Manuel Miranda的In the Heights把嘻哈、萨尔萨和华盛顿高地的街头带上百老汇，赢得2008年最佳音乐剧，Next to Normal则用摇滚配乐探讨精神疾病，后来获得普利策奖。Legally Blonde让“Omigod You Guys”成了睡衣派对的颂歌。
+
+银幕上同样热闹。《红磨坊》留下了“Come What May”，《芝加哥》赢得奥斯卡最佳影片，《追梦女郎》为Beyoncé新写了一首气势磅礴的“Listen”。迪士尼频道的High School Musical在2006年成为现象级作品，带来“Breaking Free”和“We’re All in This Together”，Camp Rock紧随其后，《魔法奇缘》在中央公园里唱起“That’s How You Know”，2008年编剧罢工期间，Joss Whedon为网络拍出了Dr. Horrible’s Sing-Along Blog。2009年Glee登上电视，几年后，Hamilton将把Miranda的理念一路带上巅峰。</value>
+    <comment>Article about the decade playlist 'Decade in Musical: 00's': what Musical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010" xml:space="preserve">
+    <value>2010年代，音乐走进了你的口袋。流媒体让每一首歌都触手可及，排行榜、曲风和明星也随之全面洗牌。
+
+这个十年以数字下载和明亮张扬的流行乐开场。Lady Gaga、Katy Perry 和 Rihanna 统治着电台，Bruno Mars 一出道便是完成品，舞曲也完成了跨界：David Guetta、Calvin Harris 和 Avicii 把音乐节上的 drop 变成了排行榜的声音，Avicii 的“Levels”更成了一代人的颂歌。2011年，Adele 的 21 问世，这张只靠原始嗓音与钢琴撑起的失恋专辑，仿佛同时打动了所有年龄层的人。Taylor Swift 凭 1989 告别纳什维尔，Robyn 用“Dancing On My Own”写下了这个十年最动人的悲伤迪斯科，而来自奥克兰、年仅十六岁的 Lorde 则用“Royals”给这一切泼了一盆冷水。
+
+但这个十年真正的重心是嘻哈。Drake 把流媒体时代变成了自己的主场，Kanye West 每张专辑都在自我重塑，Kendrick Lamar 的 To Pimp a Butterfly 和 DAMN. 则是说唱多年来最具野心的作品。亚特兰大的 trap，从 Future 到 Migos，奠定了人人借用的密集踩镲。R&amp;B 在 Frank Ocean 和 The Weeknd 手中变得幽暗而私密，Beyoncé 不打招呼就发专辑，把 Lemonade 变成一场文化事件，而“Despacito”证明了一首西班牙语歌曲也能称霸全球榜单。K-pop 借 BTS 走向世界，独立音乐则在 Tame Impala、Arcade Fire 和 Bon Iver 身上找到了新的英雄。
+
+到了十年尾声，音乐的运转方式已经改变。歌单取代了电台的角色，歌曲变短了，副歌来得更早，一个拿着笔记本电脑的少年也能被全世界听见。Lil Nas X 的“Old Town Road”是一首在网络上爆红的乡村说唱，2019年在美国榜首停留了创纪录的19周，最终把它拉下王座的，是 Billie Eilish 和哥哥 Finneas 在卧室里做出来的“bad guy”。这一次交接，就是2010年代的缩影：曲风交融，守门人消失，下一个现象级作品同样可能出现在你自己的信息流里。</value>
+    <comment>Article about the decade playlist 'Best of the 10's': the music of that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Rock" xml:space="preserve">
+    <value>2010年代，摇滚把王冠让给了嘻哈，却用一批最精干、最响亮、也最倔强的唱片作出了回应。
+
+这十年的摇滚为公路与车库而生。The Black Keys 凭 Brothers 和 El Camino 把两人布鲁斯变成了体育场的燃料，“Lonely Boy”无处不在。Jack White 以 Blunderbuss 开启个人生涯，Foo Fighters 在 Dave Grohl 的车库里用模拟磁带录下 Wasting Light，来自布莱顿的 Royal Blood 则证明只要贝斯和鼓就能发出巨响。Queens of the Stone Age 交出了幽暗而闪亮的 ...Like Clockwork，Alabama Shakes 让一位灵魂歌手的嘶吼站在一支酒吧乐队的最前方。
+
+随后，摇滚开始向超越它的音乐学习。Arctic Monkeys 放慢速度、梳起油头，用既有嘻哈律动又有 Black Sabbath 影子的 groove 搭起了 AM，“Do I Wanna Know?”成为这个十年最经典的摇滚 riff。Imagine Dragons 和 Twenty One Pilots 用融合摇滚、流行与说唱的歌曲填满体育场，Blurryface 让这对来自俄亥俄的二人组跻身同代最重要的乐队之列。Paramore 在 After Laughter 中把流行朋克换成明亮的新浪潮，Portugal. The Man 则凭假声摇摆的“Feel It Still”拿下全球热单。
+
+到十年末，老牌乐队依旧撑满各大音乐节，Greta Van Fleet 为新一代重现了 Led Zeppelin 的范式，而摇滚精神也借由一批听着吉他乐队长大的 emo 气质说唱明星渗进了说唱。摇滚不再是年轻人的默认声音，却变成了更坚实的东西：一种主动的选择。紧随其后的2020年代流行朋克复兴，将证明它的力量依然还在。</value>
+    <comment>Article about the decade playlist 'Decade in Rock: 10's': what Rock did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Indie" xml:space="preserve">
+    <value>2010年代的独立音乐拿下格莱美、登上音乐节主舞台，随后又退回卧室，以前所未有的私密和前所未有的传播度结束了这个十年。
+
+这十年开场时，独立音乐已坐上了大人那一桌。Arcade Fire 的 The Suburbs 是一张关于在城郊长大的宏大专辑，在2011年格莱美上拿下年度专辑，一年后 Bon Iver 获得最佳新人。The National 在 High Violet 中忧郁得气势磅礴，Vampire Weekend 以 Modern Vampires of the City 登上巅峰，Foster the People 的“Pumped Up Kicks”则把一首阴暗的小歌变成了电台金曲。网络上，Lana Del Rey 的“Video Games”在大多数人还不知道她名字时就已在 YouTube 上传开。
+
+吉他开始为合成器和迷雾让位。在珀斯，Kevin Parker 几乎独自完成了 Tame Impala 的唱片，到了 Currents，他的迷幻已经精致到连 Rihanna 都翻唱了他的歌。The War on Drugs 把美国心脏地带摇滚拉成一段段漫长而发光的公路旅程，Beach House 把梦幻流行打磨到极致，伦敦的 The xx 则让沉默成为歌曲的一部分。Mac DeMarco 慵懒摇晃的魅力启发了无数随性的吉他手，The 1975 从 emo 少年成长为独立圈最大的流行乐队，LCD Soundsystem 在2011年于 Madison Square Garden 举行告别演出，六年后却带着 American Dream 回归。
+
+下半场属于那些听起来像在跟你分享秘密的创作者。Courtney Barnett 冷面幽默的故事、Sufjan Stevens 令人心碎的 Carrie &amp; Lowell、Mitski 的“Your Best American Girl”以及 Phoebe Bridgers 的 Stranger in the Alps，让私人情感变得普世，Car Seat Headrest 则是从 Bandcamp 上发布的专辑中成长起来的。流媒体歌单和 YouTube 把卧室录音变成热门歌曲，“独立”不再意味着某个厂牌，而成了一种气质，并径直走进了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Indie: 10's': what Indie did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Pop" xml:space="preserve">
+    <value>2010年代的流行乐以震耳欲聋的闪亮开场，以耳机里的低语收尾。在这之间，它学会了同时听起来像一切。
+
+最初几年属于奇观。Lady Gaga 把每首单曲都变成一出戏服大戏，Katy Perry 的 Teenage Dream 在美国诞生了五首冠军单曲，追平了 Michael Jackson 的 Bad 所创下的纪录，Rihanna 几乎每年一张专辑，“We Found Love”是她最狂喜的巅峰。瑞典的制作功力贯穿其中：Max Martin 和他的团队把副歌打磨得像钟表一样精密。随后是 Carly Rae Jepsen“Call Me Maybe”带来的纯粹快乐，以及在 The X Factor 上组建的男团 One Direction，他们成了全球最受欢迎的组合之一。
+
+2013年，一位新西兰少女给这股热潮降了温。Lorde 的“Royals”只有响指与留白，流行乐开始做减法。Taylor Swift 用 1989 彻底从乡村转向合成器流行，Sia 凭“Chandelier”从幕后写手走到台前，Ed Sheeran 靠一把吉他和一台循环效果器打造金曲。Justin Bieber 在 Purpose 中借助电子制作人完成蜕变，2015 和 2016 年，轻盈的热带浩室飘进了每一份榜单。与此同时，Adele 只是开口唱歌，“Hello”便让世界静止了好几个星期。
+
+到了十年末，流行乐与其他一切之间的界线几乎消失。流行借来了 trap 节拍、雷鬼动节奏和卧室式的私密感，明星也更年轻、更古怪：Billie Eilish 低声吟出“bad guy”，Ariana Grande 把失恋化作轻快的“thank u, next”，Dua Lipa 把恋爱守则唱成舞池宣言，Lizzo 则凭一首两年前发行的歌突然走红。歌曲变短，副歌提前，流行乐以“所有曲风的交汇点”这一身份走进了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Pop: 10's': what Pop did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Funk" xml:space="preserve">
+    <value>放克从未真正离开，但在2010年代，它穿着笔挺西装、带着 talk box 般的笑容，一路跳回了排行榜之巅。
+
+回归之路始于2013年，Daft Punk 请 Nile Rodgers 进棚录制 Random Access Memories，那年夏天，“Get Lucky”从每一扇车窗里飘出。一年后，Mark Ronson 与 Bruno Mars 合作了“Uptown Funk”，用铜管轰鸣致敬1980年代的明尼阿波利斯和 The Time，这首歌在美国榜首停留了14周。Bruno Mars 乘势推出 24K Magic，一整张由 talk box、拍击贝斯和 new jack swing 组成的派对；自“Tightrope”起便高举 Prince 旗帜的 Janelle Monáe，在他去世两年后发行了 Dirty Computer，“Make Me Feel”是其中那颗紫色的心脏。
+
+在洛杉矶，放克变得更深、更怪。Kendrick Lamar 让 George Clinton 为 To Pimp a Butterfly 开场，Thundercat 的贝斯贯穿整张专辑，他自己的“Them Changes”也成了一首 cult 经典。Anderson .Paak 在 Malibu 中边打鼓边歌唱，Childish Gambino 则在 Awaken, My Love! 中放下说唱，做了一场 Funkadelic 式的狂热梦，其中的“Redbone”一路滑进主流。Chromeo 和 Tuxedo 则让1980年代的 boogie 在舞池里继续闪光。
+
+与此同时，一种新型放克乐队在网上成长起来。来自密歇根的四个朋友组成的 Vulfpeck，靠 YouTube 视频和俏皮的噱头积累起听众，“Dean Town”那条不可思议的贝斯线成了卧室乐手的成人礼。到十年末，放克再次无处不在，在流行里、在说唱里、在音乐节海报上；2021年，Bruno Mars 与 Anderson .Paak 组成 Silk Sonic，证明2010年代的律动还有很长的路可走。</value>
+    <comment>Article about the decade playlist 'Decade in Funk: 10's': what Funk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Soul" xml:space="preserve">
+    <value>2010年代的灵魂乐向后看，是为了向前走：一代歌手拂去1960年代孟菲斯与底特律之声的灰尘，让它重新变得迫切动人。
+
+这场复兴在布鲁克林酝酿已久，核心是 Daptone 厂牌及其御用乐队 Dap-Kings，他们曾为 Amy Winehouse 的 Back to Black 伴奏。她在2011年离世，在这场运动的中心留下空缺，但老一辈填满了舞台。Sharon Jones 带领 Dap-Kings 唱出炽烈的欢乐，曾是 James Brown 模仿者的 Charles Bradley 在62岁时发行首张专辑，唱得像要把一生的遗憾一次补回。从1960年代末便开始活跃的 Lee Fields 找到了新听众，Aloe Blacc 的“I Need a Dollar”则把经济萧条的忧郁唱成了热门歌曲。
+
+接着，年轻的信徒登场。来自沃思堡的 Leon Bridges 在 Coming Home 中听起来像刚从 Sam Cooke 的录音现场走出来，伦敦的 Michael Kiwanuka 从 Home Again 温柔的民谣灵魂乐走向宽银幕般的 Love &amp; Hate，其中的“Cold Little Heart”成了 Big Little Lies 每一集的片头曲。Alabama Shakes 让 Brittany Howard 的磅礴嗓音站在一支南方摇滚乐队前方，Nathaniel Rateliff &amp; The Night Sweats 把“S.O.B.”变成跺脚合唱的颂歌，CeeLo Green 的“Forget You”则证明 Motown 式的弹跳依然卖座。
+
+这十年也失去了守护火种的声音：Sharon Jones 于2016年去世，Charles Bradley 于2017年离开。但灵魂乐早已把根扎进流行与 R&amp;B，从 Rag'n'Bone Man 的“Human”到 Andra Day 的“Rise Up”；2019年，Black Pumas 从奥斯汀带来“Colors”，一首听起来既崭新又有五十年历史的歌。复古的温度加上现代的情感，这种双重生命，正是2010年代灵魂乐交给下一个十年的礼物。</value>
+    <comment>Article about the decade playlist 'Decade in Soul: 10's': what Soul did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_RB" xml:space="preserve">
+    <value>2010年代的 R&amp;B 变得安静、幽暗而私人，也正因如此成为这个十年最具影响力的声音，其他所有曲风都想借来的那种氛围。
+
+一切始于网络，始于黑暗之中。2011年，一位来自多伦多、身份成谜、名叫 The Weeknd 的歌手免费放出了三张混音带，满是迷醉而空旷的慢歌；Odd Future 团体出身的词曲作者 Frank Ocean 也发布了一张免费混音带。一年后他的 Channel Orange 问世，此前他发表公开信，讲述自己的初恋是一个男人，这张专辑让他成为乐坛最重要的新声音。Drake 和制作人 Noah “40” Shebib 早已褪去了 R&amp;B 的光泽，而 Miguel 的“Adorn”证明，老派的诱惑只要足够好，依然奏效。
+
+随后，超级巨星接过这门新语言，把它变得宏伟。2013年12月，Beyoncé 毫无预告地发行同名专辑，每首歌都配有自己的影像，随后又推出 Lemonade，用布鲁斯、摇滚和南方灵魂乐讲述一个关于背叛的故事。她的妹妹 Solange 以 A Seat at the Table 的安静优雅作答。Rihanna 在 Anti 中松弛而阴郁，The Weeknd 凭“Can't Feel My Face”跨入体育场级流行，2016年 Frank Ocean 终于带着 Blonde 回归，这张专辑空灵又奇异，成为后来所有人的试金石。
+
+最后几年属于听着这一切长大的新一代。Bryson Tiller 把自己的声音命名为 trapsoul，名副其实；SZA 的 Ctrl 把笨拙、好笑又痛切坦诚的日记写成了经典；Daniel Caesar、H.E.R. 和 Khalid 带回了吉他与真实人声的温度。Ella Mai 的“Boo'd Up”是一首从底层慢慢烧起来的热门歌曲，伦敦的 Jorja Smith 则为这个十年添上了充满灵魂乐味道的英式口音。到2019年，R&amp;B 与说唱几乎已经融为一体，将统治下一个十年的艺人们也已各就各位。</value>
+    <comment>Article about the decade playlist 'Decade in R&amp;B: 10's': what R&amp;B did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Rap" xml:space="preserve">
+    <value>2010年代，说唱不再只是众多曲风之一，而成了流行音乐的主要语言，由全球最大牌的明星们说出口。
+
+三个名字框定了这个十年。Drake 把说唱变成告白式的旋律，以源源不断的金曲统治流媒体时代，从“Started from the Bottom”到“God's Plan”。Kanye West 以极繁而自我撕裂的 My Beautiful Dark Twisted Fantasy 揭开序幕，随后又在 Yeezus 中把一切推倒重来。来自康普顿的 Kendrick Lamar 则交出了 good kid, m.A.A.d city、To Pimp a Butterfly 和 DAMN.，后者在2018年获得普利策音乐奖，成为首部获此殊荣的非古典、非爵士作品。
+
+在他们周围，赛场变得拥挤而耀眼。Nicki Minaj 只凭一段主歌就抢走了“Monster”的风头，又以“Super Bass”成为流行乐坛的说唱女王。J. Cole 不靠任何客串就拿下白金专辑，Chance the Rapper 凭免费混音带 Coloring Book 赢得格莱美，Tyler, the Creator 从 Odd Future 的挑衅者成长为写出华美 IGOR 的格莱美得主。Eminem 用“Rap God”保持着他的语速，Macklemore &amp; Ryan Lewis 凭“Thrift Shop”把独立说唱送上榜首，Cardi B 则凭“Bodak Yellow”从真人秀一路冲上冠军。
+
+说唱同时变得全球化与在地化。伦敦以 Stormzy 和 Skepta 带来的 grime 第二春作答，随后又有英国 drill；法国和德国建立起各自的说唱产业；而在美国，说与唱之间的界线消融为旋律。Childish Gambino 的“This Is America”让一支 MV 变成全国性的争论，Lil Nas X 则以骑在马背上的说唱“Old Town Road”为这个十年收尾。说唱走进2020年代时，已不再是挑战者，而就是主流本身。</value>
+    <comment>Article about the decade playlist 'Decade in Rap: 10's': what Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Trap" xml:space="preserve">
+    <value>Trap 是2010年代的声音：密集抖动的踩镲、轰鸣的 808 和亚特兰大式的阴郁旋律，从这座城市的夜店一路蔓延到全世界的每一份榜单。
+
+这种风格自2000年代起就在亚特兰大由 T.I.、Young Jeezy 和 Gucci Mane 酝酿，但到了2010年代，它全面掌权。Waka Flocka Flame 的“Hard in da Paint”是纯粹的攻击性，Lex Luger、Mike WiLL Made-It、Metro Boomin 和 Zaytoven 等制作人定下了模板：噼啪作响的三连音踩镲、震得车窗发颤的超低音、诡异的合成器。Future 把 Auto-Tune 变成承载痛苦与张扬的工具，2013年 Migos 的“Versace”则让他们飞快的三连音 flow 成为说唱界被模仿最多的节奏。
+
+此后 trap 渗入了一切。Kanye West 的“Mercy”把它带进 GOOD Music 阵营，Baauer 的“Harlem Shake”把 EDM 版本变成了网络迷因，Young Thug 则把嗓音扭成前所未闻的形状。Rae Sremmurd 的“Black Beatles”借一场病毒式挑战登上榜首，Migos 用“Bad and Boujee”如法炮制，Cardi B 的“Bodak Yellow”和 Travis Scott 多段变奏的“SICKO MODE”证明 trap 足以撑起年度最大的歌曲。
+
+十年将尽时，新一代通过 SoundCloud 登场。Lil Uzi Vert 的“XO Tour Llif3”、Playboi Carti、XXXTentacion 和 Juice WRLD 把 trap 与朋克能量和 emo 式心碎熔于一炉，Lil Baby 和 Gunna 则把它打磨成旋律。Post Malone 与 21 Savage 用“rockstar”把它送上流行电台。trap 的鼓点成了流行乐的默认节奏，从 Ariana Grande 到 K-pop 皆然，而它的后继者们定义了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Trap: 10's': what Trap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_HipHopRap" xml:space="preserve">
+    <value>2010年代，嘻哈征服了世界，而它的方式是分裂成上百种风格、场景与团体，每一支都对说唱可以是什么有着自己的答案。
+
+一切始于宏大的宣言。2011年，Jay-Z 与 Kanye West 合作了满是奢华与张扬的 Watch the Throne，Kanye 则在极繁主义的 My Beautiful Dark Twisted Fantasy 之后，又推出了粗粝的 Yeezus 和点缀着福音色彩的 The Life of Pablo。在洛杉矶，Top Dawg 厂牌围绕 Kendrick Lamar 和 ScHoolboy Q 建起一个王朝，而由 Tyler, the Creator 带领的一群玩滑板的少年 Odd Future，为互联网带来了第一场说唱叛逆。在纽约，A$AP Rocky 和 A$AP Mob 把哈莱姆的时髦与休斯顿的慢速音色融在一起。
+
+随后，流媒体改写了行业的算法。2017年，嘻哈与 R&amp;B 合计首次超过摇滚，成为美国消费量最大的音乐，专辑也变成了为反复播放而设计的长歌单。Drake 的“Hotline Bling”和“God's Plan”称霸各大平台，J. Cole 的 Dreamville 发展成一个大家庭，El-P 与 Killer Mike 组成的 Run the Jewels 以愤怒而政治化的说唱撑满音乐节。Brockhampton 自称男团，一年之内发行了三张专辑，Nipsey Hussle 则在2019年遇害之前，把独立变成了一种商业模式。
+
+这个十年最动人的作品都向内凝视。Mac Miller 在2018年去世前几周发行的 Swimming、Kendrick 的 DAMN. 以及 Childish Gambino 的“This Is America”各自举起一面镜子，Kendrick 还主理了 Black Panther 原声带，与 SZA 合唱“All the Stars”。离开2010年代时，嘻哈已是全世界年轻人的默认文化，从亚特兰大 trap 到伦敦 drill，再到韩国与法国的排行榜，而下一代早已在自己的卧室里开始说唱。</value>
+    <comment>Article about the decade playlist 'Decade in Hip-Hop / Rap: 10's': what Hip-Hop / Rap did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_House" xml:space="preserve">
+    <value>2010年代，浩室音乐回家了。EDM 热潮过后，新一代重新发现了它深沉的律动、车库摇摆和灵魂味人声，并把它们带回了排行榜。
+
+在英国，转折出现在2013年前后。来自萨里郡的兄弟组合 Disclosure 请 Sam Smith 演唱“Latch”、请 AlunaGeorge 演唱“White Noise”，专辑 Settle 让浩室成为年轻流行一代的声音。Duke Dumont 的“Need U (100%)”、MK 为 Storm Queen 的“Look Right Through”所做的混音，以及 Route 94 与 Jess Glynne 合作的“My Love”都登上了英国榜首，1990年代的四四拍律动，对那些从未听过初版的人来说忽然焕然一新。
+
+在俱乐部里，深浩室和科技浩室占据主导。Solomun 在汉堡的 Diynamic 厂牌和柏林的 Innervisions 树立了忧郁而旋律化的标杆，伊维萨重新成为浩室圣地，Robin Schulz、Felix Jaehn 等德国制作人则把阳光明媚的深浩室混音变成了上榜公式。Maya Jane Coles 带来伦敦式的冷峻锋芒，Kaytranada 在 99.9% 中融合浩室与 R&amp;B，Black Coffee 把南非浩室从约翰内斯堡带进了伊维萨最大的俱乐部。
+
+到十年末，浩室重新找回了快乐。从韩国经柏林走出的 Peggy Gou 以纯粹愉悦的声音成为明星，Fisher 的“Losing It”让科技浩室变成音乐节颂歌，CamelPhat 与 Elderbrook 的“Cola”成了夏日必播曲目。浩室依旧是俱乐部稳定的心跳，并不断渗入流行乐，这条路径径直通向了2020年代初的浩室流行复兴。</value>
+    <comment>Article about the decade playlist 'Decade in House: 10's': what House did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Techno" xml:space="preserve">
+    <value>当 EDM 占据主舞台时，techno 在2010年代变得更暗、更快、更国际化：柏林是它的大教堂，新一代 DJ 是它的明星。
+
+这个十年的首都是柏林。由旧发电厂改建的 Berghain 以严苛出名的门禁和没完没了的周日长场成为朝圣之地，驻场 DJ Ben Klock 和 Marcel Dettmann 定义了一种冷峻、厚重而催眠的声音。在科隆，Kompakt 厂牌让旋律延续下去，Kölsch 的“Grey”展示了一首 techno 能有多么动情。Stephan Bodzin 现场演奏模拟合成器，“Singularity”为旋律 techno 带来了令人起鸡皮疙瘩的上升琶音。
+
+英国则贡献了粗粝与新意。Blawan 用“Why They Hide Their Bodies Under My Garage?”猛烈锤击，Paula Temple 的“Colonized”听起来像是踩着舞曲节拍的工业噪音，Daniel Avery 和 Jon Hopkins 则凭 Drone Logic 与 Immunity 赢得了专辑听众。来自西伯利亚、受过牙医训练的 Nina Kraviz 成为全球最受热议的 DJ 之一，Adam Beyer 的瑞典厂牌 Drumcode 把高峰时段 techno 做成了全球品牌。
+
+2010年代后期，音乐提速，人群也更年轻。以 Amelie Lens 和 Charlotte de Witte 为首的比利时浪潮把更硬、更快的 DJ 场带上音乐节主舞台，Tale Of Us 和他们的 Afterlife 厂牌则为旋律 techno 披上科幻奇观的外衣。Boiler Room 直播和流媒体把舞池带进了世界各地的卧室，到十年末，techno 在规模上已不再地下，只在精神上依然如此。</value>
+    <comment>Article about the decade playlist 'Decade in Techno: 10's': what Techno did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_ElectronicDance" xml:space="preserve">
+    <value>2010年代，舞曲成了地球上最大的现场演出：EDM 热潮让 DJ 成为头牌，也让音乐节上的 drop 变成了流行金曲。
+
+这股热潮由欧洲领跑。David Guetta 早已开路，Swedish House Mafia 售罄 Madison Square Garden 后在巅峰时解散，Avicii 的“Levels”成了一代人的旋律，随后“Wake Me Up”又把他的声音与乡村民谣融为一体。Calvin Harris 凭 Rihanna 的“We Found Love”从制作人变身金曲制造机，跻身全球收入最高的 DJ 之列。在美国，Skrillex 把 dubstep 的摇摆低音带进体育馆并因此拿下格莱美，Tomorrowland、Ultra 和 Electric Daisy Carnival 等音乐节则发展成一座座临时城市。
+
+随后，声音变得柔和而多元。Kygo 的热带浩室、Major Lazer 与 DJ Snake 的“Lean On”、The Chainsmokers 的“Closer”以及 Marshmello 的面具流行，让 EDM 成为排行榜的通用语言；Daft Punk 则暂别机器，和真人乐手一起录制了 Random Access Memories。在主舞台之外，另一些人建立起更持久的东西：Disclosure 复兴了英国车库与浩室，Flume 和澳大利亚厂牌 Future Classic 为电子乐镀上温暖而歪斜的光泽，Jamie xx 以 In Colour 写下献给英国锐舞的情书，Bonobo 和 ODESZA 则做出了可以从头听到尾的专辑。
+
+2018年 Avicii 的离世重创了整个圈子，也引发了关于无休止巡演代价的坦诚讨论。那时热潮已经降温，但它的遗产无处不在。铺垫与 drop 永久进入了流行乐，卧室制作人借 SoundCloud 登上全球舞台，音乐节也成为一代人共同体验音乐的首选方式。</value>
+    <comment>Article about the decade playlist 'Decade in Electronic / Dance: 10's': what Electronic / Dance did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Jazz" xml:space="preserve">
+    <value>2010年代的爵士乐重新赢得了年轻听众：它与嘻哈、灵魂乐和电子乐平等对话，也敢于构想宏大。
+
+洛杉矶是这个十年的震中。2015年，Kamasi Washington 的首张专辑 The Epic 长近三小时，带着合唱团与弦乐登场，意外地成为一场破圈现象。他和 Thundercat、Terrace Martin 都曾参与 Kendrick Lamar 的 To Pimp a Butterfly，那张唱片里的爵士基因让一代说唱乐迷开始寻根溯源。Flying Lotus 和他的 Brainfeeder 厂牌把整个场景串联在一起。
+
+在全美各地，界线不断模糊。Robert Glasper 的 Black Radio 把爵士与 R&amp;B 和嘻哈嘉宾融合，拿下格莱美最佳 R&amp;B 专辑；Esperanza Spalding 在2011年击败 Justin Bieber 获得最佳新人。Gregory Porter 温暖的男中音让 Liquid Spirit 的成功远远超出了爵士俱乐部，Snarky Puppy 凭录音棚现场视频积累起庞大的粉丝群，来自多伦多的 BADBADNOTGOOD 则从在 YouTube 上翻奏说唱节拍，一路走到与 Ghostface Killah 合作专辑。
+
+随后，伦敦迎来了自己的爆发。由 Tomorrow's Warriors 等青年培养计划孕育的场景，走出了 Shabaka Hutchings 和他的 Sons of Kemet、The Comet Is Coming，以及 Nubya Garcia、Moses Boyd 和 Ezra Collective，他们把爵士与 grime、非洲节拍和加勒比律动混在一起，台下观众是来跳舞的。2018年的合辑 We Out Here 记录下了这一刻。到十年末，爵士再次成为年轻人的音乐，它的新名字们以音乐节头牌的身份走进了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Jazz: 10's': what Jazz did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Country" xml:space="preserve">
+    <value>2010年代的乡村音乐在皮卡车尾狂欢，在酒馆里落泪，也争论着“乡村”究竟意味着什么，最终以前所未有的规模与多样性走出了这个十年。
+
+最初几年属于“兄弟乡村”。Florida Georgia Line 的“Cruise”成为史上最畅销的乡村单曲之一，Luke Bryan、Jason Aldean 和 Blake Shelton 在借自摇滚与嘻哈的节拍上唱着皮卡、啤酒和夏夜。十年之初仍是乡村明星的 Taylor Swift，独自写完了 Speak Now 的每一首歌，随后转向流行。Lady Antebellum 的“Need You Now”拿下2011年格莱美年度制作，Miranda Lambert 和 The Band Perry 则让叙事依旧锋利。
+
+随后出现了反弹，而且是最好的那种。嗓音如陈年威士忌的纳什维尔词曲作者 Chris Stapleton，在2015年 CMA 颁奖礼上与 Justin Timberlake 合唱“Tennessee Whiskey”，专辑 Traveller 随即冲上榜首。Jason Isbell 和 Sturgill Simpson 让美式根源音乐重新变得迫切，Kacey Musgraves 从俏皮的“Follow Your Arrow”走向宇宙般辽阔的 Golden Hour，并凭它拿下2019年格莱美年度专辑，Maren Morris 和 Margo Price 则对抗着乡村电台不愿播放女歌手的偏见。
+
+十年结束时，乡村音乐的边界已经全面敞开。Sam Hunt 和 Kane Brown 把它与 R&amp;B 融合，Luke Combs 带回了1990年代朴实直白的写法并唱满体育馆，Lil Nas X 的“Old Town Road”先被移出 Billboard 乡村榜，又与 Billy Ray Cyrus 推出混音版，最终在榜首停留了创纪录的19周。无论乡村音乐是什么，它如今属于每一个人。</value>
+    <comment>Article about the decade playlist 'Decade in Country: 10's': what Country did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Folk" xml:space="preserve">
+    <value>2010年代，民谣迎来了一段意想不到的高光时刻：班卓琴、底鼓和群唱填满了体育馆，随后它又悄然回到了需要静心聆听的音乐本色。
+
+这股“跺脚拍手”热潮起源于伦敦的小型民谣俱乐部，Mumford &amp; Sons、Laura Marling 和 Noah and the Whale 当年同在一个圈子里。Mumford &amp; Sons 的 Babel 拿下2013年格莱美年度专辑，马甲和背带裤一夜之间随处可见。The Lumineers 的“Ho Hey”、来自冰岛的 Of Monsters and Men 的“Little Talks”以及 Passenger 的“Let Her Go”，把原声合唱曲变成了全球热单，齐声高喊的副歌成了音乐节的标配。
+
+在热潮之下，创作走得很深。Fleet Foxes 在 Helplessness Blues 中层层叠起丰厚的和声，来自瑞典的姐妹组合 First Aid Kit 以揪心的紧密和声唱出“Emmylou”，The Civil Wars 让心碎听起来美不胜收。Laura Marling 建立起这个十年最出色的作品序列之一，Ben Howard 把英式民谣带向辽阔起伏的风景，Sufjan Stevens 的 Carrie &amp; Lowell 是一张关于母亲离世的低语之作，成为这个十年最受喜爱的专辑之一。
+
+到2010年代末，大鼓声已经沉寂，民谣重新融入独立音乐、美式根源音乐和创作型流行。Lord Huron 的“The Night We Met”借一部电视剧获得第二次生命，Vance Joy 的“Riptide”成了尤克里里经典，Phoebe Bridgers 和 Big Thief 等创作者则把私密的指弹传统带进下一个十年，它将在 Taylor Swift 的 folklore 中再度浮现。</value>
+    <comment>Article about the decade playlist 'Decade in Folk: 10's': what Folk did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_NeoClassical" xml:space="preserve">
+    <value>2010年代，一场安静的革命在钢琴前发生。当代作曲家们借助为学习、睡眠和放松打造的流媒体歌单，赢得了数以百万计的听众。
+
+这一场景的根源可追溯到2000年代，但流媒体让它成为一种现象。Ludovico Einaudi 成为全球流媒体播放量最高的古典艺人之一，“Experience”等作品从他的专辑流入电影、广告和无数人的卧室。Max Richter 在2012年重构了 Vivaldi 的四季，随后创作了 Sleep，一首长达八小时的摇篮曲，他在夜里为躺在床上的观众现场演出，并为其他人准备了一小时版本 From Sleep。
+
+柏林和雷克雅未克是这个场景的双城。在柏林，Nils Frahm 在 Spaces 和 All Melody 中把钢琴变成了富有打击感的电子乐器，All Melody 的同名曲成了 cult 经典。在冰岛，Ólafur Arnalds 把弦乐、钢琴与细腻的电子元素编织在一起，并组建了极简 techno 二人组 Kiasmos；Jóhann Jóhannsson 则把同样克制的张力带进电影，凭 The Theory of Everything 获得金球奖，于2018年离世。他的合作者 Hildur Guðnadóttir 以为 Chernobyl 创作的冷冽配乐为这个十年画上句号。
+
+伦敦的 Erased Tapes 和历史悠久的 Deutsche Grammophon 等厂牌拥抱了这种声音，钢琴歌单跻身各平台播放量最高之列。评论家争论这究竟是艺术还是背景音乐，听众大多并不在意。Dustin O'Halloran、A Winged Victory for the Sullen、Joep Beving 以及年轻的波兰钢琴家 Hania Rani 都找到了忠实的听众，这一曲风带着轻柔却持续的成长走进了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Neo-Classical: 10's': what Neo-Classical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Metal" xml:space="preserve">
+    <value>2010年代的金属乐没有单一的场景，也没有单一的声音，而它恰恰因此而繁荣：从戴面具的瑞典食尸鬼，到日本偶像金属，再到浸在粉色里的黑金属。
+
+老牌巨头证明了宝刀未老。Black Sabbath 为 13 重聚，凭“God Is Dead?”登上榜首，Metallica 带着狂暴的 Hardwired... to Self-Destruct 回归，Iron Maiden 推出双专辑 The Book of Souls，2019年 Tool 以 Fear Inoculum 结束了长达十三年的等待，并直接空降美国榜首。Deftones 交出了 Diamond Eyes 和 Koi No Yokan 两张巅峰之作，Slipknot 则在贝斯手 Paul Gray 去世后以 .5: The Gray Chapter 重新站起。
+
+新一代带来了戏剧性与野心。由一位撒旦教皇领衔、成员全部匿名的瑞典乐队 Ghost，把 ABBA 级别的旋律偷渡进厄运金属，并凭“Cirice”拿下格莱美。Mastodon 和 Gojira 让重型音乐既有思想又气势磅礴，后者这支法国乐队以环保主题驱动了 L'Enfant Sauvage 和 Magma。Deafheaven 的 Sunbather 以其著名的粉色封面把黑金属与盯鞋融为一体，Babymetal 则把 J-pop 偶像舞蹈与速度金属结合，并带上了世界各地的舞台。
+
+金属核也长大了。Bring Me the Horizon 凭 Sempiternal 和 That's the Spirit 从嘶吼走向体育场颂歌，Architects 在吉他手 Tom Searle 去世后把悲痛化作 Holy Hell，Avenged Sevenfold 和 Five Finger Death Punch 则统治着美国摇滚电台。到十年末，Wacken、Hellfest 和 Download 等音乐节规模空前，金属乐以比它的名声更多元、更国际、也更包容的姿态走进了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Metal: 10's': what Metal did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Latin" xml:space="preserve">
+    <value>2010年代，拉丁音乐不再在主流门外敲门，而是径直走了进去：雷鬼动是它的心跳，西班牙语成了全球流行的通用语言。
+
+起初，拉丁流行仍意味着“跨界”。Shakira 的“Waka Waka”成为2010年世界杯的主题曲，Don Omar 的“Danza Kuduro”响彻每一家海滩酒吧，Enrique Iglesias 的“Bailando”则以西班牙语横扫拉美与欧洲。与此同时，在麦德林，一种更柔滑、更浪漫的雷鬼动正在成形。J Balvin 和 Maluma 让哥伦比亚成为与波多黎各并列的第二个中心，Nicky Jam 凭“El Perdón”强势回归，证明了这种新声音能走多远。
+
+随后是大爆发。2017年，Luis Fonsi 与 Daddy Yankee 的“Despacito”成为史上流媒体播放量最高的歌曲之一，并在此后数年保持 YouTube 观看次数第一的纪录。拉丁 trap 随 Bad Bunny 和 Anuel AA 从波多黎各崛起，Ozuna 成为流媒体巨头，J Balvin 的“Mi Gente”传遍全球，2018年 Cardi B、Bad Bunny 与 J Balvin 合作的“I Like It”登上美国榜首。巴恰塔也有自己的国王：Romeo Santos 连续两晚唱满了 Yankee Stadium。
+
+西班牙以 Rosalía 作答，她的 El Mal Querer 用电子制作包裹弗拉明戈，“Malamente”让她成为远超巴塞罗那的明星。Natalia Lafourcade 让墨西哥歌谣保持丰盈与根性，Karol G 和 Becky G 则在长期由男性主导的场景中争得一席之地。到2019年，西语歌曲已是全球排行榜上的固定成员，而 Bad Bunny 正走在成为全球流媒体播放量最高艺人的路上。</value>
+    <comment>Article about the decade playlist 'Decade in Latin: 10's': what Latin did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_World" xml:space="preserve">
+    <value>2010年代，拉各斯、阿克拉和约翰内斯堡的声音不再被归入“世界音乐”，而是直接被称作热门金曲，非洲节拍（Afrobeats）征服了从伦敦到多伦多的舞池。
+
+新浪潮始于尼日利亚。D'banj、P-Square 和 Davido 等艺人扎根于 highlife 和 Fela Kuti 的 Afrobeat，又以数字制作、dancehall 和嘻哈为动力，唱满了整个非洲大陆的俱乐部，D'banj 的“Oliver Twist”在2012年打进英国前十。Wizkid 的“Ojuelegba”是写给他成长的拉各斯街区的情书，Drake 与 Skepta 加盟混音版后成功破圈；一年后，Drake 邀 Wizkid 参与的“One Dance”把这种律动送上了全球各地排行榜的榜首。
+
+十年后半段属于自信。Davido 的“Fall”慢慢发酵成全球热门，Burna Boy 自封 African Giant 并凭此获得格莱美提名，Tiwa Savage、Yemi Alade 以及带着加纳与尼日利亚混合 banku 声音的 Mr Eazi 都积累起庞大的听众。在伦敦，J Hus 和新一代英国艺人把 Afrobeats 与说唱融合成 Afroswing；在南非，浩室正演变为 gqom 和 amapiano。Master KG 在2019年末发行的“Jerusalema”，即将成为一场席卷全球的舞蹈热潮。
+
+在 Afrobeats 之外，这个十年的世界音乐同样丰厚。Tinariwen 凭 Tassili 赢得格莱美，把图阿雷格沙漠布鲁斯带上了音乐节舞台，Bombino 让世界听见了他的撒哈拉电吉他，Songhoy Blues 则在远离马里北部的流亡中组建。2019年，Beyoncé 的 The Lion King: The Gift 把 Burna Boy、Wizkid、Tiwa Savage 和 Yemi Alade 介绍给了数以百万计的新听众，那时“世界音乐”这一旧标签已开始显得过时。</value>
+    <comment>Article about the decade playlist 'Decade in World: 10's': what World did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Soundtrack" xml:space="preserve">
+    <value>2010年代，原声音乐再次成为金曲制造机：从迪士尼颂歌、奥斯卡获奖情歌，到定义了整部电影或剧集气质的合成器配乐。
+
+先说歌曲。Adele 的“Skyfall”成为首支赢得奥斯卡最佳原创歌曲的007主题曲，Frozen 中由 Idina Menzel 演唱的“Let It Go”变成全球现象，被世界各地的孩子用几十种语言放声高唱。Wiz Khalifa 与 Charlie Puth 在 Furious 7 中献给 Paul Walker 的告别曲“See You Again”在美国榜首停留了12周；十年后半段，Lady Gaga 与 Bradley Cooper 的“Shallow”、Kendrick Lamar 主理的 Black Panther 专辑，以及 Post Malone 为 Into the Spider-Verse 演唱的“Sunflower”，都证明了一部电影足以引爆一场流行盛事。
+
+配乐的变化同样剧烈。Hans Zimmer 以 Inception 轰鸣的铜管和令人心碎的终曲“Time”开启这个十年，随后又围绕一架教堂管风琴打造了 Interstellar。Trent Reznor 与 Atticus Ross 凭 The Social Network 冷冽的电子音色赢得奥斯卡，Daft Punk 为 Tron: Legacy 配乐，Drive 则凭 Kavinsky 的“Nightcall”和 College 的“A Real Hero”掀起了一整波合成器浪潮复兴。在电视上，Ramin Djawadi 的 Game of Thrones 主题曲成为这个时代辨识度最高的旋律之一，Stranger Things 则让脉动的模拟合成器变成了一台时光机。
+
+到十年末，作曲家本身就是明星。Ludwig Göransson 的 Black Panther 配乐赢得奥斯卡，Hildur Guðnadóttir 为 Joker 写下的阴郁大提琴也让她走上同一条路。在流媒体上，原声带变成了人们专注工作或深夜驾车时播放的专辑，配乐、氛围音乐与流行之间的界线几乎已经消失。</value>
+    <comment>Article about the decade playlist 'Decade in Soundtrack: 10's': what Soundtrack did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_VideoGame" xml:space="preserve">
+    <value>2010年代，游戏音乐长大了，也走出了主机：独立开发者、流媒体和 YouTube 把游戏配乐变成了人们为音乐本身而播放的专辑。
+
+独立游戏热潮打头阵。C418 为 Minecraft 创作的温柔钢琴与合成器音乐，尤其是“Sweden”和“Wet Hands”，成了一代人的童年配乐。Darren Korb 为 Bastion 写下的风尘仆仆的边疆歌谣、Austin Wintory 为 Journey 创作的配乐（首部获格莱美提名的游戏配乐），以及 Hotline Miami 重锤般的合成器浪潮，都证明了一个小团队能为音乐注入多少个性。2015年，Toby Fox 几乎独自完成了 Undertale，包括全部音乐，“Megalovania”也成了互联网上被翻奏和玩梗最多的旋律之一。
+
+大厂同样加码。Jeremy Soule 为 Skyrim 创作的配乐中有“Dragonborn”那段吟诵般的合唱，Gustavo Santaolalla 为 The Last of Us 弹出的吉他稀疏而萦绕，Bear McCreary 的 God of War 雷霆万钧，展现了电影化的一面；Mick Gordon 则用低音调吉他与工业噪音重塑了 Doom。日本作曲家延续着伟大的传统，从目黑将司在 Persona 5 中洒脱的酸性爵士，到冈部启一为 NieR: Automata 写下的动人旋律。
+
+十年后期属于规模更小、也更私人的配乐。Christopher Larkin 忧郁的 Hollow Knight、Lena Raine 的 Celeste（钢琴与合成器随一个关于焦虑的故事一同攀升）以及 Gareth Coker 丰美的 Ori and the Blind Forest，都被压成黑胶，也被从未玩过这些游戏的人在流媒体上收听。管弦乐团带着游戏音乐会巡演，YouTube 上翻奏作品层出不穷，游戏音乐以独立曲风的身份走进了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Video Game: 10's': what Video Game did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
+  </data>
+  <data name="DecadeArticle_2010_Musical" xml:space="preserve">
+    <value>2010年代为音乐剧带来了几十年来最大的流行时刻，领头的是一部用嘻哈讲述美国开国元勋的作品，数以百万计的人靠原卡司专辑把它背得滚瓜烂熟。
+
+百老汇在笑声中开启这个十年。由 South Park 主创与词曲作者 Robert Lopez 打造的 The Book of Mormon 在2011年斩获九项托尼奖，成为纽约最难求的门票；伦敦的 Matilda the Musical 则由 Tim Minchin 把 Roald Dahl 的故事写成了俏皮又聪明的歌曲。随后，2015年，Lin-Manuel Miranda 的 Hamilton 登场，用嘻哈、R&amp;B 和百老汇抒情曲讲述 Alexander Hamilton 的一生。它赢得11项托尼奖和普利策戏剧奖，原卡司录音更成为流媒体现象，被那些永远抢不到座位的人反复播放。
+
+新一代音乐剧直接对年轻人说话。Dear Evan Hansen 让“Waving Through a Window”成为焦虑少年的颂歌，它的词曲作者 Benj Pasek 和 Justin Paul 还为 La La Land 作词，其中“City of Stars”赢得奥斯卡，并为 The Greatest Showman 创作歌曲，这张原声带是2018年全球最畅销的专辑。Sara Bareilles 把她的流行创作带进 Waitress，Come From Away 则从一段真实故事中找到了欢乐：九一一之后滞留在纽芬兰的旅客。
+
+这个十年以两场截然不同的胜利收尾。由亨利八世六位王后演绎的流行演唱会 Six 从爱丁堡艺穗节起步，成了青少年的心头好；Anaïs Mitchell 的民谣歌剧 Hadestown 最初是一张2010年的概念专辑，最终在2019年赢得托尼最佳音乐剧。得益于流媒体，原卡司专辑不再只是纪念品，而是真正的热门作品，听着“My Shot”和“This Is Me”长大的一代人，把音乐剧带进了2020年代。</value>
+    <comment>Article about the decade playlist 'Decade in Musical: 10's': what Musical did in that decade, written as a short music blog post. Paragraphs are separated by a blank line. The first paragraph is shown alone under the playlist's name; Read more shows the whole text. Keep artist, song and album names as they are.</comment>
   </data>
   <data name="Playlists_MoodsFolder" xml:space="preserve">
     <value>心情</value>

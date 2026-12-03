@@ -97,6 +97,9 @@ public sealed partial class LibraryDatabase
             }
 
             tx.Commit();
+
+            // The decade lists rank by these figures, and they hold a copy of them.
+            ForgetDecadeShelf();
             return stamped;
         }
     }

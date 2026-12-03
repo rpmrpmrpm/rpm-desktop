@@ -119,8 +119,11 @@ public enum SmartPlaylistKind
     /// the mood lists do behind the measuring pass. A song that nobody has asked about yet is not in it,
     /// because null is not zero.</para>
     ///
-    /// <para>It is not cut within a genre and not cut by mood. A decade is the whole of it. The decade
-    /// itself is held in <see cref="SmartPlaylistId.Decade"/>.</para>
+    /// <para>It opens on a written best-of list (<see cref="DecadeCanon"/>), and the chart fills the rest.
+    /// It is not cut by mood. Each decade has one list over every genre ("Best of the 80's") and one for
+    /// each genre a best-of list was written for ("Decade in Rock: 80's"). The decade is held in
+    /// <see cref="SmartPlaylistId.Decade"/> and the genre, where there is one, in
+    /// <see cref="SmartPlaylistId.Genre"/>.</para>
     /// </summary>
     Decade,
 
@@ -213,11 +216,13 @@ public enum SmartPlaylistKind
 /// <param name="Decade">The decade it is narrowed to, one of <see cref="SmartPlaylists.Decades"/>, or
 /// zero for no decade. Only the kinds in <see cref="SmartPlaylists.BrokenOutByEra"/> may carry one.
 ///
-/// <para><b>A list is narrowed by a genre or by a decade, never by both.</b> "Calm rock" and "calm in the
+/// <para><b>A mood is narrowed by a genre or by a decade, never by both.</b> "Calm rock" and "calm in the
 /// seventies" are two ways of cutting one question. Combining the two would give a third cut. Four moods
 /// by eighteen genres by six decades is four hundred and thirty-two rows. That is a filing system, not a
-/// shelf of playlists. The factories are the only way to build one of these. None of them sets both,
-/// which makes this rule true by construction, not just intended.</para></param>
+/// shelf of playlists. The factories are the only way to build one of these. None of them sets both on a
+/// mood, which makes this rule true by construction, not just intended. The one id that carries both is a
+/// decade's own list narrowed to a genre (<see cref="In(int, string)"/>), which is a written best-of
+/// list, not a cut.</para></param>
 public readonly record struct SmartPlaylistId(SmartPlaylistKind Kind, string? Genre, int Decade)
 {
     /// <summary>The whole list: every genre and every decade together.</summary>
@@ -240,6 +245,23 @@ public readonly record struct SmartPlaylistId(SmartPlaylistKind Kind, string? Ge
             throw new ArgumentOutOfRangeException(
                 nameof(decade), decade, "That is not a decade this shelf is broken out by.");
         return new(SmartPlaylistKind.Decade, null, decade);
+    }
+
+    /// <summary>
+    /// One genre's best-of list for one decade: "Decade in Rock: 80's".
+    ///
+    /// <para><b>The one list that carries both a genre and a decade.</b> It is not a mood cut twice. It is
+    /// the decade's own question asked of one genre: the songs written down as that genre's best in that
+    /// decade, then that genre's chart. It is offered only where such a list was written
+    /// (<see cref="DecadeCanon.HasList"/>), so it is a few lists per decade, not every genre times every
+    /// decade.</para>
+    /// </summary>
+    /// <param name="decade">The first year of it, one of <see cref="SmartPlaylists.Decades"/>.</param>
+    /// <param name="genre">One of <see cref="Metadata.Genres.All"/>.</param>
+    public static SmartPlaylistId In(int decade, string genre)
+    {
+        ArgumentNullException.ThrowIfNull(genre);
+        return In(decade) with { Genre = genre };
     }
 
     /// <summary>
@@ -924,7 +946,11 @@ public static class SmartPlaylists
     /// and that cannot happen. The cap is what makes the count of songs a count of records.</para>
     /// </summary>
     public static int LeastForNarrowedRow(SmartPlaylistKind kind)
-        => Math.Min(LeastForWholeShelf(kind), NarrowedFloor);
+        => kind == SmartPlaylistKind.Decade
+            // A genre's decade list is not a mood row. It takes several songs from one record, so six songs
+            // could be two records. It keeps the decade's own floor.
+            ? LeastForWholeShelf(kind)
+            : Math.Min(LeastForWholeShelf(kind), NarrowedFloor);
 
     /// <summary>The floor a narrowed row is held to, where its kind asks for more over the whole shelf.
     /// Kinds that already ask for less than this keep their own number. For example, a favourites row

@@ -772,6 +772,54 @@
           <TextBlock x:Name="DetailFeaturing" FontSize="11.5" Foreground="#AEFFFFFF"
                      TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxLines="1"
                      Visibility="Collapsed"/>
+          <!-- A decade list's whole article. The line above shows its lead; this opens the rest in a card over
+               the page, so the header keeps its height. Shown only for a decade list. See DecadeArticleText. -->
+          <!-- A plain button drawn as a text link: HyperlinkButton takes no flyout. -->
+          <Button x:Name="DetailReadMore" Visibility="Collapsed"
+                  Background="Transparent" BorderThickness="0"
+                  Padding="0" MinHeight="0" MinWidth="0" Margin="0,0,0,2"
+                  FontSize="11.5" FontWeight="SemiBold" Foreground="#E6FFFFFF"
+                  Content="{loc:Str Key=Playlists_ArticleReadMore}"
+                  AutomationProperties.Name="{loc:Str Key=Playlists_ArticleReadMore}">
+            <Button.Resources>
+              <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="Transparent"/>
+              <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="Transparent"/>
+              <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
+              <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#B3FFFFFF"/>
+            </Button.Resources>
+            <Button.Flyout>
+              <Flyout Placement="BottomEdgeAlignedLeft">
+                <Flyout.FlyoutPresenterStyle>
+                  <Style TargetType="FlyoutPresenter">
+                    <Setter Property="Padding" Value="0"/>
+                    <Setter Property="CornerRadius" Value="8"/>
+                    <Setter Property="MaxWidth" Value="560"/>
+                    <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Disabled"/>
+                  </Style>
+                </Flyout.FlyoutPresenterStyle>
+
+                <StackPanel Width="520" RequestedTheme="Dark">
+                  <!-- Header band, as the cloud chip's card has it: the list's own name over the article. -->
+                  <Border Background="{StaticResource CardTitleBarBrush}" CornerRadius="8,8,0,0"
+                          Height="32" Padding="14,0"
+                          BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="0,0,0,1">
+                    <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+                      <TextBlock Text="&#xf201;" FontFamily="{StaticResource Fa}" FontSize="11"
+                                 Foreground="#CCFFFFFF" VerticalAlignment="Center"/>
+                      <TextBlock x:Name="DetailArticleName" FontSize="12" FontWeight="SemiBold"
+                                 Foreground="#CCFFFFFF" VerticalAlignment="Center"
+                                 TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                  </Border>
+                  <ScrollViewer MaxHeight="440" VerticalScrollBarVisibility="Auto">
+                    <TextBlock x:Name="DetailArticleText" Margin="18,14,18,18"
+                               FontSize="13" LineHeight="20" Foreground="#E6FFFFFF"
+                               TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+                  </ScrollViewer>
+                </StackPanel>
+              </Flyout>
+            </Button.Flyout>
+          </Button>
           <TextBlock x:Name="DetailSubtitle" FontSize="11.5" Foreground="#99FFFFFF"
                      TextTrimming="CharacterEllipsis"/>
         </StackPanel>

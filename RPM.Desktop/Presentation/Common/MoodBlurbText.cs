@@ -13,7 +13,8 @@ namespace RPM.Desktop.Presentation.Common;
 /// genres are worth naming. That is arithmetic, and it lives in the core with its own tests. This class only
 /// holds the wording. The wording is localized, so it belongs to the interface.</para>
 ///
-/// <para><b>Only the moods get one.</b> The lists about listening say what they are in their own titles.
+/// <para><b>Only the moods and the decades get one.</b> A decade list's sentence is the lead of its article
+/// (<see cref="DecadeArticleText"/>). The lists about listening say what they are in their own titles.
 /// "Most played" needs no explanation. Writing one would explain a label to someone who has just read it.
 /// A mood is different. "Chill" is only a word, and the listener cannot see from the name which part of
 /// their own collection it drew from.</para>
@@ -38,6 +39,9 @@ public static class MoodBlurbText
             case SmartPlaylistKind.Zen: return Loc.Get("Playlists_BlurbZen");
             case SmartPlaylistKind.NewYearsEve: return Loc.Get("Playlists_BlurbNewYearsEve");
             case SmartPlaylistKind.Christmas: return Loc.Get("Playlists_BlurbChristmas");
+
+            // A decade list says what its decade was, in the lead of its own article.
+            case SmartPlaylistKind.Decade: return DecadeArticleText.Lead(id);
         }
 
         var key = id.Kind switch

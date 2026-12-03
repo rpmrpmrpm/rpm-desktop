@@ -23,9 +23,11 @@ public static class ListNames
     /// <see cref="Titles"/>, in English in every language. See that table for why.</para>
     /// </summary>
     public static string Name(SmartPlaylistId id, Func<string, string> text) =>
-        // A decade is named by its decade number. This is checked first, because the fall-through below
-        // ends at KindName, which has no arm for a list whose whole name is that number.
-        id.IsWithinDecade ? DecadeName(id.Decade)
+        // A decade's own list is "Best of the 80's", and one genre's list in it is "Decade in Rock: 80's".
+        // Any other list narrowed to a decade is named by its decade number. These are checked first, because
+        // the fall-through below ends at KindName, which has no arm for a list named by its decade.
+        id.Kind == SmartPlaylistKind.Decade && id.IsWithinDecade ? DecadeListName(id.Decade, id.Genre, text)
+        : id.IsWithinDecade ? DecadeName(id.Decade)
         : id.Genre is { } genre && Titles.TryGetValue((id.Kind, genre), out var title) ? title
 
         // A list that a GENRE page offers is named by the question it asks, not by the genre. Four cards
@@ -66,8 +68,11 @@ public static class ListNames
     /// </summary>
     public static IReadOnlyList<string> FolderChain(string kind, string? genre, int decade, Func<string, string> text)
     {
+        // A genre's decade list hangs under its decade's own list, as a mood's genre rows hang under the mood.
         if (decade > 0)
-            return [DecadesFolderName(text)];
+            return kind == nameof(SmartPlaylistKind.Decade) && genre is { Length: > 0 }
+                ? [DecadesFolderName(text), DecadeListName(decade, null, text)]
+                : [DecadesFolderName(text)];
 
         if (!Enum.TryParse<SmartPlaylistKind>(kind, ignoreCase: false, out var parsed))
             return [MoodsFolderName(text)];
@@ -94,6 +99,36 @@ public static class ListNames
     /// <summary>What one decade's folder is called. It is not localized and not a resource. "1970s" is a
     /// number, and reads the same in every language the app speaks.</summary>
     public static string DecadeName(int decade) => $"{decade}s";
+
+    /// <summary>
+    /// A decade as the decade lists write it: "80's" in English, "années 80" in French, "80年代" in Chinese.
+    /// The last two digits go into a localised pattern, because each language writes a decade its own way.
+    /// </summary>
+    public static string DecadeShort(int decade, Func<string, string> text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        return string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            text("Playlists_DecadeShort"),
+            (decade % 100).ToString("00", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>
+    /// What a decade's own list is called: "Best of the 80's" over every genre, and "Decade in Rock: 80's" for
+    /// one genre. The genre is written as the app's shelf name, which is the same in every language (see
+    /// <see cref="Titles"/> for why names are not translated).
+    /// </summary>
+    /// <param name="decade">The first year of the decade.</param>
+    /// <param name="genre">One of <see cref="Genres.All"/>, or null for the whole decade.</param>
+    /// <param name="text">The caller's string table.</param>
+    public static string DecadeListName(int decade, string? genre, Func<string, string> text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var when = DecadeShort(decade, text);
+        return genre is null
+            ? string.Format(System.Globalization.CultureInfo.InvariantCulture, text("Playlists_DecadeBestOf"), when)
+            : string.Format(System.Globalization.CultureInfo.InvariantCulture, text("Playlists_DecadeInGenre"), genre, when);
+    }
 
     /// <summary>
     /// The title a mood uses over one genre. For example, "Slow Burn" rather than "Chill / Rock".
