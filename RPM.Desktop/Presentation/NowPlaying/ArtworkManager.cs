@@ -725,7 +725,7 @@ internal sealed class ArtworkManager : IArtController
             // brings the rest, and that pass saves.
             var (plan, stored) = PlanBackdrops(artist, art.Backgrounds, reply.Whole);
             if (reply.Later is { } later)
-                ShowAgainWhenWhole(handedIn, artist, track.Album, later);
+                ShowAgainWhenWhole(handedIn, artist, later);
             var order = plan.DisplayUrls;
 
             if (plan.NeedsRank)
@@ -995,7 +995,7 @@ internal sealed class ArtworkManager : IArtController
     /// picture the reader stepped to is kept (see <see cref="RunWholeBackdropsAsync"/>).
     /// </summary>
     /// <param name="handedIn">The track as the player handed it in, not the copy with the tags read.</param>
-    private void ShowAgainWhenWhole(TrackRef handedIn, string artist, string? album, Task<Asked<Reply<Artwork>>> later)
+    private void ShowAgainWhenWhole(TrackRef handedIn, string artist, Task<Asked<Reply<Artwork>>> later)
     {
         _ = AfterAsync();
 
@@ -1004,7 +1004,7 @@ internal sealed class ArtworkManager : IArtController
             if (!(await later).Answers(out var rest, out _) || !rest.Whole)
                 return;   // still partial: what is shown stays, and nothing is saved
             if (StillShowing(handedIn))
-                Enqueue((gen, ct) => RunWholeBackdropsAsync(handedIn, artist, album, gen, ct));
+                Enqueue((gen, ct) => RunWholeBackdropsAsync(handedIn, artist, rest, gen, ct));
         }
     }
 
@@ -1014,16 +1014,17 @@ internal sealed class ArtworkManager : IArtController
     /// who stepped away from the first picture stays on the picture they chose when it is still in the list;
     /// otherwise the carousel opens on the new first picture. A different picture crosses over the one on the
     /// header; the same picture is left alone.
+    ///
+    /// <para>The list comes from the re-ask's own answer, <paramref name="whole"/>. The service is not asked
+    /// again: its copy is stored by another continuation of the same re-ask, and nothing orders the two.</para>
     /// </summary>
     private async Task RunWholeBackdropsAsync(
-        TrackRef handedIn, string artist, string? album, int gen, CancellationToken ct)
+        TrackRef handedIn, string artist, Reply<Artwork> whole, int gen, CancellationToken ct)
     {
-        if (_artwork is null || !StillShowing(handedIn)
+        if (!StillShowing(handedIn)
             || !string.Equals(_backdropArtist, artist, StringComparison.OrdinalIgnoreCase))
             return;
-        if (!(await _artwork.GetAsync(artist, album, ct: ct)).Answers(out var reply, out _) || !reply.Whole)
-            return;
-        if (gen != _gen) return;
+        var reply = whole;
 
         var chosen = _backdropIndex > 0 ? CurrentBackdrop() : null;
         var (plan, stored) = PlanBackdrops(artist, reply.Value.Backgrounds, whole: true);

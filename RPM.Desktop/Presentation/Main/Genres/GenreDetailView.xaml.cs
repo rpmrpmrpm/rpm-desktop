@@ -895,13 +895,14 @@ public sealed partial class GenreDetailView : UserControl
 
         var token = _reading?.Token ?? CancellationToken.None;
 
+        // A box is asked again when the whole artwork answer is kept (see PortraitRechosen), and its first
+        // ask may still be running. The asks can answer in any order, so only the newest one may change it.
+        var asked = tile.Shown.Ask();
         try
         {
             var face = await load(tile.Artist, token);
-            if (token.IsCancellationRequested)
+            if (token.IsCancellationRequested || !tile.Shown.IsLatest(asked))
                 return;
-
-            tile.Wear(face);
 
             // A stand-in is used when a photograph could not be fetched. The act is asked again the next
             // time its box is prepared. See ArtistFace.StandIn.
@@ -909,16 +910,61 @@ public sealed partial class GenreDetailView : UserControl
                 tile.Asked = false;
 
             // The drained copy is what a WALL of boxes draws. This shelf is a row of them beside each
-            // other, and the choice of one palette for all of them is the artists wall's own.
-            if ((face.Picture ?? face.Original) is { Length: > 0 } picture)
-                tile.Picture = await _pictures.Next(() => RemoteImage.DecodeAsync(
-                    picture,
-                    Services.Art.ArtScaler.DecodeEdgeFor(
-                        ActMetrics.Height, XamlRoot?.RasterizationScale ?? 1)));
+            // other, and the choice of one palette for all of them is the artists wall's own. The box is
+            // compared by the face it shows, which is the same for both copies.
+            var drawn = face.Picture ?? face.Original;
+            switch (ShownPicture.Arriving(tile.Worn, tile.Shown.Bytes, face.Original ?? face.Picture))
+            {
+                case PictureArrival.Skip:
+                    return;
+
+                case PictureArrival.Put:
+                    tile.Wear(face);
+                    if (drawn is { Length: > 0 })
+                    {
+                        var put = await _pictures.Next(() => DecodeActAsync(drawn));
+                        if (tile.Shown.IsLatest(asked))
+                            tile.Picture = put;
+                    }
+
+                    return;
+
+                case PictureArrival.Cross:
+                    // The box shows a different answer, and the reader may be looking at it. The new picture
+                    // is decoded first, so the colour and the picture change together, in one fade.
+                    ImageSource? crossed = drawn is { Length: > 0 } ? await _pictures.Next(() => DecodeActAsync(drawn)) : null;
+                    if (!token.IsCancellationRequested && tile.Shown.IsLatest(asked))
+                        tile.Cross(face, crossed);
+                    return;
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // A box without a photograph keeps its colour and its name. That is what it is for.
+        }
+    }
+
+    private Task<BitmapImage> DecodeActAsync(byte[] picture)
+        => RemoteImage.DecodeAsync(
+            picture,
+            Services.Art.ArtScaler.DecodeEdgeFor(ActMetrics.Height, XamlRoot?.RasterizationScale ?? 1));
+
+    /// <summary>
+    /// The photograph of <paramref name="artist"/> was chosen from a partial artwork answer, and the whole
+    /// answer is kept now (ArtistPortraits.Rechosen). Their box on this page asks again: at once where it is
+    /// on screen, and on its next prepare where it is not. Called on the UI thread.
+    /// </summary>
+    public void PortraitRechosen(string artist)
+    {
+        for (var index = 0; index < _shelf.Acts.Count; index++)
+        {
+            var tile = _shelf.Acts[index];
+            if (!RPM.Fingerprint.Catalog.NameMatch.Same(tile.Name, artist) || !tile.Asked)
+                continue;
+
+            tile.Asked = false;
+            if (Acts.TryGetElement(index) is not null)
+                _ = DressActAsync(tile);
         }
     }
 

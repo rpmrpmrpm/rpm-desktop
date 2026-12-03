@@ -39,6 +39,9 @@ public sealed partial class RpmCoverSearchApi : ICoverSearchApi
         _http = http;
     }
 
+    /// <summary>How the wait before the re-ask of a partial answer is made. A test sets its own.</summary>
+    internal Func<TimeSpan, Task> Wait { get; init; } = SecondAsk.Delay;
+
     /// <summary>What can be searched, in the order results are weighted. This is the server's list, which
     /// names only the sources it has a key for.</summary>
     public async Task<Asked<IReadOnlyList<string>>> SourcesAsync(
@@ -52,10 +55,16 @@ public sealed partial class RpmCoverSearchApi : ICoverSearchApi
                    Asked.Failed<IReadOnlyList<string>>);
     }
 
-    public async Task<Asked<CoverSearchResponse>> SearchAsync(CoverSearchQuery query, CancellationToken ct = default)
+    public Task<Asked<Reply<CoverSearchResponse>>> SearchAsync(CoverSearchQuery query, CancellationToken ct = default)
+        => SearchAsync(query, second: false, ct);
+
+    /// <param name="second">Whether this is the re-ask of a partial answer. Its answer is the last one, whole
+    /// or not.</param>
+    private async Task<Asked<Reply<CoverSearchResponse>>> SearchAsync(
+        CoverSearchQuery query, bool second, CancellationToken ct)
     {
         if (query.IsEmpty)
-            return Asked.Answer(new CoverSearchResponse([], [], false, []));
+            return Asked.Answer(Reply.Whole(new CoverSearchResponse([], [], false, [])));
 
         var url = $"artwork/search?limit={Math.Clamp(query.Limit, 1, 25)}";
         if (!string.IsNullOrWhiteSpace(query.Artist)) url += $"&artist={Uri.EscapeDataString(query.Artist)}";
@@ -69,11 +78,17 @@ public sealed partial class RpmCoverSearchApi : ICoverSearchApi
         // null, whatever its declared type, and both lists are enumerated by the window without any check.
         // The wire data is made usable here, at the seam, because this is the only place that knows it came
         // off the wire.
-        return (await AskAsync(url, CatalogWireJson.Default.CoverSearchResponse, ct))
-            .Match(wire => wire is null
-                       ? Asked.Failed<CoverSearchResponse>("the answer had no body")
-                       : Asked.Answer(Whole(wire)),
-                   Asked.Failed<CoverSearchResponse>);
+        if (!(await AskMarkedAsync(url, CatalogWireJson.Default.CoverSearchResponse, ct))
+                .Answers(out var asked, out var why))
+            return Asked.Failed<Reply<CoverSearchResponse>>(why);
+        if (asked.Body is not { } wire)
+            return Asked.Failed<Reply<CoverSearchResponse>>("the answer had no body");
+
+        var found = Whole(wire);
+        return Asked.Answer(!asked.Marks.Partial ? Reply.Whole(found)
+                          : second ? Reply.LastPart(found)
+                          : Reply.Part(found, SecondAsk.After(
+                                asked.Marks, again => SearchAsync(query, second: true, again), Wait)));
     }
 
     /// <summary>
@@ -204,21 +219,29 @@ public sealed partial class RpmCoverSearchApi : ICoverSearchApi
     /// </summary>
     /// <param name="shape">What comes back, named at the call: a published build is Native AOT.</param>
     private async Task<Asked<T?>> AskAsync<T>(string relativeUrl, JsonTypeInfo<T> shape, CancellationToken ct)
+        => (await AskMarkedAsync(relativeUrl, shape, ct)).Match(
+            asked => Asked.Answer(asked.Body), Asked.Failed<T?>);
+
+    /// <summary><see cref="AskAsync{T}"/>, with the marks the server put on the answer: whether it is a part
+    /// (see <see cref="AnswerMarks"/>).</summary>
+    private async Task<Asked<(T? Body, AnswerMarks Marks)>> AskMarkedAsync<T>(
+        string relativeUrl, JsonTypeInfo<T> shape, CancellationToken ct)
     {
         if (_http is null)
-            return Asked.Failed<T?>("no api url configured");
+            return Asked.Failed<(T?, AnswerMarks)>("no api url configured");
         try
         {
             var token = await _auth.GetAccessTokenAsync();
             if (string.IsNullOrWhiteSpace(token))
-                return Asked.Failed<T?>("not signed in");
+                return Asked.Failed<(T?, AnswerMarks)>("not signed in");
 
             using var request = new HttpRequestMessage(HttpMethod.Get, relativeUrl);
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
             using var response = await _http.SendAsync(request, ct);
             if (!response.IsSuccessStatusCode)
-                return Asked.Failed<T?>($"HTTP {(int)response.StatusCode}");
-            return Asked.Answer(await response.Content.ReadFromJsonAsync(shape, ct));
+                return Asked.Failed<(T?, AnswerMarks)>($"HTTP {(int)response.StatusCode}");
+            var body = await response.Content.ReadFromJsonAsync(shape, ct);
+            return Asked.Answer((body, AnswerMarks.Of(response)));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -226,7 +249,7 @@ public sealed partial class RpmCoverSearchApi : ICoverSearchApi
         }
         catch (Exception ex)
         {
-            return Asked.Failed<T?>($"{ex.GetType().Name}: {ex.Message}");
+            return Asked.Failed<(T?, AnswerMarks)>($"{ex.GetType().Name}: {ex.Message}");
         }
     }
 }

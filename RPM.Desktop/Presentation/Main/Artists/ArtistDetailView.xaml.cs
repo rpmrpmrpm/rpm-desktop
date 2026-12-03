@@ -426,6 +426,7 @@ public sealed partial class ArtistDetailView : UserControl
         HeroFade.Set(0);
         BackFade.Set(0);
         EmptyLeaving();
+        _bandCrossings.Clear();
         _band = new ShownPicture();
         _bandFace = null;
         Portrait.Visibility = Visibility.Collapsed;
@@ -722,11 +723,11 @@ public sealed partial class ArtistDetailView : UserControl
         // reader pressed opens into a wider version of itself. The page takes the same colour.
         if (face.Sleeve is { } sleeve)
         {
-            if (change == BandChange.Replaces)
-                LeaveBand();
-            PortraitGround.Fill = ArtistGround.From(sleeve, artist.Name) ?? Unlit;
-            Dress(sleeve, artist.Name);
-            BandIn(change);
+            Put(() =>
+            {
+                PortraitGround.Fill = ArtistGround.From(sleeve, artist.Name) ?? Unlit;
+                Dress(sleeve, artist.Name);
+            });
             return;
         }
 
@@ -781,28 +782,66 @@ public sealed partial class ArtistDetailView : UserControl
                 return;
         }
 
-        // Everything is read. From here to the end nothing is awaited, so the emptied layers under the
-        // leaving copy are never drawn.
-        if (change == BandChange.Replaces)
-            LeaveBand();
+        // Everything is read. Nothing below is awaited, so the emptied layers under the leaving copy are
+        // never drawn.
+        Put(() =>
+        {
+            // The artist's colour over the photograph, as on their box on the wall. It comes from the
+            // dominant tone of the picture, snapped to the palette. The box and the page use the same two
+            // steps, so they cannot show two colours for one artist.
+            PortraitVeil.Fill = face.Tint is { } colour ? ArtistVeil.Page(RpmPalette.Nearest(colour)) : null;
 
-        // The artist's colour over the photograph, as on their box on the wall. It comes from the
-        // dominant tone of the picture, snapped to the palette. The box and the page use the same two
-        // steps, so they cannot show two colours for one artist.
-        PortraitVeil.Fill = face.Tint is { } colour ? ArtistVeil.Page(RpmPalette.Nearest(colour)) : null;
+            PageWashArt.ImageSource = wash;
+            PageWash.Visibility = wash is null ? Visibility.Collapsed : Visibility.Visible;
 
-        PageWashArt.ImageSource = wash;
-        PageWash.Visibility = wash is null ? Visibility.Collapsed : Visibility.Visible;
+            // The colour of the page. The gradient is the one of the wall, generated from their name, so the
+            // page that a box opens into is that box made wider. Dress also lends the finished ground to the
+            // window, once, with the wash already in it.
+            Dress(face.Tint, artist.Name);
 
-        // The colour of the page. The gradient is the one of the wall, generated from their name, so the
-        // page that a box opens into is that box made wider. Dress also lends the finished ground to the
-        // window, once, with the wash already in it.
-        Dress(face.Tint, artist.Name);
+            if (photo is not null)
+                Show(photo, runOff);
+        });
 
-        if (photo is not null)
-            Show(photo, runOff);
+        // Paints the band and brings it in. A face that replaces one is painted under a copy of the old one
+        // (LeaveBand). While a cross-fade runs it waits for it (see _bandCrossings), and it is dropped if a
+        // newer paint started or the reader left while it waited.
+        void Put(Action paint)
+        {
+            if (change == BandChange.Arrives)
+            {
+                paint();
+                BandIn(change);
+                return;
+            }
 
-        BandIn(change);
+            if (_bandCrossings.Start(Replace))
+                Replace();
+
+            void Replace()
+            {
+                if (ct.IsCancellationRequested || !_band.IsLatest(asked))
+                {
+                    BandCrossLanded();
+                    return;
+                }
+
+                LeaveBand();
+                paint();
+                BandIn(change);
+            }
+        }
+    }
+
+    /// <summary>The band's cross-fades, one at a time. See <see cref="CrossFades{T}"/>.</summary>
+    private readonly CrossFades<Action> _bandCrossings = new();
+
+    /// <summary>The leaving copy has faded out: it is emptied, and a paint that waited for it runs.</summary>
+    private void BandCrossLanded()
+    {
+        EmptyLeaving();
+        if (_bandCrossings.Landed(out var next))
+            next();
     }
 
     /// <summary>Brings the band in after a paint: the whole group for a first face, and the leaving copy out
@@ -815,11 +854,11 @@ public sealed partial class ArtistDetailView : UserControl
 
         if (!PageBackdrop.IsShowing(this))
         {
-            EmptyLeaving();
+            BandCrossLanded();
             return;
         }
 
-        LeavingFade.To(0, TimeSpan.FromMilliseconds(BandFadeMs), EmptyLeaving);
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(BandFadeMs), BandCrossLanded);
     }
 
     /// <summary>
@@ -2348,9 +2387,21 @@ public sealed partial class ArtistDetailView : UserControl
         {
             Fill = new ImageBrush { ImageSource = bitmap, Stretch = Stretch.UniformToFill, AlignmentY = AlignmentY.Top },
         };
+        // The photos under the one shown are removed, except the one right under it while it still fades in:
+        // that one still shows through it, and taking it away would show the empty plate in one frame.
+        var keepUnder = related.Photo is { Opacity: < 1 };
         for (var i = related.Face.Children.Count - 1; i >= 0; i--)
-            if (related.Face.Children[i] is Ellipse { Fill: ImageBrush } old && !ReferenceEquals(old, related.Photo))
-                related.Face.Children.RemoveAt(i);
+        {
+            if (related.Face.Children[i] is not Ellipse { Fill: ImageBrush } old || ReferenceEquals(old, related.Photo))
+                continue;
+            if (keepUnder)
+            {
+                keepUnder = false;
+                continue;
+            }
+
+            related.Face.Children.RemoveAt(i);
+        }
         related.Face.Children.Add(photo);
         if (related.Photo is not null)
             FullerAnswer.FadeIn(photo);

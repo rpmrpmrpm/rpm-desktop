@@ -111,4 +111,28 @@ public class BannerOrdersTests : IDisposable
 
         Assert.Null(BannerOrders.For("Enya"));
     }
+
+    /// <summary>An order from a partial artwork answer is shown and not kept. The photograph drawn from it
+    /// is not kept either: an entry would stand as the act's banner photograph on every launch, and the card
+    /// would not ask again when the whole answer is kept.</summary>
+    [Fact]
+    public void A_picture_from_an_order_that_was_not_kept_is_not_written_down()
+    {
+        BannerOrders.Chose("Enya", "one");
+
+        Assert.Null(BannerOrders.For("Enya"));
+    }
+
+    /// <summary>A version 1 file can hold photographs from partial artwork answers. It is read as empty, so
+    /// each featured act is ranked again once.</summary>
+    [Fact]
+    public void A_version_1_file_is_read_as_empty()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(
+            Path.Combine(_dir, "banner-art.json"),
+            """{"Version":1,"Artists":{"enya":{"Urls":["one"],"Chosen":"one","Ranked":false}}}""");
+
+        Assert.Null(BannerOrders.For("Enya"));
+    }
 }

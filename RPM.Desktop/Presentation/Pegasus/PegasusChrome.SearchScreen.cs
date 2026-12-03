@@ -734,13 +734,32 @@ public sealed partial class PegasusChrome
     /// has fetched it, else chosen and cut as that list does (see LoadArtistFaceAsync).</summary>
     private void QueueArtistPicture(ArtistWallItem act, Image image, int at, int built)
     {
+        _searchFaces.RemoveAll(face => face.Built != _searchBuilt);
+        var face = new SearchFace(act, image, at, built, new ShownPicture());
+        _searchFaces.Add(face);
+        LoadSearchFace(face);
+    }
+
+    /// <summary>One act's row in the search, kept while the search is up so the row's picture can be asked
+    /// again when the act is chosen again (see <see cref="RechooseSearchFaces"/>).</summary>
+    private sealed record SearchFace(ArtistWallItem Act, Image Image, int At, int Built, ShownPicture Shown);
+
+    /// <summary>The act rows of the search that is up. Pruned of rows from earlier searches each time one is
+    /// added.</summary>
+    private readonly List<SearchFace> _searchFaces = [];
+
+    private void LoadSearchFace(SearchFace face)
+    {
+        var (act, image, at, built, shown) = face;
+        var asked = shown.Ask();
         _searchPictures.Add(new CardPlace(at, 0), async () =>
         {
-            if (built != _searchBuilt)
+            if (built != _searchBuilt || !shown.IsLatest(asked))
                 return;
 
-            if (!_artistFaces.TryGetValue(act.Name, out var bytes))
+            if (!_artistFaces.TryGet(act.Name, out var bytes))
             {
+                var ask = _artistFaces.Start(act.Name);
                 var first = _shelf is { } shelf
                     ? act.Own.Select(f => shelf.AlbumFacts.TryGetValue(f, out var facts) ? facts.Album : null)
                              .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name))
@@ -750,22 +769,38 @@ public sealed partial class PegasusChrome
                     return;
                 if (url is null)
                 {
-                    KeepArtistFace(act.Name, null);
+                    _artistFaces.Keep(ask, null);
                     return;
                 }
                 var picture = await ArtistPortraits.PictureAsync(url);
                 if (!picture.Answers(out var portrait, out _))
                     return;
                 bytes = portrait?.Thumb;
-                KeepArtistFace(act.Name, bytes);
+                _artistFaces.Keep(ask, bytes);
+
+                // The act was chosen again while this ran: the row is asked again by RechooseSearchFaces, and
+                // this read is not shown.
+                if (!_artistFaces.Current(ask))
+                    return;
             }
 
-            if (bytes is not { Length: > 0 } || built != _searchBuilt)
+            if (bytes is not { Length: > 0 } || built != _searchBuilt || !shown.Differs(asked, bytes))
                 return;
             var bitmap = await RemoteImage.DecodeArtAsync(bytes, CardDecodeEdgeFor(SearchPicture * _searchScale));
-            if (built == _searchBuilt)
-                image.Source = bitmap;
+            if (built != _searchBuilt || !shown.IsLatest(asked))
+                return;
+            shown.Shows(bytes);
+            PictureCross.Image(image, bitmap);
         });
+    }
+
+    /// <summary>The act was chosen again from the whole artwork answer. Its row in the search that is up asks
+    /// again.</summary>
+    private void RechooseSearchFaces(string artist)
+    {
+        foreach (var face in _searchFaces.ToList())
+            if (face.Built == _searchBuilt && RPM.Fingerprint.Catalog.NameMatch.Same(face.Act.Name, artist))
+                LoadSearchFace(face);
     }
 
     // ── the remote ──

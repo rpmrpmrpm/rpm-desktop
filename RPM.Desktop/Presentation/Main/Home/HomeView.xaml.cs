@@ -1190,14 +1190,24 @@ public sealed partial class HomeFeatureCard : INotifyPropertyChanged, Services.A
 
     /// <summary>
     /// Changes the photograph and its ground on a card that shows a photograph already, after the whole
-    /// artwork answer was kept. The ground and the photograph shown now are copied to the leaving layer,
-    /// over the plate, the new ones are put under it at full strength, and the leaving layer fades out over
-    /// <see cref="HomeBanner.PhotoMs"/> milliseconds. The plate never shows the cover's blur between the two
-    /// photographs.
+    /// artwork answer was kept. The ground and the photograph shown now are copied to two leaving layers,
+    /// each over the layer it copies, the new ones are put under them at full strength, and the leaving
+    /// layers fade out over <see cref="HomeBanner.PhotoMs"/> milliseconds. The plate never shows the cover's
+    /// blur between the two photographs.
     /// </summary>
     /// <param name="ground">The new photograph blurred, or null to keep the ground as it is.</param>
     /// <param name="photo">The new photograph, cut for the plate.</param>
+    /// <remarks>A change that arrives during a fade is put on the plate when the fade lands (see
+    /// <see cref="CrossFades{T}"/>).</remarks>
     public void CrossPortrait(ImageSource? ground, ImageSource photo)
+    {
+        if (_crossings.Start((ground, photo)))
+            BeginCross(ground, photo);
+    }
+
+    private readonly CrossFades<(ImageSource? Ground, ImageSource Photo)> _crossings = new();
+
+    private void BeginCross(ImageSource? ground, ImageSource photo)
     {
         LeavingGround = _ground;
         LeavingPortrait = _portrait;
@@ -1209,11 +1219,15 @@ public sealed partial class HomeFeatureCard : INotifyPropertyChanged, Services.A
         Portrait = photo;
         PortraitOn = 1;
 
-        LeavingFade.To(0, TimeSpan.FromMilliseconds(HomeBanner.PhotoMs), () =>
-        {
-            LeavingGround = null;
-            LeavingPortrait = null;
-        });
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(HomeBanner.PhotoMs), CrossLanded);
+    }
+
+    private void CrossLanded()
+    {
+        LeavingGround = null;
+        LeavingPortrait = null;
+        if (_crossings.Landed(out var next))
+            BeginCross(next.Ground, next.Photo);
     }
 
     private Dissolve? _leavingFade;
@@ -5603,7 +5617,9 @@ public sealed partial class HomeView : UserControl
                 order = framing.Urls;
 
                 // An order from a partial answer is shown and not written down: BannerOrders has no expiry,
-                // and the photographs still being asked for would never reach the banner.
+                // and the photographs still being asked for would never reach the banner. The photograph
+                // drawn from it is not written down either (BannerOrders.Chose writes only beside a kept
+                // order), so RechooseFace finds no kept order and asks again.
                 if (framing.Whole)
                     Services.Art.BannerOrders.Keep(artist, order, framing.Ranked);
             }

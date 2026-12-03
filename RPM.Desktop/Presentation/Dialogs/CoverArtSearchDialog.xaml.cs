@@ -239,7 +239,7 @@ public sealed partial class CoverArtSearchDialog : ContentDialog
         var query = new CoverSearchQuery(album, artist, PerSource,
             wanted.Count == _sources.Count ? null : wanted, _kind);
 
-        CoverSearchResponse? answer;
+        Reply<CoverSearchResponse>? answer;
         try
         {
             answer = (await _covers.SearchAsync(query, cts.Token)).Answers(out var answered, out _)
@@ -272,25 +272,65 @@ public sealed partial class CoverArtSearchDialog : ContentDialog
         SetBusy(false);
         Spinner.Spinning = false;
 
-        foreach (var candidate in answer.Results)
-            _rows.Add(CoverResultRow.From(candidate));
+        AddRows(answer.Value.Results, cts);
+
+        // A partial answer: some sources were still being asked. What the whole answer brings is added
+        // after the rows already shown, so nothing the user is looking at or has selected moves.
+        if (answer.Later is { } later)
+            _ = AddTheRestAsync(later, cts);
+    }
+
+    /// <summary>Adds the candidates that are not in the grid yet, says what was found, and starts their
+    /// pictures and sizes.</summary>
+    private void AddRows(IReadOnlyList<CoverCandidate> candidates, CancellationTokenSource cts)
+    {
+        var shown = _rows.Select(row => row.Candidate.FullUrl).ToHashSet(StringComparer.Ordinal);
+        var added = new List<CoverResultRow>();
+        foreach (var candidate in candidates)
+        {
+            if (!shown.Add(candidate.FullUrl))
+                continue;
+            var row = CoverResultRow.From(candidate);
+            _rows.Add(row);
+            added.Add(row);
+        }
 
         EmptyState.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = Loc.Get(_kind == CoverKind.Disc ? "CoverSearch_NoDiscs" : "CoverSearch_NoResults");
         StatusText.Text = _rows.Count == 0
             ? ""
             : Loc.Format("CoverSearch_Found", _rows.Count,
-                answer.Results.Select(r => r.Source).Distinct().Count());
+                _rows.Select(r => r.Candidate.Source).Distinct().Count());
 
         // The tiles are already on screen. The pictures, and then the sizes, load after them. This is
         // not awaited. The grid is usable as soon as it has rows, and a user who sees the right title
         // can click it before its thumbnail arrives. The decode size depends on the screen. It is read
         // here, once, on the UI thread, and not by each lane.
-        var settled = _rows.ToList();
+        if (added.Count == 0)
+            return;
         var edge = ArtScaler.DecodeEdgeFor(TileEdge, XamlRoot?.RasterizationScale ?? 1);
-        _ = FillThumbsAsync(settled, edge, cts.Token)
-            .ContinueWith(_ => MeasureAsync(settled, cts.Token),
+        _ = FillThumbsAsync(added, edge, cts.Token)
+            .ContinueWith(_ => MeasureAsync(added, cts.Token),
                           cts.Token, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    /// <summary>The whole answer after a partial one: its new candidates go after the rows shown, if this is
+    /// still the search the grid shows. A re-ask that is not answered leaves the grid as it is.</summary>
+    private async Task AddTheRestAsync(Task<Asked<Reply<CoverSearchResponse>>> later, CancellationTokenSource cts)
+    {
+        Asked<Reply<CoverSearchResponse>> rest;
+        try
+        {
+            rest = await later.WaitAsync(cts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        if (cts.IsCancellationRequested || !ReferenceEquals(_searchCts, cts) || !rest.Answers(out var whole, out _))
+            return;
+        AddRows(whole.Value.Results, cts);
     }
 
     /// <summary>The thumbnails, loaded after the tiles are already up.

@@ -25,6 +25,9 @@ public class GenreFacesTests : IDisposable
 
     private static byte[] Answer(params byte[] bytes) => bytes;
 
+    /// <summary>A walk where every act was chosen from a whole artwork answer.</summary>
+    private static GenreFaceWalk Whole(Asked<byte[]?> face) => new(face, FromPart: false);
+
     /// <summary>
     /// A cache folder for this class only, never the real one.
     /// </summary>
@@ -65,10 +68,10 @@ public class GenreFacesTests : IDisposable
         var runs = 0;
         var release = new TaskCompletionSource();
 
-        Task<Asked<byte[]?>> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
         {
             Interlocked.Increment(ref runs);
-            return release.Task.ContinueWith(_ => Asked.Answer<byte[]?>(Answer(7)), TaskScheduler.Default);
+            return release.Task.ContinueWith(_ => Whole(Asked.Answer<byte[]?>(Answer(7))), TaskScheduler.Default);
         }
 
         var a = GenreFaces.ForAsync(Shelf("Rock"), ["Nick"], 1.0, Resolve, default);
@@ -97,10 +100,10 @@ public class GenreFacesTests : IDisposable
         var runs = 0;
         var release = new TaskCompletionSource();
 
-        Task<Asked<byte[]?>> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
         {
             Interlocked.Increment(ref runs);
-            return release.Task.ContinueWith(_ => Asked.Answer<byte[]?>(Answer(9)), TaskScheduler.Default);
+            return release.Task.ContinueWith(_ => Whole(Asked.Answer<byte[]?>(Answer(9))), TaskScheduler.Default);
         }
 
         using var giveUp = new CancellationTokenSource();
@@ -123,10 +126,10 @@ public class GenreFacesTests : IDisposable
     {
         var runs = 0;
 
-        Task<Asked<byte[]?>> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
         {
             Interlocked.Increment(ref runs);
-            return Task.FromResult(Asked.Answer<byte[]?>(Answer((byte)acts.Count)));
+            return Task.FromResult(Whole(Asked.Answer<byte[]?>(Answer((byte)acts.Count))));
         }
 
         await GenreFaces.ForAsync(Shelf("Folk"), ["Nick"], 1.0, Resolve, default);
@@ -150,10 +153,10 @@ public class GenreFacesTests : IDisposable
     {
         var runs = 0;
 
-        Task<Asked<byte[]?>> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
         {
             Interlocked.Increment(ref runs);
-            return Task.FromResult(Asked.Answer<byte[]?>(null));
+            return Task.FromResult(Whole(Asked.Answer<byte[]?>(null)));
         }
 
         Assert.Null(await GenreFaces.ForAsync(Shelf("Noise"), ["Merzbow"], 1.0, Resolve, default));
@@ -170,11 +173,11 @@ public class GenreFacesTests : IDisposable
     {
         var runs = 0;
 
-        Task<Asked<byte[]?>> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
         {
             if (Interlocked.Increment(ref runs) == 1)
                 throw new InvalidOperationException("no network");
-            return Task.FromResult(Asked.Answer<byte[]?>(Answer(3)));
+            return Task.FromResult(Whole(Asked.Answer<byte[]?>(Answer(3))));
         }
 
         Assert.Null(await GenreFaces.ForAsync(Shelf("World"), ["Ali"], 1.0, Resolve, default));
@@ -195,10 +198,10 @@ public class GenreFacesTests : IDisposable
     {
         var runs = 0;
 
-        Task<Asked<byte[]?>> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
-            => Task.FromResult(Interlocked.Increment(ref runs) == 1
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+            => Task.FromResult(Whole(Interlocked.Increment(ref runs) == 1
                 ? Asked.Failed<byte[]?>("HTTP 503")
-                : Asked.Answer<byte[]?>(Answer(5)));
+                : Asked.Answer<byte[]?>(Answer(5))));
 
         Assert.Null(await GenreFaces.ForAsync(Shelf("Soul"), ["Aretha"], 1.0, Resolve, default));
 
@@ -222,13 +225,13 @@ public class GenreFacesTests : IDisposable
         var highest = 0;
         var release = new TaskCompletionSource();
 
-        async Task<Asked<byte[]?>> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        async Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
         {
             var now = Interlocked.Increment(ref running);
             InterlockedMax(ref highest, now);
             await release.Task;
             Interlocked.Decrement(ref running);
-            return Asked.Answer<byte[]?>(Answer(1));
+            return Whole(Asked.Answer<byte[]?>(Answer(1)));
         }
 
         var asked = Enumerable.Range(0, 12)
@@ -243,6 +246,120 @@ public class GenreFacesTests : IDisposable
         await Task.WhenAll(asked);
 
         Assert.InRange(highest, 1, 2);
+    }
+
+    /// <summary>A face made from a partial artwork answer is shown and kept for the session, but not written
+    /// to disk: the whole answer may give another face. A fresh process walks the genre again.</summary>
+    [Fact]
+    public async Task A_face_made_from_a_partial_answer_is_not_written_down()
+    {
+        var runs = 0;
+
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        {
+            Interlocked.Increment(ref runs);
+            return Task.FromResult(new GenreFaceWalk(Asked.Answer<byte[]?>(Answer(4)), FromPart: true));
+        }
+
+        Assert.Equal(Answer(4), await GenreFaces.ForAsync(Shelf("Folk"), ["Nick"], 1.0, Resolve, default));
+        Assert.Equal(Answer(4), await GenreFaces.ForAsync(Shelf("Folk"), ["Nick"], 1.0, Resolve, default));
+        Assert.Equal(1, runs);
+
+        GenreFaces.Forget();
+        await GenreFaces.ForAsync(Shelf("Folk"), ["Nick"], 1.0, Resolve, default);
+        Assert.Equal(2, runs);
+    }
+
+    /// <summary>When the whole answer for one of the acts of a partial face is kept, the face is dropped and
+    /// the genre is walked again. The genre is named, so its cards ask again.</summary>
+    [Fact]
+    public async Task A_partial_face_is_walked_again_when_one_of_its_acts_is_chosen_again()
+    {
+        var runs = 0;
+
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+            => Task.FromResult(Interlocked.Increment(ref runs) == 1
+                ? new GenreFaceWalk(Asked.Answer<byte[]?>(Answer(4)), FromPart: true)
+                : Whole(Asked.Answer<byte[]?>(Answer(8))));
+
+        Assert.Equal(Answer(4), await GenreFaces.ForAsync(Shelf("Folk"), ["Nick", "Sandy"], 1.0, Resolve, default));
+
+        Assert.Equal(["Folk"], GenreFaces.Rechosen("sandy"));
+        Assert.Equal(Answer(8), await GenreFaces.ForAsync(Shelf("Folk"), ["Nick", "Sandy"], 1.0, Resolve, default));
+        Assert.Equal(2, runs);
+    }
+
+    /// <summary>A face made from whole answers stays. An act chosen again elsewhere does not cost the genre a
+    /// second walk.</summary>
+    [Fact]
+    public async Task A_whole_face_stays_when_one_of_its_acts_is_chosen_again()
+    {
+        var runs = 0;
+
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+        {
+            Interlocked.Increment(ref runs);
+            return Task.FromResult(Whole(Asked.Answer<byte[]?>(Answer(2))));
+        }
+
+        await GenreFaces.ForAsync(Shelf("Soul"), ["Aretha"], 1.0, Resolve, default);
+
+        Assert.Empty(GenreFaces.Rechosen("Aretha"));
+        await GenreFaces.ForAsync(Shelf("Soul"), ["Aretha"], 1.0, Resolve, default);
+        Assert.Equal(1, runs);
+    }
+
+    /// <summary>
+    /// A walk that is still running when one of its acts is chosen again is dropped too: it may hold a
+    /// partial choice it has not reported yet. When it then finishes, unanswered, it does not take the newer
+    /// walk out of the table.
+    /// </summary>
+    [Fact]
+    public async Task A_running_walk_is_dropped_and_does_not_remove_the_newer_one()
+    {
+        var runs = 0;
+        var first = new TaskCompletionSource();
+
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+            => Interlocked.Increment(ref runs) == 1
+                ? first.Task.ContinueWith(_ => Whole(Asked.Failed<byte[]?>("HTTP 503")), TaskScheduler.Default)
+                : Task.FromResult(new GenreFaceWalk(Asked.Answer<byte[]?>(Answer(6)), FromPart: true));
+
+        var dropped = GenreFaces.ForAsync(Shelf("Jazz"), ["Miles"], 1.0, Resolve, default);
+        for (var spin = 0; spin < 200 && Volatile.Read(ref runs) == 0; spin++)
+            await Task.Delay(10);
+
+        Assert.Equal(["Jazz"], GenreFaces.Rechosen("Miles"));
+        Assert.Equal(Answer(6), await GenreFaces.ForAsync(Shelf("Jazz"), ["Miles"], 1.0, Resolve, default));
+
+        first.SetResult();
+        Assert.Null(await dropped);
+
+        Assert.Equal(Answer(6), await GenreFaces.ForAsync(Shelf("Jazz"), ["Miles"], 1.0, Resolve, default));
+        Assert.Equal(2, runs);
+    }
+
+    /// <summary>
+    /// A walk that came back unanswered because the acts' partial answers had no photograph yet stays in the
+    /// table as "none so far", so <see cref="GenreFaces.Rechosen"/> can find it: when the whole answer for one
+    /// of its acts is kept, the genre is named and walked again. Dropped at once, nothing would name it, and
+    /// the card would keep its plain colour for the rest of the session.
+    /// </summary>
+    [Fact]
+    public async Task An_unanswered_walk_from_partial_answers_is_walked_again_when_an_act_is_chosen_again()
+    {
+        var runs = 0;
+
+        Task<GenreFaceWalk> Resolve(IReadOnlyList<string> acts, double shape, CancellationToken ct)
+            => Task.FromResult(Interlocked.Increment(ref runs) == 1
+                ? new GenreFaceWalk(Asked.Failed<byte[]?>("the photographs are still being looked up"), FromPart: true)
+                : Whole(Asked.Answer<byte[]?>(Answer(9))));
+
+        Assert.Null(await GenreFaces.ForAsync(Shelf("Folk"), ["Nick", "Joni"], 1.0, Resolve, default));
+
+        Assert.Equal(["Folk"], GenreFaces.Rechosen("Joni"));
+        Assert.Equal(Answer(9), await GenreFaces.ForAsync(Shelf("Folk"), ["Nick", "Joni"], 1.0, Resolve, default));
+        Assert.Equal(2, runs);
     }
 
     private static void InterlockedMax(ref int target, int value)

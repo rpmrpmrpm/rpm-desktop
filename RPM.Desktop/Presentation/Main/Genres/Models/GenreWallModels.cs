@@ -323,6 +323,11 @@ public sealed partial class GenreTile : INotifyPropertyChanged
         };
     }
 
+    /// <summary>The face the card shows, as bytes, and which fill of the card is the newest. A card is filled
+    /// again when its face was made from a partial artwork answer and the whole answer is kept (see
+    /// GenreFaceStream.FillAsync).</summary>
+    internal Common.ShownPicture Shown { get; } = new();
+
     /// <summary>
     /// What the card is about: the genre and the acts on it.
     ///

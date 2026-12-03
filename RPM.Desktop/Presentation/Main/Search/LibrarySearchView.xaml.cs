@@ -90,8 +90,21 @@ public sealed partial class LibrarySearchView : UserControl
         };
 
         SizeChanged += (_, _) => Place();
-        SearchHistoryStore.Changed += OnHistoryChanged;
-        Unloaded += (_, _) => SearchHistoryStore.Changed -= OnHistoryChanged;
+
+        // Subscribed while loaded, and again when loaded again: a view unloaded once would otherwise stop
+        // hearing both.
+        Loaded += (_, _) =>
+        {
+            SearchHistoryStore.Changed -= OnHistoryChanged;
+            SearchHistoryStore.Changed += OnHistoryChanged;
+            ArtistPortraits.Rechosen -= OnPortraitRechosen;
+            ArtistPortraits.Rechosen += OnPortraitRechosen;
+        };
+        Unloaded += (_, _) =>
+        {
+            SearchHistoryStore.Changed -= OnHistoryChanged;
+            ArtistPortraits.Rechosen -= OnPortraitRechosen;
+        };
     }
 
     /// <summary>What a record's cover is read from: the page's own door, as every shelf in the app reads
@@ -301,6 +314,7 @@ public sealed partial class LibrarySearchView : UserControl
         Body.Children.Clear();
         _lit = null;
         _covers.Clear();
+        _portraitSquares.Clear();
         _portraits.Clear();
         if (_anchor is not null)
             _anchor.SizeChanged -= Anchor_SizeChanged;
@@ -447,7 +461,7 @@ public sealed partial class LibrarySearchView : UserControl
     private readonly Dictionary<string, Task<ImageSource?>> _covers = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Artists' photographs decoded during this search, by name. See <see cref="_covers"/>.</summary>
-    private readonly Dictionary<string, Task<ImageSource?>> _portraits = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Task<Portrait?>> _portraits = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>Draws the panel's body: the recent searches while the box is empty, what was found once a
     /// search has answered, or that nothing was.</summary>
@@ -899,12 +913,43 @@ public sealed partial class LibrarySearchView : UserControl
         if (!_portraits.TryGetValue(artist.Name, out var task))
             _portraits[artist.Name] = task = LoadPortraitAsync(artist.Name);
 
-        return Filled(task);
+        var square = new Border();
+        _portraitSquares.RemoveAll(kept => kept.Square.Parent is null);
+        _portraitSquares.Add((artist.Name, square));
+        _ = FillPortraitAsync(artist.Name, square, task);
+        return square;
     }
+
+    /// <summary>The artists' squares in the panel, by name, so a square can take a photograph chosen again
+    /// (see <see cref="OnPortraitRechosen"/>). Pruned of squares that have left the panel each time one is
+    /// added; emptied when the panel closes.</summary>
+    private readonly List<(string Artist, Border Square)> _portraitSquares = [];
+
+    /// <summary>Puts the photograph on the square, if <paramref name="task"/> is still the newest read for the
+    /// artist: a read started before the artist was chosen again can finish after the newer one.</summary>
+    private async Task FillPortraitAsync(string artist, Border square, Task<Portrait?> task)
+    {
+        try
+        {
+            if (await task is not { } portrait
+                || !ReferenceEquals(_portraits.GetValueOrDefault(artist), task)
+                || (square.Background is ImageBrush { ImageSource: { } shown } && ReferenceEquals(shown, portrait.Picture)))
+                return;
+            PictureCross.Fill(square, new ImageBrush { ImageSource = portrait.Picture, Stretch = Stretch.UniformToFill });
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A row without its picture still names what it is.
+        }
+    }
+
+    /// <summary>An artist's photograph as a square shows it: its bytes, to tell a new choice from the same
+    /// one, and the decoded picture.</summary>
+    private sealed record Portrait(byte[] Bytes, ImageSource Picture);
 
     /// <summary>The photograph's box, asked with no token: see <see cref="_covers"/>. A photograph that could
     /// not be had and an artist with none both leave the square empty, and the next search asks again.</summary>
-    private async Task<ImageSource?> LoadPortraitAsync(string artist)
+    private async Task<Portrait?> LoadPortraitAsync(string artist)
     {
         var edge = PictureEdge;
 
@@ -912,8 +957,51 @@ public sealed partial class LibrarySearchView : UserControl
             return null;
 
         return (await ArtistPortraits.BoxAsync(url)).Answers(out var box, out _) && box is { Thumb.Length: > 0 }
-            ? await RemoteImage.DecodeAsync(box.Thumb, edge)
+            ? new Portrait(box.Thumb, await RemoteImage.DecodeAsync(box.Thumb, edge))
             : null;
+    }
+
+    /// <summary>Raised on a worker thread (see ArtistPortraits.Rechosen).</summary>
+    private void OnPortraitRechosen(string artist)
+        => DispatcherQueue.TryEnqueue(() => _ = RechooseAsync(artist));
+
+    /// <summary>
+    /// The artist's photograph was chosen from a partial artwork answer, and the whole answer is kept now.
+    /// Where the panel shows the artist, the photograph is read again, and the squares fade to it when it is a
+    /// different one. The read replaces the one kept for the search, so a square drawn after this takes the
+    /// new photograph, and the older read, if it is still running, paints nothing.
+    /// </summary>
+    private async Task RechooseAsync(string artist)
+    {
+        if (!_portraits.TryGetValue(artist, out var before))
+            return;
+        var task = LoadPortraitAsync(artist);
+        _portraits[artist] = task;
+
+        Portrait? was = null;
+        try
+        {
+            if (before.IsCompleted)
+                was = await before;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // The older read failed: there is nothing to compare with.
+        }
+
+        try
+        {
+            if (await task is { } now && was is not null && ShownPicture.Same(was.Bytes, now.Bytes))
+                return;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            return;
+        }
+
+        foreach (var (name, square) in _portraitSquares.ToList())
+            if (square.Parent is not null && string.Equals(name, artist, StringComparison.OrdinalIgnoreCase))
+                _ = FillPortraitAsync(artist, square, task);
     }
 
     /// <summary>A playlist's picture where the playlists view has drawn one, and its mark in its colour

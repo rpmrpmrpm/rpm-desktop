@@ -64,6 +64,7 @@ public class GenreFaceStreamTests
                 return Task.FromResult<byte[]?>([1]);
             },
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (_, _) => Task.CompletedTask));
 
         for (var i = 0; i < 20; i++)
@@ -101,6 +102,7 @@ public class GenreFaceStreamTests
                 return (byte[]?)[1];
             },
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (_, _) => Task.CompletedTask));
 
         stream.Wake();
@@ -130,6 +132,7 @@ public class GenreFaceStreamTests
                 return Task.FromResult<byte[]?>([1]);
             },
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (_, _) => Task.CompletedTask));
 
         stream.Wake();
@@ -163,6 +166,7 @@ public class GenreFaceStreamTests
                 return Task.FromResult<byte[]?>(null);
             },
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (_, _) => throw new InvalidOperationException("nothing to show")));
 
         stream.Wake();
@@ -185,6 +189,7 @@ public class GenreFaceStreamTests
             Ready: () => true,
             Read: (_, _) => Task.FromResult<byte[]?>([1]),
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (card, _) => card.Name == "Pop"
                 ? Task.FromException(new InvalidOperationException("not a picture"))
                 : Task.CompletedTask));
@@ -214,6 +219,7 @@ public class GenreFaceStreamTests
                 return null;
             },
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (_, _) => Task.CompletedTask));
 
         stream.Wake();
@@ -243,6 +249,7 @@ public class GenreFaceStreamTests
                 return Task.FromResult<byte[]?>([1]);
             },
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (_, _) => Task.CompletedTask));
 
         stream.Stop();
@@ -271,6 +278,7 @@ public class GenreFaceStreamTests
                 return Task.FromResult<byte[]?>([1]);
             },
             Colour: (_, _) => Task.CompletedTask,
+            Cross: (_, _, _) => Task.CompletedTask,
             Show: (_, _) => Task.CompletedTask));
 
         stream.Wake();
@@ -283,6 +291,115 @@ public class GenreFaceStreamTests
         ready = true;
         stream.Wake();
         Assert.True(await Until(() => cards.All(c => c.Asked)));
+    }
+
+    /// <summary>A wall whose cards are read through <paramref name="read"/>, recording what the stream shows and
+    /// every cross it asks for, current or not. Show answers the card the way the wall does, so the card
+    /// counts as shown.</summary>
+    private static GenreFaceStream Recorded(
+        GenreTile[] cards, Func<GenreTile, Task<byte[]?>> read, List<byte[]?> shown, List<byte[]?> crossed)
+        => new(null, new GenreFaceStream.Wall(
+            OnScreen: () => cards,
+            Everything: () => cards,
+            Ready: () => true,
+            Read: (card, _) => read(card),
+            Colour: (_, _) => Task.CompletedTask,
+            Cross: (card, bytes, latest) =>
+            {
+                lock (crossed)
+                    crossed.Add(bytes);
+                if (latest())
+                    card.Shown.Shows(bytes);
+                return Task.CompletedTask;
+            },
+            Show: (card, bytes) =>
+            {
+                card.KeepItsOwnColour();
+                lock (shown)
+                    shown.Add(bytes);
+                return Task.CompletedTask;
+            }));
+
+    /// <summary>A card asked again whose face is the same changes nothing: no second show, no fade.</summary>
+    [Fact]
+    public async Task A_card_asked_again_for_the_same_face_changes_nothing()
+    {
+        var cards = new[] { Card("Rock") };
+        var shown = new List<byte[]?>();
+        var crossed = new List<byte[]?>();
+        var reads = 0;
+        var stream = Recorded(cards, _ =>
+        {
+            Interlocked.Increment(ref reads);
+            return Task.FromResult<byte[]?>([1]);
+        }, shown, crossed);
+
+        stream.Wake();
+        Assert.True(await Until(() => { lock (shown) return shown.Count == 1; }));
+
+        cards[0].Asked = false;
+        stream.Wake();
+        Assert.True(await Until(() => Volatile.Read(ref reads) == 2 && cards[0].Asked));
+        await Task.Delay(50);
+
+        lock (shown)
+            Assert.Single(shown);
+        lock (crossed)
+            Assert.Empty(crossed);
+    }
+
+    /// <summary>A card asked again whose face is different fades to it, and is not shown a second time as if
+    /// it were new.</summary>
+    [Fact]
+    public async Task A_card_asked_again_for_a_different_face_crosses_to_it()
+    {
+        var cards = new[] { Card("Rock") };
+        var shown = new List<byte[]?>();
+        var crossed = new List<byte[]?>();
+        var reads = 0;
+        var stream = Recorded(cards, _ =>
+            Task.FromResult<byte[]?>(Interlocked.Increment(ref reads) == 1 ? [1] : [2]), shown, crossed);
+
+        stream.Wake();
+        Assert.True(await Until(() => { lock (shown) return shown.Count == 1; }));
+
+        cards[0].Asked = false;
+        stream.Wake();
+        Assert.True(await Until(() => { lock (crossed) return crossed.Count == 1; }));
+
+        lock (crossed)
+            Assert.Equal([2], crossed[0]);
+        lock (shown)
+            Assert.Single(shown);
+    }
+
+    /// <summary>A fill that started before the card was asked again, and finishes after the newer one, changes
+    /// nothing: only the newest fill may change the card.</summary>
+    [Fact]
+    public async Task An_older_fill_that_finishes_later_changes_nothing()
+    {
+        var cards = new[] { Card("Rock") };
+        var shown = new List<byte[]?>();
+        var crossed = new List<byte[]?>();
+        var slow = new TaskCompletionSource<byte[]?>();
+        var reads = 0;
+        var stream = Recorded(cards, _ =>
+            Interlocked.Increment(ref reads) == 1 ? slow.Task : Task.FromResult<byte[]?>([2]), shown, crossed);
+
+        stream.Wake();
+        Assert.True(await Until(() => Volatile.Read(ref reads) == 1));
+
+        cards[0].Asked = false;
+        stream.Wake();
+        Assert.True(await Until(() => { lock (shown) return shown.Count == 1; }));
+
+        slow.SetResult([1]);
+        await Task.Delay(50);
+
+        lock (shown)
+            Assert.Equal([2], Assert.Single(shown));
+        lock (crossed)
+            Assert.Empty(crossed);
     }
 
     private static void InterlockedMax(ref int at, int value)

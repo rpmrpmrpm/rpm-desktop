@@ -37,6 +37,12 @@ namespace RPM.Desktop.Presentation.Common;
 /// one (see GenreWallView).</item>
 /// <item>Two callers race to be the first to file a genre. The dictionary is locked for the check and the
 /// insert together. So the loser gets the winner's task, and does not start a second one.</item>
+/// <item>A walk chose an act's photograph from a partial artwork answer, or passed an act whose partial answer
+/// had no photograph yet. Its face is shown and kept in memory, but not written to disk: the whole answer may
+/// give another face. When the whole answer for one of the walk's acts is kept, <see cref="Rechosen"/> drops
+/// the walk, and the next ask walks again. A walk still running is dropped too, because it may be holding a
+/// partial choice it has not reported yet. A walk that is dropped and then finishes changes nothing in the
+/// table: each walk only removes its own entry.</item>
 /// </list>
 /// </summary>
 internal static class GenreFaces
@@ -51,9 +57,19 @@ internal static class GenreFaces
     /// </summary>
     private static readonly SemaphoreSlim Gate = new(2, 2);
 
-    /// <summary>Every genre asked about, by what was asked. It holds the TASK rather than the answer. So two
-    /// askers that arrive together share one piece of work, and do not start two.</summary>
-    private static readonly Dictionary<string, Task<byte[]?>> Asked = new(StringComparer.Ordinal);
+    /// <summary>Every genre asked about, by what was asked. It holds the walk and its TASK rather than the
+    /// answer. So two askers that arrive together share one piece of work, and do not start two.</summary>
+    private static readonly Dictionary<string, Walk> Asked = new(StringComparer.Ordinal);
+
+    /// <summary>One walk of a genre's acts. <see cref="Task"/> is set under the table's lock when the walk is
+    /// filed, and <see cref="FromPart"/> under the same lock when it finishes.</summary>
+    private sealed class Walk(string genre, IReadOnlyList<string> candidates)
+    {
+        public string Genre { get; } = genre;
+        public IReadOnlyList<string> Candidates { get; } = candidates;
+        public Task<byte[]?> Task { get; set; } = null!;
+        public bool FromPart { get; set; }
+    }
 
     /// <summary>
     /// The picture for a genre: one of its artists, framed for the shape asked for. It is null where none of
@@ -71,7 +87,7 @@ internal static class GenreFaces
         GenreWallItem genre,
         IReadOnlyList<string> candidates,
         double shape,
-        Func<IReadOnlyList<string>, double, CancellationToken, Task<Asked<byte[]?>>> resolve,
+        Func<IReadOnlyList<string>, double, CancellationToken, Task<GenreFaceWalk>> resolve,
         CancellationToken ct)
     {
         var key = $"{genre.Name}␟{shape:F3}␟{string.Join('|', candidates)}";
@@ -79,8 +95,14 @@ internal static class GenreFaces
         Task<byte[]?> shared;
         lock (Asked)
         {
-            if (!Asked.TryGetValue(key, out shared!))
-                Asked[key] = shared = Run(key, candidates, shape, resolve);
+            if (Asked.TryGetValue(key, out var filed))
+                shared = filed.Task;
+            else
+            {
+                var walk = new Walk(genre.Name, candidates);
+                Asked[key] = walk;
+                shared = walk.Task = Run(key, walk, shape, resolve);
+            }
         }
 
         // The caller's token cancels the AWAIT, not the work. A reader who opens a genre while the wall is
@@ -91,9 +113,9 @@ internal static class GenreFaces
 
     private static Task<byte[]?> Run(
         string key,
-        IReadOnlyList<string> candidates,
+        Walk walk,
         double shape,
-        Func<IReadOnlyList<string>, double, CancellationToken, Task<Asked<byte[]?>>> resolve)
+        Func<IReadOnlyList<string>, double, CancellationToken, Task<GenreFaceWalk>> resolve)
         // Task.Run is used, not a bare async method, and not Task.Yield. This is started from the UI
         // thread, for example when a card is realized or a page opens. An async method started there runs
         // on that thread until its first await. Task.Yield hands the continuation straight back to the same
@@ -117,18 +139,34 @@ internal static class GenreFaces
                 await Gate.WaitAsync().ConfigureAwait(false);
                 try
                 {
-                    var answer = await resolve(candidates, shape, CancellationToken.None)
+                    var walked = await resolve(walk.Candidates, shape, CancellationToken.None)
                         .ConfigureAwait(false);
 
-                    // Not answered: a candidate's photograph could not be fetched. This is neither written
-                    // to disk nor kept in the table. So the next time this genre is asked for, it is walked
-                    // again. Otherwise a launch with no network would record "nobody on this shelf has a
-                    // photograph" for every shelf.
-                    if (!answer.Answers(out var face, out _))
+                    // Not answered: a candidate's photograph could not be fetched. This is never written to
+                    // disk. Otherwise a launch with no network would record "nobody on this shelf has a
+                    // photograph" for every shelf. Where an act's partial answer had no photograph yet, the
+                    // walk stays in the table as "none so far", so Rechosen can find it when the whole answer
+                    // is kept and the card asks again. Any other such walk is dropped, so the next ask walks
+                    // again.
+                    if (!walked.Face.Answers(out var face, out _))
+                    {
+                        if (walked.FromPart)
+                        {
+                            lock (Asked)
+                                walk.FromPart = true;
+                        }
+                        else
+                            Drop(key, walk);
+                        return null;
+                    }
+
+                    // Made from a partial answer: shown, and kept in the table until the whole answer drops
+                    // it (see Rechosen). Never written to disk.
+                    if (walked.FromPart)
                     {
                         lock (Asked)
-                            Asked.Remove(key);
-                        return null;
+                            walk.FromPart = true;
+                        return face;
                     }
 
                     // The answer is kept before it is returned. So a reader who closes the wall as soon as
@@ -147,11 +185,44 @@ internal static class GenreFaces
                 // A lookup that failed is not an answer, so it is not kept. The next time this genre comes
                 // on screen, it is asked again. "Nobody on this genre has been photographed" IS an answer.
                 // It comes back as a null that stays filed.
-                lock (Asked)
-                    Asked.Remove(key);
+                Drop(key, walk);
                 return null;
             }
         });
+
+    /// <summary>Takes a walk out of the table, if the table still holds that walk. A walk that
+    /// <see cref="Rechosen"/> dropped may finish after a newer one is filed under the same key.</summary>
+    private static void Drop(string key, Walk walk)
+    {
+        lock (Asked)
+            if (Asked.TryGetValue(key, out var filed) && ReferenceEquals(filed, walk))
+                Asked.Remove(key);
+    }
+
+    /// <summary>
+    /// The whole artwork answer for <paramref name="artist"/> is kept now (ArtistPortraits.Rechosen). Every
+    /// walk that has the act among its candidates and was made from a partial answer, or is still running, is
+    /// dropped, so the next ask walks again. Called on any thread.
+    /// </summary>
+    /// <returns>The genres whose walk was dropped: their cards ask again.</returns>
+    internal static IReadOnlyList<string> Rechosen(string artist)
+    {
+        var dropped = new List<string>();
+        lock (Asked)
+        {
+            foreach (var (key, walk) in Asked.ToList())
+            {
+                if (!walk.FromPart && walk.Task.IsCompleted)
+                    continue;
+                if (!walk.Candidates.Any(act => RPM.Fingerprint.Catalog.NameMatch.Same(act, artist)))
+                    continue;
+                Asked.Remove(key);
+                dropped.Add(walk.Genre);
+            }
+        }
+
+        return dropped;
+    }
 
     /// <summary>Drops everything asked so far. This is for the tests, and for a library that has been
     /// swapped out under the app. A shelf borrowed from a peer is a different collection, even if it has
@@ -162,3 +233,11 @@ internal static class GenreFaces
             Asked.Clear();
     }
 }
+
+/// <summary>What one walk of a genre's acts found: the framed face (see <c>GenreFaces</c>), and whether an act
+/// on the way was chosen from a partial artwork answer. Such a face is shown and not written to disk.</summary>
+/// <param name="Face">Answered with the framed cut, or with null where none of the acts has a usable
+/// photograph; unanswered where a photograph could not be fetched.</param>
+/// <param name="FromPart">Whether an act was chosen from a partial answer, or passed because its partial
+/// answer had no photograph yet.</param>
+internal readonly record struct GenreFaceWalk(Asked<byte[]?> Face, bool FromPart);

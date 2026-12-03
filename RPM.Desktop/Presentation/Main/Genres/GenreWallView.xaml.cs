@@ -4,6 +4,8 @@ using RPM.Desktop.Presentation.Main.Genres.Models;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
 
 namespace RPM.Desktop.Presentation.Main.Genres;
 
@@ -342,6 +344,11 @@ public sealed partial class GenreWallView : UserControl
         if (Dress(args.Element, "RightDress") is { } right)
             right.Opacity = row.Right is { Answered: true } ? 1 : 0;
 
+        // A recycled element can still hold the snapshot of a card it showed before. It is taken down.
+        foreach (var side in new[] { "LeftLeaving", "RightLeaving" })
+            if (Dress(args.Element, side) is Image leaving)
+                PutDown(leaving);
+
         // The loader is woken here, and no fetch is started for each card. The stream decides which card
         // comes next, how many run at once, and how much of a frame they may take. See
         // <see cref="GenreFaceStream"/>.
@@ -389,7 +396,8 @@ public sealed partial class GenreWallView : UserControl
         Ready: () => _portraitLoader is not null,
         Read: (card, ct) => _portraitLoader is { } load ? load(card.Genre, ct) : Task.FromResult<byte[]?>(null),
         Colour: ColourAsync,
-        Show: ShowAsync)
+        Show: ShowAsync,
+        Cross: CrossAsync)
     {
         Spent = Library.WallDiag.Spent,
     });
@@ -454,6 +462,111 @@ public sealed partial class GenreWallView : UserControl
         // picture into the element. A fade started on an Image with nothing in it yet would fade in an
         // empty box.
         Reveal(card);
+    }
+
+    /// <summary>
+    /// The genres whose face was made from a partial artwork answer, now that the whole answer for one of
+    /// their acts is kept (see GenreFaces.Rechosen). Their cards are asked again; the stream fills the ones
+    /// on screen first, and a card whose face changes fades to it (see <see cref="CrossAsync"/>).
+    /// </summary>
+    public void FacesRechosen(IReadOnlyList<string> genres)
+    {
+        if (genres.Count == 0)
+            return;
+        foreach (var card in _kept.Values)
+            if (card.Asked && genres.Contains(card.Name, StringComparer.OrdinalIgnoreCase))
+                card.Asked = false;
+        Stream.Wake();
+    }
+
+    /// <summary>
+    /// Changes a card that shows an answer to a different face, or to none, without a jump.
+    ///
+    /// <para>The face sets the card's colour, its room and the colour its name is drawn in, so one picture
+    /// layer cannot carry the change. The card as it is on screen is photographed instead
+    /// (<see cref="RenderTargetBitmap"/>), the snapshot is put over the card, the new colour and picture
+    /// go on under it, and the snapshot fades out. A change that comes during a fade photographs the card
+    /// as it is at that moment, half faded, so it also starts from what the reader sees. A card that is not
+    /// on screen changes at once.</para>
+    /// </summary>
+    private async Task CrossAsync(GenreTile card, byte[]? bytes, Func<bool> latest)
+    {
+        using var job = RPM.Core.Diagnostics.Scope.Job(nameof(CrossAsync), nameof(GenreWallView));
+
+        // The new colour and picture are read first, so they go on in one step under the snapshot.
+        var tint = bytes is null ? null : await Task.Run(() => Common.CoverColor.Tint(bytes));
+        var picture = bytes is null
+            ? null
+            : await RemoteImage.DecodeAsync(
+                bytes,
+                Services.Art.ArtScaler.DecodeEdgeFor(_metrics.CardHeight, XamlRoot?.RasterizationScale ?? 1));
+        if (!latest())
+            return;
+
+        RenderTargetBitmap? shot = null;
+        if (OnScreen(card) is ({ ActualWidth: > 0, ActualHeight: > 0 } face, _))
+        {
+            var scale = XamlRoot?.RasterizationScale ?? 1;
+            shot = new RenderTargetBitmap();
+            await shot.RenderAsync(
+                face, (int)Math.Round(face.ActualWidth * scale), (int)Math.Round(face.ActualHeight * scale));
+            if (!latest())
+                return;
+        }
+
+        var leaving = shot is null ? null : OnScreen(card).Leaving;
+        if (leaving is not null && shot is not null)
+        {
+            // The snapshot must be drawn before the card changes under it. An Image does not draw a new
+            // source in the frame it is given it, and the new colour would show bare for that frame.
+            LeavingFade(leaving).Set(1);
+            leaving.Visibility = Visibility.Visible;
+            await Common.ImageDrawn.SetAsync(leaving, shot);
+            if (!latest())
+            {
+                // A newer fill took the card. The card under the snapshot has not changed, so the snapshot
+                // is taken down unless the newer fill has put its own in its place.
+                if (ReferenceEquals(leaving.Source, shot))
+                    PutDown(leaving);
+                return;
+            }
+        }
+
+        card.Shown.Shows(bytes);
+        if (tint is { } colour)
+            card.TakeColourFrom(colour);
+        else
+            card.KeepItsOwnColour();
+        card.Picture = picture;
+
+        if (leaving is not null)
+            LeavingFade(leaving).To(0, TimeSpan.FromMilliseconds(Common.FullerAnswer.Ms), () => PutDown(leaving));
+    }
+
+    /// <summary>The card's grid and its leaving image, where the card's row is realized now. Read again after
+    /// every await: the row can be recycled while a snapshot is taken.</summary>
+    private (FrameworkElement? Face, Image? Leaving) OnScreen(GenreTile card)
+    {
+        var index = IndexOf(card, out var flushRight);
+        if (index < 0 || Rows.TryGetElement(index) is not { } element)
+            return (null, null);
+        return (Dress(element, flushRight ? "RightCard" : "LeftCard"),
+                Dress(element, flushRight ? "RightLeaving" : "LeftLeaving") as Image);
+    }
+
+    /// <summary>One fade per leaving image, so a new snapshot takes over the running fade instead of
+    /// starting a second one on the same element.</summary>
+    private static Common.Dissolve LeavingFade(Image leaving)
+        => LeavingFades.GetValue(leaving, image => new Common.Dissolve(image, "genre wall"));
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Image, Common.Dissolve> LeavingFades = new();
+
+    /// <summary>Takes a snapshot down: no fade left in flight, nothing shown, nothing held.</summary>
+    private static void PutDown(Image leaving)
+    {
+        LeavingFade(leaving).Set(0);
+        leaving.Visibility = Visibility.Collapsed;
+        leaving.Source = null;
     }
 
     /// <summary>

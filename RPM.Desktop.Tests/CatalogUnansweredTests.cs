@@ -128,9 +128,48 @@ public class CatalogUnansweredTests : IDisposable
     {
         var covers = new RpmCoverSearchApi(SignedOut(), Client(HttpStatusCode.OK, "{}"));
 
-        Assert.IsType<Asked<CoverSearchResponse>.Unanswered>(
+        Assert.IsType<Asked<Reply<CoverSearchResponse>>.Unanswered>(
             await covers.SearchAsync(new CoverSearchQuery("Rumours", "Fleetwood Mac", 10, null, CoverKind.Cover)));
         Assert.IsType<Asked<IReadOnlyList<string>>.Unanswered>(await covers.SourcesAsync());
+    }
+
+    /// <summary>The server answered before every source had: the grid gets the part at once, and one re-ask
+    /// that brings the whole answer. The re-ask's answer is the last one, so a second partial answer carries
+    /// no further re-ask.</summary>
+    [Fact]
+    public async Task A_partial_cover_search_comes_with_one_re_ask_that_brings_the_rest()
+    {
+        var asks = 0;
+        var http = new HttpClient(new Stub(_ =>
+        {
+            var first = Interlocked.Increment(ref asks) == 1;
+            var answer = new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(
+                    first
+                        ? """{"results":[{"source":"caa","thumbUrl":"t1","fullUrl":"f1"}],"sources":["caa"]}"""
+                        : """{"results":[{"source":"caa","thumbUrl":"t1","fullUrl":"f1"},{"source":"web","thumbUrl":"t2","fullUrl":"f2"}],"sources":["caa","web"]}""",
+                    System.Text.Encoding.UTF8, "application/json"),
+            };
+            answer.Headers.Add(RPM.Core.Net.AnswerMarks.PartialHeader, "1");
+            return answer;
+        })) { BaseAddress = new Uri("https://api.example.com/") };
+
+        var auth = TestSessions.Auth(_dir);
+        auth.SeedSession(new AuthService.Session(
+            UserId: "u1", Email: "someone@example.com", DisplayName: "Someone",
+            AccessToken: "access", RefreshToken: "refresh", ExpiresUtc: DateTime.UtcNow.AddHours(1)));
+        var covers = new RpmCoverSearchApi(auth, http) { Wait = _ => Task.CompletedTask };
+
+        var part = Assert.IsType<Asked<Reply<CoverSearchResponse>>.Answered>(
+            await covers.SearchAsync(new CoverSearchQuery("Rumours", "Fleetwood Mac", 10, null, CoverKind.Cover))).Value;
+        Assert.False(part.Whole);
+        Assert.Single(part.Value.Results);
+
+        var rest = Assert.IsType<Asked<Reply<CoverSearchResponse>>.Answered>(await part.Later!).Value;
+        Assert.Equal(["f1", "f2"], rest.Value.Results.Select(r => r.FullUrl));
+        Assert.Null(rest.Later);
+        Assert.Equal(2, asks);
     }
 
     [Fact]
@@ -138,7 +177,7 @@ public class CatalogUnansweredTests : IDisposable
     {
         var covers = new RpmCoverSearchApi(SignedOut(), http: null);
 
-        Assert.IsType<Asked<CoverSearchResponse>.Unanswered>(
+        Assert.IsType<Asked<Reply<CoverSearchResponse>>.Unanswered>(
             await covers.SearchAsync(new CoverSearchQuery("Rumours", "Fleetwood Mac", 10, null, CoverKind.Cover)));
     }
 }

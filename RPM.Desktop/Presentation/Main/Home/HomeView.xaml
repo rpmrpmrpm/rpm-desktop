@@ -570,6 +570,20 @@
           </Border.Background>
         </Border>
 
+        <!-- The ground a card showed before the whole artwork answer changed it, over the new ground while
+             it fades out. Collapsed at all other times. See HomeFeatureCard.CrossPortrait.
+
+             It is here, directly over the ground it copies, and not in one group with the leaving
+             photograph below. Uno's Skia head applies a group's opacity to each child on its own, so in a
+             group the old ground would show through the half-faded old photograph and darken the middle of
+             the fade. Each leaving layer has its own opacity and sits over the layer it copies. -->
+        <Border CornerRadius="12" Opacity="{Binding LeavingOn}" Visibility="{Binding LeavingShown}">
+          <Border.Background>
+            <ImageBrush ImageSource="{Binding LeavingGround}" Stretch="UniformToFill"
+                        AlignmentX="Center" AlignmentY="Center"/>
+          </Border.Background>
+        </Border>
+
         <!-- ═══ and the room a list or a station is lit in ═══
              The same figures Pegasus draws behind a record, in the card's own colour: the wash below with
              the flat colour taken out of it. It is bound to null on a record's card, which hides the room
@@ -615,23 +629,15 @@
           </Border.Background>
         </Border>
 
-        <!-- The ground and the photograph a card showed before the whole artwork answer changed them, over
-             the new ones while they fade out. Collapsed at all other times. See
-             HomeFeatureCard.CrossPortrait. The anchors are the same as on the two layers it copies. -->
-        <Grid Opacity="{Binding LeavingOn}" Visibility="{Binding LeavingShown}">
-          <Border CornerRadius="12">
-            <Border.Background>
-              <ImageBrush ImageSource="{Binding LeavingGround}" Stretch="UniformToFill"
-                          AlignmentX="Center" AlignmentY="Center"/>
-            </Border.Background>
-          </Border>
-          <Border CornerRadius="12">
-            <Border.Background>
-              <ImageBrush ImageSource="{Binding LeavingPortrait}" Stretch="UniformToFill"
-                          AlignmentX="Right" AlignmentY="Center"/>
-            </Border.Background>
-          </Border>
-        </Grid>
+        <!-- The photograph a card showed before the whole artwork answer changed it, over the new one while
+             it fades out. Collapsed at all other times. The leaving ground is over the ground above, for
+             the reason given there. The anchors are the same as on the layer it copies. -->
+        <Border CornerRadius="12" Opacity="{Binding LeavingOn}" Visibility="{Binding LeavingShown}">
+          <Border.Background>
+            <ImageBrush ImageSource="{Binding LeavingPortrait}" Stretch="UniformToFill"
+                        AlignmentX="Right" AlignmentY="Center"/>
+          </Border.Background>
+        </Border>
 
 
 

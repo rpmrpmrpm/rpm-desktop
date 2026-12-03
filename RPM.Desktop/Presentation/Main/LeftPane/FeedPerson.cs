@@ -242,18 +242,109 @@ internal static class FeedPerson
     /// </summary>
     private static async Task ShowArtistAsync(AvatarPicture picture, string artist, string? album)
     {
+        HearRechosen();
+        var banner = new ArtistBanner(picture, artist, album is { Length: > 0 } ? album : null);
+        lock (Banners)
+        {
+            Banners.RemoveAll(kept => !kept.Picture.TryGetTarget(out var live) || live.Parent is null);
+            Banners.Add(banner);
+        }
+
+        if (await BannerAddressAsync(banner) is { } address)
+        {
+            banner.Address = address;
+            picture.Source = address;
+        }
+    }
+
+    /// <summary>The address of the artist's best photo for the banner's shape, or null where there is none or
+    /// the lookup failed.</summary>
+    private static async Task<string?> BannerAddressAsync(ArtistBanner banner)
+    {
         var scene = RPM.Core.Art.ArtScene.FromPanel(BannerWide, BannerTall, 0, BannerWide, BannerWide);
         try
         {
-            if ((await ArtistPortraits.BestForAsync(artist, album is { Length: > 0 } ? album : null, scene, most: 4))
-                    .Answers(out var framing, out _)
-                && framing.Urls.FirstOrDefault() is { } address)
-                picture.Source = address;
+            return (await ArtistPortraits.BestForAsync(banner.Artist, banner.Album, scene, most: 4))
+                       .Answers(out var framing, out _)
+                ? framing.Urls.FirstOrDefault()
+                : null;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException)
         {
             // No photo: the plate stays plain.
+            return null;
         }
+    }
+
+    /// <summary>A banner that shows an artist's photo: the frame it is in, which artist and record it is of,
+    /// and the address it shows. The frame is held weakly; a page that has gone takes its banner with it.
+    /// <see cref="Address"/> and <see cref="Asked"/> are read and written on the UI thread only.</summary>
+    private sealed class ArtistBanner(AvatarPicture picture, string artist, string? album)
+    {
+        public WeakReference<AvatarPicture> Picture { get; set; } = new(picture);
+        public string Artist { get; } = artist;
+        public string? Album { get; } = album;
+        public string? Address { get; set; }
+
+        /// <summary>The newest ask for a photo, so an older ask that finishes later changes nothing.</summary>
+        public int Asked { get; set; }
+    }
+
+    /// <summary>The banners built, by the person pages that drew them. Pruned of banners whose page has gone
+    /// each time one is added. Locked, because <see cref="ArtistPortraits.Rechosen"/> reads it from a worker
+    /// thread.</summary>
+    private static readonly List<ArtistBanner> Banners = [];
+
+    private static int _hearing;
+
+    /// <summary>Subscribes to <see cref="ArtistPortraits.Rechosen"/> once. The banners are static and live as
+    /// long as the app, so the subscription is never removed.</summary>
+    private static void HearRechosen()
+    {
+        if (Interlocked.Exchange(ref _hearing, 1) == 0)
+            ArtistPortraits.Rechosen += OnPortraitRechosen;
+    }
+
+    /// <summary>Raised on a worker thread. Each banner of the artist asks again on its own UI thread.</summary>
+    private static void OnPortraitRechosen(string artist)
+    {
+        List<ArtistBanner> mine;
+        lock (Banners)
+            mine = Banners.Where(b => RPM.Fingerprint.Catalog.NameMatch.Same(b.Artist, artist)).ToList();
+        foreach (var banner in mine)
+            if (banner.Picture.TryGetTarget(out var picture))
+                picture.DispatcherQueue.TryEnqueue(() => _ = RechooseAsync(banner));
+    }
+
+    /// <summary>
+    /// The artist's photo was chosen from a partial artwork answer, and the whole answer is kept now. The
+    /// banner asks again. A different photo is read first, put under the one shown, and the one shown fades
+    /// out, so the banner is never blank (a frame given a new address empties itself while it downloads).
+    /// </summary>
+    private static async Task RechooseAsync(ArtistBanner banner)
+    {
+        var asked = ++banner.Asked;
+        if (await BannerAddressAsync(banner) is not { } address || address == banner.Address
+            || asked != banner.Asked)
+            return;
+
+        if (!banner.Picture.TryGetTarget(out var shown) || shown.Parent is not Panel || banner.Address is null)
+        {
+            if (banner.Picture.TryGetTarget(out var bare))
+                bare.Source = address;
+            banner.Address = address;
+            return;
+        }
+
+        if (!(await RemoteImage.LoadAsync(address)).Answers(out var bitmap, out _) || bitmap is null
+            || asked != banner.Asked || shown.Parent is not Panel still)
+            return;
+
+        var next = new AvatarPicture { CornerRadius = shown.CornerRadius, Source = bitmap };
+        still.Children.Insert(still.Children.IndexOf(shown), next);
+        banner.Picture = new WeakReference<AvatarPicture>(next);
+        banner.Address = address;
+        new Dissolve(shown, "feed banner").To(0, TimeSpan.FromMilliseconds(FullerAnswer.Ms), () => still.Children.Remove(shown));
     }
 
     /// <summary>The description under the badge, centred: the post's text (<see cref="FeedCards.PostText"/>),

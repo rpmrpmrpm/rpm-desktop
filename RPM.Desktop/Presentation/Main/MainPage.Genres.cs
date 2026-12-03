@@ -259,11 +259,14 @@ public sealed partial class MainPage
     /// <returns>Answered with the framed cut, or with null where none of the candidates has a usable
     /// photograph; unanswered where none was found and at least one candidate's photograph could not be
     /// fetched, because that one may have been the answer. GenreFaces keeps an answered null on disk,
-    /// so a failure must never come back as one.</returns>
-    private static async Task<Asked<byte[]?>> FrameOneAsync(
+    /// so a failure must never come back as one. Marked as from a partial answer where an act on the way
+    /// was chosen from one, or passed because its partial answer had no photograph yet: GenreFaces then
+    /// keeps the face in memory only.</returns>
+    private static async Task<GenreFaceWalk> FrameOneAsync(
         IReadOnlyList<string> candidates, double shape, CancellationToken ct)
     {
         string? failed = null;
+        var fromPart = false;
 
         foreach (var artist in candidates)
         {
@@ -271,8 +274,10 @@ public sealed partial class MainPage
 
             try
             {
-                if (!(await ArtistPortraits.ChooseAsync(artist, album: null, ct).ConfigureAwait(false))
-                        .Answers(out var chosen, out var unchosen))
+                var (choice, partial) = await ArtistPortraits.ChooseMarkedAsync(artist, album: null, ct)
+                    .ConfigureAwait(false);
+                fromPart |= partial;
+                if (!choice.Answers(out var chosen, out var unchosen))
                 {
                     failed = unchosen;
                     continue;
@@ -313,8 +318,10 @@ public sealed partial class MainPage
                         is not { } framed)
                     continue;
 
-                return Asked.Answer<byte[]?>(
-                    await Task.Run(() => PlaylistArt.Cut(framed, shape), ct).ConfigureAwait(false));
+                return new GenreFaceWalk(
+                    Asked.Answer<byte[]?>(
+                        await Task.Run(() => PlaylistArt.Cut(framed, shape), ct).ConfigureAwait(false)),
+                    fromPart);
             }
             catch (OperationCanceledException)
             {
@@ -328,9 +335,9 @@ public sealed partial class MainPage
             }
         }
 
-        return failed is null
-            ? Asked.Answer<byte[]?>(null)
-            : Asked.Failed<byte[]?>(failed);
+        return new GenreFaceWalk(
+            failed is null ? Asked.Answer<byte[]?>(null) : Asked.Failed<byte[]?>(failed),
+            fromPart);
     }
 
     /// <summary>How many of a genre's acts a card asks about before it settles for no

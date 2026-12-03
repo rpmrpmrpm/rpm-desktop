@@ -378,12 +378,21 @@ public static class ArtistPortraits
     /// <returns>Answered with the chosen address, or with null where the artist has no photograph;
     /// unanswered where the artwork lookup did not answer. Only an address is settled.</returns>
     public static async Task<Asked<string?>> ChooseAsync(string artist, string? album, CancellationToken ct = default)
+        => (await ChooseMarkedAsync(artist, album, ct)).Answer;
+
+    /// <summary>
+    /// <see cref="ChooseAsync"/>, and whether the choice was made from a partial artwork answer. A caller that
+    /// writes down what it made from the choice (the genre wall keeps a face on disk) needs to know: such a
+    /// choice is not kept, and <see cref="Rechosen"/> is raised for it when the whole answer is kept.
+    /// </summary>
+    internal static async Task<(Asked<string?> Answer, bool FromPart)> ChooseMarkedAsync(
+        string artist, string? album, CancellationToken ct)
     {
-        Task<Asked<string?>> shared;
+        Task<(Asked<string?> Answer, bool FromPart)> shared;
         lock (Settled)
         {
             if (Settled.TryGetValue(artist, out var settled))
-                return Asked.Answer<string?>(settled);
+                return (Asked.Answer<string?>(settled), false);
 
             // One artist can appear on more than one shelf, and the wall asks about all of them at once.
             // Deciding takes a catalogue lookup and up to four ranged reads. Two cards that start on the
@@ -399,23 +408,24 @@ public static class ArtistPortraits
 
     /// <summary>The choices that are being made right now. Two askers share one choice. What is kept is the
     /// answer, in <see cref="Settled"/>. An entry is removed for each artist when it finishes.</summary>
-    private static readonly Dictionary<string, Task<Asked<string?>>> Choosing = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Task<(Asked<string?> Answer, bool FromPart)>> Choosing =
+        new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>The walk itself. It uses no caller's token, and it runs off the calling thread. A card asks
     /// from the thread that draws it, and this reads headers from the network.</summary>
-    private static Task<Asked<string?>> DecideAsync(string artist, string? album)
+    private static Task<(Asked<string?> Answer, bool FromPart)> DecideAsync(string artist, string? album)
         => Task.Run(async () =>
         {
             var fromPart = false;
             try
             {
                 (var answer, fromPart) = await ChooseCoreAsync(artist, album).ConfigureAwait(false);
-                return answer;
+                return (answer, fromPart);
             }
             catch (Exception ex)
             {
                 // Nothing settled, so the next asker walks it again.
-                return Asked.Failed<string?>($"{ex.GetType().Name}: {ex.Message}");
+                return (Asked.Failed<string?>($"{ex.GetType().Name}: {ex.Message}"), false);
             }
             finally
             {

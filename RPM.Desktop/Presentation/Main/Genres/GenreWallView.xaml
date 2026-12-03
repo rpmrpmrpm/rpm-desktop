@@ -47,7 +47,7 @@
           </Button.Resources>
 
           <Border CornerRadius="9" Background="{StaticResource RpmCardPlateBrush}">
-            <Grid>
+            <Grid x:Name="LeftCard">
               <!-- Everything that depends on the answer for this shelf: its colour, its photograph, and
                    the three layers that dress the two together. It stays hidden until the answer
                    arrives (see GenreTile.Answered). It then fades in ONE step, so a card is never seen
@@ -125,6 +125,10 @@
                      Width="{Binding Left.NameBoxWidth}" Height="{Binding Left.NameBoxHeight}"
                      HorizontalAlignment="Left" VerticalAlignment="Top"
                      Margin="{Binding Left.NameMargin}"/>
+
+              <!-- The card as it was before a fuller answer changed it: a snapshot of this grid, over it
+                   while it fades out. Collapsed at all other times. See GenreWallView.CrossAsync. -->
+              <Image x:Name="LeftLeaving" Stretch="Fill" Visibility="Collapsed" IsHitTestVisible="False"/>
             </Grid>
           </Border>
         </Button>
@@ -151,7 +155,7 @@
           </Button.Resources>
 
           <Border CornerRadius="9" Background="{StaticResource RpmCardPlateBrush}">
-            <Grid>
+            <Grid x:Name="RightCard">
               <!-- Everything that depends on the answer for this shelf: its colour, its photograph, and
                    the three layers that dress the two together. It stays hidden until the answer
                    arrives (see GenreTile.Answered). It then fades in ONE step, so a card is never seen
@@ -179,6 +183,10 @@
                      Width="{Binding Right.NameBoxWidth}" Height="{Binding Right.NameBoxHeight}"
                      HorizontalAlignment="Left" VerticalAlignment="Top"
                      Margin="{Binding Right.NameMargin}"/>
+
+              <!-- The card as it was before a fuller answer changed it: a snapshot of this grid, over it
+                   while it fades out. Collapsed at all other times. See GenreWallView.CrossAsync. -->
+              <Image x:Name="RightLeaving" Stretch="Fill" Visibility="Collapsed" IsHitTestVisible="False"/>
             </Grid>
           </Border>
         </Button>

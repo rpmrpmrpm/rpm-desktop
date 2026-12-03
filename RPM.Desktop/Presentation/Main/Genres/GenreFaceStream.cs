@@ -63,13 +63,19 @@ internal sealed class GenreFaceStream
     /// <param name="Show">Puts those bytes on that card and shows it. This is the wall's delegate, not this
     /// type's. What it costs is a decode on the drawing thread, which is the thing this type paces. A
     /// loader that did the decoding itself could only be measured in a real window.</param>
+    /// <param name="Cross">Changes a card that shows an answer already to a different face (or to none): the
+    /// card as it is on screen fades out over the new colour and picture. Asked only for a card asked again
+    /// (see <see cref="FillAsync"/>). The last argument says whether this fill is still the card's newest; the
+    /// delegate checks it after each await, and records the bytes on <see cref="GenreTile.Shown"/> when it
+    /// changes the card.</param>
     internal sealed record Wall(
         Func<IEnumerable<GenreTile>> OnScreen,
         Func<IEnumerable<GenreTile>> Everything,
         Func<bool> Ready,
         Func<GenreTile, CancellationToken, Task<byte[]?>> Read,
         Func<GenreTile, byte[], Task> Colour,
-        Func<GenreTile, byte[]?, Task> Show)
+        Func<GenreTile, byte[]?, Task> Show,
+        Func<GenreTile, byte[]?, Func<bool>, Task> Cross)
     {
         /// <summary>How much drawing-thread time a job used, for the wall's scroll diagnostic.
         /// Optional.</summary>
@@ -210,11 +216,31 @@ internal sealed class GenreFaceStream
     /// frame budget would make the loader wait for frames they never used.</summary>
     private async Task<double> FillAsync(GenreTile card, CancellationToken ct)
     {
+        // A card is asked again when its face was made from a partial artwork answer and the whole answer is
+        // kept (see GenreWallView.FacesRechosen), and its first fill may still be running. Only the newest
+        // fill may change the card.
+        var asked = card.Shown.Ask();
+        var bytes = await _wall.Read(card, ct) is { Length: > 0 } read ? read : null;
+        if (!card.Shown.IsLatest(asked))
+            return 0;
+
+        // The card shows an answer already. The same face changes nothing; a different one fades in over it,
+        // colour and all, in one step (see Wall.Cross).
+        if (card.Answered)
+        {
+            if (Common.ShownPicture.Same(card.Shown.Bytes, bytes))
+                return 0;
+            var crossing = System.Diagnostics.Stopwatch.StartNew();
+            await _wall.Cross(card, bytes, () => card.Shown.IsLatest(asked));
+            return crossing.Elapsed.TotalMilliseconds;
+        }
+
         // There is no picture for this shelf. The card waited for an answer, so it keeps its own colour and
         // shows that, instead of staying a blank plate for the rest of the session.
-        if (await _wall.Read(card, ct) is not { Length: > 0 } bytes)
+        if (bytes is null)
         {
             var settle = System.Diagnostics.Stopwatch.StartNew();
+            card.Shown.Shows(null);
             await _wall.Show(card, null);
             return settle.Elapsed.TotalMilliseconds;
         }
@@ -224,8 +250,11 @@ internal sealed class GenreFaceStream
         // The colour first, and off the clock: see Wall.Colour.
         await _wall.Colour(card, bytes);
         ct.ThrowIfCancellationRequested();
+        if (!card.Shown.IsLatest(asked))
+            return 0;
 
         var clock = System.Diagnostics.Stopwatch.StartNew();
+        card.Shown.Shows(bytes);
         await _wall.Show(card, bytes);
         return clock.Elapsed.TotalMilliseconds;
     }

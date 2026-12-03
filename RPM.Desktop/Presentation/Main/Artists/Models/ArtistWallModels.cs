@@ -327,7 +327,12 @@ public sealed partial class ArtistTile : INotifyPropertyChanged
     {
         Worn = true;
         Shown.Shows(face.Original ?? face.Picture);
+        Dress(face);
+    }
 
+    /// <summary>Puts the layers of <paramref name="face"/> on the box. See <see cref="Wear"/>.</summary>
+    private void Dress(ArtistFace face)
+    {
         if (face.Sleeve is { } sleeve)
         {
             Ground = ArtistGround.From(sleeve, Name) ?? Clear;
@@ -353,10 +358,23 @@ public sealed partial class ArtistTile : INotifyPropertyChanged
     /// Changes the box to a different answer while it is on screen. The box as it is now is copied to the
     /// leaving layer, over the box, the new answer is put under it, and the leaving layer fades out. Nothing
     /// is dimmed on the way: the new picture is complete under the old one from the first frame.
+    ///
+    /// <para>The answer is recorded at once, so a later ask compares against it. A change that arrives during
+    /// a fade is put on the box when the fade lands (see <see cref="CrossFades{T}"/>).</para>
     /// </summary>
     /// <param name="face">The new answer, worn as by <see cref="Wear"/>.</param>
     /// <param name="picture">Its photograph, decoded. Null for an answer with no photograph.</param>
     public void Cross(ArtistFace face, ImageSource? picture)
+    {
+        Worn = true;
+        Shown.Shows(face.Original ?? face.Picture);
+        if (_crossings.Start((face, picture)))
+            BeginCross(face, picture);
+    }
+
+    private readonly CrossFades<(ArtistFace Face, ImageSource? Picture)> _crossings = new();
+
+    private void BeginCross(ArtistFace face, ImageSource? picture)
     {
         LeavingGround = _ground;
         LeavingPicture = _picture;
@@ -364,16 +382,20 @@ public sealed partial class ArtistTile : INotifyPropertyChanged
         LeavingFade.Set(1);
         Leaving = true;
 
-        Wear(face);
+        Dress(face);
         Picture = picture;
 
-        LeavingFade.To(0, TimeSpan.FromMilliseconds(FullerAnswer.Ms), () =>
-        {
-            Leaving = false;
-            LeavingPicture = null;
-            LeavingGround = Clear;
-            LeavingWash = Clear;
-        });
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(FullerAnswer.Ms), CrossLanded);
+    }
+
+    private void CrossLanded()
+    {
+        Leaving = false;
+        LeavingPicture = null;
+        LeavingGround = Clear;
+        LeavingWash = Clear;
+        if (_crossings.Landed(out var next))
+            BeginCross(next.Face, next.Picture);
     }
 
     private Dissolve? _leavingFade;

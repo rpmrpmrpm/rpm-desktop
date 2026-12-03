@@ -67,12 +67,14 @@ public sealed partial class MainPage
             DispatcherQueue.TryEnqueue(() => ArtistDetail.PapersSettled(settled));
 
         // A photograph or logo chosen from a partial artwork answer, and the whole answer is kept now: the
-        // wall's boxes and the page ask again for that artist. Raised on a worker thread; never removed, as
-        // above.
+        // wall's boxes, the page, the genre page's boxes and the genre wall's cards ask again for that
+        // artist. Raised on a worker thread; never removed, as above.
         ArtistPortraits.Rechosen += artist => DispatcherQueue.TryEnqueue(() =>
         {
             ArtistsWall.PortraitRechosen(artist);
             ArtistDetail.PortraitRechosen(artist);
+            GenreDetail.PortraitRechosen(artist);
+            GenresWall.FacesRechosen(GenreFaces.Rechosen(artist));
         });
         ArtistDetail.LogoLoader = LoadArtistLogoAsync;
         ArtistDetail.PlaylistsLoader = LoadArtistPlaylistsAsync;

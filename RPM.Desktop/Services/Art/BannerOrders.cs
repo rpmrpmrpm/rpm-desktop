@@ -37,8 +37,10 @@ public sealed record BannerOrder(IReadOnlyList<string> Urls, string? Chosen, boo
 internal static partial class BannerOrders
 {
     /// <summary>What the stored orders were produced by. Increase this when the ranking changes in a way that
-    /// should reach artists already ranked. Everything older is thrown away and ranked again.</summary>
-    private const int Version = 1;
+    /// should reach artists already ranked, or when older files can hold orders that are wrong. Everything
+    /// older is thrown away and ranked again. A version 1 file can hold an order or a photograph from a
+    /// partial artwork answer; version 2 holds neither.</summary>
+    private const int Version = 2;
 
     /// <summary>Where the file lives. It can be set, so that tests write somewhere of their own. The
     /// alternative would be a test that edits the user's own store.</summary>
@@ -80,7 +82,9 @@ internal static partial class BannerOrders
     }
 
     /// <summary>Writes down the photograph that actually arrived, so the next opening goes straight to it
-    /// rather than walking the order again.</summary>
+    /// rather than walking the order again. It is written only beside an order that is kept. The banner does
+    /// not keep an order from a partial artwork answer (HomeView.LoadFaceAsync), and the photograph drawn
+    /// from that order must not stand on every later launch either.</summary>
     public static void Chose(string artist, string url)
     {
         if (string.IsNullOrWhiteSpace(artist) || string.IsNullOrWhiteSpace(url))
@@ -92,11 +96,10 @@ internal static partial class BannerOrders
             if (Read() is not { MayWrite: true, Value: { } stored })
                 return;
 
-            var was = stored.Artists.GetValueOrDefault(Key(artist));
-            if (was?.Chosen == url)
-                return;   // Nothing to write. A write touches the disk.
+            if (stored.Artists.GetValueOrDefault(Key(artist)) is not { } was || was.Chosen == url)
+                return;   // No kept order, or nothing to write. A write touches the disk.
 
-            stored.Artists[Key(artist)] = new BannerOrder(was?.Urls ?? [url], url, was?.Ranked ?? false);
+            stored.Artists[Key(artist)] = was with { Chosen = url };
             Write(stored);
         }
     }

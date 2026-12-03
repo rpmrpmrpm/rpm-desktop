@@ -82,10 +82,8 @@ public sealed partial class PegasusChrome
 
     private int _artistFacesOut;
 
-    /// <summary>Photographs already fetched, by act name: the cut-down bytes, or null for an act the
-    /// catalogues have no photograph of. Kept across builds so a visit after an import does not fetch every
-    /// face again.</summary>
-    private readonly Dictionary<string, byte[]?> _artistFaces = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Photographs already fetched, by act name. See <see cref="ArtistFaceStore"/>.</summary>
+    private readonly ArtistFaceStore _artistFaces = new(ArtistFacesKept);
 
     /// <summary>The alphabet down the right edge, and the one stop the remote has on it. Built once, in
     /// <see cref="BuildArtistLadder"/>.</summary>
@@ -179,7 +177,7 @@ public sealed partial class PegasusChrome
         // A photograph already fetched on an earlier visit, or known not to exist.
         if (compilations)
             card.Face = FaceState.None;
-        else if (_artistFaces.TryGetValue(act.Name, out var bytes))
+        else if (_artistFaces.TryGet(act.Name, out var bytes))
         {
             card.PictureBytes = bytes;
             card.Face = bytes is null ? FaceState.None : FaceState.Shown;
@@ -314,9 +312,17 @@ public sealed partial class PegasusChrome
     {
         card.Face = FaceState.Asking;
         _artistFacesOut++;
+        var ask = _artistFaces.Start(card.Name);
         try
         {
             var chosen = await ArtistPortraits.SquareAsync(card.Name, card.FirstRecord);
+            if (!_artistFaces.Current(ask))
+            {
+                // The act was chosen again while this load ran. The pump asks again.
+                card.Face = FaceState.NotAsked;
+                return;
+            }
+
             if (!chosen.Answers(out var url, out _))
             {
                 card.Face = FaceState.Failed;
@@ -325,12 +331,18 @@ public sealed partial class PegasusChrome
 
             if (url is null)
             {
-                KeepArtistFace(card.Name, null);
+                _artistFaces.Keep(ask, null);
                 NoArtistFace(card);
                 return;
             }
 
             var picture = await ArtistPortraits.PictureAsync(url);
+            if (!_artistFaces.Current(ask))
+            {
+                card.Face = FaceState.NotAsked;
+                return;
+            }
+
             if (!picture.Answers(out var portrait, out _))
             {
                 card.Face = FaceState.Failed;
@@ -339,12 +351,12 @@ public sealed partial class PegasusChrome
 
             if (portrait is null)
             {
-                KeepArtistFace(card.Name, null);
+                _artistFaces.Keep(ask, null);
                 NoArtistFace(card);
                 return;
             }
 
-            KeepArtistFace(card.Name, portrait.Thumb);
+            _artistFaces.Keep(ask, portrait.Thumb);
 
             // Asked again after the whole answer was kept, a card on screen may already show this picture.
             var same = card.Picture is not null && ShownPicture.Same(card.PictureBytes, portrait.Thumb);
@@ -375,16 +387,21 @@ public sealed partial class PegasusChrome
     /// The act's photograph was chosen from a partial artwork answer, and the whole answer is kept now. The
     /// face kept for the act is dropped, and each card of the act is asked again: by <see cref="PumpArtistFaces"/>
     /// where it is on screen, and when it comes back where it is not. A card keeps the picture it shows until
-    /// the new one is decoded.
+    /// the new one is decoded. A card still asking finds that its ask is no longer current and asks again (see
+    /// <see cref="ArtistFaceStore"/>). The act's cards on an artist's page or a genre's page, and its row in
+    /// the search, are asked again too.
     /// </summary>
     private void RechooseArtistFaces(string artist)
     {
-        _artistFaces.Remove(artist);
+        _artistFaces.Rechosen(artist);
         foreach (var row in _artistRows)
             foreach (var card in row.Cards)
                 if (card.Face is FaceState.Shown or FaceState.Failed
                     && RPM.Fingerprint.Catalog.NameMatch.Same(card.Name, artist))
                     card.Face = FaceState.NotAsked;
+
+        RechooseActFaces(artist);
+        RechooseSearchFaces(artist);
     }
 
     /// <summary>The act has no photograph. A card asked again after the whole answer was kept may show one
@@ -395,13 +412,6 @@ public sealed partial class PegasusChrome
         card.PictureBytes = null;
         if (card.Picture is not null)
             card.Cross(null);
-    }
-
-    private void KeepArtistFace(string name, byte[]? bytes)
-    {
-        if (_artistFaces.Count >= ArtistFacesKept)
-            _artistFaces.Clear();
-        _artistFaces[name] = bytes;
     }
 
     /// <summary>

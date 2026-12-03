@@ -117,6 +117,13 @@
             <Image Source="{Binding Picture}" Stretch="UniformToFill"
                    Visibility="{Binding HasPicture, Converter={StaticResource BoolToVisible}}"/>
             <Rectangle Fill="{Binding Wash}"/>
+            <!-- The box as it was, over the new answer, while it fades out. See ArtistTile.Cross. -->
+            <Grid Opacity="{Binding LeavingOpacity}"
+                  Visibility="{Binding Leaving, Converter={StaticResource BoolToVisible}}">
+              <Rectangle Fill="{Binding LeavingGround}"/>
+              <Image Source="{Binding LeavingPicture}" Stretch="UniformToFill"/>
+              <Rectangle Fill="{Binding LeavingWash}"/>
+            </Grid>
             <Rectangle Fill="{Binding Ink}"/>
             <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="#FFFFFFFF"
                        MaxWidth="{Binding Metrics.NameRoom}"

@@ -52,8 +52,12 @@ public interface ICoverSearchApi
     /// result is still an answer. A partial grid is useful, and the person choosing a cover cannot act
     /// on which source failed. If the API itself does not answer, the result is
     /// <see cref="Asked{T}.Unanswered"/>. The window then says the search could not be completed,
-    /// rather than that there are no covers.</summary>
-    Task<Asked<CoverSearchResponse>> SearchAsync(CoverSearchQuery query, CancellationToken ct = default);
+    /// rather than that there are no covers.
+    ///
+    /// <para>The server can answer before every source has: a part, with one re-ask that brings the
+    /// whole answer (<see cref="Reply{T}.Later"/>). The window shows the part and adds what the whole
+    /// answer brings.</para></summary>
+    Task<Asked<Reply<CoverSearchResponse>>> SearchAsync(CoverSearchQuery query, CancellationToken ct = default);
 
     /// <summary>
     /// The picture itself, as bytes, or null when it cannot be had.

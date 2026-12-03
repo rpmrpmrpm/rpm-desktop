@@ -153,12 +153,34 @@ public sealed partial class PegasusArtistCard : INotifyPropertyChanged
     /// layer, over the card, the new one is put under it, and the leaving layer fades out.
     /// </summary>
     /// <param name="picture">The new photograph, decoded. Null: the card shows its letter.</param>
+    /// <remarks>A change that arrives during a fade is put on the card when the fade lands (see
+    /// <see cref="Common.CrossFades{T}"/>), unless the card's row has scrolled away by then and given back
+    /// its picture: the card then decodes its newest bytes when it comes back.</remarks>
     internal void Cross(ImageSource? picture)
+    {
+        if (_crossings.Start(picture))
+            BeginCross(picture);
+    }
+
+    private readonly Common.CrossFades<ImageSource?> _crossings = new();
+
+    private void BeginCross(ImageSource? picture)
     {
         LeavingPicture = _picture;
         LeavingFade.Set(1);
         Picture = picture;
-        LeavingFade.To(0, TimeSpan.FromMilliseconds(Common.FullerAnswer.Ms), () => LeavingPicture = null);
+        LeavingFade.To(0, TimeSpan.FromMilliseconds(Common.FullerAnswer.Ms), CrossLanded);
+    }
+
+    private void CrossLanded()
+    {
+        LeavingPicture = null;
+        if (!_crossings.Landed(out var next))
+            return;
+        if (_picture is null)
+            _crossings.Clear();
+        else
+            BeginCross(next);
     }
 
     private Common.Dissolve? _leavingFade;
@@ -395,13 +417,24 @@ internal sealed class ShelfCard
         _title.MaxWidth = Math.Max(0, width - (_badge is null ? 0 : badge + (5 * scale)));
     }
 
-    /// <summary>Puts the picture in the frame, over the stand-in.</summary>
+    /// <summary>The picture the frame shows, and which ask for it is the newest. An act's card is asked again
+    /// when the act is chosen again from the whole artwork answer.</summary>
+    internal Common.ShownPicture Shown { get; } = new();
+
+    /// <summary>Puts the picture in the frame, over the stand-in. A frame that shows a picture already fades
+    /// from it to this one (see <see cref="Common.PictureCross"/>).</summary>
     /// <param name="fade">Whether the picture fades in (<see cref="Common.PictureFade"/>), as a playlist
     /// folder's cover does. Every other picture is put in at once.</param>
     public void Show(ImageSource picture, bool fade = false)
     {
-        _art.Source = picture;
         _stand.Visibility = Visibility.Collapsed;
+        if (_art.Source is not null && !fade)
+        {
+            Common.PictureCross.Image(_art, picture);
+            return;
+        }
+
+        _art.Source = picture;
         if (fade)
             Common.PictureFade.In(_art);
     }

@@ -143,6 +143,11 @@ public sealed partial class PegasusChrome
     /// <summary>The photograph's bytes, for drawing it again at a new size.</summary>
     private byte[]? _artistPhotoBytes;
 
+    /// <summary>Whether the band's next draw puts a different photograph over one already shown, and so fades
+    /// from it (see <see cref="Common.PictureCross"/>). A draw for a new size of the same photograph does
+    /// not.</summary>
+    private bool _artistBandCrosses;
+
     // Building the page.
 
     private void BuildArtistPage(ArtistWallItem act, LibraryAlbumIndex.ArtistShelf shelf)
@@ -419,6 +424,7 @@ public sealed partial class PegasusChrome
             full = fetched;
         if (read != _artistPageRead)
             return;
+        _artistBandCrosses = _artistPhotoBytes is not null;
         _artistPhotoBytes = full ?? portrait.Thumb;
         _artistBandDrawnFor = default;   // a new photograph is drawn again at the same size
         DrawArtistBand();
@@ -469,7 +475,14 @@ public sealed partial class PegasusChrome
 
         if (read != _artistPageRead || draw != _artistBandDraw || drawn is null || _artistBandPhoto is null)
             return;
-        _artistBandPhoto.Source = PageHeaderArt.Show(drawn);
+        var shown = PageHeaderArt.Show(drawn);
+        if (_artistBandCrosses)
+        {
+            _artistBandCrosses = false;
+            Common.PictureCross.Image(_artistBandPhoto, shown);
+        }
+        else
+            _artistBandPhoto.Source = shown;
     }
 
     /// <summary>The act's logo, where the catalogues have one. It is drawn in the name's box and cut to
@@ -500,10 +513,39 @@ public sealed partial class PegasusChrome
         if (read != _artistPageRead || _artistLogo is null || _artistName is null)
             return;
 
-        _artistLogo.Source = mark;
-        _artistLogo.MaxHeight = tall > 0 ? Math.Min(cap, tall / raster) : cap;
-        _artistLogo.Visibility = Visibility.Visible;
-        _artistName.Visibility = Visibility.Collapsed;
+        // A logo that is shown, or fading in for another load of this page, stays (see LoadArtistPhotoAsync).
+        var logo = _artistLogo;
+        var title = _artistName;
+        if (logo.Visibility == Visibility.Visible)
+            return;
+        logo.MaxHeight = tall > 0 ? Math.Min(cap, tall / raster) : cap;
+
+        // A name that has not been laid out yet has not been seen: the logo takes its place at once.
+        if (title.ActualHeight <= 0)
+        {
+            logo.Source = mark;
+            logo.Visibility = Visibility.Visible;
+            title.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // A name on screen stays until the logo has been drawn, and then the two cross. Hiding the name in
+        // the step that gives the logo its source leaves the box empty for a frame, because an Image is
+        // drawn a frame after its source is set. This is the case when the logo arrives with the whole
+        // artwork answer after a partial one, or when the catalogue is slow.
+        logo.Opacity = 0;
+        logo.Visibility = Visibility.Visible;
+        await Common.ImageDrawn.SetAsync(logo, mark);
+        if (read != _artistPageRead || !ReferenceEquals(logo, _artistLogo))
+            return;
+
+        var over = TimeSpan.FromMilliseconds(Common.FullerAnswer.Ms);
+        new Common.Dissolve(logo, "pegasus logo").To(1, over);
+        new Common.Dissolve(title, "pegasus logo").To(0, over, () =>
+        {
+            title.Visibility = Visibility.Collapsed;
+            title.Opacity = 1;
+        });
     }
 
     /// <summary>The logo's tallest before the scale, for a logo that lands before the band has a
@@ -568,6 +610,7 @@ public sealed partial class PegasusChrome
         var service = App.Services.GetRequiredService<TrackInfoService>();
         string? article = null;
         (string Credit, string Title)? settling = null;
+        (string Credit, string Title)? articleFrom = null;
         foreach (var (credit, title, tracks) in records)
         {
             var dossier = service.Cached(credit, title);
@@ -590,6 +633,7 @@ public sealed partial class PegasusChrome
                 continue;
 
             article = dossier.ArtistArticle?.Extract is { Length: > 0 } prose ? prose : null;
+            articleFrom = (credit, title);
             break;
         }
 
@@ -607,6 +651,18 @@ public sealed partial class PegasusChrome
         if (read != _artistPageRead || (edit.Text ?? article) is not { } shown)
             return;
         ShowArtistAbout(shown, late: asking && _clock.Elapsed.TotalSeconds - _artistPageBuiltAt > LateAfter);
+
+        // The article came from a partial answer, and the whole answer may hold a different one. It replaces
+        // the text in place where it differs. The admin's text is never replaced.
+        if (edit.Text is not null || article is null || articleFrom is not { } from
+            || !service.Settling(from.Credit, from.Title))
+            return;
+        var fuller = await service.WholeAsync(from.Credit, from.Title);
+        if (read != _artistPageRead || fuller is null || !AboutTheAct(fuller, act)
+            || fuller.ArtistArticle?.Extract is not { Length: > 0 } better || better == article
+            || _artistAbout is not { } about || _artistAboutHost is not { } host)
+            return;
+        FullerAnswer.Paint(host, [about], () => ShowArtistAbout(better, late: false));
 
         // A dossier is about the act when the record was matched (so the act came from the record, not from
         // the name alone) and the catalogue credits the record to the act.
@@ -1241,20 +1297,53 @@ public sealed partial class PegasusChrome
         var first = act.Own.Select(f => shelf.AlbumFacts.TryGetValue(f, out var facts) ? facts.Album : null)
                            .FirstOrDefault(name => !string.IsNullOrWhiteSpace(name));
 
+        _actFaces.RemoveAll(face => !face.StillWanted());
+        var face = new ActFace(queue, place, card, act.Name, first, stillWanted);
+        _actFaces.Add(face);
+        LoadActFace(face);
+    }
+
+    /// <summary>One act's card on an artist's page or a genre's page, kept while its page is up so the card
+    /// can be asked again when the act is chosen again (see <see cref="RechooseActFaces"/>).</summary>
+    private sealed record ActFace(
+        PictureQueue Queue, CardPlace Place, ShelfCard Card, string Act, string? First, Func<bool> StillWanted);
+
+    /// <summary>The act cards of the pages that are up. Pruned of cards whose page has gone each time one is
+    /// added.</summary>
+    private readonly List<ActFace> _actFaces = [];
+
+    /// <summary>Reads and shows one act card's photograph. The card's newest ask is the only one that paints,
+    /// and a card that shows a photograph fades from it to a different one (see ShelfCard.Show).</summary>
+    private void LoadActFace(ActFace face)
+    {
+        var (queue, place, card, act, first, stillWanted) = face;
+        var asked = card.Shown.Ask();
         queue.Add(place, async () =>
         {
-            if (!stillWanted())
+            if (!stillWanted() || !card.Shown.IsLatest(asked))
                 return;
-            var chosen = await ArtistPortraits.SquareAsync(act.Name, first);
+            var chosen = await ArtistPortraits.SquareAsync(act, first);
             if (!stillWanted() || !chosen.Answers(out var url, out _) || url is null)
                 return;
             var picture = await ArtistPortraits.PictureAsync(url);
-            if (!stillWanted() || !picture.Answers(out var portrait, out _) || portrait is null)
+            if (!stillWanted() || !picture.Answers(out var portrait, out _) || portrait is null
+                || !card.Shown.Differs(asked, portrait.Thumb))
                 return;
             var bitmap = await RemoteImage.DecodeArtAsync(portrait.Thumb, CardDecodeEdgeFor(card.Edge));
-            if (stillWanted())
-                card.Show(bitmap);
+            if (!stillWanted() || !card.Shown.IsLatest(asked))
+                return;
+            card.Shown.Shows(portrait.Thumb);
+            card.Show(bitmap);
         });
+    }
+
+    /// <summary>The act was chosen again from the whole artwork answer. Its cards on the pages that are up ask
+    /// again, at the place they stand.</summary>
+    private void RechooseActFaces(string artist)
+    {
+        foreach (var face in _actFaces.ToList())
+            if (face.StillWanted() && RPM.Fingerprint.Catalog.NameMatch.Same(face.Act, artist))
+                LoadActFace(face);
     }
 
     /// <summary>The width the page's content stands in: the screen less the side insets.</summary>
@@ -1421,6 +1510,7 @@ public sealed partial class PegasusChrome
         _artistColumn = null;
         _artistNameBox = null;
         _artistPhotoBytes = null;
+        _artistBandCrosses = false;
         _artistBandDrawnFor = default;
         _artistBandDraw++;
         _artistName = null;
