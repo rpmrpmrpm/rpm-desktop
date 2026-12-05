@@ -212,6 +212,37 @@ public class DecadeCanonTests
         Assert.Equal(["A/One.flac"], list);
     }
 
+    [Fact]
+    public void The_chart_takes_the_songs_of_its_own_ten_years_only()
+    {
+        var list = Compose([],
+        [
+            Track("Before", "B", "Last of the Seventies", 1979, plays: 9),
+            Track("First", "F", "First Year", 1980, plays: 5),
+            Track("Last", "L", "Last Year", 1989, plays: 7),
+            Track("After", "A", "First of the Nineties", 1990, plays: 9),
+            Track("Undated", "U", "No Year", 0, plays: 9),
+        ]);
+
+        Assert.Equal(["Last/Last Year.flac", "First/First Year.flac"], list);
+    }
+
+    [Fact]
+    public void The_shelf_groups_its_songs_by_decade()
+    {
+        var shelf = new DecadeShelf(
+        [
+            Track("A", "A", "One", 1989),
+            Track("B", "B", "Two", 1990),
+            Track("C", "C", "Three", 0),
+        ]);
+
+        Assert.Equal(["One"], shelf.SongsIn(1980).Select(song => song.Track.Title));
+        Assert.Equal(["Two"], shelf.SongsIn(1990).Select(song => song.Track.Title));
+        Assert.Empty(shelf.SongsIn(2000));
+        Assert.Throws<ArgumentOutOfRangeException>(() => shelf.SongsIn(1985));
+    }
+
     // ── keys and names ──
 
     [Theory]

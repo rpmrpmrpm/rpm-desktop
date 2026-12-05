@@ -142,23 +142,27 @@ public static partial class DecadeCanon
         var usedPaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var usedSongs = new HashSet<(string Artist, string Title)>();
 
+        // Each line of the canon folded once, as both loops below read every line.
+        var lines = new (IReadOnlyList<string> Artists, string Title)[canon.Count];
+        for (var i = 0; i < canon.Count; i++)
+            lines[i] = (ArtistKeys(canon[i].Artist), TitleKey(canon[i].Title));
+
         // The canon's own songs, so a stand-in does not take a song that a later line of the canon names.
         var named = new HashSet<(string, string)>();
-        foreach (var song in canon)
-            foreach (var artist in ArtistKeys(song.Artist))
-                named.Add((artist, TitleKey(song.Title)));
+        foreach (var (artists, title) in lines)
+            foreach (var artist in artists)
+                named.Add((artist, title));
 
-        foreach (var song in canon)
+        foreach (var (artists, title) in lines)
         {
             if (taken.Count >= most)
                 break;
 
-            var title = TitleKey(song.Title);
             if (title.Length == 0)
                 continue;
 
             // The whole credit first, then the main artist without the guests.
-            var (artist, tracks) = ArtistKeys(song.Artist)
+            var (artist, tracks) = artists
                 .Select(key => (key, tracks: shelf.ByArtist(key)))
                 .FirstOrDefault(found => found.tracks.Count > 0);
             if (tracks is null || usedSongs.Contains((artist, title)))
@@ -200,9 +204,8 @@ public static partial class DecadeCanon
 
         // "world_plays > 0", as the chart has always asked: zero is a song the world does not play, and null
         // is a song nobody has asked about yet. Neither is a chart entry.
-        var chart = shelf.Songs
-            .Where(t => InDecade(t.Track)
-                        && t.Track.WorldPlays > 0
+        var chart = shelf.SongsIn(decade)
+            .Where(t => t.Track.WorldPlays > 0
                         && (chartFolders is null || chartFolders.Contains(t.Track.Folder))
                         && !usedPaths.Contains(t.Track.RelativePath)
                         && !t.ArtistKeys.Any(artist => usedSongs.Contains((artist, t.TitleKey))))
@@ -222,20 +225,23 @@ public static partial class DecadeCanon
     // ── how a credit and a title are compared ──
 
     /// <summary>Where a guest list starts in a credit: "feat.", "ft.", "featuring" and "with".</summary>
-    private static readonly Regex Guests = new(
-        @"\s+(feat\.?|ft\.?|featuring|with)\s+.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"\s+(feat\.?|ft\.?|featuring|with)\s+.*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Guests();
 
     /// <summary>Anything in brackets: "(Remastered 2009)", "[Live]", and the "(I Can't Get No)" that some
     /// titles start with. It is removed on both sides, so the two still agree.</summary>
-    private static readonly Regex Bracketed = new(@"\([^)]*\)|\[[^\]]*\]", RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"\([^)]*\)|\[[^\]]*\]", RegexOptions.CultureInvariant)]
+    private static partial Regex Bracketed();
 
     /// <summary>A suffix after a spaced dash: "Song - 2011 Remaster", "Song - Single Version".</summary>
-    private static readonly Regex DashSuffix = new(@"\s+[-–—]\s+.*$", RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"\s+[-–—]\s+.*$", RegexOptions.CultureInvariant)]
+    private static partial Regex DashSuffix();
 
     /// <summary>Words in a title that mark another take of a song rather than the song as it is known.</summary>
-    private static readonly Regex VersionWords = new(
+    [GeneratedRegex(
         @"\b(live|demo|remix|mix|edit|instrumental|karaoke|acoustic|version|session|take|mono|unplugged)\b",
-        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex VersionWords();
 
     /// <summary>
     /// The keys a credit is found under: the whole credit, then the main artist without the guests. Both are
@@ -248,7 +254,7 @@ public static partial class DecadeCanon
             return [];
 
         var whole = FoldArtist(credit);
-        var main = FoldArtist(Guests.Replace(credit, ""));
+        var main = FoldArtist(Guests().Replace(credit, ""));
         return whole.Length == 0 ? []
             : main.Length == 0 || main == whole ? [whole]
             : [whole, main];
@@ -261,7 +267,7 @@ public static partial class DecadeCanon
         if (string.IsNullOrWhiteSpace(title))
             return "";
 
-        var bare = DashSuffix.Replace(Bracketed.Replace(title, " "), "");
+        var bare = DashSuffix().Replace(Bracketed().Replace(title, " "), "");
         var key = Fold(bare);
 
         // A title that is all brackets ("(Untitled)") keeps what is in them, so it is not an empty key.
@@ -275,10 +281,10 @@ public static partial class DecadeCanon
         if (string.IsNullOrWhiteSpace(title))
             return false;
 
-        foreach (Match part in Bracketed.Matches(title))
-            if (VersionWords.IsMatch(part.Value))
+        foreach (Match part in Bracketed().Matches(title))
+            if (VersionWords().IsMatch(part.Value))
                 return true;
-        return DashSuffix.Match(title) is { Success: true } suffix && VersionWords.IsMatch(suffix.Value);
+        return DashSuffix().Match(title) is { Success: true } suffix && VersionWords().IsMatch(suffix.Value);
     }
 
     private static string FoldArtist(string credit)
@@ -290,18 +296,28 @@ public static partial class DecadeCanon
                         .Replace("+", " and ", StringComparison.Ordinal));
     }
 
+    /// <summary>The letters and digits of a text in lower case, with accents taken off their letters.</summary>
     private static string Fold(string value)
-        => new([.. value.Normalize(NormalizationForm.FormD)
-                        .Where(char.IsLetterOrDigit)
-                        .Select(char.ToLowerInvariant)]);
+    {
+        // Decomposing (FormD) splits an accented letter into the letter and its accent, which the loop then
+        // drops. It changes nothing in plain ASCII, which most tags are, so that text is not decomposed.
+        var text = Ascii.IsValid(value) ? value : value.Normalize(NormalizationForm.FormD);
+        Span<char> folded = text.Length <= 256 ? stackalloc char[text.Length] : new char[text.Length];
+        var length = 0;
+        foreach (var c in text)
+            if (char.IsLetterOrDigit(c))
+                folded[length++] = char.ToLowerInvariant(c);
+        return new string(folded[..length]);
+    }
 }
 
 /// <summary>
 /// The collection as the decade lists read it: every song with its credit and title already folded, and an
-/// index by artist.
+/// index by artist and by decade.
 ///
 /// <para>Built once from one read of the track rows, and composed from many times: the pane and the push ask
-/// for every decade and every genre in it, and each of those is a pass over this, not a query.</para>
+/// for every decade and every genre in it, and each of those is a pass over this, not a query. A list's chart
+/// reads only the songs of its own decade, as there are more than a hundred lists.</para>
 /// </summary>
 public sealed class DecadeShelf
 {
@@ -313,6 +329,7 @@ public sealed class DecadeShelf
         bool IsVersion);
 
     private readonly Dictionary<string, List<Song>> _byArtist = new(StringComparer.Ordinal);
+    private readonly Dictionary<int, List<Song>> _byDecade = [];
 
     /// <summary>Folds every song once.</summary>
     public DecadeShelf(IEnumerable<DecadeTrack> tracks)
@@ -343,6 +360,11 @@ public sealed class DecadeShelf
                     _byArtist[key] = list = [];
                 list.Add(song);
             }
+
+            var decade = DecadeOf(track.Year);
+            if (!_byDecade.TryGetValue(decade, out var inDecade))
+                _byDecade[decade] = inDecade = [];
+            inDecade.Add(song);
         }
         Songs = songs;
     }
@@ -353,4 +375,16 @@ public sealed class DecadeShelf
     /// <summary>The songs credited to one folded artist key, or none.</summary>
     public IReadOnlyList<Song> ByArtist(string key)
         => _byArtist.TryGetValue(key, out var songs) ? songs : [];
+
+    /// <summary>The songs dated in the ten years that start at <paramref name="decade"/>, or none.</summary>
+    /// <param name="decade">The first year of the decade, which ends in 0.</param>
+    public IReadOnlyList<Song> SongsIn(int decade)
+    {
+        if (DecadeOf(decade) != decade)
+            throw new ArgumentOutOfRangeException(nameof(decade), decade, "A decade starts in a year that ends in 0.");
+        return _byDecade.TryGetValue(decade, out var songs) ? songs : [];
+    }
+
+    /// <summary>The first year of the decade a year is in. Rounds down, also below zero.</summary>
+    private static int DecadeOf(int year) => year - (((year % 10) + 10) % 10);
 }
