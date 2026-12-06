@@ -3553,7 +3553,55 @@
   </data>
   <data name="Rpm_Settings_General" xml:space="preserve">
     <value>General</value>
-    <comment>Phone settings page: tab with the app version, crash reports and the cover cache.</comment>
+    <comment>Phone settings page (iPhone and Android phone): tab with the language, downloads, startup and About cards.</comment>
+  </data>
+  <data name="Rpm_Settings_Language" xml:space="preserve">
+    <value>Language</value>
+    <comment>Phone settings page (iPhone and Android phone): heading of the General card that holds the app language and the description language.</comment>
+  </data>
+  <data name="Rpm_Settings_DescriptionLanguage" xml:space="preserve">
+    <value>Description language</value>
+    <comment>Phone settings page (iPhone and Android phone): label over the menu that picks the language of the Wikipedia texts on artist and album pages.</comment>
+  </data>
+  <data name="Rpm_Settings_CachedArtwork" xml:space="preserve">
+    <value>Cached artwork</value>
+    <comment>Phone settings page (iPhone and Android phone): label over the size of the kept covers, with a Clear key beside it.</comment>
+  </data>
+  <data name="Rpm_Settings_Startup" xml:space="preserve">
+    <value>Startup</value>
+    <comment>Phone settings page (iPhone and Android phone): heading of the General card with the opening sound and the first-run hints.</comment>
+  </data>
+  <data name="Rpm_Settings_Credits" xml:space="preserve">
+    <value>Credits</value>
+    <comment>Phone settings page (iPhone and Android phone): key in the About card that opens the acknowledgements.</comment>
+  </data>
+  <data name="Rpm_Settings_AppInterface" xml:space="preserve">
+    <value>App interface</value>
+    <comment>Phone settings page (iPhone and Android phone): heading of the Appearance card with the background, the button colours and night mode.</comment>
+  </data>
+  <data name="Rpm_Settings_ButtonColours" xml:space="preserve">
+    <value>Button colours</value>
+    <comment>Phone settings page (iPhone and Android phone): label over the colour bubbles that tint the app's buttons and cards.</comment>
+  </data>
+  <data name="Rpm_Settings_PlayerAndLibrary" xml:space="preserve">
+    <value>Player and library</value>
+    <comment>Phone settings page (iPhone and Android phone): heading of the Appearance card with cover corners, the visualizer, karaoke, disc art and the landscape player.</comment>
+  </data>
+  <data name="Rpm_Settings_Visualizer" xml:space="preserve">
+    <value>Visualizer</value>
+    <comment>Phone settings page (iPhone and Android phone): switch for the bars beside the player's cover that move with the music.</comment>
+  </data>
+  <data name="Rpm_Settings_DefaultDiscArt" xml:space="preserve">
+    <value>Default disc art</value>
+    <comment>Phone settings page (iPhone and Android phone): label over the menu that picks what spins for an album with no disc picture: a CD or a vinyl record.</comment>
+  </data>
+  <data name="Rpm_Settings_LandscapeView" xml:space="preserve">
+    <value>Landscape view</value>
+    <comment>Phone settings page (iPhone and Android phone): label over the Classic/Modern choice for the player with the phone on its side.</comment>
+  </data>
+  <data name="Rpm_Settings_HowToMatch" xml:space="preserve">
+    <value>How to match</value>
+    <comment>Phone settings page (iPhone and Android phone): label over the volume levelling menu: off, match albums, match tracks.</comment>
   </data>
   <data name="Rpm_Settings_Appearance" xml:space="preserve">
     <value>Appearance</value>
