@@ -473,6 +473,34 @@ public class MirrorLocationPlacesTests : IDisposable
     }
 
     [Fact]
+    public void A_rebuild_with_little_local_work_loses_to_the_full_database_although_it_was_written_last()
+    {
+        string Made(string name, int sounds, long noted)
+        {
+            var file = Path.Combine(_tmp, name);
+            Directory.CreateDirectory(_tmp);
+            using var c = new SqliteConnection($"Data Source={file};Pooling=False");
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText =
+                "CREATE TABLE track_sound (id INTEGER); CREATE TABLE library_meta (noted_utc_ticks INTEGER);" +
+                $"INSERT INTO library_meta VALUES ({noted});" +
+                string.Concat(Enumerable.Repeat("INSERT INTO track_sound VALUES (1);", sounds));
+            cmd.ExecuteNonQuery();
+            return file;
+        }
+
+        var full = Made("full.db", sounds: 40, noted: 1_000);
+        var rebuild = Made("rebuild.db", sounds: 3, noted: 2_000);
+        var close = Made("close.db", sounds: 30, noted: 3_000);
+
+        Assert.Equal(full, MirrorLocation.Newest([full, rebuild]));
+        Assert.Equal(full, MirrorLocation.Newest([rebuild, full]));
+        // With about the same work, the one written last is kept, as before.
+        Assert.Equal(close, MirrorLocation.Newest([full, close]));
+    }
+
+    [Fact]
     public void The_read_ahead_finds_the_database_where_the_switch_keeps_it()
     {
         Add(MirrorLocation.InFolder(_music), "A/B/01.flac");

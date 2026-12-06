@@ -151,11 +151,30 @@ public sealed partial class MirrorLocation
     /// written. So the database with the latest note is the one that was opened last. A database with no
     /// such note (an older build's, or one that cannot be read) cannot be compared that way, and then all
     /// of them are compared by the time their files were last written.</para>
+    ///
+    /// <para><b>A rebuild does not win on time.</b> An older build that loses the database setting makes a
+    /// new database in the music folder and fills it from a scan and the cloud. That copy is the one written
+    /// last, yet it lacks what only this computer made: the sounds, fingerprints, analyses, verdicts and
+    /// playlist entries (see <see cref="LocalWork"/>). A database holding less than half the local work of
+    /// another is not kept while that other one exists, however recently it was written.</para>
     /// </summary>
     internal static string Newest(IReadOnlyList<string> found)
     {
         if (found.Count == 1)
             return found[0];
+
+        var work = found.Select(LocalWork).ToList();
+        if (work.All(w => w is not null) && work.Max() is > 0 and var most)
+        {
+            var full = Enumerable.Range(0, found.Count).Where(i => work[i]!.Value * 2 >= most).ToList();
+            if (full.Count < found.Count)
+            {
+                Said.Line("db", "carry: a database with less than half the local work of another is set aside, however recently it was written");
+                if (full.Count == 1)
+                    return found[full[0]];
+                found = full.Select(i => found[i]).ToList();
+            }
+        }
 
         var notes = found.Select(LastNote).ToList();
         var marks = notes.All(n => n is not null)
@@ -185,6 +204,51 @@ public sealed partial class MirrorLocation
             using var cmd = connection.CreateCommand();
             cmd.CommandText = "SELECT MAX(noted_utc_ticks) FROM library_meta";
             return cmd.ExecuteScalar() is long ticks and > 0 ? ticks : null;
+        }
+        catch (SqliteException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The tables that hold what only this computer made, and that a scan and the cloud do not bring
+    /// back.</summary>
+    private static readonly string[] LocalWorkTables =
+        ["track_sound", "track_fingerprint", "track_analysis", "track_verdict", "pl_item"];
+
+    /// <summary>How many rows the database holds in <see cref="LocalWorkTables"/>, or null when it cannot be
+    /// read. A table it does not have counts as empty. Opened read-only: nothing in the file is
+    /// changed.</summary>
+    private static long? LocalWork(string database)
+    {
+        try
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder
+            {
+                DataSource = database,
+                Mode = SqliteOpenMode.ReadOnly,
+                Pooling = false,
+            }.ToString());
+            connection.Open();
+
+            var tables = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            using (var list = connection.CreateCommand())
+            {
+                list.CommandText = "SELECT name FROM sqlite_master WHERE type = 'table'";
+                using var reader = list.ExecuteReader();
+                while (reader.Read())
+                    tables.Add(reader.GetString(0));
+            }
+
+            long rows = 0;
+            foreach (var table in LocalWorkTables.Where(tables.Contains))
+            {
+                using var count = connection.CreateCommand();
+                count.CommandText = $"SELECT COUNT(*) FROM \"{table}\"";
+                rows += Convert.ToInt64(count.ExecuteScalar());
+            }
+
+            return rows;
         }
         catch (SqliteException)
         {
