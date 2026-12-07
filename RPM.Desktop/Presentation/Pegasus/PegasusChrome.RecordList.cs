@@ -134,6 +134,7 @@ public sealed partial class PegasusChrome
     /// <see cref="BuildRecord"/>, so the two pages read as one page.</summary>
     private void BuildListRecord(BrowseEntry entry, ListCoverDoor cover, List<LibraryTrack> rows, double scale)
     {
+        ClearRecordWash();   // a list's page keeps the background the pages are drawn on
         RecordBody.Children.Clear();
         RecordInfoPanel.Children.Clear();
         RecordBody.Spacing = 0;

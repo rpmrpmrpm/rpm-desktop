@@ -604,13 +604,61 @@ public sealed partial class PegasusChrome
         if (read != _recordRead || !RecordUp)
             return;
 
+        WashRecord(card, cover, held, read);
         RoomPalette?.Invoke(held);
+    }
+
+    /// <summary>
+    /// The page's ground, as the TV's record page lays it (TrackPage.kt, PageWash): the sleeve's leading
+    /// colour (<see cref="Common.GroundLead"/>) over the whole screen, and the sleeve over it blurred
+    /// until it is only its colours (<see cref="ArtScaler.RecordWashSigma"/>), at a quarter. The colour
+    /// is up at once; the picture follows when it has been blurred, off the UI thread, and is kept on the
+    /// card. A sleeve that gives no colour leaves the page on the background the pages are drawn on.
+    /// </summary>
+    private async void WashRecord(PegasusAlbumCard card, byte[]? cover, RoomColours colours, int read)
+    {
+        if (Common.GroundLead.Of(colours.Glow, colours.Tint) is not { } lead)
+            return;
+
+        RecordWashColour.Background = new SolidColorBrush(lead);
+        RecordWashArt.ImageSource = null;
+        RecordWash.Visibility = Visibility.Visible;
+
+        var wash = card.RecordWash;
+        if (wash is null && cover is { Length: > 0 } source)
+        {
+            wash = await Task.Run(() => ArtScaler.Wash(source, ArtScaler.RecordWashSigma));
+            card.RecordWash = wash;
+        }
+        if (wash is not { Length: > 0 } || read != _recordRead || !RecordUp)
+            return;
+
+        try
+        {
+            var bitmap = new BitmapImage();
+            await bitmap.SetSourceAsync(Common.BitmapBytes.Stream(wash));
+            if (read == _recordRead && RecordUp)
+                RecordWashArt.ImageSource = bitmap;
+        }
+        catch
+        {
+            // Not a picture the decoder knows. The colour alone is the page's ground.
+        }
+    }
+
+    /// <summary>Takes the wash down, for a page that is about to be built: the next record's colour comes
+    /// with its own reading, and a list's page has none.</summary>
+    private void ClearRecordWash()
+    {
+        RecordWash.Visibility = Visibility.Collapsed;
+        RecordWashArt.ImageSource = null;
     }
 
     // ── building it ──
 
     private void BuildRecord(PegasusAlbumCard card, List<LibraryTrack> rows, AlbumMeta meta, double scale)
     {
+        ClearRecordWash();
         RecordBody.Children.Clear();
         RecordInfoPanel.Children.Clear();
         RecordBody.Spacing = 0;

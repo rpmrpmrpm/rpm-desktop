@@ -1972,6 +1972,21 @@
     <Grid x:Name="RecordLayer" Visibility="Collapsed" Opacity="0"
           SizeChanged="RecordLayer_SizeChanged">
 
+      <!-- A record's page stands on its sleeve, as on the TV, the phone and the iPhone: the sleeve's
+           leading colour fills the screen (see GroundLead), and the sleeve lies over it blurred until
+           nothing in it can be made out, at a quarter (see PegasusChrome.WashRecord). It covers whatever
+           the pages are drawn on. A list's page has no wash and keeps that background. Under the shade
+           below, so the dimmer lines still read on a bright sleeve. The picture is a Border's background,
+           not an Image, so it is cropped to the screen. -->
+      <Grid x:Name="RecordWash" Visibility="Collapsed" IsHitTestVisible="False">
+        <Border x:Name="RecordWashColour"/>
+        <Border Opacity="0.25">
+          <Border.Background>
+            <ImageBrush x:Name="RecordWashArt" Stretch="UniformToFill"/>
+          </Border.Background>
+        </Border>
+      </Grid>
+
       <!-- The same light dark layer that the wall has, with exactly the same value: this screen REPLACES
            the wall and is not over it, so a second layer would make the room a shade darker every time an
            album was opened. -->

@@ -70,6 +70,12 @@ public static class ArtScaler
     /// edge. At that blur a sleeve stops being a sleeve and becomes its own colours.</summary>
     public const float WashSigma = 26f;
 
+    /// <summary>How hard a record page's wash is blurred (see PegasusChrome.WashRecord): about 15% of the edge,
+    /// nearly twice <see cref="WashSigma"/>, until nothing of the sleeve can be made out. The Android TV app's
+    /// record page uses the same share (Soft.RECORD_RADIUS, a box blur of 9 run three times on a 64 px
+    /// picture).</summary>
+    public const float RecordWashSigma = 48f;
+
     /// <summary>
     /// The sizes a wall's cover is DECODED at. These are not the sizes a thumb is cut to. The ladder is coarse. So a
     /// wall whose tiles change size, such as the library window's size slider or the visualizer's wall, crosses a few
@@ -641,7 +647,9 @@ public static class ArtScaler
     /// <para>Null when the picture will not decode. A wash is decoration. Every surface that asks for one is complete
     /// without it.</para>
     /// </summary>
-    public static byte[]? Wash(byte[] bytes)
+    /// <param name="bytes">The picture.</param>
+    /// <param name="sigma">How hard to blur, in pixels of a picture cut to <see cref="WashEdge"/>.</param>
+    public static byte[]? Wash(byte[] bytes, float sigma = WashSigma)
     {
         try
         {
@@ -674,10 +682,10 @@ public static class ArtScaler
             // The sigma is quoted for a full-size cut. A cover too small to reach WashEdge came through unscaled, so it
             // is blurred by proportionally less. If it were blurred by the full figure, a 120 px thumbnail would come
             // back as one flat colour, not as a soft picture of itself.
-            var sigma = WashSigma * Math.Max(info.Width, info.Height) / WashEdge;
+            var scaledSigma = sigma * Math.Max(info.Width, info.Height) / WashEdge;
             using var paint = new SKPaint
             {
-                ImageFilter = SKImageFilter.CreateBlur(sigma, sigma, SKShaderTileMode.Clamp),
+                ImageFilter = SKImageFilter.CreateBlur(scaledSigma, scaledSigma, SKShaderTileMode.Clamp),
             };
             surface.Canvas.DrawImage(image, 0, 0, new SKSamplingOptions(SKFilterMode.Linear), paint);
 
