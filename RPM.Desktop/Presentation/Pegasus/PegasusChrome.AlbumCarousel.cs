@@ -441,12 +441,60 @@ public sealed partial class PegasusChrome
         }
 
         if (!moved)
+        {
+            SayCarouselPace();
             return;
+        }
 
+        CountCarouselFrame();
         _carouselView.Position = _carouselAt;
         _carouselView.LettersAt = _lettersAt;
         _carouselView.Redraw();
         FrontChanged();
+    }
+
+    // ── the pace, for the diagnostic ring ──
+
+    /// <summary>The frames of the move under way: how many, when it started and when the last one came, the
+    /// longest wait between two, and the time the UI thread spent drawing them.</summary>
+    private int _paceFrames;
+    private long _paceStarted;
+    private long _paceLast;
+    private double _paceWorstGapMs;
+    private double _paceDrawMs;
+
+    /// <summary>One frame of a move. The time the carousel took to draw is read from the frame before, which
+    /// is the last one drawn.</summary>
+    private void CountCarouselFrame()
+    {
+        var now = System.Diagnostics.Stopwatch.GetTimestamp();
+        if (_paceFrames == 0)
+            _paceStarted = now;
+        else
+        {
+            _paceWorstGapMs = Math.Max(_paceWorstGapMs, System.Diagnostics.Stopwatch.GetElapsedTime(_paceLast, now).TotalMilliseconds);
+            _paceDrawMs += _carouselView?.LastFrameMs ?? 0;
+        }
+        _paceLast = now;
+        _paceFrames++;
+    }
+
+    /// <summary>A move has ended: one line on the ring with its frame rate, its longest gap and the average
+    /// drawing time, so a slow carousel can be measured in a Release build.</summary>
+    private void SayCarouselPace()
+    {
+        if (_paceFrames == 0)
+            return;
+        var seconds = System.Diagnostics.Stopwatch.GetElapsedTime(_paceStarted, _paceLast).TotalSeconds;
+        if (_paceFrames > 2 && seconds > 0)
+        {
+            RPM.Core.Diagnostics.Scope.Said("window",
+                $"album carousel: turn of {_paceFrames} frames in {seconds:0.00} s, {(_paceFrames - 1) / seconds:0} fps, "
+                + $"longest gap {_paceWorstGapMs:0} ms, drawing {_paceDrawMs / (_paceFrames - 1):0.0} ms a frame");
+        }
+        _paceFrames = 0;
+        _paceWorstGapMs = 0;
+        _paceDrawMs = 0;
     }
 
     /// <summary>Slows evenly to a stop: the curve's slope starts at 2 and falls in a straight line to 0. A

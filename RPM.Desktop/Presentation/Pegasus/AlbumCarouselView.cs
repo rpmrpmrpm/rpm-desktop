@@ -1,6 +1,11 @@
 using Microsoft.UI.Xaml.Controls;
 using SkiaSharp;
 using Windows.Foundation;
+#if RPM_WINUI
+using CarouselSurface = RPM.Desktop.Presentation.Common.SkiaGpuSurface;
+#else
+using CarouselSurface = RPM.Desktop.Presentation.Common.SkiaSurface;
+#endif
 
 namespace RPM.Desktop.Presentation.Pegasus;
 
@@ -16,6 +21,11 @@ namespace RPM.Desktop.Presentation.Pegasus;
 /// (<see cref="Into"/>). The same canvas blurs the covers under the letter wheel. Nothing in this class
 /// holds a decoded picture: it asks for each cover as it draws (<see cref="CoverAt"/>).</para>
 ///
+/// <para><b>Drawn by the graphics card on both heads.</b> On the WinUI head the canvas is
+/// <c>SkiaGpuSurface</c>, not <c>SkiaSurface</c>. The processor takes about 70 ms to draw one frame of this
+/// picture at 2560x1440, which is far too slow for a picture that moves on every frame. The Skia head's
+/// <c>SkiaSurface</c> already draws with the graphics card.</para>
+///
 /// <para><b>How a cover is placed</b>, as the TV's graphics layer places it: shrunk by its distance from the
 /// front, turned about its upright middle so that it faces the front cover (the right edge of a cover on the
 /// right comes nearer), seen through a camera <see cref="CameraShare"/> of the screen's height away, then
@@ -24,11 +34,15 @@ namespace RPM.Desktop.Presentation.Pegasus;
 /// </summary>
 internal sealed partial class AlbumCarouselView : Grid
 {
-    private readonly SkiaSurface _surface;
+    private readonly CarouselSurface _surface;
 
     public AlbumCarouselView()
     {
-        _surface = new SkiaSurface { Draw = Paint };
+#if RPM_WINUI
+        _surface = new CarouselSurface { Draw = Paint };
+#else
+        _surface = new CarouselSurface { Draw = TimedPaint };
+#endif
         Children.Add(_surface);
         IsHitTestVisible = false;
     }
@@ -56,8 +70,23 @@ internal sealed partial class AlbumCarouselView : Grid
     /// at.</summary>
     public double Sizing { get; set; } = 1;
 
-    /// <summary>Asks for a repaint. See <see cref="SkiaSurface.Redraw"/>.</summary>
+    /// <summary>Asks for a repaint. See <see cref="CarouselSurface.Redraw"/>.</summary>
     public void Redraw() => _surface.Redraw();
+
+    /// <summary>How long the last frame took on the UI thread, in milliseconds. On the WinUI head this
+    /// includes the flush to the graphics card; on the Skia head it is the drawing calls only.</summary>
+#if RPM_WINUI
+    public double LastFrameMs => _surface.LastFrameMs;
+#else
+    public double LastFrameMs { get; private set; }
+
+    private void TimedPaint(SKCanvas canvas, Size size)
+    {
+        var started = System.Diagnostics.Stopwatch.GetTimestamp();
+        Paint(canvas, size);
+        LastFrameMs = System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+    }
+#endif
 
     // ── the figures: the TV's (AlbumCarousel.kt), shares of the screen so they hold at any size ──
 
