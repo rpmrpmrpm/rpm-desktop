@@ -103,15 +103,15 @@
            It hides the SWEARING and the DRUG NAMES, not the slurs. The slurs are always masked. It applies
            to every record, and the advisory flag in the file has no effect on it. The icon is an asterisk,
            because that is what the key does to a word. -->
-      <!-- Whether the words are placed by listening to the record, or shared out evenly across the line.
+      <!-- Karaoke, the same switch as the settings row "Karaoke lyrics".
 
-           When this is off, the words in a line are spread across it by how long each word is. This is
-           right most of the time, but it drifts on a held note, because an LRC file stamps lines and never
-           words. When this is on, a model reads the record itself and finds where each word is sung. That
-           needs a decode and a model while the music plays, so the user asks for it. A machine that cannot
-           keep up turns it off by itself after one line, rather than running behind the singer.
+           When this is on, the sung line lights word by word, and a model reads the record itself to find
+           where each word is sung. That needs a decode and a model while the music plays, so the user asks
+           for it. A machine that cannot keep up stops the model by itself after one line, rather than
+           running behind the singer; the words are then spread across the line by how long each word is.
+           When this is off, the sung line is lit all at once.
 
-           The icon is a microphone, because this switch decides whether anything listens to the record. -->
+           The icon is a microphone, because this is the karaoke key. -->
       <!-- Another sheet for this record, for when the one on screen has the wrong timing.
 
            A sheet whose words run early all the way through is not broken. It is the right words timed
@@ -135,8 +135,8 @@
               HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,52,0"
               Width="30" Height="30" Padding="0" MinWidth="0" MinHeight="0" CornerRadius="15"
               Background="#55000000" BorderBrush="#22FFFFFF" BorderThickness="1" Foreground="#E6FFFFFF"
-              ToolTipService.ToolTip="{loc:Str Key=Viz_AlignOff}"
-              AutomationProperties.Name="{loc:Str Key=Viz_AlignOff}">
+              ToolTipService.ToolTip="{loc:Str Key=Tv_SettingsKaraoke}"
+              AutomationProperties.Name="{loc:Str Key=Tv_SettingsKaraoke}">
         <TextBlock x:Name="AlignGlyph" Text="&#xf130;" FontFamily="{StaticResource PegasusPlayerFa}" FontSize="12"/>
       </Button>
 

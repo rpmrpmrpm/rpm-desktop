@@ -78,17 +78,6 @@ public sealed partial class PegasusPlayer : IPegasusSettings
         ApplyAlign();
     }
 
-    /// <inheritdoc/>
-    public bool KaraokeLyrics => App.Services.GetRequiredService<SettingsService>().KaraokeLyrics;
-
-    /// <inheritdoc/>
-    public void ToggleKaraokeLyrics()
-    {
-        var settings = App.Services.GetRequiredService<SettingsService>();
-        settings.KaraokeLyrics = !settings.KaraokeLyrics;
-        ApplyAlign();
-    }
-
     // ── a list that ends goes on as a mixtape: the Player section ──
     //
     // The same setting as the Sound settings page's, stored in the settings and read by the transport when a

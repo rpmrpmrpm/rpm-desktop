@@ -169,7 +169,6 @@ public sealed partial class SettingsService
         bool NormalizeClassical = false,
         bool MaskProfanity = false,
         bool AlignWords = false,
-        bool KaraokeLyrics = true,
         // Pegasus's player: the layout it shows, and the lyric key's choice.
         string? PegasusLayout = null,
         bool PegasusLyrics = false,
@@ -810,34 +809,23 @@ public sealed partial class SettingsService
     }
 
     /// <summary>
-    /// Whether the visualizer places lyric words by listening to the audio, rather than sharing the line
-    /// out evenly across them.
+    /// Karaoke: the sung line lights word by word as it is sung, and the words are placed by listening to
+    /// the audio. Off, the sung line is lit all at once. It is the TV's "Karaoke lyrics" switch, and like
+    /// the TV's it is for supporters (SupporterReach.MayAlignWords).
     ///
     /// <para>Off by default, and that is about the machine, not about taste. Placing words by listening
     /// means a model reads the record while it plays (see <see cref="LyricAlignment"/>). On a machine that
-    /// cannot keep up, it stops on its own after one line. But it should not be something every listener
-    /// pays for without asking. What it replaces is not nothing. The words are spread across the line by
-    /// how long each one is. That is right most of the time, and it drifts on a held note.</para>
+    /// cannot keep up, it stops on its own after one line, and the words are then spread across the line
+    /// by how long each one is. That is right most of the time, and it drifts on a held note.</para>
     ///
     /// <para>There is one switch for the whole app, not one per screen. A listener who wants this wants it
-    /// everywhere, and anything else that follows a lyric reads the same answer. Only the visualizer offers
-    /// it today.</para>
+    /// everywhere, and anything else that follows a lyric reads the same answer. Only Pegasus offers it
+    /// today.</para>
     /// </summary>
     public bool AlignWords
     {
         get => _model.AlignWords;
         set => Update(_model with { AlignWords = value }, notify: false);
-    }
-
-    /// <summary>
-    /// Whether the sung line lights word by word as it is sung. When it is off, the sung line is lit
-    /// all at once, and the words are not followed by ear either (see <see cref="AlignWords"/>), because
-    /// nothing would show what that measured. On by default. Pegasus offers it, as the TV does.
-    /// </summary>
-    public bool KaraokeLyrics
-    {
-        get => _model.KaraokeLyrics;
-        set => Update(_model with { KaraokeLyrics = value }, notify: false);
     }
 
     /// <summary>

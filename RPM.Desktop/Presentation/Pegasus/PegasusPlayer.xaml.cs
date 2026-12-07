@@ -941,8 +941,8 @@ public sealed partial class PegasusPlayer : UserControl
     /// scroll never loses its place.</para>
     /// </summary>
     /// <summary>
-    /// Turns measuring on and off. With it on, the timing of each word is measured from the recording. With it off,
-    /// each line's time is shared out across its words.
+    /// Turns karaoke on and off. With it on, the sung line lights word by word, and the timing of each word is measured
+    /// from the recording. With it off, the sung line is lit all at once.
     ///
     /// <para>It is kept in settings, not for the session, the same as the censor beside it. A listener who wants the
     /// words followed properly wants it on the next record too. Nothing is fetched again, and the sheet on screen
@@ -985,23 +985,18 @@ public sealed partial class PegasusPlayer : UserControl
         // The stored choice AND the standing. This is the one place the model can be turned on from. A supporter whose
         // support has run out still has the setting saying yes. So this checks the standing too, and the alignment is
         // turned off for them.
-        var settings = App.Services.GetRequiredService<SettingsService>();
-        var on = settings.AlignWords && Reach.MayAlignWords;
+        var on = App.Services.GetRequiredService<SettingsService>().AlignWords && Reach.MayAlignWords;
 
-        // With karaoke off, nothing shows where a word falls, so the model is not asked to listen. The key
-        // below still shows the stored choice, which comes back when karaoke is turned on again.
         if (_chrome is not null)
-        {
-            _chrome.Karaoke = settings.KaraokeLyrics;
-            _chrome.AlignWords = on && settings.KaraokeLyrics;
-        }
+            _chrome.AlignWords = on;
 
         AlignButton.Background = new SolidColorBrush(on
             ? Color.FromArgb(0xAA, 0x03, 0x71, 0xD0)
             : Color.FromArgb(0x55, 0x00, 0x00, 0x00));
         AlignButton.Foreground = new SolidColorBrush(Color.FromArgb(on ? (byte)0xFF : (byte)0xE6, 0xFF, 0xFF, 0xFF));
 
-        IconName.Set(AlignButton, Strings.Loc.Get(on ? "Viz_AlignOn" : "Viz_AlignOff"));
+        // One name in both states, the settings row's. The key's colour says whether it is on.
+        IconName.Set(AlignButton, Strings.Loc.Get("Tv_SettingsKaraoke"));
     }
 
     /// <summary>

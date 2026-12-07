@@ -36,19 +36,13 @@ public interface IPegasusSettings
     /// <summary>Turns the masking on or off.</summary>
     void ToggleMaskProfanity();
 
-    /// <summary>Whether each word is timed against the recording: the stored choice and the account's
-    /// standing together, as the lyric view applies it.</summary>
+    /// <summary>Karaoke: whether the sung line lights word by word, with each word timed against the
+    /// recording. The stored choice and the account's standing together, as the lyric view applies it.</summary>
     bool AlignWords { get; }
 
-    /// <summary>Turns the timing on or off. For an account that may not have it, shows why instead and
+    /// <summary>Turns karaoke on or off. For an account that may not have it, shows why instead and
     /// stores nothing, as the lyric view's key does.</summary>
     void ToggleAlignWords();
-
-    /// <summary>Whether the sung line lights word by word as it is sung.</summary>
-    bool KaraokeLyrics { get; }
-
-    /// <summary>Turns the word by word light on or off.</summary>
-    void ToggleKaraokeLyrics();
 
     /// <summary>Whether an album, a playlist or a single that ends goes on as a mixtape of songs like it.</summary>
     bool MixtapeAfter { get; }

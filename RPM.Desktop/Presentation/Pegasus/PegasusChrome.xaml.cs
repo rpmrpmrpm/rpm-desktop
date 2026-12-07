@@ -1009,7 +1009,8 @@ public sealed partial class PegasusChrome : UserControl
     }
 
     /// <summary>
-    /// Whether the words are placed by listening to the record, or shared out across the line.
+    /// Karaoke: whether the sung line lights word by word, with the words placed by listening to the record
+    /// (see <see cref="TickWords"/>). When it is off, the sung line is lit all at once.
     ///
     /// <para>This is the listener's own setting. It is kept in settings and handed down by the host. This
     /// control does not read it directly. That way there is one place that decides, and one place that
@@ -1037,12 +1038,6 @@ public sealed partial class PegasusChrome : UserControl
     }
 
     private bool _alignWords;
-
-    /// <summary>
-    /// Whether the sung line lights word by word (see <see cref="TickWords"/>), or all at once. The
-    /// listener's own setting, kept in settings and handed down by the host, as <see cref="AlignWords"/> is.
-    /// </summary>
-    public bool Karaoke { get; set; } = true;
 
     /// <summary>
     /// Which piece of the score is being sung (see <see cref="LyricScore"/>), or -1 before the first line.
@@ -1116,7 +1111,7 @@ public sealed partial class PegasusChrome : UserControl
         var letters = KaraokeLight.Letters(spans);
         if (_wordStrengths.Length < letters)
             _wordStrengths = new double[letters];
-        if (Karaoke)
+        if (_alignWords)
             KaraokeLight.Light(spans, pos, _wordStrengths, fades: false);
         else
             Array.Fill(_wordStrengths, 1.0, 0, letters);   // the whole line lit, as every other line is set flat
