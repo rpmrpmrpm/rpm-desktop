@@ -943,8 +943,10 @@
            so a user who knows that wall already knows this one.
 
            They are over the wall, not in a row above it, and they stay in place while it scrolls, in the
-           top right corner level with the back key in the top left. The covers run under them, and the
-           wall's own top padding is set to clear them at rest. See LayOutLibraryTop, which places both. -->
+           top right corner level with the back key in the top left. They are tool keys, as on the TV: the
+           search is a key with a magnifier that opens into the field while it has the keys or holds a
+           search (see ShapeSearchKey). The covers run under them, and the wall's own top padding is set
+           to clear them at rest. See LayOutLibraryTop, which places both. -->
       <StackPanel x:Name="LibraryTools" Orientation="Horizontal" Spacing="8"
                   HorizontalAlignment="Right" VerticalAlignment="Top">
 
@@ -1592,7 +1594,17 @@
               local:MouseKeys.Only="True" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="18,14,0,0"
               Style="{StaticResource PegasusTransportButton}" Content="&#xf053;" FontSize="14"
               ToolTipService.ToolTip="{loc:Str Key=Viz_LibraryBackHome}"
-              AutomationProperties.Name="{loc:Str Key=Viz_LibraryBackHome}"/>
+              AutomationProperties.Name="{loc:Str Key=Viz_LibraryBackHome}">
+        <!-- Over the wall and the artists list it is a tool key, shaped in code (ShapeLibraryBack). -->
+        <Button.Resources>
+          <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#2EFFFFFF"/>
+          <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#3DFFFFFF"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="#26FFFFFF"/>
+          <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="#26FFFFFF"/>
+          <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
+          <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF"/>
+        </Button.Resources>
+      </Button>
 
       <!-- ═══ the menu ═══ a panel down the left of home, over it as the mini player is, in the same
            glass: who the collection on screen belongs to (and a key to switch to another, where one is

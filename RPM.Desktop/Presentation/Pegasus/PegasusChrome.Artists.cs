@@ -456,6 +456,7 @@ public sealed partial class PegasusChrome
     private void ArtistsSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
         _artistsSearch = ArtistsSearch.Text ?? "";
+        ShapeSearchKey(ArtistsSearchBox, ArtistsSearchMark, ArtistsSearch, QueueScale);
 
         if (_artistsSearchSettle is null)
         {
@@ -474,7 +475,10 @@ public sealed partial class PegasusChrome
     }
 
     private void ArtistsSearch_FocusChanged(object sender, RoutedEventArgs e)
-        => _artistsSearchFocused = ArtistsSearch.FocusState != FocusState.Unfocused;
+    {
+        _artistsSearchFocused = ArtistsSearch.FocusState != FocusState.Unfocused;
+        ShapeSearchKey(ArtistsSearchBox, ArtistsSearchMark, ArtistsSearch, QueueScale);   // opens or folds
+    }
 
     // The order.
 
@@ -527,14 +531,10 @@ public sealed partial class PegasusChrome
     {
         _artistMetrics.Scale = scale;
 
-        ArtistsSearchBox.Width = LibrarySearchWidth * scale;
-        ArtistsSearchBox.Height = LibrarySearchHeight * scale;
-        ArtistsSearchBox.Padding = new Thickness(9 * scale, 0, 9 * scale, 0);
-        ArtistsSearchMark.FontSize = 12 * scale;
-        ArtistsSearch.FontSize = 13 * scale;
-        ArtistsSortButton.Width = 34 * scale;
-        ArtistsSortButton.Height = 28 * scale;
-        ArtistsSortButton.FontSize = 12 * scale;
+        ShapeSearchKey(ArtistsSearchBox, ArtistsSearchMark, ArtistsSearch, scale);
+        ArtistsSortButton.Width = ToolKeyWidth * scale;
+        ArtistsSortButton.Height = ToolKeyHeight * scale;
+        ArtistsSortButton.FontSize = ToolGlyph * scale;
         ArtistsEmpty.FontSize = 22 * scale;   // the TV's couch size for a screen's message
 
         var width = LibraryLayer.ActualWidth > 0 ? LibraryLayer.ActualWidth : Root.ActualWidth;
@@ -552,7 +552,7 @@ public sealed partial class PegasusChrome
         ArtistsLadderHost.Margin = new Thickness(0, WallTop, LadderEdge, LadderFoot);
         var ladder = _ladderLetters.Count > 0 ? _ladder.RestWidth : 0;
 
-        var room = width - (LibraryEdgeInset * 2) - LibraryScrollbarRoom - ladder - (ArtistGap * (columns - 1));
+        var room = width - (WallSideInset * 2) - ladder - (ArtistGap * (columns - 1));
         _artistMetrics.Edge = Math.Max(72, room / columns);
     }
 

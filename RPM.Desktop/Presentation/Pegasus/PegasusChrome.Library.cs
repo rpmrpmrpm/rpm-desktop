@@ -349,6 +349,14 @@ public sealed partial class PegasusChrome
     /// ends on the same line so the search field and the last cover in a row share a right edge.</summary>
     private const double LibraryScrollbarRoom = 16;
 
+    /// <summary>
+    /// The wall's inset at each side, and the corner keys' inset from the top and the sides. The scrollbar's
+    /// strip is shared out between the two sides, so the covers stand as far from the left edge as from the
+    /// right one. The back key in the top left and the tools in the top right stand this far from the top
+    /// and from their side, so they line up with the first and last cover of a row.
+    /// </summary>
+    private const double WallSideInset = LibraryEdgeInset + (LibraryScrollbarRoom / 2);
+
     /// <summary>Raised as the collection is shown and hidden. The HOST acts on it: the room behind has to
     /// be the bare room while this is up, and the keys that cycle compositions have nothing to say on a
     /// screen with no record on it, see PegasusPlayer.EffectiveView.</summary>
@@ -1655,8 +1663,8 @@ public sealed partial class PegasusChrome
     /// </summary>
     private void LayOutLibraryTop()
     {
-        // The tools on the back key's line: the key's middle, less half their height.
-        var toolsTop = CornerKeyTop + ((CornerKeySize - (LibrarySearchHeight * QueueScale)) / 2);
+        // The tools in the top right corner, as far from the top as from the side.
+        var toolsTop = WallSideInset;
 
         // What stands between the top of the screen and the first row of covers at rest.
         var wallTop = WallTop;
@@ -1666,18 +1674,16 @@ public sealed partial class PegasusChrome
         // Nothing stands under it, so no air is kept below it.
         PlaceMiniPlayer();
 
-        // The tools end where the COVERS end, not where the scroller does. The wall gives the scrollbar a
-        // strip of its own out of the viewport (see SizeLibrary), so the last cover in a row stops that
-        // much short of the scroller's own padding. A search field lined up with the scroller would stick
-        // out past the grid by exactly that strip. These tools are outside the scroller, so
-        // the strip has to be added by hand here.
-        LibraryTools.Margin =
-            new Thickness(0, toolsTop, LibraryEdgeInset + LibraryScrollbarRoom, 0);
+        // The tools end where the COVERS end, not where the scroller does: the rows are cut to leave the
+        // scrollbar's strip free (see SizeLibrary), half of it at each side, so the last cover in a row
+        // stops at the same inset from the right as the first starts from the left.
+        LibraryTools.Margin = new Thickness(0, toolsTop, WallSideInset, 0);
 
         // Less the room each card carries (see PegasusCardTemplate), so the covers stand at the inset
-        // and at the wall's top while the cards reach out over them.
+        // and at the wall's top while the cards reach out over them. The right side is left to the row's
+        // own width, which ends at the same inset.
         var room = CardRoomAround.Points;
-        LibraryScroll.Padding = new Thickness(LibraryEdgeInset - room, wallTop - room, LibraryEdgeInset - room, 28);
+        LibraryScroll.Padding = new Thickness(WallSideInset - room, wallTop - room, LibraryEdgeInset - room, 28);
 
         // …and the wall's bar starts level with its first row, as home's does. Asked again when the
         // scroller changes size, because the bar is a template part (see ScrollerBar).
@@ -1705,14 +1711,14 @@ public sealed partial class PegasusChrome
     /// </summary>
     private const double HomeTopPad = CornerKeyTop + CornerKeySize + CornerKeyTop;
 
-    /// <summary>Where the wall's first row of covers stands at rest: under the tools, which stand on the
-    /// back key's line (see LayOutLibraryTop). The cards' room reaches above it.</summary>
-    private double WallTop =>
-        CornerKeyTop + ((CornerKeySize - (LibrarySearchHeight * QueueScale)) / 2) + LibraryToolsRoom;
+    /// <summary>Where the wall's first row of covers stands at rest: under the tools, which stand in the
+    /// top right corner (see LayOutLibraryTop). The cards' room reaches above it.</summary>
+    private double WallTop => WallSideInset + LibraryToolsRoom;
 
-    /// <summary>The back key in the top left corner: how far down it stands and how tall it is (its
-    /// margin in the XAML, and PegasusTransportButton's size). Home and the wall start under its line, and
-    /// the wall's tools stand on it.</summary>
+    /// <summary>The key in the top left corner over home and the screens without tools: how far down it
+    /// stands and how tall it is (its margin in the XAML, and PegasusTransportButton's size). Home starts
+    /// under its line. Over the wall and the artists list it is a tool key instead (see
+    /// <see cref="ShapeLibraryBack"/>).</summary>
     private const double CornerKeyTop = 14;
     private const double CornerKeySize = 36;
 
@@ -1970,15 +1976,26 @@ public sealed partial class PegasusChrome
     /// each side itself.</summary>
     private const double HomeSideInset = LibraryEdgeInset - 16;
 
-    /// <summary>The tools' own strip and the air under it: the search field's height at the wall's text
-    /// scale, and 16 so the first row of covers is clear of it and not under its bottom
-    /// edge. The same scale <see cref="SizeLibraryTools"/> draws the field at.</summary>
-    private double LibraryToolsRoom => LibrarySearchHeight * QueueScale + 16;
+    /// <summary>The tools' own strip and the air under it: a tool key's height at the wall's text scale,
+    /// and 16 so the first row of covers is clear of it and not under its bottom edge. The same scale
+    /// <see cref="SizeLibraryTools"/> draws the keys at.</summary>
+    private double LibraryToolsRoom => ToolBoxHeight * QueueScale + 16;
 
-    /// <summary>The search field, before the scale. The sort and favourites keys are drawn to fit its
-    /// height.</summary>
-    private const double LibrarySearchWidth = 270;
-    private const double LibrarySearchHeight = 30;
+    /// <summary>
+    /// A tool key over the wall, before the scale: the search, the order and the favourites in the top
+    /// right corner, and the back key in the top left. The Android TV app's (Library.kt, ToolKey): a key
+    /// 51 by 42 in a box with a 1 point edge, a glyph of 18.
+    /// </summary>
+    private const double ToolKeyWidth = 51;
+    private const double ToolKeyHeight = 42;
+    private const double ToolBoxWidth = ToolKeyWidth + 2;
+    private const double ToolBoxHeight = ToolKeyHeight + 2;
+    private const double ToolGlyph = 18;
+
+    /// <summary>The search key opened into a field, before the scale, and the size of what is typed in it.
+    /// The TV's (SEARCH_WIDE, SEARCH_TEXT).</summary>
+    private const double SearchOpenWidth = 360;
+    private const double SearchText = 19;
 
     /// <summary>
     /// The mini player and the tiles at the size this window wants them.
@@ -2020,8 +2037,7 @@ public sealed partial class PegasusChrome
             RecutWall(columns);
         _wallColumns = columns;
 
-        var room = wall - (LibraryEdgeInset * 2) - LibraryScrollbarRoom
-                 - (LibraryGap * (columns - 1));
+        var room = wall - (WallSideInset * 2) - (LibraryGap * (columns - 1));
         var edge = Math.Max(72, room / columns);
 
         // One write for the whole wall, not one per record: see PegasusTileMetrics.
@@ -2039,22 +2055,83 @@ public sealed partial class PegasusChrome
         LoadLibraryArt();
     }
 
-    /// <summary>The search field, the sort and favourites keys, and the line that stands in for an empty
-    /// wall, at the wall's text scale. Their sizes are written only here; the markup states none.</summary>
+    /// <summary>The search key, the sort and favourites keys, the back key and the line that stands in for
+    /// an empty wall, at the wall's text scale. Their sizes are written only here; the markup states
+    /// none.</summary>
     private void SizeLibraryTools(double scale)
     {
-        LibrarySearchBox.Width = LibrarySearchWidth * scale;
-        LibrarySearchBox.Height = LibrarySearchHeight * scale;
-        LibrarySearchBox.Padding = new Thickness(9 * scale, 0, 9 * scale, 0);
-        LibrarySearchMark.FontSize = 12 * scale;
-        LibrarySearch.FontSize = 13 * scale;
+        ShapeSearchKey(LibrarySearchBox, LibrarySearchMark, LibrarySearch, scale);
 
-        LibrarySortButton.Width = LibraryFavoritesButton.Width = 34 * scale;
-        LibrarySortButton.Height = LibraryFavoritesButton.Height = 28 * scale;
-        LibrarySortButton.FontSize = 12 * scale;
-        LibraryFavoritesIcon.FontSize = 12 * scale;
+        LibrarySortButton.Width = LibraryFavoritesButton.Width = ToolKeyWidth * scale;
+        LibrarySortButton.Height = LibraryFavoritesButton.Height = ToolKeyHeight * scale;
+        LibrarySortButton.FontSize = ToolGlyph * scale;
+        LibraryFavoritesIcon.FontSize = ToolGlyph * scale;
 
         LibraryEmpty.FontSize = 22 * scale;   // the TV's couch size for a screen's message
+        ShapeLibraryBack();
+    }
+
+    /// <summary>
+    /// A search on the wall or the artists list, as the TV draws it (Library.kt, WallSearch): a tool key
+    /// with the magnifier while nothing is typed and the field does not have the keys, and the field,
+    /// <see cref="SearchOpenWidth"/> wide, while it has them or holds a search. The box opens to the left,
+    /// because the tools stand against the right edge.
+    ///
+    /// <para>The field is in the key all the time, over it and clear. So a press on the key and the remote
+    /// moving onto it both land in the field, and the key opens as the field takes the keys.</para>
+    /// </summary>
+    private static void ShapeSearchKey(Border box, TextBlock mark, TextBox field, double scale)
+    {
+        var open = field.FocusState != FocusState.Unfocused || !string.IsNullOrEmpty(field.Text);
+
+        box.Height = ToolBoxHeight * scale;
+        box.Width = (open ? SearchOpenWidth : ToolBoxWidth) * scale;
+        box.Padding = open ? new Thickness(13 * scale, 0, 13 * scale, 0) : new Thickness(0);
+        if (box.Child is Grid grid)
+            grid.ColumnSpacing = open ? 12 * scale : 0;
+
+        mark.FontSize = ToolGlyph * scale;
+        mark.HorizontalAlignment = open ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        mark.Foreground = new SolidColorBrush(open
+            ? Windows.UI.Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF)
+            : Windows.UI.Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF));
+        Grid.SetColumnSpan(mark, open ? 1 : 2);
+
+        field.FontSize = SearchText * scale;
+        field.Opacity = open ? 1 : 0;
+        Grid.SetColumn(field, open ? 1 : 0);
+        Grid.SetColumnSpan(field, open ? 1 : 2);
+    }
+
+    /// <summary>
+    /// The key in the top left corner. Over the wall and the artists list, which carry the tools, it is a
+    /// tool key in the corner opposite them, at the same inset and the same size. Everywhere else it is
+    /// the round key home starts under (<see cref="CornerKeyTop"/>, <see cref="CornerKeySize"/>), because
+    /// those screens start their content under its line.
+    /// </summary>
+    private void ShapeLibraryBack()
+    {
+        var scale = QueueScale;
+        if (_collection is CollectionScreen.Wall or CollectionScreen.Artists)
+        {
+            LibraryBackButton.Width = ToolBoxWidth * scale;
+            LibraryBackButton.Height = ToolBoxHeight * scale;
+            LibraryBackButton.CornerRadius = new CornerRadius(6);
+            LibraryBackButton.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
+            LibraryBackButton.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+            LibraryBackButton.BorderThickness = new Thickness(1);
+            LibraryBackButton.FontSize = ToolGlyph * scale;
+            LibraryBackButton.Margin = new Thickness(WallSideInset, WallSideInset, 0, 0);
+        }
+        else
+        {
+            LibraryBackButton.Width = LibraryBackButton.Height = CornerKeySize;
+            LibraryBackButton.CornerRadius = new CornerRadius(CornerKeySize / 2);
+            LibraryBackButton.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
+            LibraryBackButton.BorderThickness = new Thickness(0);
+            LibraryBackButton.FontSize = 14;
+            LibraryBackButton.Margin = new Thickness(18, CornerKeyTop, 0, 0);
+        }
     }
 
     /// <summary>The tile's side as the last layout worked it out, so the decode ladder has something to

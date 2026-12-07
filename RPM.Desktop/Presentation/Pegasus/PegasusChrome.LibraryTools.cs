@@ -68,6 +68,7 @@ public sealed partial class PegasusChrome
     private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e)
     {
         _librarySearch = LibrarySearch.Text ?? "";
+        ShapeSearchKey(LibrarySearchBox, LibrarySearchMark, LibrarySearch, QueueScale);
 
         _librarySearchSettle ??= CreateSearchSettleTimer();
         _librarySearchSettle.Stop();
@@ -93,7 +94,10 @@ public sealed partial class PegasusChrome
     }
 
     private void LibrarySearch_FocusChanged(object sender, RoutedEventArgs e)
-        => _librarySearchFocused = LibrarySearch.FocusState != FocusState.Unfocused;
+    {
+        _librarySearchFocused = LibrarySearch.FocusState != FocusState.Unfocused;
+        ShapeSearchKey(LibrarySearchBox, LibrarySearchMark, LibrarySearch, QueueScale);   // opens or folds
+    }
 
     /// <summary>Whether a field on the collection has the keys, so the host can leave the keyboard alone
     /// while somebody is typing into it. The drawer's own shelf answers the same question.</summary>
