@@ -51,6 +51,13 @@ namespace RPM.Desktop.Presentation.Pegasus;
 ///
 /// <para>The mouse works too: the wheel turns it a record a notch, a press on the front cover opens it, and a
 /// press on another cover turns that cover to the front.</para>
+///
+/// <para><b>The playlists too.</b> With the carousel chosen, the playlists screen turns the same way, through
+/// the lists and folders where it stands (see <see cref="PlaylistsRingChanged"/>). The two screens share one
+/// driver: where it stands, the turn and the covers read. Each screen has its own picture, card and stops in
+/// its own host (see <see cref="CarouselParts"/>), and <see cref="SeatCarousel"/> points the driver at the
+/// screen in front. On the playlists there is no letter wheel and no menu, and the card has no line of facts:
+/// OK opens the list's page, or opens the folder in place, and Back goes up again.</para>
 /// </summary>
 public sealed partial class PegasusChrome
 {
@@ -77,6 +84,20 @@ public sealed partial class PegasusChrome
     /// of facts. A held key passes seven records a second, and none of those is read.</summary>
     private static readonly TimeSpan FactsSettle = TimeSpan.FromMilliseconds(180);
 
+    /// <summary>One screen's carousel: its host, the picture, the card under the arc and the remote's two
+    /// stops. Built once for each screen that shows one (see <see cref="SeatCarousel"/>).</summary>
+    private sealed record CarouselParts(
+        Grid Host, AlbumCarouselView View, Border Card, StackPanel CardLines, TextBlock Title, TextBlock Artist,
+        TextBlock Facts, RemoteLine Stop, FrameworkElement StopBox, RemoteLine LettersStop, FrameworkElement LettersStopBox);
+
+    private CarouselParts? _wallCarousel;
+    private CarouselParts? _playlistsCarousel;
+
+    /// <summary>Whether the driver turns the playlists screen's carousel; otherwise it turns the wall's. The
+    /// fields below are that screen's parts.</summary>
+    private bool _ringIsPlaylists;
+
+    private Grid _carouselHost = null!;
     private AlbumCarouselView? _carouselView;
     private RemoteLine? _carouselKey;
     private FrameworkElement? _carouselKeyBox;
@@ -91,8 +112,44 @@ public sealed partial class PegasusChrome
     /// <summary>Whether the settings ask for the carousel (see <see cref="ApplyAlbumView"/>).</summary>
     private bool _carouselOn;
 
-    /// <summary>Whether the carousel is the wall on screen now.</summary>
-    private bool CarouselInFront => _carouselOn && WallInFront && _wallCards.Count > 0;
+    /// <summary>Whether a carousel is the screen in front now.</summary>
+    private bool CarouselInFront => _carouselOn && (_ringIsPlaylists ? PlaylistsInFront : WallInFront) && RingCount > 0;
+
+    /// <summary>Whether the playlists screen is in front.</summary>
+    private bool PlaylistsInFront => LibraryUp && !RecordUp && _collection == CollectionScreen.Playlists;
+
+    // ── what it turns through ──
+
+    /// <summary>The lists and folders where the playlists screen stands, in the order of its shelves, and
+    /// that place, by <see cref="_playlistsAt"/>.</summary>
+    private List<PlaylistsCard> _playlistRing = [];
+    private string? _playlistRingWhere;
+
+    /// <summary>The list or folder last in front on the playlists screen, by <see cref="RingKeyOf"/>.</summary>
+    private string? _playlistsFrontKey;
+
+    /// <summary>How many things the carousel seated turns through.</summary>
+    private int RingCount => _ringIsPlaylists ? _playlistRing.Count : _wallCards.Count;
+
+    /// <summary>What the thing at an endless place is known by: a record's folder, or a list's or folder's
+    /// own key. Its cover is kept under it.</summary>
+    private string RingKey(int slot)
+    {
+        var at = AlbumLetters.Wrap(slot, RingCount);
+        return _ringIsPlaylists ? RingKeyOf(_playlistRing[at]) : _wallCards[at].Folder;
+    }
+
+    private static string RingKeyOf(PlaylistsCard card) => card switch
+    {
+        FolderCard folder => "folder:" + folder.Place,
+        ListCard { Door: ListCoverDoor.Generated generated } => "generated:" + generated.Id,
+        ListCard { Door: ListCoverDoor.Kept kept } => "list:" + kept.NodeId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+        ListCard list => "named:" + list.Entry.Name,
+        _ => "",
+    };
+
+    /// <summary>The letters of the wheel on the carousel seated. The playlists have none.</summary>
+    private IReadOnlyList<WallLetter> RingLetters => _ringIsPlaylists ? [] : _letters;
 
     // ── where it stands ──
 
@@ -156,8 +213,9 @@ public sealed partial class PegasusChrome
     private int _frontReadAsk;
     private DispatcherQueueTimer? _factsTimer;
 
-    /// <summary>The record the card under the arc names now, so it is written only when that changes.</summary>
-    private PegasusAlbumCard? _cardShown;
+    /// <summary>The record, list or folder the card under the arc names now, so it is written only when that
+    /// changes.</summary>
+    private object? _cardShown;
 
     // ── the view: grid or carousel ──
 
@@ -170,7 +228,8 @@ public sealed partial class PegasusChrome
     private void ApplyAlbumView()
     {
         var carousel = App.Services.GetRequiredService<SettingsService>().PegasusAlbumCarousel;
-        if (carousel != _carouselOn)
+        var changed = carousel != _carouselOn;
+        if (changed)
         {
             _carouselOn = carousel;
             if (!carousel)
@@ -178,13 +237,18 @@ public sealed partial class PegasusChrome
         }
 
         if (carousel)
-            EnsureCarousel();
+            SeatCarousel(playlists: _collection == CollectionScreen.Playlists);
 
         // The grid's scroller is out of the tree while the carousel is shown: collapsed, its repeater realizes
-        // nothing, and it is seated again when it comes back (see LibraryScroll_SizeChanged).
+        // nothing, and it is seated again when it comes back (see LibraryScroll_SizeChanged). The playlists'
+        // shelves are hidden in the same way, and their covers are read only while they show.
         LibraryScreen.Visibility = carousel ? Visibility.Collapsed : Visibility.Visible;
         LibraryBottomFade.Visibility = carousel ? Visibility.Collapsed : Visibility.Visible;
+        PlaylistsScroll.Visibility = carousel ? Visibility.Collapsed : Visibility.Visible;
+        if (changed && !carousel && _playlistShelves.Count > 0)
+            QueuePlaylistCovers();
         ShowCarouselHost();
+        ShapeLibraryBack();
 
         var ordering = SavedLibraryOrdering();
         if (ordering != _libraryOrdering)
@@ -208,42 +272,92 @@ public sealed partial class PegasusChrome
         if (_carouselView is null)
             return;
 
-        _carouselView.Count = _wallCards.Count;
+        _carouselView.Count = RingCount;
         _carouselView.Position = _carouselAt;
-        _carouselView.Letters = [.. _letters.Select(l => l.Letter)];
+        _carouselView.Letters = [.. RingLetters.Select(l => l.Letter)];
         AskCarouselCovers();
         FrontChanged();
         _carouselView.Redraw();
     }
 
-    /// <summary>The carousel is in the tree while it is the view chosen and the wall has records; otherwise
-    /// the wall's line saying it is empty shows in its place.</summary>
-    private void ShowCarouselHost() =>
-        CarouselHost.Visibility = _carouselOn && _wallCards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>Builds the carousel into its host, once: the picture, the ground the mouse presses on, the
-    /// card under the arc, and the remote's two stops.</summary>
-    private void EnsureCarousel()
+    /// <summary>Each screen's carousel is in the tree while it is the view chosen and the screen has
+    /// something to turn through; otherwise the screen's line saying it is empty shows in its place.</summary>
+    private void ShowCarouselHost()
     {
-        if (_carouselView is not null)
+        CarouselHost.Visibility = _carouselOn && _wallCards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        PlaylistsCarouselHost.Visibility = _carouselOn && _playlistRing.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>
+    /// Points the driver at the wall's carousel or the playlists screen's, building that one on first use.
+    /// Where the other one stood is kept by its key, so each comes back on what was in front of it.
+    /// </summary>
+    private void SeatCarousel(bool playlists)
+    {
+        if (_carouselView is not null && _ringIsPlaylists == playlists)
             return;
 
-        _carouselView = new AlbumCarouselView { CoverAt = CarouselCoverAt };
-        CarouselHost.Children.Add(_carouselView);
+        CloseCarouselLetters();
+        StopCarouselTurn();
+        _ringIsPlaylists = playlists;
+        var parts = playlists
+            ? _playlistsCarousel ??= BuildCarousel(PlaylistsCarouselHost, withFacts: false)
+            : _wallCarousel ??= BuildCarousel(CarouselHost, withFacts: true);
+
+        _carouselHost = parts.Host;
+        _carouselView = parts.View;
+        _carouselCard = parts.Card;
+        _carouselCardLines = parts.CardLines;
+        _carouselTitle = parts.Title;
+        _carouselArtist = parts.Artist;
+        _carouselFacts = parts.Facts;
+        (_carouselKey, _carouselKeyBox) = (parts.Stop, parts.StopBox);
+        (_lettersKey, _lettersKeyBox) = (parts.LettersStop, parts.LettersStopBox);
+
+        // The covers in hand are the other screen's.
+        ForgetCarouselCovers();
+        PlaceRingFront(playlists ? _playlistsFrontKey : _carouselFrontFolder);
+    }
+
+    /// <summary>The carousel stands on the thing with this key, or on the first where it is gone.</summary>
+    private void PlaceRingFront(string? key)
+    {
+        var at = -1;
+        for (var i = 0; key is not null && i < RingCount; i++)
+        {
+            if (string.Equals(RingKey(i), key, StringComparison.OrdinalIgnoreCase))
+            {
+                at = i;
+                break;
+            }
+        }
+        _carouselAt = _carouselGoing = Math.Max(at, 0);
+        _cardShown = null;
+    }
+
+    /// <summary>Builds one screen's carousel into its host: the picture, the ground the mouse presses on, the
+    /// card under the arc, and the remote's two stops.</summary>
+    /// <param name="withFacts">Whether the card has its third line, the record's facts.</param>
+    private CarouselParts BuildCarousel(Grid host, bool withFacts)
+    {
+        var view = new AlbumCarouselView();
+        view.CoverAt = slot => ReferenceEquals(view, _carouselView) ? CarouselCoverAt(slot) : null;
+        host.Children.Add(view);
 
         // A canvas takes no pointer on either head (see SkiaSurface), so a transparent ground over it does.
         var ground = new Border { Background = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0)) };
         ground.Tapped += CarouselGround_Tapped;
         ground.PointerWheelChanged += CarouselGround_PointerWheelChanged;
-        CarouselHost.Children.Add(ground);
+        host.Children.Add(ground);
 
-        _carouselTitle = CardLine(FontWeights.SemiBold, Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
-        _carouselArtist = CardLine(FontWeights.Normal, Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF));
-        _carouselFacts = CardLine(FontWeights.Normal, Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF));
-        _carouselCardLines = new StackPanel { Children = { _carouselTitle, _carouselArtist, _carouselFacts } };
+        var title = CardLine(FontWeights.SemiBold, Color.FromArgb(0xF2, 0xFF, 0xFF, 0xFF));
+        var artist = CardLine(FontWeights.Normal, Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF));
+        var facts = CardLine(FontWeights.Normal, Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF));
+        facts.Visibility = withFacts ? Visibility.Visible : Visibility.Collapsed;
+        var lines = new StackPanel { Children = { title, artist, facts } };
 
         // The app's pale glass: #1FFFFFFF with a #26FFFFFF edge.
-        _carouselCard = new Border
+        var card = new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)),
             BorderBrush = new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)),
@@ -251,25 +365,27 @@ public sealed partial class PegasusChrome
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Top,
             IsHitTestVisible = false,
-            Child = _carouselCardLines,
+            Child = lines,
         };
-        CarouselHost.Children.Add(_carouselCard);
+        host.Children.Add(card);
 
-        (_carouselKey, _carouselKeyBox) = CarouselStop(
+        var (key, keyBox) = CarouselStop(
             press: OpenFrontRecord,
             menu: FrontRecordMenu);
-        (_lettersKey, _lettersKeyBox) = CarouselStop(
+        var (lettersKey, lettersKeyBox) = CarouselStop(
             press: JumpToLetter,
             menu: null);
-        _lettersKey.IsTabStop = false;   // a stop only while the wheel is open
-        _lettersKey.LostFocus += (_, _) =>
+        lettersKey.IsTabStop = false;   // a stop only while the wheel is open
+        lettersKey.LostFocus += (_, _) =>
         {
             // The focus going anywhere else (the sort key, a press of the mouse) closes the wheel, as on the TV.
-            if (CarouselLettersOpen && !ReferenceEquals(FocusedWithin(CarouselHost), _lettersKey))
+            if (CarouselLettersOpen && !ReferenceEquals(FocusedWithin(host), lettersKey))
                 CloseCarouselLetters();
         };
-        CarouselHost.Children.Add(_carouselKey);
-        CarouselHost.Children.Add(_lettersKey);
+        host.Children.Add(key);
+        host.Children.Add(lettersKey);
+
+        return new CarouselParts(host, view, card, lines, title, artist, facts, key, keyBox, lettersKey, lettersKeyBox);
 
         static TextBlock CardLine(Windows.UI.Text.FontWeight weight, Color ink) => new()
         {
@@ -312,7 +428,7 @@ public sealed partial class PegasusChrome
             || _carouselKeyBox is null || _lettersKeyBox is null)
             return;
 
-        var size = new Size(CarouselHost.ActualWidth, CarouselHost.ActualHeight);
+        var size = new Size(_carouselHost.ActualWidth, _carouselHost.ActualHeight);
         if (size.Width <= 0 || size.Height <= 0)
             return;
 
@@ -368,16 +484,20 @@ public sealed partial class PegasusChrome
     /// </summary>
     private void CarouselWallChanged()
     {
-        var front = _carouselFrontFolder;
-        CloseCarouselLetters();
-        StopCarouselTurn();
-        var kept = front is null
-            ? -1
-            : _wallCards.FindIndex(c => string.Equals(c.Folder, front, StringComparison.OrdinalIgnoreCase));
-        _carouselAt = _carouselGoing = Math.Max(kept, 0);
-        _cardShown = null;
+        _letters = AlbumLetters.For(
+            _wallCards, _libraryOrdering, c => new AlbumFacts(c.Name, c.Under ?? "", c.AddedAt, c.Year, c.Plays));
         _frontRead = null;
         _frontReadFolder = null;
+        ShowCarouselHost();
+
+        // The playlists' carousel is seated: the wall's front record is found again when the wall comes back
+        // (see SeatCarousel), and the covers in hand are the playlists'.
+        if (_ringIsPlaylists)
+            return;
+
+        CloseCarouselLetters();
+        StopCarouselTurn();
+        PlaceRingFront(_carouselFrontFolder);
 
         var root = Library.ShelfRoot ?? "";
         if (!string.Equals(root, _carouselCoversRoot, StringComparison.OrdinalIgnoreCase))
@@ -386,10 +506,31 @@ public sealed partial class PegasusChrome
             ForgetCarouselCovers();
         }
 
-        _letters = AlbumLetters.For(
-            _wallCards, _libraryOrdering, c => new AlbumFacts(c.Name, c.Under ?? "", c.AddedAt, c.Year, c.Plays));
+        if (_carouselOn)
+            SyncCarouselView();
+    }
 
+    /// <summary>
+    /// The playlists screen was built again where it stands (see <see cref="FillPlaylists"/>): the carousel
+    /// turns through its lists and folders, every shelf in order. A read of the same place keeps the one in
+    /// front; a folder opened starts on its first; Back out of a folder stands on the folder that was left.
+    /// </summary>
+    /// <param name="focusKey">The folder that was left, by <see cref="FolderCard.Place"/>, or null.</param>
+    private void PlaylistsRingChanged(IReadOnlyList<PlaylistsShelf> here, string? focusKey)
+    {
+        var where = string.Join("\u0003", _playlistsAt);
+        var front = focusKey is not null ? "folder:" + focusKey
+            : where == _playlistRingWhere ? _playlistsFrontKey
+            : null;
+        _playlistRingWhere = where;
+        _playlistRing = [.. here.SelectMany(s => s.Cards).Where(c => c is FolderCard or ListCard)];
+        _playlistsFrontKey = front;
         ShowCarouselHost();
+
+        if (!_ringIsPlaylists || _carouselView is null)
+            return;
+        StopCarouselTurn();
+        PlaceRingFront(front);
         if (_carouselOn)
             SyncCarouselView();
     }
@@ -618,9 +759,11 @@ public sealed partial class PegasusChrome
         {
             switch (direction)
             {
-                case FocusNavigationDirection.Up when _letters.Count > 0:
+                case FocusNavigationDirection.Up when RingLetters.Count > 0:
                     OpenCarouselLetters();
                     return _lettersKey;
+                case FocusNavigationDirection.Up or FocusNavigationDirection.Down when _ringIsPlaylists:
+                    return _carouselKey;   // no wheel, no tools and no menu on the playlists
                 case FocusNavigationDirection.Up:
                     return CanTakeFocus(LibrarySortButton) ? LibrarySortButton : next;
                 case FocusNavigationDirection.Down:
@@ -656,12 +799,13 @@ public sealed partial class PegasusChrome
     /// <summary>Where the focus belongs on the carousel: its stop over the front cover, once the wall has
     /// records.</summary>
     private Control? CarouselFocusTarget() =>
-        _carouselKey is not null && _wallCards.Count > 0 ? _carouselKey : null;
+        _carouselKey is not null && RingCount > 0 ? _carouselKey : null;
 
     // ── the record in front ──
 
+    /// <summary>The wall's record in front; null on the playlists.</summary>
     private PegasusAlbumCard? FrontCard() =>
-        _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap((int)Math.Round(_carouselAt), _wallCards.Count)];
+        _ringIsPlaylists || _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap((int)Math.Round(_carouselAt), _wallCards.Count)];
 
     /// <summary>The folder of the record last in front, so a wall filled again keeps it in front (see
     /// <see cref="CarouselWallChanged"/>).</summary>
@@ -670,20 +814,57 @@ public sealed partial class PegasusChrome
     /// <summary>The record that OK opens and the menu is about: the one the carousel is going to, which is the
     /// one in front once it stands.</summary>
     private PegasusAlbumCard? GoingCard() =>
-        _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap(_carouselGoing, _wallCards.Count)];
+        _ringIsPlaylists || _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap(_carouselGoing, _wallCards.Count)];
 
     /// <summary>OK on the front cover (or a press on it): its page, as a press on a tile of the grid opens
-    /// it.</summary>
+    /// it. On the playlists: a list's page, or a folder opened in place.</summary>
     private void OpenFrontRecord()
     {
+        if (_ringIsPlaylists)
+        {
+            switch (_playlistRing.Count == 0 ? null : _playlistRing[AlbumLetters.Wrap(_carouselGoing, _playlistRing.Count)])
+            {
+                case FolderCard folder:
+                    OpenPlaylistFolder(folder.Place);
+                    break;
+                case ListCard list:
+                    ShowListRecordAsync(list.Entry);
+                    break;
+            }
+            return;
+        }
+
         if (GoingCard() is { } card)
             ShowRecordAsync(card);
     }
 
     /// <summary>Writes the card under the arc when another record has come to the front, and starts the wait
-    /// before its tracks are read.</summary>
+    /// before its tracks are read. On the playlists the card names the list or folder and says what it
+    /// is.</summary>
     private void FrontChanged()
     {
+        if (_ringIsPlaylists)
+        {
+            if (_playlistRing.Count == 0)
+                return;
+            var item = _playlistRing[AlbumLetters.Wrap((int)Math.Round(_carouselAt), _playlistRing.Count)];
+            if (ReferenceEquals(item, _cardShown))
+                return;
+            _cardShown = item;
+            _playlistsFrontKey = RingKeyOf(item);
+            var (name, line) = item switch
+            {
+                FolderCard folder => (folder.Name, Strings.Loc.Get("Playlists_RowFolder")),
+                ListCard list => (list.Entry.Name, list.Line),
+                _ => ("", ""),
+            };
+            if (_carouselTitle is not null)
+                _carouselTitle.Text = name;
+            if (_carouselArtist is not null)
+                _carouselArtist.Text = line;
+            return;
+        }
+
         if (FrontCard() is not { } card || ReferenceEquals(card, _cardShown))
             return;
         _cardShown = card;
@@ -791,7 +972,7 @@ public sealed partial class PegasusChrome
     /// <summary>Up on the covers: the wheel opens on the stop of the record in front.</summary>
     private void OpenCarouselLetters()
     {
-        if (_carouselView is null || _lettersKey is null || _letters.Count == 0 || GoingCard() is not { } front)
+        if (_carouselView is null || _lettersKey is null || RingLetters.Count == 0 || GoingCard() is not { } front)
             return;
 
         StopCarouselTurn();
@@ -823,7 +1004,7 @@ public sealed partial class PegasusChrome
         CarouselLettersOpen = false;
         if (_lettersKey is not null)
         {
-            var hadFocus = ReferenceEquals(FocusedWithin(CarouselHost), _lettersKey);
+            var hadFocus = ReferenceEquals(FocusedWithin(_carouselHost), _lettersKey);
             _lettersKey.IsTabStop = false;
             if (hadFocus && _carouselKey is not null)
                 RemoteSearch.Give(_carouselKey);
@@ -873,8 +1054,8 @@ public sealed partial class PegasusChrome
         if (CloseCarouselLetters())
             return;
 
-        var size = new Size(CarouselHost.ActualWidth, CarouselHost.ActualHeight);
-        var at = e.GetPosition(CarouselHost);
+        var size = new Size(_carouselHost.ActualWidth, _carouselHost.ActualHeight);
+        var at = e.GetPosition(_carouselHost);
         if (AlbumCarouselView.FrontRect(size).Contains(at))
         {
             OpenFrontRecord();
@@ -890,7 +1071,7 @@ public sealed partial class PegasusChrome
     private void CarouselGround_PointerWheelChanged(object sender, PointerRoutedEventArgs e)
     {
         e.Handled = true;
-        var delta = e.GetCurrentPoint(CarouselHost).Properties.MouseWheelDelta;
+        var delta = e.GetCurrentPoint(_carouselHost).Properties.MouseWheelDelta;
         if (delta == 0)
             return;
         var way = delta > 0 ? -1 : 1;
@@ -902,14 +1083,9 @@ public sealed partial class PegasusChrome
 
     // ── the pictures ──
 
-    /// <summary>The decoded cover of the record at an endless place, or null while it is not in.</summary>
-    private SKImage? CarouselCoverAt(int slot)
-    {
-        if (_wallCards.Count == 0)
-            return null;
-        var card = _wallCards[AlbumLetters.Wrap(slot, _wallCards.Count)];
-        return _carouselCovers.GetValueOrDefault(card.Folder);
-    }
+    /// <summary>The decoded cover of the thing at an endless place, or null while it is not in.</summary>
+    private SKImage? CarouselCoverAt(int slot) =>
+        RingCount == 0 ? null : _carouselCovers.GetValueOrDefault(RingKey(slot));
 
     /// <summary>
     /// The covers within <see cref="Ahead"/> records of where the carousel is going, nearest first: the ones not
@@ -918,19 +1094,19 @@ public sealed partial class PegasusChrome
     /// </summary>
     private void AskCarouselCovers()
     {
-        if (!_carouselOn || _carouselCoverEdge <= 0 || _wallCards.Count == 0)
+        if (!_carouselOn || _carouselCoverEdge <= 0 || RingCount == 0)
             return;
 
-        var count = _wallCards.Count;
-        var wanted = new List<string>((Ahead * 2) + 1);
+        var count = RingCount;
+        var wanted = new List<(string Key, int Slot)>((Ahead * 2) + 1);
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var d = 0; d <= Ahead && seen.Count < count; d++)
         {
             foreach (var slot in d == 0 ? new[] { _carouselGoing } : new[] { _carouselGoing + d, _carouselGoing - d })
             {
-                var folder = _wallCards[AlbumLetters.Wrap(slot, count)].Folder;
-                if (seen.Add(folder))
-                    wanted.Add(folder);
+                var key = RingKey(slot);
+                if (seen.Add(key))
+                    wanted.Add((key, slot));
             }
         }
 
@@ -945,32 +1121,56 @@ public sealed partial class PegasusChrome
             _carouselCovers.Remove(folder);
         }
 
-        foreach (var folder in wanted)
+        foreach (var (key, slot) in wanted)
         {
             if (_carouselReads.Count >= CoversAtOnce)
                 break;
-            if (_carouselCovers.ContainsKey(folder) || _carouselReads.ContainsKey(folder))
+            if (_carouselCovers.ContainsKey(key) || _carouselReads.ContainsKey(key))
                 continue;
-            ReadCarouselCoverAsync(folder, _carouselCoverEdge);
+            ReadCarouselCoverAsync(key, CoverReadAt(slot, _carouselCoverEdge), _carouselCoverEdge);
         }
+    }
+
+    /// <summary>
+    /// How the cover of the thing at an endless place is read: a record's from its folder, on a worker; a
+    /// list's or a folder's through the doors its card on the shelves draws through (see
+    /// <see cref="QueuePlaylistCovers"/>).
+    /// </summary>
+    private Func<CancellationToken, Task<byte[]?>> CoverReadAt(int slot, int edge)
+    {
+        if (!_ringIsPlaylists)
+        {
+            var folder = _wallCards[AlbumLetters.Wrap(slot, _wallCards.Count)].Folder;
+            return stop => Task.Run(async () =>
+                (await AlbumCovers.LoadForSquareAsync(folder, stop, edge)).Answers(out var bytes, out _) ? bytes : null, stop);
+        }
+
+        return _playlistRing[AlbumLetters.Wrap(slot, _playlistRing.Count)] switch
+        {
+            FolderCard folder => _ => FolderCoverAsync(folder),
+            ListCard { Door: ListCoverDoor.Generated g } => stop => GeneratedCover.SquareAsync(g.Id, stop),
+            ListCard { Door: ListCoverDoor.Kept k } => async stop =>
+                (await PlaylistCovers.MadeAsync(k.NodeId, k.Name, k.Cover, k.Shelf, stop)).Answers(out var drawn, out _)
+                    ? drawn.Cover
+                    : null,
+            _ => _ => Task.FromResult<byte[]?>(null),
+        };
     }
 
     /// <summary>One cover, read at <paramref name="edge"/> pixels and decoded off the drawing thread, cut square
     /// from its middle. Lands only if it is still wanted at that size; then the next one is asked for.</summary>
-    private async void ReadCarouselCoverAsync(string folder, int edge)
+    private async void ReadCarouselCoverAsync(string key, Func<CancellationToken, Task<byte[]?>> read, int edge)
     {
         var stop = new CancellationTokenSource();
-        _carouselReads[folder] = stop;
+        _carouselReads[key] = stop;
         SKImage? image = null;
         try
         {
-            image = await Task.Run(async () =>
-            {
-                return (await AlbumCovers.LoadForSquareAsync(folder, stop.Token, edge)).Answers(out var bytes, out _)
-                       && bytes is { Length: > 0 }
-                    ? DecodeSquare(bytes, edge)
-                    : null;
-            }, stop.Token);
+            var bytes = await read(stop.Token);
+            stop.Token.ThrowIfCancellationRequested();
+            image = bytes is { Length: > 0 }
+                ? await Task.Run(() => DecodeSquare(bytes, edge), stop.Token)
+                : null;
         }
         catch (OperationCanceledException)
         {
@@ -983,14 +1183,14 @@ public sealed partial class PegasusChrome
         }
 
         if (stop.IsCancellationRequested || edge != _carouselCoverEdge
-            || !_carouselReads.TryGetValue(folder, out var mine) || !ReferenceEquals(mine, stop))
+            || !_carouselReads.TryGetValue(key, out var mine) || !ReferenceEquals(mine, stop))
         {
             image?.Dispose();
             return;
         }
 
-        _carouselReads.Remove(folder);
-        _carouselCovers[folder] = image;
+        _carouselReads.Remove(key);
+        _carouselCovers[key] = image;
         _carouselView?.Redraw();
         AskCarouselCovers();
     }

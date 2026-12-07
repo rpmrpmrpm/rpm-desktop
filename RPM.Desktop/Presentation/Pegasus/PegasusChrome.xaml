@@ -1241,6 +1241,12 @@
                       ViewChanged="PageScroll_ViewChanged">
           <StackPanel x:Name="PlaylistsContent"/>
         </ScrollViewer>
+        <!-- The playlists as a carousel, when Album view is Carousel: the wall's carousel, turning through
+             the lists and folders where the screen stands. Built in code on first use (see
+             PegasusChrome.AlbumCarousel); in the tree only while it is the view chosen and there are
+             lists. -->
+        <Grid x:Name="PlaylistsCarouselHost" Visibility="Collapsed" Background="Black"
+              SizeChanged="CarouselHost_SizeChanged"/>
         <TextBlock x:Name="PlaylistsEmpty" Visibility="Collapsed"
                    Foreground="#99FFFFFF" TextWrapping="Wrap" TextAlignment="Center"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40,0,40,0"/>

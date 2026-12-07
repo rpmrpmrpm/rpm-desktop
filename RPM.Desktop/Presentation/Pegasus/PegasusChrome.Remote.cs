@@ -186,8 +186,10 @@ public sealed partial class PegasusChrome
             return AcrossTuner(from, direction, next);
 
         // The album wall as a carousel: Up opens its letters, Down the front record's menu, and Down from the
-        // tools comes back to it (see PegasusChrome.AlbumCarousel).
-        if (ReferenceEquals(screen.Area, LibraryLayer) && _collection == CollectionScreen.Wall && _carouselOn)
+        // tools comes back to it. The playlists' carousel keeps the focus on its covers (see
+        // PegasusChrome.AlbumCarousel).
+        if (ReferenceEquals(screen.Area, LibraryLayer) && _carouselOn
+            && _collection is CollectionScreen.Wall or CollectionScreen.Playlists)
             return AcrossCarousel(from, direction, next);
 
         // The artists list: the sort key's rule below, then its ladder of letters (see PegasusChrome.Artists).

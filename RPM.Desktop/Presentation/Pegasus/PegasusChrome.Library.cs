@@ -2112,7 +2112,8 @@ public sealed partial class PegasusChrome
     private void ShapeLibraryBack()
     {
         var scale = QueueScale;
-        if (_collection is CollectionScreen.Wall or CollectionScreen.Artists)
+        if (_collection is CollectionScreen.Wall or CollectionScreen.Artists
+            || (_collection == CollectionScreen.Playlists && _carouselOn))
         {
             LibraryBackButton.Width = ToolBoxWidth * scale;
             LibraryBackButton.Height = ToolBoxHeight * scale;

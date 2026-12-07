@@ -1042,8 +1042,8 @@ public sealed partial class PegasusChrome
         line.Change(settings);
 
         // The album wall's two rows: a wall up behind the menu takes the new view and order now, not on its
-        // next visit.
-        if (WallUp)
+        // next visit, and so do the playlists, which follow the same view.
+        if (WallUp || PlaylistsInFront)
             ApplyAlbumView();
 
         var shown = _shownSections[_settingsSection].Lines.Where(l => l.Shown?.Invoke(settings) ?? true).ToList();

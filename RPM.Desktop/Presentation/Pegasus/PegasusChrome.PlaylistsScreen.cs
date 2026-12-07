@@ -485,13 +485,15 @@ public sealed partial class PegasusChrome
 
         _playlistColumnsCut = 0;   // cut afresh at this screen's count
         SizePlaylists(QueueScale);
-        QueuePlaylistCovers();
+        if (!_carouselOn)
+            QueuePlaylistCovers();   // the carousel reads its own, at its size (see PegasusChrome.AlbumCarousel)
         ShowPlaylistsEmpty(_playlistShelves.Count == 0 ? "Viz_BrowseNoPlaylists" : null);
+        PlaylistsRingChanged(here, focusKey);
 
         // The cards the focus stood on are gone. With the remote in use it goes to the card of the folder
-        // that was left, or to the first of the new ones.
+        // that was left, or to the first of the new ones; on the carousel it stays on the front cover.
         if ((hadFocus || focusKey is not null) && _collection == CollectionScreen.Playlists)
-            FocusScreenLater(focusCard);
+            FocusScreenLater(_carouselOn ? CarouselFocusTarget() : focusCard);
 
         static string Described(PlaylistsCard card) => card switch
         {
@@ -636,9 +638,11 @@ public sealed partial class PegasusChrome
                 each.Size(card, scale);
     }
 
-    /// <summary>Where the focus starts on the playlists screen: its first card.</summary>
+    /// <summary>Where the focus starts on the playlists screen: its first card, or the front cover of its
+    /// carousel.</summary>
     private Control? PlaylistsFocusTarget() =>
-        _playlistShelves.Count > 0 && _playlistShelves[0].Cards.Count > 0 ? _playlistShelves[0].Cards[0].Card.Root : null;
+        _carouselOn ? CarouselFocusTarget()
+        : _playlistShelves.Count > 0 && _playlistShelves[0].Cards.Count > 0 ? _playlistShelves[0].Cards[0].Card.Root : null;
 
     /// <summary>Whether the screen has been read at least once: what the view's opening cover would wait on
     /// if the collection ever opened on it.</summary>

@@ -284,6 +284,7 @@ public sealed partial class PegasusChrome
             LegendScreen.Wall => _carouselOn
                 ? [(LegendSidewaysGlyph, "Tv_LegendTurn"), (LegendUpGlyph, "Tv_LegendLetters"), open, back]
                 : [move, open, heldMenu, back],
+            LegendScreen.Playlists when _carouselOn => [(LegendSidewaysGlyph, "Tv_LegendTurn"), open, back],
             LegendScreen.Search => [move, open, heldMenu, back],
             LegendScreen.Radio => [(LegendOkGlyph, "Tv_LegendTune"), heldMenu, (LegendRightGlyph, "Tv_LegendHoldModes"), back],
             LegendScreen.Artists => _ladderLetters.Count > 0

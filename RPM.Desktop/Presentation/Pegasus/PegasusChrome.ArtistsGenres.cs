@@ -250,6 +250,8 @@ public sealed partial class PegasusChrome
         var to = _trail[^1].Screen;
         var from = _collection;
         _collection = to;
+        if (to == CollectionScreen.Playlists)
+            ApplyAlbumView();   // the shelves or the carousel, as the settings say (see PegasusChrome.AlbumCarousel)
 
         LayOutLibraryTop();
         PaintLibraryBack();
