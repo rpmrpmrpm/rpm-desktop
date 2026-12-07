@@ -2788,10 +2788,6 @@
     <value>Hide explicit words</value>
     <comment>Row in Pegasus's settings panel: masks explicit words in the lyrics. The same setting as the lyric view's censor key.</comment>
   </data>
-  <data name="Viz_SettingsAlign" xml:space="preserve">
-    <value>Follow words by ear</value>
-    <comment>Row in Pegasus's settings panel: times each lyric word against the recording. Supporters only; the same setting as the lyric view's timing key.</comment>
-  </data>
   <data name="Viz_SettingOn" xml:space="preserve">
     <value>On</value>
     <comment>Value of a switch row in Pegasus's settings panel.</comment>
@@ -8945,14 +8941,6 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>None yet</value>
     <comment>Caption under a picture well (cover or disc) in the import queue's tag panel: where the record's picture is. The record has no such picture yet. 'Picture' is the implied subject (feminine in French and Spanish, 'Bild' in German).</comment>
   </data>
-  <data name="Viz_AlignOff" xml:space="preserve">
-    <value>Follow words by ear</value>
-    <comment>Tooltip of the word-timing button in the full-screen Pegasus lyric view while words are spread evenly across each line, so the next press measures them against the recording.</comment>
-  </data>
-  <data name="Viz_AlignOn" xml:space="preserve">
-    <value>Space words evenly</value>
-    <comment>Tooltip of the same button while words are timed against the recording, so the next press goes back to spreading them evenly across the line.</comment>
-  </data>
   <data name="Artists_Title" xml:space="preserve">
     <value>Artists</value>
     <comment>Heading over the library panel's Artists view.</comment>
@@ -12335,7 +12323,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
   </data>
   <data name="Tv_SettingsKaraoke" xml:space="preserve">
     <value>Karaoke lyrics</value>
-    <comment>Row in the Android TV app's settings, and a switch on the Profile page of the iPhone app: whether the sung lyric line lights word by word.</comment>
+    <comment>Row in the Android TV app's settings and in the desktop Pegasus settings panel, the name of the microphone key in desktop Pegasus's lyric view, and a switch on the Profile page of the iPhone app: whether the sung lyric line lights word by word.</comment>
   </data>
   <data name="Settings_MixtapeAfterHint" xml:space="preserve">
     <value>When an album, playlist or single ends, the music keeps going with similar songs from your collection.</value>
