@@ -44,6 +44,12 @@ public interface IPegasusSettings
     /// stores nothing, as the lyric view's key does.</summary>
     void ToggleAlignWords();
 
+    /// <summary>Whether the sung line lights word by word as it is sung.</summary>
+    bool KaraokeLyrics { get; }
+
+    /// <summary>Turns the word by word light on or off.</summary>
+    void ToggleKaraokeLyrics();
+
     /// <summary>Whether an album, a playlist or a single that ends goes on as a mixtape of songs like it.</summary>
     bool MixtapeAfter { get; }
 

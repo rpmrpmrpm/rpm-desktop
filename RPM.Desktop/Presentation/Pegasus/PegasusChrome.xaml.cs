@@ -1039,6 +1039,12 @@ public sealed partial class PegasusChrome : UserControl
     private bool _alignWords;
 
     /// <summary>
+    /// Whether the sung line lights word by word (see <see cref="TickWords"/>), or all at once. The
+    /// listener's own setting, kept in settings and handed down by the host, as <see cref="AlignWords"/> is.
+    /// </summary>
+    public bool Karaoke { get; set; } = true;
+
+    /// <summary>
     /// Which piece of the score is being sung (see <see cref="LyricScore"/>), or -1 before the first line.
     /// This is not always the piece the sheet's stamps point at.
     ///
@@ -1110,7 +1116,10 @@ public sealed partial class PegasusChrome : UserControl
         var letters = KaraokeLight.Letters(spans);
         if (_wordStrengths.Length < letters)
             _wordStrengths = new double[letters];
-        KaraokeLight.Light(spans, pos, _wordStrengths, fades: false);
+        if (Karaoke)
+            KaraokeLight.Light(spans, pos, _wordStrengths, fades: false);
+        else
+            Array.Fill(_wordStrengths, 1.0, 0, letters);   // the whole line lit, as every other line is set flat
 
         for (var k = 0; k < runs.Length && k < glyphs.Length && k < letters; k++)
         {

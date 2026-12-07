@@ -125,7 +125,7 @@ public sealed partial class PegasusAlbumCard : INotifyPropertyChanged, Services.
     internal PegasusChrome.RoomColours? Room { get; set; }
 
     /// <summary>The blurred sleeve this record's page stands on, worked out once and kept for the same
-    /// reason as <see cref="Room"/>; see PegasusChrome.WashRecord.</summary>
+    /// reason as <see cref="Room"/>; see PegasusChrome.WashPage.</summary>
     internal byte[]? RecordWash { get; set; }
 
     /// <summary>

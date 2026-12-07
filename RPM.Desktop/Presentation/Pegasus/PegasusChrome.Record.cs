@@ -604,7 +604,7 @@ public sealed partial class PegasusChrome
         if (read != _recordRead || !RecordUp)
             return;
 
-        WashRecord(card, cover, held, read);
+        WashPage(held, cover, read, card);
         RoomPalette?.Invoke(held);
     }
 
@@ -613,9 +613,11 @@ public sealed partial class PegasusChrome
     /// colour (<see cref="Common.GroundLead"/>) over the whole screen, and the sleeve over it blurred
     /// until it is only its colours (<see cref="ArtScaler.RecordWashSigma"/>), at a quarter. The colour
     /// is up at once; the picture follows when it has been blurred, off the UI thread, and is kept on the
-    /// card. A sleeve that gives no colour leaves the page on the background the pages are drawn on.
+    /// record's card. A list's page is washed the same way, from the picture behind its cover (see
+    /// PaintRoomFromList); it has no card, so its blur is made again on each opening. A picture that gives
+    /// no colour leaves the page on the background the pages are drawn on.
     /// </summary>
-    private async void WashRecord(PegasusAlbumCard card, byte[]? cover, RoomColours colours, int read)
+    private async void WashPage(RoomColours colours, byte[]? cover, int read, PegasusAlbumCard? card = null)
     {
         if (Common.GroundLead.Of(colours.Glow, colours.Tint) is not { } lead)
             return;
@@ -624,11 +626,12 @@ public sealed partial class PegasusChrome
         RecordWashArt.ImageSource = null;
         RecordWash.Visibility = Visibility.Visible;
 
-        var wash = card.RecordWash;
+        var wash = card?.RecordWash;
         if (wash is null && cover is { Length: > 0 } source)
         {
             wash = await Task.Run(() => ArtScaler.Wash(source, ArtScaler.RecordWashSigma));
-            card.RecordWash = wash;
+            if (card is not null)
+                card.RecordWash = wash;
         }
         if (wash is not { Length: > 0 } || read != _recordRead || !RecordUp)
             return;
@@ -647,7 +650,7 @@ public sealed partial class PegasusChrome
     }
 
     /// <summary>Takes the wash down, for a page that is about to be built: the next record's colour comes
-    /// with its own reading, and a list's page has none.</summary>
+    /// with its own reading, as a list's does.</summary>
     private void ClearRecordWash()
     {
         RecordWash.Visibility = Visibility.Collapsed;

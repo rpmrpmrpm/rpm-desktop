@@ -169,6 +169,7 @@ public sealed partial class SettingsService
         bool NormalizeClassical = false,
         bool MaskProfanity = false,
         bool AlignWords = false,
+        bool KaraokeLyrics = true,
         // Pegasus's player: the layout it shows, and the lyric key's choice.
         string? PegasusLayout = null,
         bool PegasusLyrics = false,
@@ -826,6 +827,17 @@ public sealed partial class SettingsService
     {
         get => _model.AlignWords;
         set => Update(_model with { AlignWords = value }, notify: false);
+    }
+
+    /// <summary>
+    /// Whether the sung line lights word by word as it is sung. When it is off, the sung line is lit
+    /// all at once, and the words are not followed by ear either (see <see cref="AlignWords"/>), because
+    /// nothing would show what that measured. On by default. Pegasus offers it, as the TV does.
+    /// </summary>
+    public bool KaraokeLyrics
+    {
+        get => _model.KaraokeLyrics;
+        set => Update(_model with { KaraokeLyrics = value }, notify: false);
     }
 
     /// <summary>

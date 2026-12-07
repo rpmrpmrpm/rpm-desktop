@@ -1974,8 +1974,8 @@
 
       <!-- A record's page stands on its sleeve, as on the TV, the phone and the iPhone: the sleeve's
            leading colour fills the screen (see GroundLead), and the sleeve lies over it blurred until
-           nothing in it can be made out, at a quarter (see PegasusChrome.WashRecord). It covers whatever
-           the pages are drawn on. A list's page has no wash and keeps that background. Under the shade
+           nothing in it can be made out, at a quarter (see PegasusChrome.WashPage). It covers whatever
+           the pages are drawn on. A list's page is washed the same way, from its cover. Under the shade
            below, so the dimmer lines still read on a bright sleeve. The picture is a Border's background,
            not an Image, so it is cropped to the screen. -->
       <Grid x:Name="RecordWash" Visibility="Collapsed" IsHitTestVisible="False">

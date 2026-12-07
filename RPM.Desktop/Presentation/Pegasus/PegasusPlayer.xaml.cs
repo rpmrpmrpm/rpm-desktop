@@ -985,10 +985,16 @@ public sealed partial class PegasusPlayer : UserControl
         // The stored choice AND the standing. This is the one place the model can be turned on from. A supporter whose
         // support has run out still has the setting saying yes. So this checks the standing too, and the alignment is
         // turned off for them.
-        var on = App.Services.GetRequiredService<SettingsService>().AlignWords && Reach.MayAlignWords;
+        var settings = App.Services.GetRequiredService<SettingsService>();
+        var on = settings.AlignWords && Reach.MayAlignWords;
 
+        // With karaoke off, nothing shows where a word falls, so the model is not asked to listen. The key
+        // below still shows the stored choice, which comes back when karaoke is turned on again.
         if (_chrome is not null)
-            _chrome.AlignWords = on;
+        {
+            _chrome.Karaoke = settings.KaraokeLyrics;
+            _chrome.AlignWords = on && settings.KaraokeLyrics;
+        }
 
         AlignButton.Background = new SolidColorBrush(on
             ? Color.FromArgb(0xAA, 0x03, 0x71, 0xD0)

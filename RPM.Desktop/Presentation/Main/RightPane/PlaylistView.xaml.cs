@@ -1064,35 +1064,15 @@ public sealed partial class PlaylistView : UserControl
         var blurb = Blurb(rows, smart);
         ShowArticle(smart);
 
-        // Ask for exactly the names that the sentence prints. The count at the end does not depend on
-        // this: asking for more names only moves artists from the "more" side of the total to the named
-        // side.
-        var featured = PlaylistFeatures.Of(rows.Select(row => row.Artist), FeaturedNamed);
-        if (featured.Named.Count == 0)
-        {
-            // A mood list whose songs credit nobody still has something to say: what it sounds like does
-            // not depend on the tags being filled in.
-            DetailFeaturing.Text = blurb ?? "";
-            DetailFeaturing.Visibility = blurb is null ? Visibility.Collapsed : Visibility.Visible;
-            DetailFeaturing.MaxLines = blurb is null ? 1 : smart?.Kind == SmartPlaylistKind.Decade ? 3 : 2;
-            return;
-        }
+        // A mood list whose songs credit nobody still has something to say: what it sounds like does not
+        // depend on the tags being filled in. The wording is shared with Pegasus's list page.
+        var about = ListAboutText.Of(blurb, rows.Select(row => row.Artist), FeaturedNamed);
+        DetailFeaturing.Text = about ?? "";
+        DetailFeaturing.Visibility = about is null ? Visibility.Collapsed : Visibility.Visible;
 
-        // The text names the first three artists, and every other artist is counted in "more".
-        var named = featured.Named.Take(FeaturedNamed).ToList();
-        var more = featured.Named.Count + featured.More - named.Count;
-
-        var names = string.Join(", ", named);
-        var featuring = more > 0
-            ? Loc.Format("Playlists_FeaturingMore", names, more)
-            : Loc.Format("Playlists_Featuring", names);
-
-        // The description comes first and the credits after it, on one line: what the list is matters
-        // more than who is on it, and a reader who wants the names reads on. Two lines are allowed when
-        // there is a description, because one line would cut off the names completely.
-        DetailFeaturing.Text = blurb is null ? featuring : $"{blurb} {featuring}";
+        // Two lines are allowed when there is a description, because one line would cut off the names
+        // completely. A decade's lead is longer still.
         DetailFeaturing.MaxLines = blurb is null ? 1 : smart?.Kind == SmartPlaylistKind.Decade ? 3 : 2;
-        DetailFeaturing.Visibility = Visibility.Visible;
     }
 
     /// <summary>

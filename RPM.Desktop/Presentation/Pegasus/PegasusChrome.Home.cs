@@ -386,7 +386,7 @@ public sealed partial class PegasusChrome
     {
         var back = _collection == CollectionScreen.Wall || IsArtistsGenres(_collection);
         var page = _collection is CollectionScreen.Artist or CollectionScreen.Genre;
-        LibraryBackButton.Content = back ? "\uf053" : "\uf078";   // chevron left; chevron down
+        LibraryBackButton.Content = back ? "\uf053" : "\uf0c9";   // chevron left; bars, the menu
         IconName.Set(LibraryBackButton, Strings.Loc.Get(
             page ? "Album_Back" : back ? "Viz_LibraryBackHome" : "Viz_Menu"));
         if (back)

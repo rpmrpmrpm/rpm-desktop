@@ -134,7 +134,7 @@ public sealed partial class PegasusChrome
     /// <see cref="BuildRecord"/>, so the two pages read as one page.</summary>
     private void BuildListRecord(BrowseEntry entry, ListCoverDoor cover, List<LibraryTrack> rows, double scale)
     {
-        ClearRecordWash();   // a list's page keeps the background the pages are drawn on
+        ClearRecordWash();   // the list's own comes with its cover's colours (see PaintRoomFromList)
         RecordBody.Children.Clear();
         RecordInfoPanel.Children.Clear();
         RecordBody.Spacing = 0;
@@ -230,6 +230,26 @@ public sealed partial class PegasusChrome
             Margin = new Thickness(0, 12 * scale, 0, 0),
         });
 
+        // ── what it is and who is on it ──
+        //
+        // A mood's sentence, then "Featuring" and the artists, as the main window's playlist page and the
+        // TV's list page say it (see ListAboutText). A list that names nobody and has no mood shows nothing.
+        var blurb = cover is ListCoverDoor.Generated { Id: var id }
+            ? Common.MoodBlurbText.For(id, rows.Select(t => t.Genre))
+            : null;
+        if (Common.ListAboutText.Of(blurb, rows.Select(t => t.Artist), ListAboutNamed) is { } about)
+            info.Children.Add(new TextBlock
+            {
+                Text = about,
+                FontSize = RecordPageText * scale,
+                Foreground = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF)),
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+                MaxLines = 4,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(0, 14 * scale, 0, 0),
+            });
+
         // ── the three keys ──
         //
         // The record page's round keys, as on the TV's list page: Shuffle, Play, and the list's menu (Shuffle,
@@ -260,6 +280,10 @@ public sealed partial class PegasusChrome
         // Capped off the column they stand in, as the record's titles are (see BuildRecord).
         list.SizeChanged += (_, e) => CapRecordTitles(titles, e.NewSize.Width, scale);
     }
+
+    /// <summary>How many artists the list's description names before it counts the rest, as the TV's
+    /// (PlaylistFeatures.NAMED) and the main window's playlist page do.</summary>
+    private const int ListAboutNamed = 3;
 
     /// <summary>
     /// The list's cover, through its door, onto the sleeve and onto the disc's label; and the room and the
@@ -300,8 +324,9 @@ public sealed partial class PegasusChrome
         }
     }
 
-    /// <summary>The room, and the disc's pressing, in the colours of the list's picture: the record path's
-    /// reader (VinylPressing.PaletteFromArt) on the pool, landed only on the opening that asked.</summary>
+    /// <summary>The room, the disc's pressing and the page's wash (<see cref="WashPage"/>), in the colours
+    /// of the list's picture: the record path's reader (VinylPressing.PaletteFromArt) on the pool, landed
+    /// only on the opening that asked.</summary>
     private async void PaintRoomFromList(byte[] cover, int read)
     {
         RoomColours colours;
@@ -318,6 +343,7 @@ public sealed partial class PegasusChrome
         if (read != _recordRead || !RecordUp)
             return;
 
+        WashPage(colours, cover, read);
         RoomPalette?.Invoke(colours);
         PressRecordDisc(colours.Tint);
     }
