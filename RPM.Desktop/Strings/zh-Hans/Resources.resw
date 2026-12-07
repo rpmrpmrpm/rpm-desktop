@@ -6671,10 +6671,6 @@
     <value>请在 Google Play 中管理你的订阅。</value>
     <comment>Desktop and web Settings, under Manage subscription: the account's support is paid through Google Play, so there is no Stripe page to open.</comment>
   </data>
-  <data name="Web_BetaSupporter" xml:space="preserve">
-    <value>支持者现在即可使用 rpm，无需代码。</value>
-    <comment>Web app beta code card, above the Become a supporter button: paying opens the closed beta.</comment>
-  </data>
   <data name="Cloud_UsageUnlimited" xml:space="preserve">
     <value>已使用 {0}（存储无限）</value>
     <comment>Cloud settings usage line for a supporter, who has no ceiling to show.</comment>
@@ -12809,14 +12805,6 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>请稍候！大型收藏的导入可能需要一些时间，不妨去喝杯咖啡，让 rpm 慢慢整理。</value>
     <comment>Setup wizard step 4, over the import's progress bar after ten seconds of importing.</comment>
   </data>
-  <data name="Web_BetaClosed" xml:space="preserve">
-    <value>rpm 正处于封闭测试阶段。你需要欢迎邮件中的代码。</value>
-    <comment>Web app sign-in card, in place of the sign-up link while sign-up is closed.</comment>
-  </data>
-  <data name="Web_BetaApply" xml:space="preserve">
-    <value>申请加入测试</value>
-    <comment>Web app sign-in card, a link to the beta form on the website.</comment>
-  </data>
   <data name="Web_LibraryEmpty" xml:space="preserve">
     <value>这里还没有内容。导入你的音乐后就会显示在这里。</value>
     <comment>Web app library pane, when the account has no tracks yet.</comment>
@@ -12861,15 +12849,6 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>多个不同的值</value>
     <comment>Web app tag panel, placeholder of a field whose value differs between the ticked tracks.</comment>
   </data>
-  <data name="Web_CodeTitle" xml:space="preserve">
-    <value>你的代码</value>
-  </data>
-  <data name="Web_CodeRefused" xml:space="preserve">
-    <value>此代码无效。如果它与欢迎邮件中的一致，请回复该邮件，我们会帮你解决。</value>
-  </data>
-  <data name="Web_CodeFailed" xml:space="preserve">
-    <value>无法验证你的代码，请重试。</value>
-  </data>
   <data name="Web_ImportClearDone" xml:space="preserve">
     <value>清除已完成</value>
   </data>
@@ -12913,9 +12892,6 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   </data>
   <data name="Web_DesktopDidNotOpen" xml:space="preserve">
     <value>rpm 未能打开，可能尚未安装。</value>
-  </data>
-  <data name="Web_DesktopFailed" xml:space="preserve">
-    <value>无法开始下载，请重试。</value>
   </data>
   <data name="Web_DesktopAppleSilicon" xml:space="preserve">
     <value>搭载 Apple 芯片的 Mac</value>

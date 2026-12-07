@@ -6671,10 +6671,6 @@
     <value>Gestiona tu suscripción en Google Play.</value>
     <comment>Desktop and web Settings, under Manage subscription: the account's support is paid through Google Play, so there is no Stripe page to open.</comment>
   </data>
-  <data name="Web_BetaSupporter" xml:space="preserve">
-    <value>Los colaboradores pueden usar rpm ya, sin código.</value>
-    <comment>Web app beta code card, above the Become a supporter button: paying opens the closed beta.</comment>
-  </data>
   <data name="Cloud_UsageUnlimited" xml:space="preserve">
     <value>{0} usados (almacenamiento ilimitado)</value>
     <comment>Cloud settings usage line for a supporter, who has no ceiling to show.</comment>
@@ -12809,14 +12805,6 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>¡Aguanta! Una colección grande puede tardar un rato en importarse, así que tómate un café mientras rpm lo archiva todo.</value>
     <comment>Setup wizard step 4, over the import's progress bar after ten seconds of importing.</comment>
   </data>
-  <data name="Web_BetaClosed" xml:space="preserve">
-    <value>rpm está en beta cerrada. Necesitas el código de tu correo de bienvenida.</value>
-    <comment>Web app sign-in card, in place of the sign-up link while sign-up is closed.</comment>
-  </data>
-  <data name="Web_BetaApply" xml:space="preserve">
-    <value>Solicitar la beta</value>
-    <comment>Web app sign-in card, a link to the beta form on the website.</comment>
-  </data>
   <data name="Web_LibraryEmpty" xml:space="preserve">
     <value>Aún no hay nada. Importa tu música y aparecerá aquí.</value>
     <comment>Web app library pane, when the account has no tracks yet.</comment>
@@ -12861,15 +12849,6 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>Valores distintos</value>
     <comment>Web app tag panel, placeholder of a field whose value differs between the ticked tracks.</comment>
   </data>
-  <data name="Web_CodeTitle" xml:space="preserve">
-    <value>Tu código</value>
-  </data>
-  <data name="Web_CodeRefused" xml:space="preserve">
-    <value>Ese código no funciona. Si coincide con tu correo de bienvenida, responde a ese correo y te ayudaremos.</value>
-  </data>
-  <data name="Web_CodeFailed" xml:space="preserve">
-    <value>No se pudo comprobar tu código. Inténtalo de nuevo.</value>
-  </data>
   <data name="Web_ImportClearDone" xml:space="preserve">
     <value>Quitar los terminados</value>
   </data>
@@ -12913,9 +12892,6 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
   </data>
   <data name="Web_DesktopDidNotOpen" xml:space="preserve">
     <value>rpm no se ha abierto. Puede que aún no esté instalado.</value>
-  </data>
-  <data name="Web_DesktopFailed" xml:space="preserve">
-    <value>No se pudo iniciar la descarga. Inténtalo de nuevo.</value>
   </data>
   <data name="Web_DesktopAppleSilicon" xml:space="preserve">
     <value>Mac con chip de Apple</value>

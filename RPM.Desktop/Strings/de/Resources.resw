@@ -6671,10 +6671,6 @@
     <value>Verwalte dein Abo in Google Play.</value>
     <comment>Desktop and web Settings, under Manage subscription: the account's support is paid through Google Play, so there is no Stripe page to open.</comment>
   </data>
-  <data name="Web_BetaSupporter" xml:space="preserve">
-    <value>Unterstützer können rpm schon jetzt nutzen, ohne Code.</value>
-    <comment>Web app beta code card, above the Become a supporter button: paying opens the closed beta.</comment>
-  </data>
   <data name="Cloud_UsageUnlimited" xml:space="preserve">
     <value>{0} belegt (unbegrenzter Speicher)</value>
     <comment>Cloud settings usage line for a supporter, who has no ceiling to show.</comment>
@@ -12809,14 +12805,6 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Gleich geschafft! Eine große Sammlung braucht etwas Zeit zum Importieren, also hol dir ruhig einen Kaffee, während rpm alles ablegt.</value>
     <comment>Setup wizard step 4, over the import's progress bar after ten seconds of importing.</comment>
   </data>
-  <data name="Web_BetaClosed" xml:space="preserve">
-    <value>rpm ist in einer geschlossenen Beta. Du brauchst den Code aus deiner Willkommensmail.</value>
-    <comment>Web app sign-in card, in place of the sign-up link while sign-up is closed.</comment>
-  </data>
-  <data name="Web_BetaApply" xml:space="preserve">
-    <value>Für die Beta bewerben</value>
-    <comment>Web app sign-in card, a link to the beta form on the website.</comment>
-  </data>
   <data name="Web_LibraryEmpty" xml:space="preserve">
     <value>Noch nichts da. Importiere deine Musik, dann erscheint sie hier.</value>
     <comment>Web app library pane, when the account has no tracks yet.</comment>
@@ -12861,15 +12849,6 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Unterschiedliche Werte</value>
     <comment>Web app tag panel, placeholder of a field whose value differs between the ticked tracks.</comment>
   </data>
-  <data name="Web_CodeTitle" xml:space="preserve">
-    <value>Dein Code</value>
-  </data>
-  <data name="Web_CodeRefused" xml:space="preserve">
-    <value>Dieser Code funktioniert nicht. Wenn er mit deiner Willkommensmail übereinstimmt, antworte auf diese Mail, dann helfen wir dir.</value>
-  </data>
-  <data name="Web_CodeFailed" xml:space="preserve">
-    <value>Dein Code konnte nicht geprüft werden. Bitte versuche es noch einmal.</value>
-  </data>
   <data name="Web_ImportClearDone" xml:space="preserve">
     <value>Erledigte entfernen</value>
   </data>
@@ -12913,9 +12892,6 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
   </data>
   <data name="Web_DesktopDidNotOpen" xml:space="preserve">
     <value>rpm wurde nicht geöffnet. Vielleicht ist es noch nicht installiert.</value>
-  </data>
-  <data name="Web_DesktopFailed" xml:space="preserve">
-    <value>Der Download konnte nicht gestartet werden. Bitte versuche es noch einmal.</value>
   </data>
   <data name="Web_DesktopAppleSilicon" xml:space="preserve">
     <value>Mac mit Apple-Chip</value>
