@@ -192,10 +192,18 @@ public sealed partial class PegasusChrome
         if (_shelf is not { } shelf)
             return;
 
-        var wanted = ArtistWall.SearchKey(_artistsSearch);
-        var shown = wanted.Length == 0
+        // Every word typed must be in the name, as in the search over the carousel (see PegasusChrome.WallFind).
+        var words = _artistsSearch.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+                                  .Select(ArtistWall.SearchKey)
+                                  .Where(word => word.Length > 0)
+                                  .ToArray();
+        var shown = words.Length == 0
             ? _artistCards
-            : _artistCards.Where(c => ArtistWall.SearchKey(c.Name).Contains(wanted, StringComparison.Ordinal)).ToList();
+            : _artistCards.Where(c =>
+            {
+                var name = ArtistWall.SearchKey(c.Name);
+                return words.All(word => name.Contains(word, StringComparison.Ordinal));
+            }).ToList();
 
         if (_artistOrdering != ArtistOrdering.Name)
         {
