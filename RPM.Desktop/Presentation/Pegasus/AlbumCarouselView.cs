@@ -66,6 +66,17 @@ internal sealed partial class AlbumCarouselView : Grid
 
     public bool LettersOpen { get; set; }
 
+    /// <summary>Whether the pictures are round, as an act's photograph is.</summary>
+    public bool Round { get; set; }
+
+    /// <summary>What stands in for a picture that is not in, at an endless place: a short text drawn in its
+    /// middle (an act's initial), or null for the bare ground.</summary>
+    public Func<int, string?>? StandInAt { get; set; }
+
+    /// <summary>How far the covers are under the blur and the veil of the wall's search over them, from 0
+    /// to 1 (see PegasusChrome.WallFind).</summary>
+    public double Hush { get; set; }
+
     /// <summary>The collection's text scale (PegasusChrome.QueueScale), which the letters are written
     /// at.</summary>
     public double Sizing { get; set; } = 1;
@@ -196,6 +207,19 @@ internal sealed partial class AlbumCarouselView : Grid
             return;
         }
 
+        // The covers under the wall's search: the same blur and veil, coming in as the search opens.
+        if (Hush > 0)
+        {
+            var amount = (float)(16 * px * Hush);
+            using var blur = new SKPaint { ImageFilter = SKImageFilter.CreateBlur(amount, amount) };
+            canvas.SaveLayer(blur);
+            DrawCovers(canvas, w, h, px, edge, middle, radius);
+            canvas.Restore();
+            using var veil = new SKPaint { Color = new SKColor(0, 0, 0, (byte)(0x33 * Hush)) };
+            canvas.DrawRect(0, 0, w, h, veil);
+            return;
+        }
+
         DrawCovers(canvas, w, h, px, edge, middle, radius);
     }
 
@@ -266,7 +290,7 @@ internal sealed partial class AlbumCarouselView : Grid
             var scale = 1 - (near * 0.16) - (Math.Max(Math.Abs(k) - 1, 0) * 0.035);
             var corners = Place(k, edge * scale, w / 2, middle, radius, camera, StepDegrees, TurnDegrees);
 
-            using var outline = Outline(corners);
+            using var outline = Round ? Disc(corners) : Outline(corners);
 
             shadow.Color = new SKColor(0, 0, 0, (byte)(150 * fade));
             canvas.Save();
@@ -283,8 +307,23 @@ internal sealed partial class AlbumCarouselView : Grid
                 canvas.Save();
                 var into = Into(corners, image.Width, image.Height);
                 canvas.Concat(in into);
+                if (Round)
+                    canvas.ClipRoundRect(new SKRoundRect(SKRect.Create(image.Width, image.Height), image.Width / 2f, image.Height / 2f), antialias: true);
                 canvas.DrawImage(image, SKRect.Create(image.Width, image.Height), SKRect.Create(image.Width, image.Height),
                                  CoverSampling, picture);
+                canvas.Restore();
+            }
+            else if (StandInAt?.Invoke(slot) is { Length: > 0 } stand)
+            {
+                // The initial in the middle, on a square of 100 drawn into the corners.
+                canvas.Save();
+                var into = Into(corners, 100, 100);
+                canvas.Concat(in into);
+                using var font = new SKFont(Face, 44) { Subpixel = true };
+                var metrics = font.Metrics;
+                var cap = metrics.CapHeight > 0 ? metrics.CapHeight : -metrics.Ascent * 0.7f;
+                using var ink = new SKPaint { IsAntialias = true, Color = new SKColor(0xFF, 0xFF, 0xFF, (byte)(0x8C * fade)) };
+                canvas.DrawText(stand, 50, 50 + (cap / 2), SKTextAlign.Center, font, ink);
                 canvas.Restore();
             }
 
@@ -427,6 +466,15 @@ internal sealed partial class AlbumCarouselView : Grid
     {
         var path = new SKPath();
         path.AddPoly(corners, close: true);
+        return path;
+    }
+
+    /// <summary>The circle inside four corners, as it stands in perspective.</summary>
+    private static SKPath Disc(SKPoint[] corners)
+    {
+        var path = new SKPath();
+        path.AddOval(SKRect.Create(1, 1));
+        path.Transform(Into(corners, 1, 1));
         return path;
     }
 

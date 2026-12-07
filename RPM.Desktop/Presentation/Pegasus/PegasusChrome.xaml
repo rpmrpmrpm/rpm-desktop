@@ -945,19 +945,66 @@
            They are over the wall, not in a row above it, and they stay in place while it scrolls, in the
            top right corner level with the back key in the top left. They are tool keys, as on the TV: the
            search is a key with a magnifier that opens into the field while it has the keys or holds a
-           search (see ShapeSearchKey). The covers run under them, and the wall's own top padding is set
+           search (see PegasusChrome.WallFind). The covers run under them, and the wall's own top padding is set
            to clear them at rest. See LayOutLibraryTop, which places both. -->
-      <StackPanel x:Name="LibraryTools" Orientation="Horizontal" Spacing="8"
-                  HorizontalAlignment="Right" VerticalAlignment="Top">
+      <Grid x:Name="LibraryTools" HorizontalAlignment="Right" VerticalAlignment="Top">
+
+        <!-- The sort and heart keys, against the right edge. The search box stands to their left. -->
+        <StackPanel x:Name="LibraryToolKeys" Orientation="Horizontal" Spacing="8"
+                    HorizontalAlignment="Right" VerticalAlignment="Center">
+          <!-- The order. It is a menu, not a row of chips, exactly as in the window and on the phone: it is
+               a choice that is made rarely, and four chips across the top of a wall of album art would be
+               four chips in the way of it all the time. -->
+          <Border CornerRadius="6" Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
+                  VerticalAlignment="Center">
+            <Button x:Name="LibrarySortButton" Click="LibrarySort_Click"
+                    Background="Transparent" BorderThickness="0" CornerRadius="5"
+                    MinWidth="0" MinHeight="0" Padding="0"
+                    FontFamily="{StaticResource PegasusFa}" Content="&#xf160;"
+                    Foreground="#E6FFFFFF"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTipService.ToolTip="{loc:Str Key=AlbumSort_Tooltip}"
+                    AutomationProperties.Name="{loc:Str Key=AlbumSort_Tooltip}">
+              <Button.Resources>
+                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#18FFFFFF"/>
+                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#28FFFFFF"/>
+                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
+                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF"/>
+              </Button.Resources>
+            </Button>
+          </Border>
+
+          <!-- Only the albums that the user has loved. Face and colour are set in code
+               (PaintLibraryFavorites): filled and lit while the filter is on, an outline while it is off.
+               It is the same pair that the cover sticker and a song's own line use. -->
+          <Border CornerRadius="6" Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
+                  VerticalAlignment="Center">
+            <Button x:Name="LibraryFavoritesButton" Click="LibraryFavorites_Click"
+                    Background="Transparent" BorderThickness="0" CornerRadius="5"
+                    MinWidth="0" MinHeight="0" Padding="0"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    ToolTipService.ToolTip="{loc:Str Key=Library_FavoritesOnly}"
+                    AutomationProperties.Name="{loc:Str Key=Library_FavoritesOnly}">
+              <Button.Resources>
+                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#18FFFFFF"/>
+                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#28FFFFFF"/>
+              </Button.Resources>
+              <FontIcon x:Name="LibraryFavoritesIcon" Glyph="&#xf004;"
+                        FontFamily="{StaticResource PegasusFaRegular}"
+                        Foreground="{StaticResource FavoriteMarkIdleBrush}"/>
+            </Button>
+          </Border>
+        </StackPanel>
 
         <!-- The same field that the drawer's own shelf uses, with the same style: a magnifier, bare text,
              and every default TextBox chrome removed by name. The template paints a filled box and, on
              focus, an accent underline that the control's own BorderThickness cannot override. -->
-        <!-- Its size, and the sizes of everything in the tools, are set in SizeLibraryTools, at the
-             wall's text scale. -->
+        <!-- Its size and place are set in ShapeWallSearch, and the sizes of everything in the tools in
+             SizeLibraryTools, at the wall's text scale. It stands over the keys, so on the carousel it
+             can slide open over them. -->
         <Border x:Name="LibrarySearchBox" CornerRadius="6"
                 Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
-                VerticalAlignment="Center">
+                HorizontalAlignment="Right" VerticalAlignment="Center">
           <Grid ColumnSpacing="8">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto"/>
@@ -969,7 +1016,7 @@
             <!-- Centred and not stretched: when stretched, the template pins the text and its placeholder
                  to the top of the box. -->
             <TextBox x:Name="LibrarySearch" Grid.Column="1"
-                     TextChanged="LibrarySearch_TextChanged"
+                     TextChanged="LibrarySearch_TextChanged" KeyDown="FindField_KeyDown"
                      GotFocus="LibrarySearch_FocusChanged" LostFocus="LibrarySearch_FocusChanged"
                      VerticalAlignment="Center" VerticalContentAlignment="Center"
                      Background="Transparent" BorderThickness="0" Padding="0"
@@ -997,49 +1044,7 @@
           </Grid>
         </Border>
 
-        <!-- The order. It is a menu, not a row of chips, exactly as in the window and on the phone: it is
-             a choice that is made rarely, and four chips across the top of a wall of album art would be
-             four chips in the way of it all the time. -->
-        <Border CornerRadius="6" Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
-                VerticalAlignment="Center">
-          <Button x:Name="LibrarySortButton" Click="LibrarySort_Click"
-                  Background="Transparent" BorderThickness="0" CornerRadius="5"
-                  MinWidth="0" MinHeight="0" Padding="0"
-                  FontFamily="{StaticResource PegasusFa}" Content="&#xf160;"
-                  Foreground="#E6FFFFFF"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTipService.ToolTip="{loc:Str Key=AlbumSort_Tooltip}"
-                  AutomationProperties.Name="{loc:Str Key=AlbumSort_Tooltip}">
-            <Button.Resources>
-              <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#18FFFFFF"/>
-              <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#28FFFFFF"/>
-              <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
-              <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF"/>
-            </Button.Resources>
-          </Button>
-        </Border>
-
-        <!-- Only the albums that the user has loved. Face and colour are set in code
-             (PaintLibraryFavorites): filled and lit while the filter is on, an outline while it is off.
-             It is the same pair that the cover sticker and a song's own line use. -->
-        <Border CornerRadius="6" Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
-                VerticalAlignment="Center">
-          <Button x:Name="LibraryFavoritesButton" Click="LibraryFavorites_Click"
-                  Background="Transparent" BorderThickness="0" CornerRadius="5"
-                  MinWidth="0" MinHeight="0" Padding="0"
-                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                  ToolTipService.ToolTip="{loc:Str Key=Library_FavoritesOnly}"
-                  AutomationProperties.Name="{loc:Str Key=Library_FavoritesOnly}">
-            <Button.Resources>
-              <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#18FFFFFF"/>
-              <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#28FFFFFF"/>
-            </Button.Resources>
-            <FontIcon x:Name="LibraryFavoritesIcon" Glyph="&#xf004;"
-                      FontFamily="{StaticResource PegasusFaRegular}"
-                      Foreground="{StaticResource FavoriteMarkIdleBrush}"/>
-          </Button>
-        </Border>
-      </StackPanel>
+      </Grid>
 
       <!-- Shown only when the collection takes a moment to answer. A search over a large library is one
            indexed query and usually finishes within a frame. On a slow disk, or for the first question
@@ -1143,16 +1148,43 @@
         <Grid x:Name="ArtistsLadderHost" Visibility="Collapsed"
               HorizontalAlignment="Right" VerticalAlignment="Stretch"/>
 
+        <!-- The artists as a carousel, when Album view is Carousel: the wall's carousel turning through the
+             acts, round. Built in code on first use (see PegasusChrome.AlbumCarousel); in the tree only
+             while it is the view chosen and there are acts to show. Under the tools. -->
+        <Grid x:Name="ArtistsCarouselHost" Visibility="Collapsed" Background="Black"
+              SizeChanged="CarouselHost_SizeChanged"/>
+
         <TextBlock x:Name="ArtistsEmpty" Visibility="Collapsed"
                    Foreground="#99FFFFFF" TextWrapping="Wrap" TextAlignment="Center"
                    HorizontalAlignment="Center" VerticalAlignment="Center" Margin="40,0,40,0"/>
 
-        <!-- The search field and the order, with the same style as the wall's (LibraryTools). -->
-        <StackPanel x:Name="ArtistsTools" Orientation="Horizontal" Spacing="8"
-                    HorizontalAlignment="Right" VerticalAlignment="Top">
+        <!-- The search key and the order, with the same style and the same slide as the wall's (LibraryTools):
+             the sort key against the right edge, the search box standing to its left. -->
+        <Grid x:Name="ArtistsTools" HorizontalAlignment="Right" VerticalAlignment="Top">
+          <StackPanel x:Name="ArtistsToolKeys" Orientation="Horizontal" Spacing="8"
+                      HorizontalAlignment="Right" VerticalAlignment="Center">
+            <Border CornerRadius="6" Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
+                    VerticalAlignment="Center">
+              <Button x:Name="ArtistsSortButton" Click="ArtistsSort_Click"
+                      Background="Transparent" BorderThickness="0" CornerRadius="5"
+                      MinWidth="0" MinHeight="0" Padding="0"
+                      FontFamily="{StaticResource PegasusFa}" Content="&#xf160;"
+                      Foreground="#E6FFFFFF"
+                      HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                      ToolTipService.ToolTip="{loc:Str Key=Viz_ArtistsSort}"
+                      AutomationProperties.Name="{loc:Str Key=Viz_ArtistsSort}">
+                <Button.Resources>
+                  <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#18FFFFFF"/>
+                  <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#28FFFFFF"/>
+                  <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
+                  <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF"/>
+                </Button.Resources>
+              </Button>
+            </Border>
+          </StackPanel>
           <Border x:Name="ArtistsSearchBox" CornerRadius="6"
                   Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
-                  VerticalAlignment="Center">
+                  HorizontalAlignment="Right" VerticalAlignment="Center">
             <Grid ColumnSpacing="8">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto"/>
@@ -1162,7 +1194,7 @@
                          FontFamily="{StaticResource PegasusFa}" Foreground="#99FFFFFF"
                          VerticalAlignment="Center"/>
               <TextBox x:Name="ArtistsSearch" Grid.Column="1"
-                       TextChanged="ArtistsSearch_TextChanged"
+                       TextChanged="ArtistsSearch_TextChanged" KeyDown="FindField_KeyDown"
                        GotFocus="ArtistsSearch_FocusChanged" LostFocus="ArtistsSearch_FocusChanged"
                        VerticalAlignment="Center" VerticalContentAlignment="Center"
                        Background="Transparent" BorderThickness="0" Padding="0"
@@ -1189,30 +1221,27 @@
               </TextBox>
             </Grid>
           </Border>
-          <Border CornerRadius="6" Background="#1FFFFFFF" BorderBrush="#26FFFFFF" BorderThickness="1"
-                  VerticalAlignment="Center">
-            <Button x:Name="ArtistsSortButton" Click="ArtistsSort_Click"
-                    Background="Transparent" BorderThickness="0" CornerRadius="5"
-                    MinWidth="0" MinHeight="0" Padding="0"
-                    FontFamily="{StaticResource PegasusFa}" Content="&#xf160;"
-                    Foreground="#E6FFFFFF"
-                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    ToolTipService.ToolTip="{loc:Str Key=Viz_ArtistsSort}"
-                    AutomationProperties.Name="{loc:Str Key=Viz_ArtistsSort}">
-              <Button.Resources>
-                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#18FFFFFF"/>
-                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#28FFFFFF"/>
-                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#FFFFFFFF"/>
-                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#FFFFFFFF"/>
-              </Button.Resources>
-            </Button>
-          </Border>
-        </StackPanel>
+        </Grid>
 
         <!-- Shown while the collection is read, the first time the artists are opened. -->
         <ctl:RecordSpinner x:Name="ArtistsSpinner" Width="46" Height="46" Spinning="False"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            IsHitTestVisible="False"/>
+      </Grid>
+
+      <!-- The search over a carousel, the wall's or the artists': what matches the words in the field, in a
+           card of the light glass under it, as wide as the open field (see PegasusChrome.WallFind). Over
+           both screens, so it stands after them; the rows are built in code. -->
+      <Grid x:Name="WallFindCard" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Stretch">
+        <Border x:Name="WallFindGlass" IsHitTestVisible="False" BorderThickness="1"
+                Background="{StaticResource LightSmokeBrush}" BorderBrush="{StaticResource LightSmokeRimBrush}"/>
+        <ScrollViewer x:Name="WallFindScroll" VerticalScrollBarVisibility="Hidden"
+                      HorizontalScrollMode="Disabled">
+          <StackPanel x:Name="WallFindList"/>
+        </ScrollViewer>
+        <TextBlock x:Name="WallFindNote" Visibility="Collapsed" Text="{loc:Str Key=Viz_LibraryNoMatch}"
+                   Foreground="#CCFFFFFF" TextWrapping="Wrap" TextAlignment="Center"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Grid>
 
       <!-- ═══ genres ═══ every genre of which the collection holds an album, as cards in the genre's

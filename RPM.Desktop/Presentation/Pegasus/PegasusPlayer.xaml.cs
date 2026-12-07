@@ -1655,6 +1655,11 @@ public sealed partial class PegasusPlayer : UserControl
             Stepped("closed the album carousel's letters");
             return;
         }
+        if (_chrome?.WallFindTakesBack() == true)
+        {
+            Stepped("the carousel's search");
+            return;
+        }
         if (_chrome is { IsLibrarySearchFocused: true })
         {
             _chrome.DropLibrarySearchFocus();

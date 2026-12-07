@@ -250,8 +250,9 @@ public sealed partial class PegasusChrome
         var to = _trail[^1].Screen;
         var from = _collection;
         _collection = to;
-        if (to == CollectionScreen.Playlists)
-            ApplyAlbumView();   // the shelves or the carousel, as the settings say (see PegasusChrome.AlbumCarousel)
+        FindMetTrailTop(to);   // the search over a carousel stays only on its own screen and the pages under it
+        if (to is CollectionScreen.Playlists or CollectionScreen.Artists)
+            ApplyAlbumView();   // the cards or the carousel, as the settings say (see PegasusChrome.AlbumCarousel)
 
         LayOutLibraryTop();
         PaintLibraryBack();
@@ -483,6 +484,8 @@ public sealed partial class PegasusChrome
         // The search field is the target only when the shelf is read and no artists are shown. Until the
         // first read is in, focus waits for the first card, so it does not land in a field that then takes
         // the arrow keys.
+        CollectionScreen.Artists when _carouselOn => CarouselFocusTarget()
+                                    ?? (_shelf is not null && _artistsShown.Count == 0 ? ArtistsSearch : null),
         CollectionScreen.Artists => FocusManager.FindFirstFocusableElement(ArtistsWall) as Control
                                     ?? (_shelf is not null && _artistsShown.Count == 0 ? ArtistsSearch : null),
         CollectionScreen.Genres => _genreCards.Count > 0 ? _genreCards[0].Root : null,

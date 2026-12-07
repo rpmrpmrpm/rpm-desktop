@@ -210,6 +210,7 @@ public sealed partial class PegasusChrome
 
         FillArtistLadder(shown);
         CutArtists(shown, ArtistColumnsAt(QueueScale));
+        ArtistsRingChanged();   // …and the carousel, when it is the view (see PegasusChrome.AlbumCarousel)
         ArtistsScroll.ChangeView(null, 0, null, disableAnimation: true);
         SizeArtists(QueueScale);   // the cards make room for the ladder, or take it back
 
@@ -453,10 +454,26 @@ public sealed partial class PegasusChrome
 
     // The search.
 
+    /// <summary>
+    /// Words typed in the artists' field. On the grid they narrow the list once the typing settles. On the
+    /// carousel they go to the card under the field (see PegasusChrome.WallFind) and the carousel is not
+    /// narrowed; a list narrowed by words typed on the grid is widened again.
+    /// </summary>
     private void ArtistsSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
-        _artistsSearch = ArtistsSearch.Text ?? "";
-        ShapeSearchKey(ArtistsSearchBox, ArtistsSearchMark, ArtistsSearch, QueueScale);
+        var text = ArtistsSearch.Text ?? "";
+        if (_carouselOn)
+        {
+            var narrowed = _artistsSearch.Length > 0;
+            _artistsSearch = "";
+            if (narrowed && _collection == CollectionScreen.Artists)
+                RefillArtists();
+        }
+        else
+        {
+            _artistsSearch = text;
+        }
+        ShapeArtistsSearch();
 
         if (_artistsSearchSettle is null)
         {
@@ -466,7 +483,11 @@ public sealed partial class PegasusChrome
             _artistsSearchSettle.Tick += (timer, _) =>
             {
                 timer.Stop();
-                if (_collection == CollectionScreen.Artists)
+                if (_collection != CollectionScreen.Artists)
+                    return;
+                if (_carouselOn)
+                    BuildWallFind();
+                else
                     RefillArtists();
             };
         }
@@ -477,7 +498,15 @@ public sealed partial class PegasusChrome
     private void ArtistsSearch_FocusChanged(object sender, RoutedEventArgs e)
     {
         _artistsSearchFocused = ArtistsSearch.FocusState != FocusState.Unfocused;
-        ShapeSearchKey(ArtistsSearchBox, ArtistsSearchMark, ArtistsSearch, QueueScale);   // opens or folds
+
+        // On the carousel the field taking the keys opens the search over it, and an empty field losing
+        // them closes it (see PegasusChrome.WallFind).
+        if (_carouselOn && _artistsSearchFocused)
+            OpenWallFind();
+        else if (_carouselOn && string.IsNullOrWhiteSpace(ArtistsSearch.Text))
+            CloseWallFind(giveFocus: false);
+
+        ShapeArtistsSearch();   // opens or folds
     }
 
     // The order.
@@ -531,7 +560,8 @@ public sealed partial class PegasusChrome
     {
         _artistMetrics.Scale = scale;
 
-        ShapeSearchKey(ArtistsSearchBox, ArtistsSearchMark, ArtistsSearch, scale);
+        ShapeArtistsSearch();
+        SizeWallFind();
         ArtistsSortButton.Width = ToolKeyWidth * scale;
         ArtistsSortButton.Height = ToolKeyHeight * scale;
         ArtistsSortButton.FontSize = ToolGlyph * scale;
@@ -604,7 +634,7 @@ public sealed partial class PegasusChrome
             : [];
         _ladder.SetLetters(_ladderLetters);
         _ladderFrom = 0;
-        ArtistsLadderHost.Visibility = _ladderLetters.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ArtistsLadderHost.Visibility = _ladderLetters.Count > 0 && !_carouselOn ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>The ladder's place of the letter the card at <paramref name="index"/> files under.</summary>

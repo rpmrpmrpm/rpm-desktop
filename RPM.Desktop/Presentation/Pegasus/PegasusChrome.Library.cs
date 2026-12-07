@@ -1691,7 +1691,7 @@ public sealed partial class PegasusChrome
 
         // Home wears no heading here (see EnsureHome) and keeps 16 at its sides itself, so the host adds
         // the rest of the wall's inset at the sides. At the top: nothing on the host, which runs to the
-        // top of the layer; the space above home's first row is inside its scroller (HomeTopPad).
+        // top of the layer; the space above home's first row is inside its scroller (HomeContentTop).
         HomeHost.Margin = new Thickness(HomeSideInset, 0, HomeSideInset, 0);
 
         // The artists list stands where the wall does, with its tools on the same line. Its inset is the
@@ -1704,12 +1704,19 @@ public sealed partial class PegasusChrome
     }
 
     /// <summary>
-    /// The space above home's first row, inside its scroller. Home runs to the top of the layer and the
-    /// mini player stands over it (see HomeHost in the XAML), so no room is kept for the player: the
-    /// banner starts under it and the rows scroll under it. This only keeps the banner clear of the keys
-    /// in the top corners: the back key is 14 down and 36 tall, and the banner starts 14 under it.
+    /// The space above the first row of the screens that start under the round corner key: the back key
+    /// is 14 down and 36 tall, and the content starts 14 under it.
     /// </summary>
     private const double HomeTopPad = CornerKeyTop + CornerKeySize + CornerKeyTop;
+
+    /// <summary>
+    /// The space above home's first row, inside its scroller. Home runs to the top of the layer and the
+    /// mini player stands over it (see HomeHost in the XAML), so no room is kept for the player: the
+    /// banner starts under it and the rows scroll under it. This only keeps the banner clear of the menu
+    /// key in the top left corner, a tool key as on the wall (see <see cref="ShapeLibraryBack"/>), so the
+    /// banner starts where the wall's first row does.
+    /// </summary>
+    private double HomeContentTop => WallTop;
 
     /// <summary>Where the wall's first row of covers stands at rest: under the tools, which stand in the
     /// top right corner (see LayOutLibraryTop). The cards' room reaches above it.</summary>
@@ -2012,9 +2019,13 @@ public sealed partial class PegasusChrome
         SizeRadio(scale);   // radio, its wheel, its search and the tuner (see PegasusChrome.Radio)
         SizeArtistsGenres(scale);   // the artists and genres screens (see PegasusChrome.ArtistsGenres)
 
-        // Home's text, on the same figure as the player above it (see EnsureHome).
+        // Home's text, on the same figure as the player above it (see EnsureHome), and its first row under
+        // the menu key, which is sized on that figure too.
         if (_home is { } home)
+        {
             home.TextScale = scale;
+            home.ContentTop = HomeContentTop;
+        }
 
         // The wall's own writing on the same figure: the two lines under every tile in one write (see
         // PegasusTileMetrics.Scale), and the tools over it. The room under the tools follows their
@@ -2060,7 +2071,8 @@ public sealed partial class PegasusChrome
     /// none.</summary>
     private void SizeLibraryTools(double scale)
     {
-        ShapeSearchKey(LibrarySearchBox, LibrarySearchMark, LibrarySearch, scale);
+        ShapeWallSearch();
+        SizeWallFind();
 
         LibrarySortButton.Width = LibraryFavoritesButton.Width = ToolKeyWidth * scale;
         LibrarySortButton.Height = LibraryFavoritesButton.Height = ToolKeyHeight * scale;
@@ -2086,6 +2098,13 @@ public sealed partial class PegasusChrome
 
         box.Height = ToolBoxHeight * scale;
         box.Width = (open ? SearchOpenWidth : ToolBoxWidth) * scale;
+        DressSearchKey(box, mark, field, scale, open);
+    }
+
+    /// <summary>The inside of a search key: the magnifier alone in the middle while it is shut, and the
+    /// magnifier on the left of the field while it is open.</summary>
+    private static void DressSearchKey(Border box, TextBlock mark, TextBox field, double scale, bool open)
+    {
         box.Padding = open ? new Thickness(13 * scale, 0, 13 * scale, 0) : new Thickness(0);
         if (box.Child is Grid grid)
             grid.ColumnSpacing = open ? 12 * scale : 0;
@@ -2104,15 +2123,15 @@ public sealed partial class PegasusChrome
     }
 
     /// <summary>
-    /// The key in the top left corner. Over the wall and the artists list, which carry the tools, it is a
-    /// tool key in the corner opposite them, at the same inset and the same size. Everywhere else it is
-    /// the round key home starts under (<see cref="CornerKeyTop"/>, <see cref="CornerKeySize"/>), because
-    /// those screens start their content under its line.
+    /// The key in the top left corner. Over home (the menu key), the wall and the artists list, and the
+    /// playlists' carousel, it is a tool key: the size of the tools in the top right corner, at the same
+    /// inset. Home starts its content under it (see <see cref="HomeContentTop"/>). Everywhere else it is
+    /// the round key those screens start under (<see cref="CornerKeyTop"/>, <see cref="CornerKeySize"/>).
     /// </summary>
     private void ShapeLibraryBack()
     {
         var scale = QueueScale;
-        if (_collection is CollectionScreen.Wall or CollectionScreen.Artists
+        if (_collection is CollectionScreen.Home or CollectionScreen.Wall or CollectionScreen.Artists
             || (_collection == CollectionScreen.Playlists && _carouselOn))
         {
             LibraryBackButton.Width = ToolBoxWidth * scale;

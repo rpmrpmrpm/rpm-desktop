@@ -206,10 +206,11 @@ public sealed partial class PegasusChrome
         // pointer at the top edge is: the card comes back while the focus is there.
         var focused = KeyboardDriven && FocusWithin(LibraryPlayer);
 
-        // The album carousel's letter wheel covers the card while it is open, as the TV's covers its mini player.
+        // The album carousel's letter wheel and its search cover the card while they are open, as the TV's cover
+        // its mini player.
         // Set Off in the settings, the card is never up. Nor on a screen the TV gives no mini player (see
         // MiniPlayerHere).
-        var up = !MarkKeptOff && !CarouselLettersOpen && _miniPlace != MiniPlayerPlace.Off && MiniPlayerHere
+        var up = !MarkKeptOff && !CarouselLettersOpen && !WallFindCovering && _miniPlace != MiniPlayerPlace.Off && MiniPlayerHere
                  && (!inFront || _peek || focused || (!_scrolledAway && (on || _markSeen < PlayerAwayAfter)));
 
         // Out of reach as soon as it starts going, in reach as soon as it starts coming: a card on its

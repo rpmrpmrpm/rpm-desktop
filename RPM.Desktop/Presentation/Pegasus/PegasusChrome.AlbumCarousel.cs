@@ -58,6 +58,11 @@ namespace RPM.Desktop.Presentation.Pegasus;
 /// its own host (see <see cref="CarouselParts"/>), and <see cref="SeatCarousel"/> points the driver at the
 /// screen in front. On the playlists there is no letter wheel and no menu, and the card has no line of facts:
 /// OK opens the list's page, or opens the folder in place, and Back goes up again.</para>
+///
+/// <para><b>And the artists.</b> The artists list turns the same way through its acts as searched and ordered
+/// (see <see cref="ArtistsRingChanged"/>), each a round photograph, or the act's initial while it has none.
+/// The card names the act, and OK opens the artist's page. In name order Up opens the wheel of the ladder's
+/// letters. The sort key, the heart and the search narrow and order it as they do the list.</para>
 /// </summary>
 public sealed partial class PegasusChrome
 {
@@ -92,10 +97,22 @@ public sealed partial class PegasusChrome
 
     private CarouselParts? _wallCarousel;
     private CarouselParts? _playlistsCarousel;
+    private CarouselParts? _artistsCarousel;
 
-    /// <summary>Whether the driver turns the playlists screen's carousel; otherwise it turns the wall's. The
-    /// fields below are that screen's parts.</summary>
-    private bool _ringIsPlaylists;
+    /// <summary>The screens a carousel stands on.</summary>
+    private enum CarouselRing { Wall, Playlists, Artists }
+
+    /// <summary>Which screen's carousel the driver turns. The fields below are that screen's parts.</summary>
+    private CarouselRing _ring;
+
+    private bool _ringIsWall => _ring == CarouselRing.Wall;
+    private bool _ringIsPlaylists => _ring == CarouselRing.Playlists;
+    private bool _ringIsArtists => _ring == CarouselRing.Artists;
+
+    /// <summary>The act last in front on the artists' carousel, by <see cref="RingKey"/>, and the wheel's
+    /// letters there: the ladder's.</summary>
+    private string? _artistsFrontKey;
+    private IReadOnlyList<WallLetter> _artistLetters = [];
 
     private Grid _carouselHost = null!;
     private AlbumCarouselView? _carouselView;
@@ -113,7 +130,12 @@ public sealed partial class PegasusChrome
     private bool _carouselOn;
 
     /// <summary>Whether a carousel is the screen in front now.</summary>
-    private bool CarouselInFront => _carouselOn && (_ringIsPlaylists ? PlaylistsInFront : WallInFront) && RingCount > 0;
+    private bool CarouselInFront => _carouselOn && RingCount > 0 && _ring switch
+    {
+        CarouselRing.Playlists => PlaylistsInFront,
+        CarouselRing.Artists => ArtistsInFront,
+        _ => WallInFront,
+    };
 
     /// <summary>Whether the playlists screen is in front.</summary>
     private bool PlaylistsInFront => LibraryUp && !RecordUp && _collection == CollectionScreen.Playlists;
@@ -129,14 +151,24 @@ public sealed partial class PegasusChrome
     private string? _playlistsFrontKey;
 
     /// <summary>How many things the carousel seated turns through.</summary>
-    private int RingCount => _ringIsPlaylists ? _playlistRing.Count : _wallCards.Count;
+    private int RingCount => _ring switch
+    {
+        CarouselRing.Playlists => _playlistRing.Count,
+        CarouselRing.Artists => _artistsShown.Count,
+        _ => _wallCards.Count,
+    };
 
     /// <summary>What the thing at an endless place is known by: a record's folder, or a list's or folder's
     /// own key. Its cover is kept under it.</summary>
     private string RingKey(int slot)
     {
         var at = AlbumLetters.Wrap(slot, RingCount);
-        return _ringIsPlaylists ? RingKeyOf(_playlistRing[at]) : _wallCards[at].Folder;
+        return _ring switch
+        {
+            CarouselRing.Playlists => RingKeyOf(_playlistRing[at]),
+            CarouselRing.Artists => "act:" + _artistsShown[at].Name,
+            _ => _wallCards[at].Folder,
+        };
     }
 
     private static string RingKeyOf(PlaylistsCard card) => card switch
@@ -149,7 +181,17 @@ public sealed partial class PegasusChrome
     };
 
     /// <summary>The letters of the wheel on the carousel seated. The playlists have none.</summary>
-    private IReadOnlyList<WallLetter> RingLetters => _ringIsPlaylists ? [] : _letters;
+    private IReadOnlyList<WallLetter> RingLetters => _ring switch
+    {
+        CarouselRing.Wall => _letters,
+        CarouselRing.Artists => _artistLetters,
+        _ => [],
+    };
+
+    /// <summary>What stands in for a missing picture at an endless place: an act's initial on the artists'
+    /// carousel, nothing elsewhere.</summary>
+    private string? RingStandIn(int slot) =>
+        _ringIsArtists && _artistsShown.Count > 0 ? _artistsShown[AlbumLetters.Wrap(slot, _artistsShown.Count)].Letter : null;
 
     // ── where it stands ──
 
@@ -229,6 +271,17 @@ public sealed partial class PegasusChrome
     {
         var carousel = App.Services.GetRequiredService<SettingsService>().PegasusAlbumCarousel;
         var changed = carousel != _carouselOn;
+
+        // A screen comes up with its search shut (see PegasusChrome.WallFind), except the screen the search
+        // is open on, coming back from a page opened from its card. A field holding words typed for the other
+        // view is emptied.
+        if (changed || !(_findOpen && _collection == FindScreen))
+            CloseWallFind(giveFocus: false);
+        if (changed && !string.IsNullOrEmpty(LibrarySearch.Text))
+            LibrarySearch.Text = "";
+        if (changed && !string.IsNullOrEmpty(ArtistsSearch.Text))
+            ArtistsSearch.Text = "";
+
         if (changed)
         {
             _carouselOn = carousel;
@@ -237,7 +290,14 @@ public sealed partial class PegasusChrome
         }
 
         if (carousel)
-            SeatCarousel(playlists: _collection == CollectionScreen.Playlists);
+        {
+            SeatCarousel(_collection switch
+            {
+                CollectionScreen.Playlists => CarouselRing.Playlists,
+                CollectionScreen.Artists => CarouselRing.Artists,
+                _ => CarouselRing.Wall,
+            });
+        }
 
         // The grid's scroller is out of the tree while the carousel is shown: collapsed, its repeater realizes
         // nothing, and it is seated again when it comes back (see LibraryScroll_SizeChanged). The playlists'
@@ -245,6 +305,8 @@ public sealed partial class PegasusChrome
         LibraryScreen.Visibility = carousel ? Visibility.Collapsed : Visibility.Visible;
         LibraryBottomFade.Visibility = carousel ? Visibility.Collapsed : Visibility.Visible;
         PlaylistsScroll.Visibility = carousel ? Visibility.Collapsed : Visibility.Visible;
+        ArtistsScroll.Visibility = carousel ? Visibility.Collapsed : Visibility.Visible;
+        ArtistsLadderHost.Visibility = !carousel && _ladderLetters.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (changed && !carousel && _playlistShelves.Count > 0)
             QueuePlaylistCovers();
         ShowCarouselHost();
@@ -286,23 +348,27 @@ public sealed partial class PegasusChrome
     {
         CarouselHost.Visibility = _carouselOn && _wallCards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         PlaylistsCarouselHost.Visibility = _carouselOn && _playlistRing.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ArtistsCarouselHost.Visibility = _carouselOn && _artistsShown.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>
-    /// Points the driver at the wall's carousel or the playlists screen's, building that one on first use.
-    /// Where the other one stood is kept by its key, so each comes back on what was in front of it.
+    /// Points the driver at one screen's carousel, building that one on first use. Where the others stood
+    /// is kept by key, so each comes back on what was in front of it.
     /// </summary>
-    private void SeatCarousel(bool playlists)
+    private void SeatCarousel(CarouselRing ring)
     {
-        if (_carouselView is not null && _ringIsPlaylists == playlists)
+        if (_carouselView is not null && _ring == ring)
             return;
 
         CloseCarouselLetters();
         StopCarouselTurn();
-        _ringIsPlaylists = playlists;
-        var parts = playlists
-            ? _playlistsCarousel ??= BuildCarousel(PlaylistsCarouselHost, withFacts: false)
-            : _wallCarousel ??= BuildCarousel(CarouselHost, withFacts: true);
+        _ring = ring;
+        var parts = ring switch
+        {
+            CarouselRing.Playlists => _playlistsCarousel ??= BuildCarousel(PlaylistsCarouselHost, withFacts: false, withLine: true, round: false),
+            CarouselRing.Artists => _artistsCarousel ??= BuildCarousel(ArtistsCarouselHost, withFacts: false, withLine: false, round: true),
+            _ => _wallCarousel ??= BuildCarousel(CarouselHost, withFacts: true, withLine: true, round: false),
+        };
 
         _carouselHost = parts.Host;
         _carouselView = parts.View;
@@ -316,7 +382,12 @@ public sealed partial class PegasusChrome
 
         // The covers in hand are the other screen's.
         ForgetCarouselCovers();
-        PlaceRingFront(playlists ? _playlistsFrontKey : _carouselFrontFolder);
+        PlaceRingFront(ring switch
+        {
+            CarouselRing.Playlists => _playlistsFrontKey,
+            CarouselRing.Artists => _artistsFrontKey,
+            _ => _carouselFrontFolder,
+        });
     }
 
     /// <summary>The carousel stands on the thing with this key, or on the first where it is gone.</summary>
@@ -337,11 +408,14 @@ public sealed partial class PegasusChrome
 
     /// <summary>Builds one screen's carousel into its host: the picture, the ground the mouse presses on, the
     /// card under the arc, and the remote's two stops.</summary>
+    /// <param name="withLine">Whether the card has its second line.</param>
     /// <param name="withFacts">Whether the card has its third line, the record's facts.</param>
-    private CarouselParts BuildCarousel(Grid host, bool withFacts)
+    /// <param name="round">Whether the pictures are round: an act's photograph.</param>
+    private CarouselParts BuildCarousel(Grid host, bool withFacts, bool withLine, bool round)
     {
-        var view = new AlbumCarouselView();
+        var view = new AlbumCarouselView { Round = round };
         view.CoverAt = slot => ReferenceEquals(view, _carouselView) ? CarouselCoverAt(slot) : null;
+        view.StandInAt = slot => ReferenceEquals(view, _carouselView) ? RingStandIn(slot) : null;
         host.Children.Add(view);
 
         // A canvas takes no pointer on either head (see SkiaSurface), so a transparent ground over it does.
@@ -354,6 +428,7 @@ public sealed partial class PegasusChrome
         var artist = CardLine(FontWeights.Normal, Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF));
         var facts = CardLine(FontWeights.Normal, Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF));
         facts.Visibility = withFacts ? Visibility.Visible : Visibility.Collapsed;
+        artist.Visibility = withLine ? Visibility.Visible : Visibility.Collapsed;
         var lines = new StackPanel { Children = { title, artist, facts } };
 
         // The app's pale glass: #1FFFFFFF with a #26FFFFFF edge.
@@ -490,9 +565,9 @@ public sealed partial class PegasusChrome
         _frontReadFolder = null;
         ShowCarouselHost();
 
-        // The playlists' carousel is seated: the wall's front record is found again when the wall comes back
-        // (see SeatCarousel), and the covers in hand are the playlists'.
-        if (_ringIsPlaylists)
+        // Another screen's carousel is seated: the wall's front record is found again when the wall comes
+        // back (see SeatCarousel), and the covers in hand are that screen's.
+        if (!_ringIsWall)
             return;
 
         CloseCarouselLetters();
@@ -531,6 +606,24 @@ public sealed partial class PegasusChrome
             return;
         StopCarouselTurn();
         PlaceRingFront(front);
+        if (_carouselOn)
+            SyncCarouselView();
+    }
+
+    /// <summary>
+    /// The artists list was searched or ordered again (see RefillArtists): the carousel turns through the
+    /// acts as now shown, the one in front staying in front while it is still shown, and the wheel holds the
+    /// ladder's letters (none outside name order).
+    /// </summary>
+    private void ArtistsRingChanged()
+    {
+        _artistLetters = [.. _ladderLetters.Select(l => new WallLetter(l.Letter.ToString(), l.First))];
+        ShowCarouselHost();
+        if (!_ringIsArtists || _carouselView is null)
+            return;
+        CloseCarouselLetters();
+        StopCarouselTurn();
+        PlaceRingFront(_artistsFrontKey);
         if (_carouselOn)
             SyncCarouselView();
     }
@@ -755,6 +848,10 @@ public sealed partial class PegasusChrome
         if (_carouselKey is null || _lettersKey is null)
             return next;
 
+        // The search over the carousel keeps the remote in its field and rows.
+        if (AcrossWallFind(from, direction) is { } found)
+            return found;
+
         if (ReferenceEquals(from, _carouselKey))
         {
             switch (direction)
@@ -765,7 +862,7 @@ public sealed partial class PegasusChrome
                 case FocusNavigationDirection.Up or FocusNavigationDirection.Down when _ringIsPlaylists:
                     return _carouselKey;   // no wheel, no tools and no menu on the playlists
                 case FocusNavigationDirection.Up:
-                    return CanTakeFocus(LibrarySortButton) ? LibrarySortButton : next;
+                    return CanTakeFocus(RingSortKey) ? RingSortKey : next;
                 case FocusNavigationDirection.Down:
                     OpenFrontMenuByKey();
                     return _carouselKey;   // the focus stays; the menu takes it as it opens
@@ -783,18 +880,21 @@ public sealed partial class PegasusChrome
                     return _carouselKey;
                 case FocusNavigationDirection.Up:
                     CloseCarouselLetters();
-                    return CanTakeFocus(LibrarySortButton) ? LibrarySortButton : next;
+                    return CanTakeFocus(RingSortKey) ? RingSortKey : next;
                 default:
                     return next;
             }
         }
 
         // Down from the search, the sort key or the heart: the covers, whatever lies under the key pressed.
-        if (direction == FocusNavigationDirection.Down && Inside(from, LibraryTools))
+        if (direction == FocusNavigationDirection.Down && (Inside(from, LibraryTools) || Inside(from, ArtistsTools)))
             return _carouselKey;
 
         return next;
     }
+
+    /// <summary>The sort key over the carousel seated: the wall's or the artists list's.</summary>
+    private Control RingSortKey => _ringIsArtists ? ArtistsSortButton : LibrarySortButton;
 
     /// <summary>Where the focus belongs on the carousel: its stop over the front cover, once the wall has
     /// records.</summary>
@@ -805,7 +905,7 @@ public sealed partial class PegasusChrome
 
     /// <summary>The wall's record in front; null on the playlists.</summary>
     private PegasusAlbumCard? FrontCard() =>
-        _ringIsPlaylists || _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap((int)Math.Round(_carouselAt), _wallCards.Count)];
+        !_ringIsWall || _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap((int)Math.Round(_carouselAt), _wallCards.Count)];
 
     /// <summary>The folder of the record last in front, so a wall filled again keeps it in front (see
     /// <see cref="CarouselWallChanged"/>).</summary>
@@ -814,12 +914,20 @@ public sealed partial class PegasusChrome
     /// <summary>The record that OK opens and the menu is about: the one the carousel is going to, which is the
     /// one in front once it stands.</summary>
     private PegasusAlbumCard? GoingCard() =>
-        _ringIsPlaylists || _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap(_carouselGoing, _wallCards.Count)];
+        !_ringIsWall || _wallCards.Count == 0 ? null : _wallCards[AlbumLetters.Wrap(_carouselGoing, _wallCards.Count)];
 
     /// <summary>OK on the front cover (or a press on it): its page, as a press on a tile of the grid opens
     /// it. On the playlists: a list's page, or a folder opened in place.</summary>
     private void OpenFrontRecord()
     {
+        if (_ringIsArtists)
+        {
+            // The act's page, with the front cover's stop as the place the focus comes back to.
+            if (_artistsShown.Count > 0)
+                OpenArtistPage(_artistsShown[AlbumLetters.Wrap(_carouselGoing, _artistsShown.Count)].Act, _carouselKey);
+            return;
+        }
+
         if (_ringIsPlaylists)
         {
             switch (_playlistRing.Count == 0 ? null : _playlistRing[AlbumLetters.Wrap(_carouselGoing, _playlistRing.Count)])
@@ -843,6 +951,20 @@ public sealed partial class PegasusChrome
     /// is.</summary>
     private void FrontChanged()
     {
+        if (_ringIsArtists)
+        {
+            if (_artistsShown.Count == 0)
+                return;
+            var act = _artistsShown[AlbumLetters.Wrap((int)Math.Round(_carouselAt), _artistsShown.Count)];
+            if (ReferenceEquals(act, _cardShown))
+                return;
+            _cardShown = act;
+            _artistsFrontKey = "act:" + act.Name;
+            if (_carouselTitle is not null)
+                _carouselTitle.Text = act.Name;
+            return;
+        }
+
         if (_ringIsPlaylists)
         {
             if (_playlistRing.Count == 0)
@@ -972,13 +1094,20 @@ public sealed partial class PegasusChrome
     /// <summary>Up on the covers: the wheel opens on the stop of the record in front.</summary>
     private void OpenCarouselLetters()
     {
-        if (_carouselView is null || _lettersKey is null || RingLetters.Count == 0 || GoingCard() is not { } front)
+        if (_carouselView is null || _lettersKey is null || RingLetters.Count == 0 || RingCount == 0)
+            return;
+
+        string letter;
+        if (_ringIsArtists)
+            letter = _artistsShown[AlbumLetters.Wrap(_carouselGoing, _artistsShown.Count)].Act.Initial.ToString();
+        else if (GoingCard() is { } front)
+            letter = AlbumLetters.Of(new AlbumFacts(front.Name, front.Under ?? "", front.AddedAt, front.Year, front.Plays),
+                                     _libraryOrdering);
+        else
             return;
 
         StopCarouselTurn();
-        var letter = AlbumLetters.Of(new AlbumFacts(front.Name, front.Under ?? "", front.AddedAt, front.Year, front.Plays),
-                                     _libraryOrdering);
-        var at = Math.Max(0, _letters.ToList().FindIndex(l => l.Letter == letter));
+        var at = Math.Max(0, RingLetters.ToList().FindIndex(l => l.Letter == letter));
         _lettersGoing = at;
         _lettersAt = _lettersFrom = at;
         _lettersT = 1;
@@ -1030,12 +1159,13 @@ public sealed partial class PegasusChrome
     /// front, by the shorter way round, and the wheel closes.</summary>
     private void JumpToLetter()
     {
-        if (!CarouselLettersOpen || _letters.Count == 0 || _wallCards.Count == 0)
+        var letters = RingLetters;
+        if (!CarouselLettersOpen || letters.Count == 0 || RingCount == 0)
             return;
 
-        var first = _letters[AlbumLetters.Wrap(_lettersGoing, _letters.Count)].First;
+        var first = letters[AlbumLetters.Wrap(_lettersGoing, letters.Count)].First;
         StopCarouselTurn();
-        _carouselGoing += AlbumLetters.ShorterWay(_carouselGoing, first, _wallCards.Count);
+        _carouselGoing += AlbumLetters.ShorterWay(_carouselGoing, first, RingCount);
         _carouselAt = _carouselGoing;
         if (_carouselView is not null)
             _carouselView.Position = _carouselAt;
@@ -1053,6 +1183,11 @@ public sealed partial class PegasusChrome
         e.Handled = true;
         if (CloseCarouselLetters())
             return;
+        if (_findOpen)
+        {
+            CloseWallFind(giveFocus: true);
+            return;
+        }
 
         var size = new Size(_carouselHost.ActualWidth, _carouselHost.ActualHeight);
         var at = e.GetPosition(_carouselHost);
@@ -1072,7 +1207,7 @@ public sealed partial class PegasusChrome
     {
         e.Handled = true;
         var delta = e.GetCurrentPoint(_carouselHost).Properties.MouseWheelDelta;
-        if (delta == 0)
+        if (delta == 0 || _findOpen)
             return;
         var way = delta > 0 ? -1 : 1;
         if (CarouselLettersOpen)
@@ -1138,7 +1273,13 @@ public sealed partial class PegasusChrome
     /// </summary>
     private Func<CancellationToken, Task<byte[]?>> CoverReadAt(int slot, int edge)
     {
-        if (!_ringIsPlaylists)
+        if (_ringIsArtists)
+        {
+            var act = _artistsShown[AlbumLetters.Wrap(slot, _artistsShown.Count)];
+            return _ => ActFaceBytesAsync(act);
+        }
+
+        if (_ringIsWall)
         {
             var folder = _wallCards[AlbumLetters.Wrap(slot, _wallCards.Count)].Folder;
             return stop => Task.Run(async () =>
@@ -1155,6 +1296,33 @@ public sealed partial class PegasusChrome
                     : null,
             _ => _ => Task.FromResult<byte[]?>(null),
         };
+    }
+
+    /// <summary>
+    /// An act's photograph for the carousel: the bytes the list already holds, or chosen and cut as the list
+    /// does (see LoadArtistFaceAsync). Null where the act has none, as the compilations shelf never does.
+    /// </summary>
+    private async Task<byte[]?> ActFaceBytesAsync(PegasusArtistCard act)
+    {
+        if (act.Face == FaceState.None)
+            return null;
+        if (act.PictureBytes is { Length: > 0 } held)
+            return held;
+        if (_artistFaces.TryGet(act.Name, out var kept))
+            return kept;
+
+        try
+        {
+            if (!(await ArtistPortraits.SquareAsync(act.Name, act.FirstRecord)).Answers(out var url, out _) || url is null)
+                return null;
+            return (await ArtistPortraits.PictureAsync(url)).Answers(out var portrait, out _) ? portrait?.Thumb : null;
+        }
+        catch (Exception ex)
+        {
+            // Both answer through Asked and are not expected to throw; the act keeps its initial.
+            RPM.Core.Diagnostics.Faults.Note("pegasus", "an artist's photograph on the carousel", ex);
+            return null;
+        }
     }
 
     /// <summary>One cover, read at <paramref name="edge"/> pixels and decoded off the drawing thread, cut square

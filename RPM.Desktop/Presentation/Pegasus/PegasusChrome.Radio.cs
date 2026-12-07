@@ -266,6 +266,7 @@ public sealed partial class PegasusChrome
 
         var from = _collection;
         _collection = CollectionScreen.Radio;
+        CloseWallFind(giveFocus: false);   // the search over a carousel stays on its own screen
         LayOutLibraryTop();
         PaintLibraryBack();
 

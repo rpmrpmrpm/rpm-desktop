@@ -140,8 +140,8 @@ public sealed partial class PegasusChrome
         if (_home is not null)
             return;
 
-        // No heading: home starts just under the corner keys, with the mini player over it (see
-        // HomeTopPad).
+        // No heading: home starts just under the menu key, with the mini player over it (see
+        // HomeContentTop).
         //
         // Its text is scaled by the figure the mini player is sized by, so both read at one size.
         // SizeLibrary sets it again on every resize.
@@ -151,7 +151,7 @@ public sealed partial class PegasusChrome
             HeadingShown = false,
             TextScale = QueueScale,
             CouchText = true,   // the Android TV app's couch sizes, read from across a room (HomeTextSizes.Couch)
-            ContentTop = HomeTopPad,
+            ContentTop = HomeContentTop,
 
             // OK on a record in the rows opens its page, as a press on the wall does (the mouse still
             // opens the drawer under the row), and the banner's card in front is its one stop, stepped
@@ -283,6 +283,7 @@ public sealed partial class PegasusChrome
 
         var from = _collection;
         _collection = CollectionScreen.Home;
+        CloseWallFind(giveFocus: false);   // the search over a carousel stays on its own screen
         if (from == CollectionScreen.Wall)
             StopWheel();   // nothing may still be travelling under a wall that is on its way out
         EnsureHome();
@@ -314,6 +315,7 @@ public sealed partial class PegasusChrome
 
         var from = _collection;
         _collection = CollectionScreen.Wall;
+        CloseWallFind(giveFocus: false);   // the artists' search, if it was open
         LayOutLibraryTop();
         PaintLibraryBack();
 

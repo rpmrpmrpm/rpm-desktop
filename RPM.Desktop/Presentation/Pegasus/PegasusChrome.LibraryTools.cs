@@ -67,8 +67,21 @@ public sealed partial class PegasusChrome
     /// </summary>
     private void LibrarySearch_TextChanged(object sender, TextChangedEventArgs e)
     {
-        _librarySearch = LibrarySearch.Text ?? "";
-        ShapeSearchKey(LibrarySearchBox, LibrarySearchMark, LibrarySearch, QueueScale);
+        // On the carousel the words go to the card under the field (see PegasusChrome.WallFind) and the
+        // carousel is not narrowed. A wall narrowed by words typed on the grid is widened again.
+        var text = LibrarySearch.Text ?? "";
+        if (_carouselOn)
+        {
+            var narrowed = _librarySearch.Length > 0;
+            _librarySearch = "";
+            if (narrowed)
+                RefillLibrary();
+        }
+        else
+        {
+            _librarySearch = text;
+        }
+        ShapeWallSearch();
 
         _librarySearchSettle ??= CreateSearchSettleTimer();
         _librarySearchSettle.Stop();
@@ -88,7 +101,10 @@ public sealed partial class PegasusChrome
         timer.Tick += (_, _) =>
         {
             timer.Stop();
-            RefillLibrary();
+            if (_carouselOn)
+                BuildWallFind();
+            else
+                RefillLibrary();
         };
         return timer;
     }
@@ -96,7 +112,15 @@ public sealed partial class PegasusChrome
     private void LibrarySearch_FocusChanged(object sender, RoutedEventArgs e)
     {
         _librarySearchFocused = LibrarySearch.FocusState != FocusState.Unfocused;
-        ShapeSearchKey(LibrarySearchBox, LibrarySearchMark, LibrarySearch, QueueScale);   // opens or folds
+
+        // On the carousel the field taking the keys opens the search over it, and an empty field losing
+        // them closes it (see PegasusChrome.WallFind).
+        if (_carouselOn && _librarySearchFocused)
+            OpenWallFind();
+        else if (_carouselOn && string.IsNullOrWhiteSpace(LibrarySearch.Text))
+            CloseWallFind(giveFocus: false);
+
+        ShapeWallSearch();   // opens or folds
     }
 
     /// <summary>Whether a field on the collection has the keys, so the host can leave the keyboard alone
