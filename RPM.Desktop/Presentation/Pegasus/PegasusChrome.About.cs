@@ -49,10 +49,14 @@ public sealed partial class PegasusChrome
     /// <param name="grew">Told how much taller the panel just became, once, when the block lands after a
     /// wait. Each screen answers for its own layout, see ArriveAbout.</param>
     /// <param name="couch">At the TV's couch sizes, as the record page is (PAGE_TEXT: the article and the
-    /// genres 19, the article's lines 27.4 apart), rather than the drawer's 12.5, 18 and 11.</param>
+    /// genres 19, the article's lines 27.4 apart), rather than the drawer's 12.5, 18 and 11. Centred, as the
+    /// TV centres them under the centred name and keys, where the drawer starts them at the left.</param>
+    /// <param name="room">How much height the block may take, asked when it is filled. The article is cut
+    /// to the lines that fit in it, at most <see cref="AboutMaxLines"/>, so a column that does not scroll
+    /// never runs off the screen (the TV's AboutProse). Null for no limit but that one.</param>
     private async void ShowAboutAsync(
         StackPanel slot, string? artist, string? album, int tracks, Func<bool> stillOpen, double scale,
-        Action<double>? grew = null, bool couch = false)
+        Action<double>? grew = null, bool couch = false, Func<double>? room = null)
     {
         if (string.IsNullOrWhiteSpace(artist))
             return;
@@ -117,7 +121,7 @@ public sealed partial class PegasusChrome
         if (!stillOpen())
             return;
 
-        if (!FillAbout(slot, dossier, scale, couch))
+        if (!FillAbout(slot, dossier, scale, couch, room))
             slot.Visibility = Visibility.Collapsed;
         else if (waited)
             // Faded in, and only when it was waited for. An answer already in hand belongs to the screen being
@@ -127,7 +131,7 @@ public sealed partial class PegasusChrome
 
         // A partial dossier: the rest comes with its one re-ask, and is taken in place.
         if (Dossiers.Settling(artist, album) && await Dossiers.WholeAsync(artist, album) is { } whole && stillOpen())
-            UpdateAbout(slot, whole, scale, couch, grew);
+            UpdateAbout(slot, whole, scale, couch, grew, room);
     }
 
     /// <summary>
@@ -137,7 +141,7 @@ public sealed partial class PegasusChrome
     /// <para>Each element carries what it says in its Tag, so an update can tell a line that is new from a
     /// line that was already there (see <see cref="UpdateAbout"/>).</para>
     /// </summary>
-    private bool FillAbout(StackPanel slot, TrackDossier dossier, double scale, bool couch)
+    private bool FillAbout(StackPanel slot, TrackDossier dossier, double scale, bool couch, Func<double>? room = null)
     {
         slot.Children.Clear();
 
@@ -151,37 +155,63 @@ public sealed partial class PegasusChrome
         // lines above it keep.
         var first = true;
 
+        // The drawer's block is inset a little at each side; the record page's centred block uses the
+        // column's whole width, as the TV's does.
+        var (inLeft, inRight) = couch ? (0.0, 0.0) : (6 * scale, 10 * scale);
+
+        // The width the block wraps against. Before the first layout the slot has none of its own, so the
+        // column it stands in is asked, which SizeRecord has already given a width.
+        var width = slot.ActualWidth > 1 ? slot.ActualWidth
+            : slot.Parent is FrameworkElement { Width: > 1 } column ? column.Width
+            : RecordInfoCap;
+
+        var left = room?.Invoke() ?? double.PositiveInfinity;
         if (genres.Count > 0)
         {
             var chips = new WrapRow
             {
                 HorizontalSpacing = 6 * scale,
                 VerticalSpacing = 6 * scale,
-                Margin = new Thickness(6 * scale, Lead(), 10 * scale, 0),
+                CentreLines = couch,
+                Margin = new Thickness(inLeft, Lead(), inRight, 0),
                 Tag = "genres:" + string.Join('|', genres),
             };
             foreach (var genre in genres)
-                chips.Children.Add(Chip(genre, scale, couch ? RecordPageText : 11));
+                chips.Children.Add(Chip(genre, scale, couch ? RecordPageText : 11, couch));
             slot.Children.Add(chips);
+
+            chips.Measure(new Size(width, double.PositiveInfinity));
+            left -= chips.DesiredSize.Height + slot.Spacing;
         }
 
         if (!string.IsNullOrWhiteSpace(prose))
-            slot.Children.Add(new TextBlock
-            {
-                Text = Shorten(prose!, slot.ActualWidth, (couch ? RecordPageText : 12.5) * scale),
-                FontSize = (couch ? RecordPageText : 12.5) * scale,
-                Opacity = 0.75,
-                TextWrapping = TextWrapping.Wrap,
-                LineHeight = (couch ? 27.4 : 18) * scale,
+        {
+            var lineHeight = (couch ? 27.4 : 18) * scale;
+            var lead = first ? AboutLead * scale : 0;
 
-                // The ceiling, whatever the sentence arithmetic in Shorten made of the width. Ten lines is
-                // what the panel can hold without pushing the record above it off the screen. The limit has
-                // to hold every time, not only usually, because the panel does not scroll.
-                MaxLines = AboutMaxLines,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                Margin = new Thickness(6 * scale, Lead(), 10 * scale, 0),
-                Tag = "prose:" + prose,
-            });
+            // As many lines as the room left holds, and never more than the ceiling. Ten lines is what the
+            // panel can hold on a tall screen; a shorter one gets fewer, because the panel does not scroll.
+            var lines = (int)Math.Min(AboutMaxLines, Math.Floor((left - lead) / lineHeight));
+            if (lines >= 1)
+                slot.Children.Add(new TextBlock
+                {
+                    Text = Shorten(prose!, width - inLeft - inRight, (couch ? RecordPageText : 12.5) * scale, lines),
+                    FontSize = (couch ? RecordPageText : 12.5) * scale,
+                    Opacity = 0.75,
+                    TextWrapping = TextWrapping.Wrap,
+                    TextAlignment = couch ? TextAlignment.Center : TextAlignment.Left,
+                    LineHeight = lineHeight,
+
+                    // The ceiling, whatever the sentence arithmetic in Shorten made of the width. The limit has
+                    // to hold every time, not only usually, because the panel does not scroll.
+                    MaxLines = lines,
+                    TextTrimming = TextTrimming.CharacterEllipsis,
+                    Margin = new Thickness(inLeft, Lead(), inRight, 0),
+                    Tag = "prose:" + prose,
+                });
+            else if (genres.Count == 0)
+                return false;
+        }
 
         slot.Visibility = Visibility.Visible;
         return true;
@@ -203,20 +233,21 @@ public sealed partial class PegasusChrome
     /// says the same as before stays as it is, and a line that is new fades in. The owner of the panel is
     /// told how much taller it became, as when the block first arrived (see <see cref="ArriveAbout"/>).
     /// </summary>
-    private void UpdateAbout(StackPanel slot, TrackDossier whole, double scale, bool couch, Action<double>? grew)
+    private void UpdateAbout(
+        StackPanel slot, TrackDossier whole, double scale, bool couch, Action<double>? grew, Func<double>? room)
     {
         var was = slot.Visibility == Visibility.Visible ? slot.ActualHeight : 0;
         var before = slot.Children.OfType<FrameworkElement>().Select(line => line.Tag as string).ToHashSet();
 
-        if (!FillAbout(slot, whole, scale, couch))
+        if (!FillAbout(slot, whole, scale, couch, room))
         {
             // The whole answer says less than the part did: the part was not right, so it goes.
             slot.Visibility = Visibility.Collapsed;
             return;
         }
 
-        var room = slot.Parent as FrameworkElement;
-        var width = room?.ActualWidth is > 1 and var w ? w : RecordInfoCap;
+        var holder = slot.Parent as FrameworkElement;
+        var width = holder?.ActualWidth is > 1 and var w ? w : RecordInfoCap;
         slot.Measure(new Size(width, double.PositiveInfinity));
         grew?.Invoke(slot.DesiredSize.Height - was);
 
@@ -310,7 +341,8 @@ public sealed partial class PegasusChrome
     }
 
     /// <summary>
-    /// The article's opening, cut to fit <see cref="AboutMaxLines"/> lines and cut at a full stop.
+    /// The article's opening, cut to fit <paramref name="lines"/> lines (at most <see cref="AboutMaxLines"/>)
+    /// and cut at a full stop.
     ///
     /// <para>There are two parts, and each answers a different half of the problem. MaxLines on the block
     /// is what guarantees ten lines. But it clips wherever the tenth line happens to end, which is often in
@@ -326,13 +358,13 @@ public sealed partial class PegasusChrome
     /// <para>A single sentence longer than the whole budget is left alone, rather than cut at a space. It
     /// has no full stop to cut at, and MaxLines will handle it.</para>
     /// </summary>
-    private static string Shorten(string prose, double width, double fontSize)
+    private static string Shorten(string prose, double width, double fontSize, int lines = AboutMaxLines)
     {
         // Before layout has given the slot a width, take the panel at its widest. The cut is then as
         // generous as the screen could allow, and the block's own limit catches the rest.
         var usable = width > 1 ? width : RecordInfoCap;
         var perLine = Math.Max(24, usable / (fontSize * AboutGlyphWidth));
-        var budget = (int)(perLine * AboutMaxLines);
+        var budget = (int)(perLine * lines);
 
         if (prose.Length <= budget)
             return prose;
@@ -369,11 +401,14 @@ public sealed partial class PegasusChrome
     }
 
     /// <summary>One genre, shown in the drawer's style: a white, semi-transparent pill. It is the same
-    /// plate that the count under the record's name is written on.</summary>
-    private static Border Chip(string text, double scale, double size) => new()
+    /// plate that the count under the record's name is written on. At the <paramref name="couch"/> sizes
+    /// it is the TV's chip: 14 by 5 inside, corners of 16.</summary>
+    private static Border Chip(string text, double scale, double size, bool couch = false) => new()
     {
-        Padding = new Thickness(9 * scale, 3 * scale, 9 * scale, 3 * scale),
-        CornerRadius = new CornerRadius(10 * scale),
+        Padding = couch
+            ? new Thickness(14 * scale, 5 * scale, 14 * scale, 5 * scale)
+            : new Thickness(9 * scale, 3 * scale, 9 * scale, 3 * scale),
+        CornerRadius = new CornerRadius((couch ? 16 : 10) * scale),
         Background = new SolidColorBrush(Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF)),
         Child = new TextBlock
         {

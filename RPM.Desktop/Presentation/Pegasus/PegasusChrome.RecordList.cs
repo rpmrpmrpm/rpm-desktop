@@ -229,33 +229,24 @@ public sealed partial class PegasusChrome
             Margin = new Thickness(0, 12 * scale, 0, 0),
         });
 
-        // ── the two things you can do to it ──
+        // ── the three keys ──
         //
-        // Play, and the key beside it that opens the list's menu: Shuffle, Add to queue and Play next (see
-        // ShowRecordMenu). Split as the record's are (play takes the wider space), without the heart: a
-        // list cannot be loved the way a record is.
-        var keys = new Grid { ColumnSpacing = 10 * scale, Margin = new Thickness(0, 20 * scale, 0, 0) };
-        keys.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        keys.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var height = 46 * scale;
-
-        var play = RecordKey("", Strings.Loc.Get("Playlists_Play"), scale, height,
-                             () =>
-                             {
-                                 if (PlayFromDrawer(_recordTracks, 0, RecordSleeve()))
-                                     NoteListPlayed(cover);
-                             }, out _);
-        play.HorizontalAlignment = HorizontalAlignment.Stretch;
-        Grid.SetColumn(play, 0);
-        _recordPlayKey = play;
-
+        // The record page's round keys, as on the TV's list page: Shuffle, Play, and the list's menu (Shuffle,
+        // Add to queue and Play next, see ShowRecordMenu). Every start of the list from here counts as one.
         var name = entry.Name;
-        var menu = RecordMenuKey(scale, height, at => ShowRecordMenu(at, card: null, name, borrowed: false));
-        Grid.SetColumn(menu, 1);
-
-        keys.Children.Add(play);
-        keys.Children.Add(menu);
-        info.Children.Add(keys);
+        info.Children.Add(RecordRoundKeys(
+            scale,
+            shuffle: () =>
+            {
+                if (PlayShuffledList(_recordTracks, RecordSleeve()))
+                    NoteListPlayed(cover);
+            },
+            play: () =>
+            {
+                if (PlayFromDrawer(_recordTracks, 0, RecordSleeve()))
+                    NoteListPlayed(cover);
+            },
+            menu: at => ShowRecordMenu(at, card: null, name, borrowed: false)));
 
         // ── and everything on it ──
         var list = RecordBody;

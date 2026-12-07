@@ -37,6 +37,20 @@ public partial class WrapRow : Panel
     private static void OnSpacingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) =>
         ((WrapRow)d).InvalidateMeasure();
 
+    /// <summary>Whether each line is centred in the panel's width rather than started at its left edge.
+    /// The Pegasus record page centres its genres under the centred name and keys, as the TV does.</summary>
+    public bool CentreLines
+    {
+        get => _centreLines;
+        set
+        {
+            _centreLines = value;
+            InvalidateArrange();
+        }
+    }
+
+    private bool _centreLines;
+
     protected override Size MeasureOverride(Size available)
     {
         // Each child is measured against the full width, not the space left on the current line. The
@@ -74,6 +88,7 @@ public partial class WrapRow : Panel
     protected override Size ArrangeOverride(Size final)
     {
         double x = 0, y = 0, lineHeight = 0;
+        var line = new List<(UIElement Child, Size Size)>();
 
         foreach (var child in Children)
         {
@@ -81,16 +96,31 @@ public partial class WrapRow : Panel
 
             if (x > 0 && x + size.Width > final.Width)
             {
+                PlaceLine(line, x - HorizontalSpacing, y, final.Width);
                 x = 0;
                 y += lineHeight + VerticalSpacing;
                 lineHeight = 0;
             }
 
-            child.Arrange(new Rect(x, y, size.Width, size.Height));
+            line.Add((child, size));
             x += size.Width + HorizontalSpacing;
             lineHeight = Math.Max(lineHeight, size.Height);
         }
 
+        PlaceLine(line, x - HorizontalSpacing, y, final.Width);
         return new Size(final.Width, y + lineHeight);
+    }
+
+    /// <summary>Arranges one line of children at <paramref name="y"/>, from the left edge or centred
+    /// (see <see cref="CentreLines"/>), and empties the list for the next line.</summary>
+    private void PlaceLine(List<(UIElement Child, Size Size)> line, double used, double y, double width)
+    {
+        var x = _centreLines ? Math.Max(0, (width - used) / 2) : 0;
+        foreach (var (child, size) in line)
+        {
+            child.Arrange(new Rect(x, y, size.Width, size.Height));
+            x += size.Width + HorizontalSpacing;
+        }
+        line.Clear();
     }
 }

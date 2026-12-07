@@ -90,6 +90,11 @@ public sealed partial class PegasusChrome
     /// window, so it stays a sleeve on the column it sits in. It is capped against the height as well,
     /// because a short wide window would otherwise open on a picture with the record's name below the
     /// fold.</para>
+    ///
+    /// <para><b>The figures are the TV's pixels</b> (see <see cref="RecordPixel"/>): a pixel of a screen
+    /// 1080 lines high, so they grow with a taller screen as the TV's do. In plain window pixels a
+    /// 2560x1440 screen would keep the 640 cap of a 1920x1080 one, and the page would stand narrower than
+    /// the TV's, with its running order further to the left.</para>
     /// </summary>
     private void SizeRecord()
     {
@@ -100,28 +105,31 @@ public sealed partial class PegasusChrome
         if (width <= 1)
             return;
 
+        var px = RecordPixel(height);
+        RecordPage.Margin = new Thickness(0, RecordTopStrip * px, 0, RecordBottomAir * px);
+
         // What there is to lay out in, and the two halves it would divide into.
-        var available = Math.Max(320, width - RecordPageInset * 2);
-        var gutter = Math.Clamp(available * RecordGapShare, 40, RecordColumnGap);
+        var available = Math.Max(320 * px, width - (RecordPageInset * px * 2));
+        var gutter = Math.Clamp(available * RecordGapShare, 40 * px, RecordColumnGap * px);
         var half = (available - gutter) / 2;
 
         // The record's panel, and the running order beside it, the second deliberately short of its own
         // half by RecordTrackTrim. A list of titles does not want the room a sleeve does: given half a
         // wide screen it becomes a track number at one end of the line and a length at the other.
-        var column = Math.Clamp(half * RecordInfoShare, 300, RecordInfoCap);
-        var tracks = Math.Max(RecordTracksFloor, half - RecordTrackTrim);
+        var column = Math.Clamp(half * RecordInfoShare, 300 * px, RecordInfoCap * px);
+        var tracks = Math.Max(RecordTracksFloor * px, half - (RecordTrackTrim * px));
 
         // Neither is a share of the window, so the three together may not fit one. The gap gives
         // way first (it is empty space, and the panels are not), then the running order.
         var over = column + gutter + tracks - available;
         if (over > 0)
         {
-            var fromGap = Math.Min(over, gutter - 40);
+            var fromGap = Math.Min(over, gutter - (40 * px));
             gutter -= fromGap;
             over -= fromGap;
         }
         if (over > 0)
-            tracks = Math.Max(200, tracks - over);
+            tracks = Math.Max(200 * px, tracks - over);
 
         RecordPage.ColumnSpacing = gutter;
         RecordInfoPanel.Width = column;
@@ -132,12 +140,12 @@ public sealed partial class PegasusChrome
         // in the middle, and at the cap the running order fills the room and scrolls. Nothing here
         // positions either one, each is as wide as its own column, and the column is where the Grid puts
         // it.
-        RecordTracks.MaxHeight = Math.Max(200, height - RecordTopStrip - RecordBottomAir);
+        RecordTracks.MaxHeight = Math.Max(200, height - ((RecordTopStrip + RecordBottomAir) * px));
 
         if (_recordSleeve is null)
             return;
 
-        var edge = Math.Max(160, Math.Min(column, height * 0.36));
+        var edge = Math.Max(160 * px, Math.Min(column, height * 0.36));
         _recordSleeve.Width = edge;
         _recordSleeve.Height = edge;
         if (_recordSleeveArt is not null)
@@ -148,6 +156,11 @@ public sealed partial class PegasusChrome
 
         SizeRecordDisc(edge);
     }
+
+    /// <summary>One of the TV's pixels on a screen <paramref name="height"/> high: a pixel of a screen 1080
+    /// lines high, as the TV's record page measures (TrackPage.kt), and never less than one window pixel,
+    /// so a small window keeps the figures as they are written.</summary>
+    private static double RecordPixel(double height) => Math.Max(1, height / 1080);
 
     /// <summary>How much of its own half the record's panel takes. Short of the whole, so the page keeps
     /// some air of its own at the outside edges rather than reaching for them.</summary>
@@ -292,9 +305,10 @@ public sealed partial class PegasusChrome
         Services.Shell.Storyboards.Play(board);
     }
 
-    /// <summary>The strip off the top the page stands clear of: 58 of it is the back key's own, and the
-    /// rest is empty space. Matches the margin on RecordPage in the XAML, and is subtracted here because
-    /// the height this method is capping is measured before that margin is taken off.</summary>
+    /// <summary>The strip off the top the page stands clear of, in the TV's pixels (see
+    /// <see cref="RecordPixel"/>): 58 of it is the back key's own, and the rest is empty space.
+    /// SizeRecord sets it as the margin on RecordPage; the margin in the XAML is the same figure at one
+    /// pixel, for the first layout.</summary>
     private const double RecordTopStrip = 108;
 
     /// <summary>And the space under it, so the page does not sit on the edge of the screen.</summary>
@@ -713,24 +727,32 @@ public sealed partial class PegasusChrome
 
         // ── what it is made of ──
         //
-        // "FLAC  ·  16/44.1  ·  5.1", from the first track's own row, with whichever of those the file
-        // knows: the drawer's album screen gives the same line from the same describer (see
-        // PegasusChrome.Album). One file speaks for the record because one release uses one encoding.
+        // "FLAC  16/44.1", as the TV's record page writes it: the format in SemiBold, then the quality and
+        // anything else the file knows, each a word of its own 12 apart, in the count line's colour. From
+        // the first track's own row: one file speaks for the record because one release uses one encoding.
         var first = rows[0];
         var format = RPM.Core.Metadata.AudioFormat.Describe(
             first.Extension, first.Channels, first.CodecDescription,
             first.BitsPerSample, first.SampleRate, first.BitrateKbps);
         if (format.Count > 0)
-            info.Children.Add(new TextBlock
+        {
+            var made = new StackPanel
             {
-                Text = string.Join("  ·  ", format),
-                FontSize = RecordPageText * scale,
-                FontStyle = Windows.UI.Text.FontStyle.Italic,
-                Foreground = new SolidColorBrush(Color.FromArgb(0x80, 0xFF, 0xFF, 0xFF)),
-                TextAlignment = TextAlignment.Center,
-                TextWrapping = TextWrapping.Wrap,
-                Margin = new Thickness(0, 6 * scale, 0, 0),
-            });
+                Orientation = Orientation.Horizontal,
+                Spacing = 12 * scale,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 4 * scale, 0, 0),
+            };
+            for (var i = 0; i < format.Count; i++)
+                made.Children.Add(new TextBlock
+                {
+                    Text = format[i],
+                    FontSize = RecordPageText * scale,
+                    FontWeight = i == 0 ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+                    Foreground = new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)),
+                });
+            info.Children.Add(made);
+        }
 
         // ── the stars ──
         //
@@ -757,7 +779,7 @@ public sealed partial class PegasusChrome
         var about = AboutSlot(scale);
         info.Children.Add(about);
         ShowAboutAsync(about, card.Under, card.Name, rows.Count, () => read == _recordRead, scale,
-                       grew => SlideRecordInfo(grew / 2), couch: true);
+                       grew => SlideRecordInfo(grew / 2), couch: true, room: () => RecordAboutRoom(about));
 
         // ── and everything on it ──
         //
@@ -808,6 +830,26 @@ public sealed partial class PegasusChrome
         // The names are capped off the column they stand in, for the reason BuildBand's are: the name and
         // its E sit in one horizontal stack, and TextTrimming does not engage inside one.
         list.SizeChanged += (_, e) => CapRecordTitles(titles, e.NewSize.Width, scale);
+    }
+
+    /// <summary>
+    /// The height the record's column has left for what is said about the record: the page's height less
+    /// everything else in the column. The column is centred in the page and does not scroll, so the block
+    /// gets what is left and no more, as on the TV (its AboutRecord is given the column's remaining weight).
+    /// </summary>
+    private double RecordAboutRoom(StackPanel slot)
+    {
+        var height = RecordLayer.ActualHeight > 0 ? RecordLayer.ActualHeight : Root.ActualHeight;
+        var width = RecordInfoPanel.Width > 1 ? RecordInfoPanel.Width : RecordInfoCap;
+        var used = 0.0;
+        foreach (var child in RecordInfoPanel.Children)
+        {
+            if (ReferenceEquals(child, slot) || child is not FrameworkElement { Visibility: Visibility.Visible } line)
+                continue;
+            line.Measure(new Windows.Foundation.Size(width, double.PositiveInfinity));
+            used += line.DesiredSize.Height;
+        }
+        return height - ((RecordTopStrip + RecordBottomAir) * RecordPixel(height)) - used;
     }
 
     // ── a classical record ──
@@ -972,7 +1014,7 @@ public sealed partial class PegasusChrome
         {
             Spacing = 6 * scale,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 16 * scale, 0, 0),
+            Margin = new Thickness(0, 14 * scale, 0, 0),
         };
 
         _recordAverageRow = new StackPanel
@@ -996,20 +1038,9 @@ public sealed partial class PegasusChrome
         if (borrowed)
             return block;
 
-        var mine = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 9 * scale,
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        mine.Children.Add(new TextBlock
-        {
-            Text = Strings.Loc.Get("Album_YourRating"),
-            FontSize = RecordPageText * scale,
-            Foreground = new SolidColorBrush(Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF)),
-            VerticalAlignment = VerticalAlignment.Center,
-        });
-
+        // The stars alone, with no "Your rating" before them, as on the TV's record page: on a page about
+        // one record, five empty stars under its name say what they are for.
+        //
         // The mirror keeps whole stars; the control works in halves, and the wall's own ratings are in
         // halves too. Shown as it is stored and rounded on the way back in, see RecordRating_Picked.
         // A tab stop here and nowhere else, so the remote can stand on it and turn it with Left and Right
@@ -1024,8 +1055,8 @@ public sealed partial class PegasusChrome
         };
         var folder = card.Folder;
         stars.RatingPicked += (_, picked) => SaveRecordRating(folder, picked);
-        mine.Children.Add(stars);
-        block.Children.Add(mine);
+        stars.HorizontalAlignment = HorizontalAlignment.Center;
+        block.Children.Add(stars);
         _recordStars = stars;
 
         return block;
@@ -1115,63 +1146,103 @@ public sealed partial class PegasusChrome
     // ── the keys ──
 
     /// <summary>
-    /// Play it, the record's menu, and love it.
+    /// The TV's record keys (TrackPage.kt), which are the phone's: Shuffle, then Play in a round key in the
+    /// middle, which starts at the first track, then the key that opens the record's menu.
     ///
-    /// <para>Play takes the space the other two do not need: it is what somebody came to this screen to
-    /// do, and the other two are things they might do. The layout is one wide key and fixed ones, not
-    /// equal keys. The phone's album page makes the same split, for the same reason.</para>
-    ///
-    /// <para>The key beside Play opens the record's menu (see <see cref="ShowRecordMenu"/>), as on the TV's
-    /// record page: Shuffle, Add to queue and Play next, and on the listener's own collection Favourite
-    /// album and Rate album. Shuffle is in the menu and has no key of its own. The heart stays a key on
-    /// the listener's own collection, and is not there at all on a borrowed one (see
-    /// <see cref="RecordBorrowed"/>).</para>
+    /// <para>Shuffle and the menu are their marks alone, so Play is the key the eye finds first. The menu
+    /// (see <see cref="ShowRecordMenu"/>) holds Shuffle, Add to queue and Play next, and on the listener's
+    /// own collection Favourite album and Rate album. The favourite is in the menu only: there is no heart
+    /// key on the page, as on the TV.</para>
     /// </summary>
-    private Grid BuildRecordKeys(PegasusAlbumCard card, AlbumMeta meta, bool borrowed, double scale)
+    private StackPanel BuildRecordKeys(PegasusAlbumCard card, AlbumMeta meta, bool borrowed, double scale)
     {
-        var keys = new Grid { ColumnSpacing = 10 * scale, Margin = new Thickness(0, 20 * scale, 0, 0) };
-        keys.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        keys.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        if (!borrowed)
-            keys.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var height = 46 * scale;
-
-        var play = RecordKey("", Strings.Loc.Get("AlbumGrid_PlayAll"), scale, height,
-                             () => PlayFromDrawer(_recordTracks, 0, RecordSleeve()), out _);
-        play.HorizontalAlignment = HorizontalAlignment.Stretch;
-        Grid.SetColumn(play, 0);
-        _recordPlayKey = play;
-        keys.Children.Add(play);
-
         _recordFavorite = meta.IsFavorite;
         _recordFavoriteFor = card;
+        _recordFavoriteKey = null;
+        _recordFavoriteGlyph = null;
 
-        var menu = RecordMenuKey(scale, height, at => ShowRecordMenu(at, card, card.Name, borrowed));
-        Grid.SetColumn(menu, 1);
-        keys.Children.Add(menu);
+        return RecordRoundKeys(
+            scale,
+            shuffle: () => PlayShuffledList(_recordTracks, RecordSleeve()),
+            play: () => PlayFromDrawer(_recordTracks, 0, RecordSleeve()),
+            menu: at => ShowRecordMenu(at, card, card.Name, borrowed));
+    }
 
-        if (borrowed)
+    /// <summary>
+    /// The row of three round keys under a record's or a list's names: Shuffle, Play, and the page's menu.
+    /// Sizes from the TV's record page: Play 64·s across on a <c>#2BFFFFFF</c> disc with its mark 20·s,
+    /// the two beside it 56·s with marks of 19·s and no fill, 14·s apart and 20·s under what is above.
+    /// The Play key is the one the remote comes back to from the tracks (<see cref="_recordPlayKey"/>).
+    /// </summary>
+    private StackPanel RecordRoundKeys(double scale, Action shuffle, Action play, Action<Button> menu)
+    {
+        var keys = new StackPanel
         {
-            // No heart on somebody else's record: nothing may repaint one through this page.
-            _recordFavoriteKey = null;
-            _recordFavoriteGlyph = null;
-            return keys;
-        }
+            Orientation = Orientation.Horizontal,
+            Spacing = 14 * scale,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Height = PlayKeyEdge * scale,
+            Margin = new Thickness(0, 20 * scale, 0, 0),
+        };
 
-        // The mark on the RECORD, which is not the same thing as a mark on its songs: this screen's own
-        // lines carry theirs. Read from the mirror when the screen was built and written straight back,
-        // so the heart fills in under the press rather than after a re-read.
-        var favorite = RecordKey("", null, scale, height, () => ToggleRecordFavorite(card),
-                                  out _recordFavoriteGlyph);
-        favorite.Width = 56 * scale;
-        Grid.SetColumn(favorite, 2);
-        _recordFavoriteKey = favorite;
-        PaintRecordFavorite();
+        var shuffleKey = RoundKey(ShuffleGlyph, SideKeyEdge * scale, 19 * scale, filled: false, shuffle);
+        IconName.Set(shuffleKey, Strings.Loc.Get("AlbumGrid_Shuffle"));
 
-        keys.Children.Add(favorite);
+        // The triangle's weight is left of its middle, so it is moved right a little to look centred in
+        // the circle, as on the TV.
+        var playKey = RoundKey(PlayGlyph, PlayKeyEdge * scale, 20 * scale, filled: true, play, nudge: 2 * scale);
+        IconName.Set(playKey, Strings.Loc.Get("AlbumGrid_PlayAll"));
+        _recordPlayKey = playKey;
+
+        Button? menuKey = null;
+        menuKey = RoundKey(MenuBarsGlyph, SideKeyEdge * scale, 19 * scale, filled: false, () => menu(menuKey!));
+        IconName.Set(menuKey, Strings.Loc.Get("Album_MoreActions"));
+
+        keys.Children.Add(shuffleKey);
+        keys.Children.Add(playKey);
+        keys.Children.Add(menuKey);
         return keys;
     }
+
+    /// <summary>One round key: a mark in a circle <paramref name="edge"/> across, filled for Play.</summary>
+    private Button RoundKey(string glyph, double edge, double size, bool filled, Action pressed, double nudge = 0)
+    {
+        var key = new Button
+        {
+            Content = new TextBlock
+            {
+                Text = glyph,
+                FontFamily = (FontFamily)Resources["PegasusFa"],
+                FontSize = size,
+                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(nudge, 0, 0, 0),
+            },
+            Width = edge,
+            Height = edge,
+            MinWidth = 0,
+            MinHeight = 0,
+            Padding = new Thickness(0),
+            CornerRadius = new CornerRadius(edge / 2),
+            BorderThickness = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Background = new SolidColorBrush(filled ? Color.FromArgb(0x2B, 0xFF, 0xFF, 0xFF) : Microsoft.UI.Colors.Transparent),
+        };
+        key.Click += (_, _) => pressed();
+        return key;
+    }
+
+    /// <summary>The round Play key across, in scaled units: the TV's PLAY_EDGE.</summary>
+    private const double PlayKeyEdge = 64;
+
+    /// <summary>Shuffle and the menu key across, in scaled units: the TV's SIDE_KEY.</summary>
+    private const double SideKeyEdge = 56;
+
+    /// <summary>Font Awesome's three bars, the mark of the page's menu key.</summary>
+    private const string MenuBarsGlyph = "\uf0c9";
 
     private bool _recordFavorite;
     private Button? _recordFavoriteKey;
@@ -1277,21 +1348,8 @@ public sealed partial class PegasusChrome
 
     // ── the record's menu ──
 
-    /// <summary>The key beside Play that opens the page's menu: three bars, no words, as narrow as the
-    /// heart. Its name for a screen reader and its tooltip are the main window's album page's own
-    /// "More".</summary>
-    /// <param name="pressed">What a press does, handed the key so the menu can open at it.</param>
-    private Button RecordMenuKey(double scale, double height, Action<Button> pressed)
-    {
-        Button? key = null;
-        key = RecordKey("", null, scale, height, () => pressed(key!), out _);
-        key.Width = 56 * scale;
-        IconName.Set(key, Strings.Loc.Get("Album_MoreActions"));
-        return key;
-    }
-
     /// <summary>
-    /// The menu of the record or list on the page, opened at the key beside Play. The TV's record page has
+    /// The menu of the record or list on the page, opened at the menu key beside Play. The TV's record page has
     /// the same menu, in the same order (TrackPage.kt, pageChoices).
     ///
     /// <list type="bullet">
