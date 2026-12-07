@@ -410,7 +410,7 @@
           <Grid>
             <ItemsRepeater x:Name="Tiles" MinWidth="112">
               <ItemsRepeater.Layout>
-                <UniformGridLayout x:Name="TilesLayout" MinItemWidth="166" MinItemHeight="205"
+                <UniformGridLayout x:Name="TilesLayout" MinItemWidth="166" MinItemHeight="211"
                                    MinColumnSpacing="0" MinRowSpacing="14"
                                    ItemsStretch="None"/>
               </ItemsRepeater.Layout>
@@ -442,7 +442,11 @@
                          what the card's caption block measures. Both lines keep their height when they are
                          empty, so every tile is the same height, and that is what keeps a row of tiles on
                          one line. The phones and the television show the same line under a playlist's name
-                         (see PlaylistTreeItem.TileLine). -->
+                         (see PlaylistTreeItem.TileLine).
+
+                         The grid gives each tile a fixed height, PlaylistView.TileCaption under the square, and
+                         cuts off anything taller. That sum counts this Spacing, the two lines' MinHeight and
+                         the Padding of the Hover border in PlaylistTileButton. Change one here, change it there. -->
                     <StackPanel Spacing="7">
                       <Grid Width="{x:Bind Metrics.Art, Mode=OneWay}" Height="{x:Bind Metrics.Art, Mode=OneWay}"
                             HorizontalAlignment="Center">

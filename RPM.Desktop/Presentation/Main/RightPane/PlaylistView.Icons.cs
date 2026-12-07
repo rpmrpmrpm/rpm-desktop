@@ -409,11 +409,18 @@ public sealed partial class PlaylistView
     /// stride is the art plus this value, so the square fills the padding box exactly.</summary>
     private const double TileChrome = 16;
 
-    /// <summary>What a tile spends under its square: seven of air, the caption's room, and the ten that the
-    /// button pads its foot with. The caption's 38 is the wall's two lines: the name's 16, then 7, then the
-    /// 15 of the line under it. Both lines keep that room when they are empty. That is what holds each row
-    /// on one line.</summary>
-    private const double TileCaption = 7 + 38 + 10;
+    /// <summary>
+    /// The height a tile has besides its square, from the top of the tile down: the 8 that the tile's
+    /// border pads its top with, the 7 of air under the square, the name's 16, the 7 between the two lines,
+    /// the 15 of the line under the name, and the 8 that the border pads its foot with.
+    ///
+    /// <para>Every number here is in <c>PlaylistView.xaml</c>: the border's Padding in
+    /// <c>PlaylistTileButton</c>, the tile StackPanel's Spacing, and the two lines' MinHeight. Change one
+    /// there, change it here. The grid gives each tile exactly this height and cuts off whatever is
+    /// taller, so a sum that is short cuts the bottom of the line under the name. Both lines keep their
+    /// room when they are empty. That is what holds each row on one line.</para>
+    /// </summary>
+    private const double TileCaption = 8 + 7 + 16 + 7 + 15 + 8;
 
     /// <summary>The scroller's left and right padding together. It is taken off before the columns are
     /// counted, so the last tile in a row is not pushed under the scrollbar.</summary>
