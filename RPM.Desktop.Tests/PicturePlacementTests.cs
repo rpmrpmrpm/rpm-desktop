@@ -214,8 +214,9 @@ public class PicturePlacementTests
         // picture 499 wide in a header of 1440.
         Assert.True(closer.Scale > Band * (0.64 - 0.06) / 500,
                     "the close-up was drawn at its clearance size and left the header empty");
-        Assert.True(closer.DestW >= (0.5 * Slot) - 1,
-                    $"the picture covered {closer.DestW} of a {Slot} header");
+        // Half of the framing room, which is the header every photograph is framed for.
+        Assert.True(closer.DestW >= (0.5 * ArtDisplay.FramingRoom) - 1,
+                    $"the picture covered {closer.DestW} of a {ArtDisplay.FramingRoom} framing room");
 
         // What it costs. The headroom above the brow is kept, as ever; the chin is in the dissolve.
         Assert.InRange((closeUp.Keep.Y - closer.SrcY) / closer.SrcH, 0.03, 0.10);
@@ -235,23 +236,24 @@ public class PicturePlacementTests
         var place = ArtDisplay.PlacePicture(portrait, 1400, Slot, Band, Breath);
 
         Assert.True(place.Scale > Band * (0.64 - 0.06) / 700, "the subject size was held and the header was not");
-        Assert.Equal(0.5 * Slot, place.DestW, 0);
+        Assert.Equal(0.5 * ArtDisplay.FramingRoom, place.DestW, 0);
         Assert.Equal(Band, place.DestH, 1);
     }
 
     [Fact]
     public void A_photograph_that_cannot_reach_at_any_zoom_stays_legible()
     {
-        // Where the floor gives way, and the only rule that outranks it. Reaching half of a 1440 header
-        // with a frame 200 points across asks for 3.6x, past MaxBackdropUpscale, and a photograph
-        // magnified that far is not a picture of anybody. It is drawn at the ceiling and stops short.
-        var tiny = new CropFrame(new CropRect(0, 0, 200, 150), new CropRect(20, 10, 160, 130),
-                                 new CropRect(60, 20, 80, 60), 44);
+        // Where the floor gives way, and the only rule that outranks it. Reaching half of the 1117
+        // framing room with a frame 150 points across asks for 3.7x, past MaxBackdropUpscale, and a
+        // photograph magnified that far is not a picture of anybody. It is drawn at the ceiling and
+        // stops short.
+        var tiny = new CropFrame(new CropRect(0, 0, 150, 150), new CropRect(20, 10, 110, 130),
+                                 new CropRect(40, 20, 70, 60), 44);
 
         var place = ArtDisplay.PlacePicture(tiny, 150, Slot, Band, Breath);
 
         Assert.Equal(3.0, place.Scale, 3);
-        Assert.True(place.DestW < 0.5 * Slot, "the ceiling let the floor magnify it into mush");
+        Assert.True(place.DestW < 0.5 * ArtDisplay.FramingRoom, "the ceiling let the floor magnify it into mush");
     }
 
     [Fact]
@@ -282,7 +284,7 @@ public class PicturePlacementTests
         // decides how much of the photograph is on show and nothing else. The subject must open at the same
         // size in a small window as in a maximised one.
         var wide = ArtDisplay.PlacePicture(Group(), 1080, slotWidth: 2399, band: 224, breath: 0);
-        var narrow = ArtDisplay.PlacePicture(Group(), 1080, slotWidth: 1200, band: 224, breath: 0);
+        var narrow = ArtDisplay.PlacePicture(Group(), 1080, slotWidth: 800, band: 224, breath: 0);
 
         Assert.Equal(wide.Scale, narrow.Scale, 3);
         Assert.Equal(wide.DestH, narrow.DestH, 3);

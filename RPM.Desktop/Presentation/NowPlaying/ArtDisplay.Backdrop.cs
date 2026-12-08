@@ -150,7 +150,7 @@ public sealed partial class ArtDisplay
         // made at. The placement is fitted again to the new room. What changes is how far the picture
         // reaches to the left, into its own wash. Null means that the chooser decides the framing, which is
         // what every first bake does.
-        var held = HeldFraming(url!, framing, band, slotWidth);
+        var held = HeldFraming(url!, framing, band);
         var aspect = held?.Aspect ?? BackdropAspect();
 
         // How far the picture's edges may dissolve. This is read from the SETTLED geometry, not from the
@@ -200,11 +200,10 @@ public sealed partial class ArtDisplay
                     : PlacePicture(frame, sourceHeight, slotWidth, band, breath);
 
                 // Which rule chose the zoom here: either the size that the band wants for the subject, or
-                // the floor for how much of the header the picture covers. The next bake at another width
-                // needs this. A zoom that the room chose is only correct at that width (see
-                // FramedForThisRoom). By the time that bake asks, there is no frame left to ask. A hand
-                // framing is neither of these. The person chose it, and it holds at every width.
-                var byRoom = framing is null && ChooseZoom(frame, slotWidth, band).ByRoom;
+                // the floor for how much of the header the picture covers. Both hold at every width (see
+                // FramingRoom); this only names the rule on the ring line below. A hand framing is neither
+                // of these. The person chose it.
+                var byRoom = framing is null && ChooseZoom(frame, band).ByRoom;
 
                 // Which of the four sources the picture on screen came from, for the ring line below. This
                 // is worth recording. The sources can be told apart only by arithmetic. The first question
@@ -297,9 +296,7 @@ public sealed partial class ArtDisplay
                 // window that was narrowed and then widened again would keep the picture cut down to the
                 // narrow header's width.
                 if (held is null)
-                    RememberFraming(url!, framing, band, aspect, place,
-                                    (place.SrcX + place.SrcW - frame.Rect.X) * place.Scale,
-                                    byRoom, slotWidth);
+                    RememberFraming(url!, framing, band, aspect, place);
 
                 pair = (composite, wash, dominant, average, frame.Rect,
                         new Windows.Foundation.Size(washing.Canvas.Width, washing.Canvas.Height), place);
@@ -1253,13 +1250,13 @@ public sealed partial class ArtDisplay
     //
     // Both parts of that answer come from ChooseZoom. The rule is kept in its own method, because the bake
     // asks the same question again about a framing it already holds (see HeldFraming).
-        var scale = ChooseZoom(frame, slotWidth, band).Scale;
+        var scale = ChooseZoom(frame, band).Scale;
 
         // Which part of the frame is on show at that scale. All of it is shown until the zoom passes the
         // point where it fits. After that, only a window into it is shown. The window is centred across the
         // people and hung on the eye line, going down.
         var shownH = Math.Min((double)win.Height, band / scale);
-        var shownW = ShownWidth(frame, scale, shownH, pictureRoom, slotWidth, band);
+        var shownW = ShownWidth(frame, scale, shownH, pictureRoom, breath, band);
 
         // Vertically: the eyes sit a little above the middle of the band. That is where a camera operator
         // usually puts them. Dead centre looks like a passport photograph, and lower puts too much forehead
@@ -1316,12 +1313,10 @@ public sealed partial class ArtDisplay
     /// of the header the picture covers).
     /// </summary>
     /// <remarks>
-    /// Lifted out of <see cref="PlacePicture"/> so the bake can put the same question to a framing it
-    /// already holds. A zoom the room chose is only that zoom at that width, and a resize has to frame the
-    /// photograph again rather than re-fit it, see <see cref="PictureZoom.ByRoom"/> and
-    /// <see cref="HeldFraming"/>.
+    /// The ROOM here is <see cref="FramingRoom"/>, not the header on screen, so the zoom is the same at
+    /// every window width and a resize never frames the photograph again.
     /// </remarks>
-    internal static PictureZoom ChooseZoom(CropFrame frame, double slotWidth, double band)
+    internal static PictureZoom ChooseZoom(CropFrame frame, double band)
     {
         var win = frame.Rect;
 
@@ -1378,7 +1373,7 @@ public sealed partial class ArtDisplay
         // reach. A face that is big enough to bind is cropped, with the hair off the top and the chin down
         // in the foot dissolve. The subject rule exists to keep that clearance. The cost is paid only where
         // the alternative is a picture in the corner of an empty header.
-        var cover = win.Width > 0 ? MinBandCover * slotWidth / win.Width : 0;
+        var cover = win.Width > 0 ? MinBandCover * FramingRoom / win.Width : 0;
 
         // There are two ceilings. Both are about the photograph, not the header. The band has to be
         // covered. Below that size the frame is already fully on show, and a smaller picture moves nothing.
@@ -1398,12 +1393,11 @@ public sealed partial class ArtDisplay
     /// <param name="Subject">What the band asks for: the size the subject is drawn at, which is the same
     /// number at every width of header.</param>
     /// <param name="Cover">What the room asks for: the zoom at which the picture covers
-    /// <see cref="MinBandCover"/> of the header. It is a share of the ROOM, so it moves with it.</param>
+    /// <see cref="MinBandCover"/> of <see cref="FramingRoom"/>.</param>
     internal readonly record struct PictureZoom(double Scale, double Subject, double Cover)
     {
-        /// <summary>Whether the ROOM chose this zoom: the floor won and survived the clamps. Such a framing
-        /// is right only for a header of the width it was made for; a zoom the band chose is the same
-        /// number at every width, which is what a re-fit holds.</summary>
+        /// <summary>Whether the floor chose this zoom rather than the subject's size. Both are the same
+        /// number at every width; this only names the rule on the ring.</summary>
         internal bool ByRoom => Cover > Subject && Alike(Scale, Cover, 0.0005);
     }
 
@@ -1432,12 +1426,17 @@ public sealed partial class ArtDisplay
     /// limits. It is never narrower than the share of the header that the picture must cover. It is also
     /// never so tight that the heads stop fitting. Between those two limits, the face decides the
     /// width.</para>
+    ///
+    /// <para><b>The room is <see cref="FramingRoom"/></b>, or the header on screen where that is
+    /// narrower. So a header wider than the framing room shows exactly what the framing room shows, and
+    /// the wash carries the rest. A narrower one gives up the far end of the photograph.</para>
     /// </remarks>
     private static double ShownWidth(CropFrame frame, double scale, double shownH,
-                                     double pictureRoom, double slotWidth, double band)
+                                     double pictureRoom, double breath, double band)
     {
         var win = frame.Rect;
-        var shownW = Math.Min((double)win.Width, pictureRoom / scale);
+        var room = Math.Min(pictureRoom, Math.Max(8.0, FramingRoom - breath));
+        var shownW = Math.Min((double)win.Width, room / scale);
 
         if (frame.EyeLine <= 0)
             return shownW;
@@ -1447,7 +1446,7 @@ public sealed partial class ArtDisplay
 
         var drawnH = shownH * scale;
         var keepsCover = drawnH > 0 && scale > 0
-            ? MinBandCover * slotWidth * band / (drawnH * scale)
+            ? MinBandCover * FramingRoom * band / (drawnH * scale)
             : 0;
 
         shownW = Math.Max(Math.Min(shownW, toCentre), Math.Max(keepsCover, frame.Keep.Width));
@@ -1457,7 +1456,7 @@ public sealed partial class ArtDisplay
         // cannot give either one. The picture would then be drawn wider than its own tile, and cut off at
         // the left. That is a hard edge, where every other edge dissolves. The subject's size is held now
         // (see the zoom above), so a narrow header gives up the far end of the photograph.
-        return Math.Clamp(Math.Min(shownW, pictureRoom / scale), 1, win.Width);
+        return Math.Clamp(Math.Min(shownW, room / scale), 1, win.Width);
     }
 
     // The same framing in a header of a different width
@@ -1501,7 +1500,7 @@ public sealed partial class ArtDisplay
         var pictureRoom = Math.Max(8.0, pictureRight);
 
         var right = was.SrcX + was.SrcW;                        // Held: the edge that meets the record
-        var want = ShownWidth(frame, was.Scale, was.SrcH, pictureRoom, slotWidth, band);
+        var want = ShownWidth(frame, was.Scale, was.SrcH, pictureRoom, breath, band);
         var srcW = Math.Clamp(want, 1, right - frame.Rect.X);   // Also bounded by the photograph itself
         var sw = (float)(srcW * was.Scale);
 
@@ -1529,53 +1528,21 @@ public sealed partial class ArtDisplay
     /// The framing this photograph is already held at, or null when the chooser has to be asked.
     /// </summary>
     /// <remarks>
-    /// <para>Four things must hold. The BAND: the zoom is chosen against it, so a band that moved needs a
+    /// <para>Two things must hold. The BAND: the zoom is chosen against it, so a band that moved needs a
     /// new framing. The FRAMING ASKED FOR: saving a placement in the dialog, or taking one off, must put
-    /// the new placement up. It must not re-fit the old one. The ROOM, twice, at the two places where it
-    /// matters. These are a header this framing cannot reach across (<see cref="Carries"/>), and a header
-    /// whose width this framing was not chosen for (<see cref="FramedForThisRoom"/>). Everything else about
-    /// the room is answered by the re-fit.</para>
+    /// the new placement up. It must not re-fit the old one.</para>
     ///
-    /// <para>A re-fit holds the zoom and lets the picture out at its far end. So the widest it can ever be
-    /// drawn is everything that was framed, at the zoom it was framed at. That is <see
-    /// cref="FramedPicture.Reach"/>. When a window is maximised from a small one, the room more than
-    /// doubles. Without a new framing, the re-fit would draw the small window's picture in a header that it
-    /// covers only a quarter of. Under the floor, the picture is framed again for the new room. That puts
-    /// it back to half the header.</para>
-    ///
-    /// <para>This is asked here, before the crop, and not on the placement afterwards. The crop is cut to
-    /// the shape that the framing was made for. A frame opened out for a narrow header has fewer columns
-    /// than one opened out for a wide header. So a re-framing decided after the crop would frame the wrong
-    /// photograph. For that reason the reach is stored as a number.</para>
+    /// <para>The ROOM is not asked. The framing is chosen for <see cref="FramingRoom"/> at every window
+    /// width, so a header of any width holds the framing it has, and the re-fit only trims its far end
+    /// where the header is narrower than the framing room.</para>
     /// </remarks>
-    private FramedPicture? HeldFraming(string url, ArtFraming? framing, double band, double slotWidth)
+    private FramedPicture? HeldFraming(string url, ArtFraming? framing, double band)
     {
         if (!_framedAt.TryGetValue(url, out var was))
             return null;
 
-        return was.Framing == (framing?.Stamp() ?? "auto")
-            && SameSize(was.Band, band)
-            && Carries(was.Reach, slotWidth)
-            && FramedForThisRoom(was, slotWidth)
-                ? was : null;
+        return was.Framing == (framing?.Stamp() ?? "auto") && SameSize(was.Band, band) ? was : null;
     }
-
-    /// <summary>
-    /// Whether a framing the ROOM chose is being asked for in the room it chose it for.
-    /// </summary>
-    /// <remarks>
-    /// <para>The mirror of <see cref="Carries"/>. It is the same line, read from the other side. Carries
-    /// catches a framing that the header has outgrown, which leaves too little picture to cover a wider
-    /// room. This one catches a framing that the header has shrunk under. The floor is a share of the ROOM
-    /// (<see cref="MinBandCover"/>). So a zoom that the floor chose is only that zoom at that width.
-    /// Carrying it into a narrower header would draw the wide header's subject across a header that needs
-    /// only half as much of it.</para>
-    ///
-    /// <para>A zoom the BAND chose is the same number at every width and is held by both questions: that is
-    /// the whole point of a re-fit, and it is what keeps a drag from re-cutting the picture.</para>
-    /// </remarks>
-    internal static bool FramedForThisRoom(FramedPicture was, double slotWidth)
-        => !was.ByRoom || SameSize(was.Room, slotWidth);
 
     /// <summary>Whether two laid-out numbers are the same number. A band and a room each come back a
     /// fraction different from one pass to the next; a picture is not re-framed for that.</summary>
@@ -1595,23 +1562,13 @@ public sealed partial class ArtDisplay
     /// numbers are coordinates in the bitmap that crop produced: ask for another shape and the same numbers
     /// point somewhere else in a different picture.</param>
     /// <param name="Framing">The framing this was made under, a hand placement's stamp, or "auto".</param>
-    /// <param name="Reach">The widest this framing can ever be drawn: everything the crop kept to the left
-    /// of the picture's right edge, at the zoom it was framed at. A re-fit lets the picture out at its far
-    /// end and never re-zooms, so this is the ceiling on what a re-fit can cover, and
-    /// <see cref="HeldFraming"/> reads a header too wide for it as a re-framing.</param>
-    /// <param name="ByRoom">Whether the ROOM chose the zoom rather than the band, see
-    /// <see cref="PictureZoom.ByRoom"/>. Stated rather than worked out again later: the question is asked
-    /// before the crop runs, and by then there is no frame to ask it of.</param>
-    /// <param name="Room">The slot this was framed for, which is the width <see cref="ByRoom"/> is about.
-    /// Meaningless when the band chose the zoom, and read by nothing in that case.</param>
     internal readonly record struct FramedPicture(
-        double Band, double Aspect, PicturePlacement Place, string Framing, double Reach,
-        bool ByRoom, double Room);
+        double Band, double Aspect, PicturePlacement Place, string Framing);
 
     private readonly Dictionary<string, FramedPicture> _framedAt = new(StringComparer.OrdinalIgnoreCase);
 
     private void RememberFraming(string url, ArtFraming? framing, double band, double aspect,
-                                 PicturePlacement place, double reach, bool byRoom, double room)
+                                 PicturePlacement place)
     {
         if (place.Scale <= 0 || place.SrcW <= 0)
             return;
@@ -1622,8 +1579,7 @@ public sealed partial class ArtDisplay
         if (_framedAt.Count > 64)
             _framedAt.Clear();
 
-        _framedAt[url] = new FramedPicture(band, aspect, place, framing?.Stamp() ?? "auto", reach,
-                                           byRoom, room);
+        _framedAt[url] = new FramedPicture(band, aspect, place, framing?.Stamp() ?? "auto");
     }
 
     // The placement that somebody made by hand
@@ -1717,17 +1673,20 @@ public sealed partial class ArtDisplay
     private const double MinBandCover = 0.50;
 
     /// <summary>
-    /// Whether a framing can still carry a header this wide: whether what it can reach across is at least
-    /// <see cref="MinBandCover"/> of the room.
+    /// The header every photograph is framed for, in points: the room beside the record, at every window
+    /// width.
     /// </summary>
-    /// <param name="reach">The widest that framing can ever be drawn, see
-    /// <see cref="FramedPicture.Reach"/>.</param>
     /// <remarks>
-    /// The same line as the floor under the zoom, asked of a framing that already exists rather than of a
-    /// placement being made. It is what decides, before the crop runs, whether a resize is a re-fit of the
-    /// picture on screen or a re-framing of the photograph (see <see cref="HeldFraming"/>).
+    /// <para>The zoom, the rows on show and how far the picture reaches are chosen as if the header were
+    /// this wide, whatever the window is. So the framing is the same at every size: a wider window shows
+    /// the same picture with more wash beside it, and a narrower one trims the picture at its far end,
+    /// inside the side dissolve. Nothing the listener is looking at moves or grows.</para>
+    ///
+    /// <para>1117 is the room of the window in which this framing was judged the best one: the header the
+    /// floor (<see cref="MinBandCover"/>) and the subject size were tuned against. Change it only together
+    /// with a look at the header across several photographs.</para>
     /// </remarks>
-    internal static bool Carries(double reach, double slotWidth) => reach >= MinBandCover * slotWidth;
+    internal const double FramingRoom = 1117;
 
     // ── the compositor: the framed picture, dissolved at every edge ──
 

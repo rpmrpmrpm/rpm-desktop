@@ -84,22 +84,30 @@ public class RefitPictureTests
     }
 
     [Fact]
-    public void A_wider_header_shows_more_of_the_same_picture()
+    public void A_header_wider_than_the_framing_room_shows_the_same_picture()
     {
-        // The other direction. The re-fit trims only, so a photograph framed in a small window stays that
-        // width when the window is made large, and sits in the middle of a header it does not fill.
-        // Instead, the re-fit asks the same question a fresh placement asks (ShownWidth), and lets the
-        // picture out to match, at the same zoom, from the same edge.
-        var was = Placed(Narrow);
-        var now = Refit(was, 2600);
+        // The framing is chosen for ArtDisplay.FramingRoom at every width. So a window made wider than
+        // that shows exactly the picture the framing room shows, and the wash carries the rest. Nothing
+        // grows, and nothing is re-cut.
+        var atFramingRoom = Placed(ArtDisplay.FramingRoom + Inset);
+        var wide = Placed(2600);
+        var huge = Placed(4000);
 
-        Assert.Equal(was.Scale, now.Scale, 6);
-        Assert.Equal(was.SrcY, now.SrcY, 6);
-        Assert.Equal(was.SrcH, now.SrcH, 6);
-        Assert.Equal(was.SrcX + was.SrcW, now.SrcX + now.SrcW, 3);   // held: the edge at the record
+        foreach (var now in new[] { wide, huge })
+        {
+            Assert.Equal(atFramingRoom.Scale, now.Scale, 6);
+            Assert.Equal(atFramingRoom.SrcX, now.SrcX, 3);
+            Assert.Equal(atFramingRoom.SrcY, now.SrcY, 3);
+            Assert.Equal(atFramingRoom.SrcW, now.SrcW, 3);
+            Assert.Equal(atFramingRoom.SrcH, now.SrcH, 3);
+            Assert.Equal(atFramingRoom.DestW, now.DestW, 3);
+        }
 
-        Assert.True(now.DestW > was.DestW, "a wider header drew no more of the photograph");
-        Assert.Equal(Slot(2600) - Breath, now.DestX + now.DestW, 3);
+        // A re-fit from a narrow window into a wide one lets the picture out only as far as the
+        // framing room would show it.
+        var letOut = Refit(Placed(Narrow), 2600);
+        Assert.Equal(atFramingRoom.DestW, letOut.DestW, 3);
+        Assert.Equal(Slot(2600) - Breath, letOut.DestX + letOut.DestW, 3);
     }
 
     [Fact]
@@ -115,101 +123,30 @@ public class RefitPictureTests
     }
 
     /// <summary>
-    /// A header the framing cannot reach across is framed again, not re-fitted.
+    /// The zoom does not depend on the window. The floor under how much of the header the picture covers
+    /// is a share of ArtDisplay.FramingRoom, not of the header on screen, so a maximised window frames a
+    /// photograph exactly as a restored one does.
     /// </summary>
     /// <remarks>
-    /// The fault this guards against: a window maximized from a small one ended up with a picture far too
-    /// small for its room. A re-fit holds the zoom and lets the picture out only as far as the photograph
-    /// goes. What the bake asks before it crops is whether the framing still carries the room
-    /// (ArtDisplay.Carries, from the reach stored with the framing). This test puts that question to a
-    /// real placement.
+    /// The fault this guards against: a picture framed in a 1,117-point header at zoom 0.291 was framed
+    /// again at 0.454 when the window was made wider, so the subject grew by half on a resize.
     /// </remarks>
     [Fact]
-    public void A_framing_made_for_a_small_header_does_not_carry_a_maximized_one()
+    public void A_maximised_header_frames_the_photograph_as_the_framing_room_does()
     {
         var frame = Frame();
-        var small = ArtDisplay.PlacePicture(frame, 1080, 1116, Band, breath: 0);
+        var restored = ArtDisplay.PlacePicture(frame, 1080, ArtDisplay.FramingRoom, Band, breath: 0);
+        var maximised = ArtDisplay.PlacePicture(frame, 1080, 2398, Band, breath: 0);
+        var narrow = ArtDisplay.PlacePicture(frame, 1080, 700, Band, breath: 0);
 
-        // What the bake stores as that framing's reach: everything the crop kept to the left of the
-        // picture's right edge, at the zoom it was framed at.
-        var reach = (small.SrcX + small.SrcW - frame.Rect.X) * small.Scale;
+        Assert.Equal(restored.Scale, maximised.Scale, 6);
+        Assert.Equal(restored.SrcY, maximised.SrcY, 3);
+        Assert.Equal(restored.DestW, maximised.DestW, 3);
 
-        Assert.True(ArtDisplay.Carries(reach, 1116), "it did not even carry the header it was framed for");
-        Assert.False(ArtDisplay.Carries(reach, 2398), "a maximized header was treated as a re-fit");
-
-        // This is not a guess about the arithmetic. The re-fit really does come out under half.
-        var letOut = ArtDisplay.RefitPicture(small, frame, 2398, Band, breath: 0);
-        Assert.True(letOut.DestW < 0.5 * 2398, $"the re-fit covered {letOut.DestW} of 2398 after all");
-
-        // The answer to that is the chooser, which fills the wider header on its own terms.
-        var framedAgain = ArtDisplay.PlacePicture(frame, 1080, 2398, Band, breath: 0);
-        Assert.True(framedAgain.DestW >= (0.5 * 2398) - 1,
-                    $"framing it again covered {framedAgain.DestW} of 2398");
-    }
-
-    /// <summary>
-    /// A header narrower than the one a framing was chosen for is framed again, not re-fitted.
-    /// </summary>
-    /// <remarks>
-    /// The other half of the fault above. A maximized header is
-    /// wide enough that the floor under the cover (MinBandCover) beats the size the band wants the subject
-    /// at. So the zoom it picks is a fact about a room of that width. Carrying that zoom into a restored
-    /// window draws the maximized subject across a header that asks for half as much of it. Framing it
-    /// again draws the right amount.
-    /// </remarks>
-    [Fact]
-    public void A_framing_the_room_chose_is_not_carried_into_a_narrower_header()
-    {
-        var frame = Frame();
-        var maximized = ArtDisplay.ChooseZoom(frame, 2398, Band);
-        var restored = ArtDisplay.ChooseZoom(frame, 1117, Band);
-
-        // The fixture's photograph is one of the ones this is about: the floor decides its zoom across a
-        // maximized header and the band decides it across a restored one, so the two rooms disagree.
-        Assert.True(maximized.ByRoom, "the floor did not decide the maximized zoom");
-        Assert.False(restored.ByRoom, "the floor decided the restored zoom too, so there is nothing to tell apart");
-        Assert.True(maximized.Scale > restored.Scale, "the two rooms chose the same zoom after all");
-
-        var framed = Framed(frame, 2398, maximized.ByRoom);
-
-        Assert.True(ArtDisplay.FramedForThisRoom(framed, 2398));
-        Assert.True(ArtDisplay.FramedForThisRoom(framed, 2390), "a header a few points narrower was framed again");
-        Assert.False(ArtDisplay.FramedForThisRoom(framed, 1117), "the maximized framing was re-fitted into a restored window");
-
-        // …and it is not the reach that catches it: that question says hold, which is why this one exists.
-        Assert.True(ArtDisplay.Carries(framed.Reach, 1117));
-
-        // What holding it would have drawn, against what framing it again draws.
-        var refitted = ArtDisplay.RefitPicture(framed.Place, frame, 1117, Band, breath: 0);
-        var again = ArtDisplay.PlacePicture(frame, 1080, 1117, Band, breath: 0);
-
-        Assert.True(refitted.Scale > again.Scale + 0.05,
-                    $"the re-fit drew the subject at {refitted.Scale:F3} where the chooser asks {again.Scale:F3}");
-        Assert.True(again.DestW >= 0.5 * 1117, $"framing it again covered {again.DestW} of 1117");
-    }
-
-    [Fact]
-    public void A_framing_the_band_chose_is_held_at_any_width()
-    {
-        // The promise the re-fit is for, and the one the test above must not have taken away: where the
-        // subject's own size decided the zoom, that number is the same in every room, so a resize is a
-        // re-fit in both directions and the picture is never re-cut.
-        var frame = Frame();
-        var framed = Framed(frame, 1117, ArtDisplay.ChooseZoom(frame, 1117, Band).ByRoom);
-
-        Assert.False(framed.ByRoom, "the fixture no longer goes by the band at 1117");
-        Assert.True(ArtDisplay.FramedForThisRoom(framed, 900));
-        Assert.True(ArtDisplay.FramedForThisRoom(framed, 2398));
-    }
-
-    /// <summary>A framing as the bake stores it: the placement for that room, what it can reach, and
-    /// which rule chose its zoom.</summary>
-    private static ArtDisplay.FramedPicture Framed(CropFrame frame, double slot, bool byRoom)
-    {
-        var place = ArtDisplay.PlacePicture(frame, 1080, slot, Band, breath: 0);
-        return new ArtDisplay.FramedPicture(
-            Band, slot / Band, place, "auto",
-            (place.SrcX + place.SrcW - frame.Rect.X) * place.Scale, byRoom, slot);
+        // A header narrower than the framing room keeps the zoom and the rows, and gives up the far end.
+        Assert.Equal(restored.Scale, narrow.Scale, 6);
+        Assert.Equal(restored.SrcY, narrow.SrcY, 3);
+        Assert.True(narrow.DestW <= 700, $"the picture was drawn {narrow.DestW} wide in a 700 header");
     }
 
     [Fact]
