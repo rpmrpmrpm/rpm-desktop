@@ -444,6 +444,27 @@ if (phase is "all" or "upload")
 
         Console.WriteLine($"  {groupOf.Count} stations are one of several rows for the same station");
 
+        // ── which rows are versions of one station ─────────────────────────────────────────────
+        //
+        // SameNameGroupsOf: the same folded name in the same country. The admin uses it to list a
+        // station's versions (for example MP3 192k, AAC 64k and AAC 32k) so a person can hide the
+        // weaker ones. Not GroupsOf, the app's own merge: that also joins by stream, and it chains
+        // two different stations through one badly filed row, so one station's streams would be
+        // listed as weaker versions of another's. See the remarks on SameNameGroupsOf.
+        var versions = RadioResults.SameNameGroupsOf(asStations);
+        var withOthers = new HashSet<int>(
+            versions.GroupBy(v => v).Where(v => v.Count() > 1).Select(v => v.Key));
+
+        var versionOf = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < pool.Count; i++)
+        {
+            if (withOthers.Contains(versions[i]))
+                versionOf[pool[i].StationUuid] = versions[i];
+        }
+
+        Console.WriteLine($"  {versionOf.Count} stations are one of several versions of a station, " +
+                          $"in {withOthers.Count} stations");
+
         var index = pool
             .OrderByDescending(x => x.ClickCount)
             .Select(x =>
@@ -472,6 +493,14 @@ if (phase is "all" or "upload")
 
                     // The station this row belongs to. Null when it is the only row.
                     g = groupOf.TryGetValue(x.StationUuid, out var group) ? group : (int?)null,
+
+                    // The stream's format and declared bitrate, for the admin's quality column and
+                    // sort. Null where the directory has none.
+                    x = string.IsNullOrWhiteSpace(x.Codec) ? null : x.Codec.Trim().ToUpperInvariant(),
+                    b = x.Bitrate > 0 ? x.Bitrate : (int?)null,
+
+                    // The versions of one station, as the app merges them. Null when it has no others.
+                    v = versionOf.TryGetValue(x.StationUuid, out var version) ? version : (int?)null,
                 };
             })
             .ToList();

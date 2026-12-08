@@ -2172,15 +2172,15 @@ public sealed partial class RadioModel : INotifyPropertyChanged, IDisposable
         // rows passes through: a search, the presets, the saved stations, and a change to the filter.
         // Done at the directory, a hidden station would still be reachable through somebody's favourites.
         //
-        // It is asked of the ROW, not of its Uuid. By the time a listing reaches here, duplicate rows for
-        // one station have been folded into one, and the fold kept a single uuid. Reading Uuid alone
-        // would miss every station hidden under one of the others.
+        // It is asked of every directory row behind a station, not of its Uuid. By the time a listing
+        // reaches here, duplicate rows for one station have been folded into one. A folded station loses
+        // only its hidden rows and plays the best stream that is left (RadioResults.WithoutHidden).
         //
         // Nothing is stopped mid-song. A station hidden while it is playing leaves the list and keeps
         // playing, which is better than cutting somebody off.
         var listed = RadioState.Hidden.Count == 0
             ? _listed
-            : _listed.Where(s => !RadioState.IsHidden(s)).ToList();
+            : RadioResults.WithoutHidden(_listed, RadioState.IsHidden);
 
         // Straplines go back on wherever two stations would otherwise print the same. This is a fact
         // about the LIST, so it is settled here, once, not by each row asking about itself. It is about

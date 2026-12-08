@@ -27,6 +27,13 @@ public sealed record Station
     [JsonPropertyName("url")] public string? Url { get; init; }
     [JsonPropertyName("clickcount")] public int ClickCount { get; init; }
 
+    /// <summary>"MP3", "AAC+", "FLAC" as the directory files it. Written into the index so the admin
+    /// can show and sort by the quality of each stream.</summary>
+    [JsonPropertyName("codec")] public string? Codec { get; init; }
+
+    /// <summary>The bitrate in kbps that the station declares. Zero when it declares none.</summary>
+    [JsonPropertyName("bitrate")] public int Bitrate { get; init; }
+
     /// <summary>Whether the directory's own checker reached the stream on its last check. The app
     /// queries with <c>hidebroken=true</c>, so other stations are never shown, and are not
     /// requested here.</summary>

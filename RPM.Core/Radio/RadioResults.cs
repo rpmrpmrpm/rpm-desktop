@@ -160,12 +160,74 @@ public static class RadioResults
     }
 
     /// <summary>
+    /// The list without the streams the admin has hidden.
+    ///
+    /// <para><b>A merged station</b> (see <see cref="RadioStation.MergedFrom"/>) loses only its hidden
+    /// rows. The rows that are left are merged again, so the station plays the best stream that is not
+    /// hidden. When every row is hidden, the station leaves the list. So the admin can hide the 32k and
+    /// 64k copies of a station and keep its 192k stream, and the apps never fall back to the hidden
+    /// copies.</para>
+    ///
+    /// <para><b>A row that was not merged</b>, such as a favourite, is one stream that somebody chose.
+    /// It leaves the list only when its own uuid and every uuid in
+    /// <see cref="RadioStation.AlsoFiledAs"/> are hidden. Playing a different stream instead would
+    /// silently retune a favourite.</para>
+    ///
+    /// <para>The order of the list is kept. Where the rows that are left no longer belong together (the
+    /// hidden row was what joined them), each part takes the place of the station it came from.</para>
+    /// </summary>
+    /// <param name="isHidden">Whether one directory row is hidden, by its uuid.</param>
+    /// <remarks>The phone (RPMRadio) and Android (core radio) have ports of this. Change all three, so
+    /// that the apps agree on which stations are hidden.</remarks>
+    public static IReadOnlyList<RadioStation> WithoutHidden(
+        IReadOnlyList<RadioStation> stations, Func<string, bool> isHidden)
+    {
+        ArgumentNullException.ThrowIfNull(stations);
+        ArgumentNullException.ThrowIfNull(isHidden);
+
+        // Copied only when something changes, so a list with nothing hidden is returned as it is.
+        List<RadioStation>? shown = null;
+
+        for (var i = 0; i < stations.Count; i++)
+        {
+            var station = stations[i];
+            IReadOnlyList<RadioStation>? instead = null;
+
+            if (station.MergedFrom.Count == 0)
+            {
+                if (isHidden(station.Uuid) && station.AlsoFiledAs.All(isHidden))
+                    instead = [];
+            }
+            else
+            {
+                var left = station.MergedFrom.Where(row => !isHidden(row.Uuid)).ToList();
+                if (left.Count < station.MergedFrom.Count)
+                    instead = left.Count == 0 ? [] : OnePerStation(left);
+            }
+
+            if (instead is null)
+            {
+                shown?.Add(station);
+                continue;
+            }
+
+            shown ??= [.. stations.Take(i)];
+            shown.AddRange(instead);
+        }
+
+        return shown ?? stations;
+    }
+
+    /// <summary>
     /// The one to keep out of two entries for the same station: the better stream, with whichever logo
     /// exists.
     /// </summary>
     private static RadioStation Better(RadioStation kept, RadioStation other)
     {
         var winner = Rank(other) > Rank(kept) ? other : kept;
+
+        // The original rows of both, for WithoutHidden. A row that was not merged yet stands for itself.
+        List<RadioStation> merged = [.. RowsOf(kept), .. RowsOf(other)];
 
         // Every uuid in the group travels with the survivor. Otherwise the losers' ids leave the app
         // entirely. Anything that finds a station BY UUID, such as the hidden list the API serves,
@@ -202,7 +264,7 @@ public static class RadioResults
         // No logo anywhere is worth trying, so the winner keeps its own tag. The row shows its
         // placeholder icon either way, and the field still holds the directory's answer.
         if (logos.Count == 0)
-            return winner with { AlsoFiledAs = filed };
+            return winner with { AlsoFiledAs = filed, MergedFrom = merged };
 
         // Best guess first, so the usual row loads its logo on the first request, instead of after two
         // that were never going to work. This only sets the ORDER. Nothing is dropped, and the row
@@ -241,7 +303,11 @@ public static class RadioResults
             Favicon = best[0],
             OtherLogos = best.GetRange(1, best.Count - 1),
             AlsoFiledAs = filed,
+            MergedFrom = merged,
         };
+
+        static IReadOnlyList<RadioStation> RowsOf(RadioStation station)
+            => station.MergedFrom.Count > 0 ? station.MergedFrom : [station];
 
         void Gather(RadioStation from, bool counts)
         {
@@ -382,6 +448,39 @@ public static class RadioResults
             var key = StreamKeyOf(stations[i]);
 
             // No address to compare: its own group, never anybody else's.
+            groups[i] = key.Length == 0
+                ? i
+                : first.TryGetValue(key, out var seen) ? seen : first[key] = i;
+        }
+
+        return groups;
+    }
+
+    /// <summary>
+    /// Which of these rows are versions of one station by name, as one number per row: the same folded
+    /// name in the same country (see <see cref="NameKeyOf"/>), and nothing else.
+    ///
+    /// <para><b>For listing a station's versions</b>, for example "NPO Radio 1" at MP3 192k, AAC 64k
+    /// and AAC 32k, so a person can hide the weaker ones. Unlike <see cref="GroupsOf"/>, it does not
+    /// also join rows by their stream, so it does not chain. <see cref="GroupsOf"/> joins NPO Radio 1
+    /// and NPO Radio 2 through one row that files NPO Radio 2's stream under NPO Radio 1's name. Here
+    /// that row is one of NPO Radio 1's versions, and NPO Radio 2 is a group of its own.</para>
+    ///
+    /// <para>Rows that share a stream under two names are left in two groups. They play the same
+    /// audio, so neither is a weaker version of the other.</para>
+    /// </summary>
+    public static int[] SameNameGroupsOf(IReadOnlyList<RadioStation> stations)
+    {
+        ArgumentNullException.ThrowIfNull(stations);
+
+        var groups = new int[stations.Count];
+        var first = new Dictionary<string, int>(stations.Count, StringComparer.Ordinal);
+
+        for (var i = 0; i < stations.Count; i++)
+        {
+            var key = NameKeyOf(stations[i]);
+
+            // No name left after folding: its own group, never anybody else's.
             groups[i] = key.Length == 0
                 ? i
                 : first.TryGetValue(key, out var seen) ? seen : first[key] = i;

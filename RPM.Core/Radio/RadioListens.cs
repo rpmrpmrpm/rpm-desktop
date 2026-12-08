@@ -144,6 +144,9 @@ public sealed partial class RadioListens
         if (heardSeconds < NoticedSeconds || string.IsNullOrWhiteSpace(station.Uuid))
             return false;
 
+        // Kept as the stream that was heard (see RadioStation.Unmerged).
+        station = station.Unmerged();
+
         lock (_gate)
         {
             var was = _heard.GetValueOrDefault(station.Uuid);

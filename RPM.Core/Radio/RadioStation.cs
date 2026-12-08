@@ -122,6 +122,30 @@ public sealed record RadioStation
     [System.Text.Json.Serialization.JsonIgnore]
     public IReadOnlyList<string> AlsoFiledAs { get; init; } = [];
 
+    /// <summary>
+    /// The directory rows this station was merged from, this row's own among them. Empty when it was
+    /// not merged.
+    ///
+    /// <para><b>What this is for.</b> The admin can hide one stream of a station, for example its 32k
+    /// copy, and keep the others. The hidden list often arrives after the directory has answered and
+    /// the rows were merged. <see cref="RadioResults.WithoutHidden"/> then takes the hidden rows out of
+    /// this list and merges the rest again, so the station plays only the streams that are left.</para>
+    ///
+    /// <para>Not saved with a preset, for the same reason as <see cref="OtherLogos"/>.</para>
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IReadOnlyList<RadioStation> MergedFrom { get; init; } = [];
+
+    /// <summary>
+    /// This station as one stream somebody chose: without <see cref="MergedFrom"/>.
+    ///
+    /// <para>Used where a station is kept, as a favourite or a heard station. Those are held in memory
+    /// as they were given until the app restarts. With the merged rows still on them,
+    /// <see cref="RadioResults.WithoutHidden"/> would treat them as a merged station and could play a
+    /// different stream than the one that was saved.</para>
+    /// </summary>
+    public RadioStation Unmerged() => MergedFrom.Count == 0 ? this : this with { MergedFrom = [] };
+
     /// <summary>Whether this row is the station with that uuid, under any of the ids the directory
     /// files it under.</summary>
     public bool Is(string uuid)

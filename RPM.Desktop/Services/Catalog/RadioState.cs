@@ -128,42 +128,16 @@ internal static partial class RadioState
         return now.CardStamp is { Length: > 0 } stamp ? url + "?v=" + Uri.EscapeDataString(stamp) : url;
     }
 
-    /// <summary>Whether this station has been taken out of the app.</summary>
+    /// <summary>
+    /// Whether this directory row has been taken out of the app.
+    ///
+    /// <para>Asked of each ROW, not of a station as the list shows it. A station reaches the list as
+    /// several directory rows folded into one, and the admin can hide some of them and keep the others,
+    /// for example a 32k copy of a 192k stream. Use <see cref="RadioResults.WithoutHidden"/> to apply
+    /// this to a list: a folded station loses only its hidden rows.</para>
+    /// </summary>
     public static bool IsHidden(string? uuid)
         => uuid is { Length: > 0 } && Volatile.Read(ref _now).Hidden.Contains(uuid);
-
-    /// <summary>
-    /// Whether this ROW has been taken out of the app.
-    ///
-    /// <para>This is not the same question as <see cref="IsHidden(string?)"/> asked with its Uuid. A
-    /// station reaches the list as several directory rows folded into one, and the fold keeps a single
-    /// uuid. Reading that one uuid misses a station hidden under any of the others.</para>
-    ///
-    /// <para><b>Every row behind it has to be hidden, not just one.</b> The admin lists the directory's
-    /// rows, and hides the one that was pressed. A row is only gone from here when nothing is left of it.
-    /// Hiding one row alone is wrong: "NPO 2" and "NPO Radio 2" fold together, so hiding the first would
-    /// take the second off the air too.</para>
-    ///
-    /// <para>The phone's <c>RadioState.isHidden</c> (in RPMRadio) is a port of this. Change both, so that
-    /// the two agree on which stations are hidden.</para>
-    /// </summary>
-    public static bool IsHidden(RadioStation station)
-    {
-        var hidden = Volatile.Read(ref _now).Hidden;
-        if (hidden.Count == 0 || station is null)
-            return false;
-
-        if (!hidden.Contains(station.Uuid))
-            return false;
-
-        foreach (var also in station.AlsoFiledAs)
-        {
-            if (!hidden.Contains(also))
-                return false;
-        }
-
-        return true;
-    }
 
     /// <summary>
     /// Asks, if it has not been asked within the hour. Nothing waits on it and nothing is reported. A

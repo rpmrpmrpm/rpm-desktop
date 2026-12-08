@@ -64,6 +64,9 @@ public sealed partial class RadioFavorites
     public void Add(RadioStation station)
     {
         ArgumentNullException.ThrowIfNull(station);
+
+        // Kept as the one stream that was chosen (see RadioStation.Unmerged).
+        station = station.Unmerged();
         Settle(l => l.Holds(station.Uuid) ? l.Refreshed(station) : l.Changed(station, saved: true, Now()));
     }
 

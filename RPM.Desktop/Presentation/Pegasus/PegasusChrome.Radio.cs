@@ -490,7 +490,7 @@ public sealed partial class PegasusChrome
         // The stations taken out of the app go first, before anything else looks at the list, and two that
         // print alike get their straplines back. The radio pane's own rule (RadioModel.Show).
         static List<RadioStation> Shown(IReadOnlyList<RadioStation> stations) =>
-            [.. RadioNames.Distinguish([.. stations.Where(s => !RadioState.IsHidden(s))])];
+            [.. RadioNames.Distinguish(RadioResults.WithoutHidden(stations, RadioState.IsHidden))];
     }
 
     /// <summary>
@@ -626,7 +626,7 @@ public sealed partial class PegasusChrome
     {
         // The listener's own, or a shared collection's owner's (see RadioService.Saved).
         var saved = Radio.Saved;
-        var favorites = saved.Stations.Where(s => !RadioState.IsHidden(s)).ToList();
+        var favorites = RadioResults.WithoutHidden(saved.Stations, RadioState.IsHidden);
         var note = favorites.Count == 0 && !saved.Reading;
 
         // The same stations in the same order: the row stands as it is, so a revisit does not redraw every
