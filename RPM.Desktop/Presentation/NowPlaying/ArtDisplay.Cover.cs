@@ -33,10 +33,10 @@ public sealed partial class ArtDisplay
     /// The tuned station's mark, through the one walk every other surface uses. Null when nothing is tuned,
     /// which is what sends the caller back to the address it was given.
     /// </summary>
-    public Task<Asked<byte[]?>> TunedStationMarkAsync(CancellationToken ct)
+    public Task<Asked<Main.LeftPane.Models.RadioStationItem.StationMark?>> TunedStationMarkAsync(CancellationToken ct)
         => Tuned is { } station
-            ? Main.LeftPane.Models.RadioStationItem.LogoBytesAsync(station, ct)
-            : Task.FromResult(Asked.Answer<byte[]?>(null));
+            ? Main.LeftPane.Models.RadioStationItem.LogoMarkAsync(station, ct)
+            : Task.FromResult(Asked.Answer<Main.LeftPane.Models.RadioStationItem.StationMark?>(null));
 
     /// <returns>Answered with the picture's bytes, or with null where the address is not one this fetches
     /// or holds no picture; unanswered where it could not be fetched.</returns>
@@ -82,7 +82,7 @@ public sealed partial class ArtDisplay
 
     // Cover: decode (awaitable), then show (a synchronous swap)
 
-    public async Task<LoadedCover?> DecodeCoverBytesAsync(byte[] bytes, bool mark, CancellationToken ct)
+    public async Task<LoadedCover?> DecodeCoverBytesAsync(byte[] bytes, bool mark, CancellationToken ct, string? groundSeed = null)
     {
         try
         {
@@ -94,6 +94,7 @@ public sealed partial class ArtDisplay
             // thread when the record changes. The worker may run after the next record has been set, so the
             // value is read now, not on the worker.
             var identity = _pressingAlbum ?? "";
+            var seed = groundSeed is { Length: > 0 } ? groundSeed : identity;
 
             // Downscale first. The cover pane and the record label are the largest sizes this picture is
             // drawn at. The label spins its bitmap. Drawing a full 3000 px scan, resampled on every frame,
@@ -119,7 +120,7 @@ public sealed partial class ArtDisplay
                 if (!mark)
                     return (s, p, (byte[]?)null, (byte[]?)null);
 
-                var (marked, made) = Mark(s, identity);
+                var (marked, made) = Mark(s, seed);
 
                 // The two are then combined into one picture for the label of the record. This is done on
                 // this pass, because both are available here. See TransparentMark.Badge.
@@ -377,19 +378,20 @@ public sealed partial class ArtDisplay
             _logoWalked = station.Uuid;
             _logoCover = null;
 
-            var answer = await Main.LeftPane.Models.RadioStationItem.LogoBytesAsync(station);
+            var answer = await Main.LeftPane.Models.RadioStationItem.LogoMarkAsync(station);
 
             // Not answered: the walk met a failure and found nothing. The station is not marked as walked,
             // so the next track announcement asks again.
-            if (answer is Asked<byte[]?>.Unanswered && _logoWalked == station.Uuid)
+            if (answer is Asked<Main.LeftPane.Models.RadioStationItem.StationMark?>.Unanswered && _logoWalked == station.Uuid)
                 _logoWalked = null;
 
             // The caller marks this as a station's logo. The bytes cannot say so: an opaque logo and an
             // opaque sleeve are the same picture, and only the caller knows which one it asked for. The
             // mark is what keeps a wide lockup from being cropped. See LoadedCover.Fills.
-            if (answer is Asked<byte[]?>.Answered { Value: { } bytes }
+            if (answer is Asked<Main.LeftPane.Models.RadioStationItem.StationMark?>.Answered { Value: { } logo }
                 && _logoWalked == station.Uuid)
             {
+                var bytes = logo.Bytes;
                 if (Main.LeftPane.Models.RadioStationItem.LogoDiag)
                 {
                     var (w, h) = Services.Art.ArtScaler.BoundsOf(bytes);
@@ -398,7 +400,7 @@ public sealed partial class ArtDisplay
                       + $"alpha={Services.Art.DiscStamp.HasAlpha(bytes)}");
                 }
 
-                _logoCover = await DecodeCoverBytesAsync(bytes, mark: true, CancellationToken.None);
+                _logoCover = await DecodeCoverBytesAsync(bytes, mark: true, CancellationToken.None, logo.Seed);
 
                 if (Main.LeftPane.Models.RadioStationItem.LogoDiag)
                     Main.LeftPane.Models.RadioStationItem.Walked(

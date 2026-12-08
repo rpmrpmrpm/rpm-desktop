@@ -233,14 +233,17 @@ internal interface IArtStage
     /// most. The walk behind this reads everything the directory filed, and the station's own manifest, and
     /// prefers a mark with nothing behind it.</para>
     /// </summary>
-    Task<Asked<byte[]?>> TunedStationMarkAsync(CancellationToken ct);
+    Task<Asked<Main.LeftPane.Models.RadioStationItem.StationMark?>> TunedStationMarkAsync(CancellationToken ct);
     /// <param name="mark">Whether these bytes are a station's LOGO rather than a record's sleeve. The
     /// caller states it, and it is never guessed. An opaque logo and an opaque sleeve are the same picture,
     /// and only the caller knows which one it wants. The answer decides whether a ground is made to stand
     /// the picture on, and whether the two are composed into a badge (see <see cref="LoadedCover.Badge"/>).
     /// It must be known before those decisions are made, so it is passed in and not written onto the answer
     /// afterwards.</param>
-    Task<LoadedCover?> DecodeCoverBytesAsync(byte[] bytes, bool mark, CancellationToken ct);
+    /// <param name="groundSeed">For a station's logo, the seed the station rows make its ground from (see
+    /// <c>RadioStationItem.LogoMarkAsync</c>), so the header's ground is the row's ground. Null uses the
+    /// record's identity.</param>
+    Task<LoadedCover?> DecodeCoverBytesAsync(byte[] bytes, bool mark, CancellationToken ct, string? groundSeed = null);
     Task<LoadedDisc?> LoadLocalDiscAsync(string filePath, CancellationToken ct);
 
     /// <summary>The same picture from anywhere else it can come from. Today that is the computer that holds
@@ -576,6 +579,7 @@ internal sealed class ArtworkManager : IArtController
             // details already known. Both paths must agree, so the same logo is never framed two ways in
             // one app.
             var mark = false;
+            string? groundSeed = null;
             if (localBytes is null && track.CoverUrl is { Length: > 0 } coverUrl)
             {
                 // The station's own walk comes first. The address the source named is used only when there
@@ -595,7 +599,9 @@ internal sealed class ArtworkManager : IArtController
                 // placeholder for this track, nothing is kept, and the next track asks again. The station
                 // walk itself does not keep a walk that met a failure (see
                 // RadioStationItem.LogoBytesAsync).
-                localBytes = (await _stage.TunedStationMarkAsync(ct)).Match(found => found, _ => null)
+                var tuned = (await _stage.TunedStationMarkAsync(ct)).Match(found => found, _ => null);
+                groundSeed = tuned?.Seed;
+                localBytes = tuned?.Bytes
                              ?? (await _stage.LoadRemoteCoverAsync(coverUrl, ct)).Match(found => found, _ => null);
                 mark = localBytes is { Length: > 0 };
                 if (gen != _gen) return;
@@ -603,7 +609,7 @@ internal sealed class ArtworkManager : IArtController
 
             var localCover = localBytes is null
                 ? null
-                : await _stage.DecodeCoverBytesAsync(localBytes, mark, ct);
+                : await _stage.DecodeCoverBytesAsync(localBytes, mark, ct, groundSeed);
             if (gen != _gen) return;
 
             // The album's own record, read BEFORE the sleeve goes up and before any lookup. It comes from

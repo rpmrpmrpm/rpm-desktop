@@ -1126,6 +1126,26 @@ public sealed partial class RadioStationItem(RadioStation station) : INotifyProp
     /// <returns>Answered with the station's raster mark, or with null where the station publishes none.
     /// Unanswered where the walk found nothing and one of its candidates could not be fetched.</returns>
     public static async Task<Asked<byte[]?>> LogoBytesAsync(RadioStation station, CancellationToken ct = default)
+        => (await LogoMarkAsync(station, ct)).Match(
+            found => Asked.Answer<byte[]?>(found?.Bytes),
+            why => Asked.Failed<byte[]?>(why));
+
+    /// <summary>
+    /// A station's logo for a surface that wants pixels, and the seed its ground is made from.
+    ///
+    /// <para><b>The same picture the row draws, always.</b> The row dresses the walk's winner (see
+    /// <see cref="DressAsync"/>). A winner that is a drawing (SVG) is drawn into a PNG there, at <see
+    /// cref="SquareLogoEdge"/>. This does the same, so the header, the home banner and Pegasus show the
+    /// picture the row shows. Do not hand over <see cref="Settlement.Raster"/> in place of a drawing: it
+    /// is the best OTHER picture the walk saw, often an old or a different logo, and the header then
+    /// shows one logo while the row beside it shows another. <c>Raster</c> is used only where the drawing
+    /// cannot be drawn into pixels on this head.</para>
+    ///
+    /// <para><b>The same ground, always.</b> <see cref="StationMark.Seed"/> is the seed the row gives
+    /// <c>TransparentMark.Ground</c>. A surface that makes its own ground uses it, so the ground has the
+    /// same colours and the same shape as the row's.</para>
+    /// </summary>
+    public static async Task<Asked<StationMark?>> LogoMarkAsync(RadioStation station, CancellationToken ct = default)
     {
         // There is one answer per station. The row's walk has one for the same reason: the now playing
         // square, the home banner's card and the header all ask for this, and three walks of one station
@@ -1139,14 +1159,26 @@ public sealed partial class RadioStationItem(RadioStation station) : INotifyProp
         _ = ct;
         var settled = await SettledBytesFor(station);
 
-        // A drawing is the one thing this cannot hand over, because nothing on this head rasterizes one
-        // outside a XAML image source. The walk prefers a raster mark for exactly that reason (see
-        // WalkAsync), so this is rare. When it happens, the square falls back to the antenna, as it does
-        // for a station with no picture.
-        return settled.Raster is null && !settled.Complete
-            ? Asked.Failed<byte[]?>("no mark found, and a candidate could not be fetched")
-            : Asked.Answer<byte[]?>(settled.Raster);
+        // The row's picture: a drawing drawn into pixels exactly as DressAsync draws it, a raster as it came.
+        // Where the drawing cannot be drawn (the Skia head), the best raster is all there is.
+        var picture = settled.IsDrawing && settled.Bytes is { Length: > 0 } drawing
+            ? await Task.Run(() => Presentation.Common.SvgRaster.Png(drawing, SquareLogoEdge)) ?? settled.Raster
+            : settled.Bytes ?? settled.Raster;
+
+        if (picture is not { Length: > 0 })
+        {
+            return settled.Complete
+                ? Asked.Answer<StationMark?>(null)
+                : Asked.Failed<StationMark?>("no mark found, and a candidate could not be fetched");
+        }
+
+        return Asked.Answer<StationMark?>(new StationMark(picture, settled.Url));
     }
+
+    /// <summary>A station's logo as pixels, and the seed of its ground. See <see cref="LogoMarkAsync"/>.</summary>
+    /// <param name="Bytes">The picture the row draws, as an encoded image.</param>
+    /// <param name="Seed">What the row seeds its made ground with: the address the picture came from.</param>
+    public readonly record struct StationMark(byte[] Bytes, string Seed);
 
     /// <summary>
     /// The settled picture, decoded for one surface, with the ground made under it where it is a mark.

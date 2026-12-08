@@ -30,10 +30,10 @@ internal sealed class RecordingArtStage : IArtStage
 
     /// <summary>No tuner in a test, so no station is on and the manager falls back to the address the
     /// source named: which is what every test here already expects of it.</summary>
-    public Task<Asked<byte[]?>> TunedStationMarkAsync(CancellationToken ct)
-        => Task.FromResult(Asked.Answer<byte[]?>(null));
+    public Task<Asked<RPM.Desktop.Presentation.Main.LeftPane.Models.RadioStationItem.StationMark?>> TunedStationMarkAsync(CancellationToken ct)
+        => Task.FromResult(Asked.Answer<RPM.Desktop.Presentation.Main.LeftPane.Models.RadioStationItem.StationMark?>(null));
 
-    public Task<LoadedCover?> DecodeCoverBytesAsync(byte[] bytes, bool mark, CancellationToken ct)
+    public Task<LoadedCover?> DecodeCoverBytesAsync(byte[] bytes, bool mark, CancellationToken ct, string? groundSeed = null)
         => Task.FromResult<LoadedCover?>(null);
 
     public Task<LoadedDisc?> LoadLocalDiscAsync(string filePath, CancellationToken ct)
