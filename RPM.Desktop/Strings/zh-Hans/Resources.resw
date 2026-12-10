@@ -13878,18 +13878,6 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>最受欢迎</value>
     <comment>Heading over the row of the world's most played stations on the phone's radio home.</comment>
   </data>
-  <data name="Radio_HomeStaffPicks" xml:space="preserve">
-    <value>工作人员推荐</value>
-    <comment>Heading on the phone's radio home, under the saved stations: groups of stations the rpm staff suggest, each shown as a banner card with its stations under it (for example every Pinguin Radio stream).</comment>
-  </data>
-  <data name="Radio_GroupAbout" xml:space="preserve">
-    <value>关于电台</value>
-    <comment>Words before the bio on a station group's page (phone), in the style of TrackInfo_AboutAlbum on a record's page: 'About the station: Pinguin Radio is a Dutch online radio station...'. A group is the streams of one broadcaster.</comment>
-  </data>
-  <data name="Radio_GroupOthers" xml:space="preserve">
-    <value>其他推荐电台</value>
-    <comment>Heading of the row at the foot of a station group's page (phone): the other groups of stations the staff suggest, each as a banner card. A group is the streams of one broadcaster, such as Pinguin Radio.</comment>
-  </data>
   <data name="Radio_HomePinned" xml:space="preserve">
     <value>已固定</value>
     <comment>Line under a station on the radio home's Quick selection (phone): the listener pinned it there.</comment>
