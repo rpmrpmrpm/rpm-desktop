@@ -278,8 +278,15 @@ public sealed partial class LibraryDatabase
                 // what the track was called before, and writing that over the user's correction a few
                 // seconds after they made it would make the edit seem not to save. The edit goes up
                 // on the next catalogue pass. Until then this row is the newer of the two.
+                //
+                // Where a linked file is, and whether it can be read, come from the store and never from
+                // the person, so they are written even then: a file deleted from Dropbox is hidden at once.
                 if (standing.MetadataEditedUtcTicks > standing.CloudSyncedUtcTicks)
+                {
+                    if (standing.CloudProvider != fresh.CloudProvider || standing.LinkedState != fresh.LinkedState)
+                        UpdateLinkedPlaceLocked(standing.Id, fresh);
                     continue;
+                }
 
                 Displace(fresh.RelativePath, track.RpmId);
 
@@ -688,10 +695,13 @@ public sealed partial class LibraryDatabase
               {(wholeListing ? "" : "AND cloud_linked_twin = 0")}
             """);
 
+        // A twin is never uploaded, so one that was queued, or whose upload failed, goes back to Local,
+        // and a failure it held is forgotten: it would show an error that no retry clears.
         Execute(
             $"""
-            UPDATE tracks SET cloud_state = {(int)CloudState.Local}
-            WHERE cloud_linked_twin = 1 AND cloud_state = {(int)CloudState.Queued}
+            UPDATE tracks SET cloud_state = {(int)CloudState.Local}, cloud_error = NULL, cloud_attempts = 0,
+                cloud_next_attempt_utc_ticks = 0
+            WHERE cloud_linked_twin = 1 AND cloud_state IN ({(int)CloudState.Queued}, {(int)CloudState.Error})
             """);
 
         Execute("DROP TABLE temp.linked_twin_path");
@@ -1017,6 +1027,21 @@ public sealed partial class LibraryDatabase
             WHERE id = $id AND cloud_adopted = 1
             """;
         BindAdopted(cmd, t);
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.ExecuteNonQuery();
+    }
+
+    /// <summary>Writes only where a linked row's file is and whether it can be read.</summary>
+    private void UpdateLinkedPlaceLocked(long id, LibraryTrack t)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText =
+            """
+            UPDATE tracks SET cloud_provider = $provider, cloud_linked_state = $linked
+            WHERE id = $id AND cloud_adopted = 1
+            """;
+        cmd.Parameters.AddWithValue("$provider", (object?)t.CloudProvider ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$linked", (int)t.LinkedState);
         cmd.Parameters.AddWithValue("$id", id);
         cmd.ExecuteNonQuery();
     }

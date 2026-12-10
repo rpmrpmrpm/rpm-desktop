@@ -50,6 +50,10 @@ public sealed partial class CloudSettingsPage
     /// <summary>Providers with an action running. Their buttons are off until it ends.</summary>
     private readonly HashSet<string> _linkedBusy = [];
 
+    /// <summary>Links waiting for the person on the provider's page. Their row shows Cancel, and they end
+    /// when the page closes.</summary>
+    private readonly LinkWaits _linkWaits = new();
+
     /// <summary>Why the last link or unlink of a provider did not finish. Cleared when the next one
     /// starts.</summary>
     private readonly Dictionary<string, Sentence> _linkedFailures = [];
@@ -190,6 +194,19 @@ public sealed partial class CloudSettingsPage
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(buttons, 2);
         grid.Children.Add(buttons);
+
+        // While the provider's page is open, the only thing to do on the row is to stop waiting for it.
+        if (_linkWaits.IsWaiting(provider))
+        {
+            text.Children.Add(LinkedLine(Loc.Format("Linked_Waiting", row.Name), Windows.UI.Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF)));
+            buttons.Children.Add(LinkedButton(GlassButton(), "Common_Cancel", "\uf00d", busy: false, () =>
+            {
+                _linkWaits.Cancel(provider);
+                return Task.CompletedTask;
+            }));
+            return grid;
+        }
+
         if (row.CanLink)
             buttons.Children.Add(LinkedButton(new RpmPrimaryButton(), "Linked_Link", "\uf0c1", busy, () => LinkFlowAsync(provider)));
         if (row.CanSignIn)
@@ -248,22 +265,24 @@ public sealed partial class CloudSettingsPage
         if (!_linkedBusy.Add(provider))
             return;
         _linkedFailures.Remove(provider);
+        var wait = _linkWaits.Start(provider, _linkedStop.Token);
         RenderLinked();
 
         LinkOutcome outcome;
         try
         {
-            outcome = await _linkedService.LinkAsync(provider, replace: false, CancellationToken.None);
+            outcome = await _linkedService.LinkAsync(provider, replace: false, wait);
             if (outcome is LinkOutcome.OtherAccount other)
                 outcome = !await AskReplaceAsync(provider, other.LinkedAccount)
                     ? new LinkOutcome.Cancelled()
                     // A second "other account" after the person agreed to replace is not a question
                     // to ask again.
-                    : await _linkedService.LinkAsync(provider, replace: true, CancellationToken.None) is var again
+                    : await _linkedService.LinkAsync(provider, replace: true, wait) is var again
                         and not LinkOutcome.OtherAccount ? again : new LinkOutcome.Failed();
         }
         finally
         {
+            _linkWaits.End(provider);
             _linkedBusy.Remove(provider);
         }
 

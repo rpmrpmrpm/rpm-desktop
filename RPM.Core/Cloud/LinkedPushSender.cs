@@ -73,4 +73,24 @@ public static class LinkedPushSender
 
         return new LinkedPushOutcome(sent, gone, failed);
     }
+
+    /// <summary>
+    /// Marks the rows in <see cref="CloudSyncDecision.LinkedSettled"/> in step with the store, with the
+    /// stamp each row already holds. They were edited here but have nothing to send, so nothing is sent.
+    /// </summary>
+    /// <param name="rows">The library rows the decision was made from.</param>
+    /// <param name="readAt">When the rows were read, as in <see cref="SendAsync"/>.</param>
+    public static void Settle(LibraryDatabase db, IEnumerable<LibraryTrack> rows, IReadOnlyList<string> settled, long readAt)
+    {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(settled);
+        if (settled.Count == 0)
+            return;
+
+        var ids = settled.ToHashSet(StringComparer.Ordinal);
+        foreach (var row in rows)
+            if (row.RpmId is { Length: > 0 } id && ids.Remove(id))
+                db.NoteCloudInStep(row.Id, row.CloudUpdatedAt, readAt);
+    }
 }

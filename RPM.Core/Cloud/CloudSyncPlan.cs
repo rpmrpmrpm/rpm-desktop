@@ -28,12 +28,18 @@ public sealed record CloudPull(CloudTrack Cloud, LibraryTrack Row, bool Sidecar)
 /// <param name="Linked">Rows whose file is in the person's linked storage, with what to send for them. They
 /// are never in <paramref name="Push"/> or either sidecar list: the store refuses a catalogue push for a
 /// linked row, and keeps no sidecar for one.</param>
+/// <param name="LinkedSettled">RPM ids of linked rows edited here with nothing to send: a verdict, a field the
+/// edit route does not carry, or an edit back to what the store has. They are to be marked in step as of the
+/// read (<see cref="Library.LibraryDatabase.NoteCloudInStep"/> with the row's own store stamp). Otherwise such
+/// a row reads as edited here on every pass: the listing never updates it, a change made elsewhere is
+/// never pulled, and a later difference sends this row's old values over it.</param>
 public sealed record CloudSyncDecision(
     IReadOnlyList<CatalogPush> Push,
     IReadOnlyList<CloudPull> Pull,
     IReadOnlyList<string> Sidecars,
     IReadOnlyList<string> CloudOnlySidecars,
-    IReadOnlyList<LinkedPush> Linked);
+    IReadOnlyList<LinkedPush> Linked,
+    IReadOnlyList<string> LinkedSettled);
 
 /// <summary>
 /// What one linked track sends: its tag changes, for <c>PUT cloud/linked/edits/{rpmId}</c>, and its
@@ -112,6 +118,7 @@ public static class CloudSyncPlan
         var sidecars = new List<string>();
         var cloudOnlySidecars = new List<string>();
         var linked = new List<LinkedPush>();
+        var settled = new List<string>();
 
         foreach (var row in mirror)
         {
@@ -138,8 +145,15 @@ public static class CloudSyncPlan
             // way and none of the rest of this loop applies to it.
             if (row.IsLinked)
             {
-                if (LinkedDiffers(row, theirs) is { } change && linked.Count < limit)
-                    linked.Add(change);
+                if (LinkedDiffers(row, theirs) is { } change)
+                {
+                    if (linked.Count < limit)
+                        linked.Add(change);
+                }
+                else if (ChangedHere(row))
+                {
+                    settled.Add(id);
+                }
                 continue;
             }
 
@@ -170,15 +184,20 @@ public static class CloudSyncPlan
                 sidecars.Add(id);
         }
 
-        return new CloudSyncDecision(push, pull, sidecars, cloudOnlySidecars, linked);
+        return new CloudSyncDecision(push, pull, sidecars, cloudOnlySidecars, linked, settled);
     }
 
     /// <summary>
     /// What a linked row would have to send for the store to agree with it, or null when they agree.
     ///
     /// <para>Only the fields <see cref="LinkedTrackEdits"/> carries are compared. A difference in any other
-    /// field (the composer, the work) cannot be sent, so it is not a reason to send anything. Blank and zero
-    /// on this side mean "not known" and never travel, as in a catalogue push.</para>
+    /// field (the composer, the work) cannot be sent, so it is not a reason to send anything.</para>
+    ///
+    /// <para>A field emptied on a row edited here is sent as a clear (an empty text or 0). A linked row has
+    /// no file on this computer, so its fields come from the store, and a blank one where the store has a
+    /// value was emptied by the person. On a row not edited here a blank is never sent: it can only be a
+    /// value the store has and this row has not been given yet. A name (title, artist, album) is never
+    /// emptied, as in a catalogue push.</para>
     /// </summary>
     public static LinkedPush? LinkedDiffers(LibraryTrack row, CloudTrack theirs)
     {
@@ -186,16 +205,17 @@ public static class CloudSyncPlan
         ArgumentNullException.ThrowIfNull(theirs);
 
         var tags = theirs.Tags;
+        var clears = ChangedHere(row);
         var edits = new LinkedTrackEdits(
-            Title: Text(row.Title, theirs.Title),
-            Artist: Text(row.Artist, theirs.Artist),
-            Album: Text(row.Album, theirs.Album),
-            AlbumArtist: Text(row.AlbumArtist, tags?.AlbumArtist),
-            Genre: Text(row.Genre, tags?.Genre),
-            Year: Count(row.Year, tags?.Year),
-            TrackNumber: Count(row.TrackNumber, tags?.TrackNumber),
-            DiscNumber: Count(row.DiscNumber, tags?.DiscNumber),
-            DiscCount: Count(row.DiscCount, tags?.DiscCount));
+            Title: Text(row.Title, theirs.Title, clears: false),
+            Artist: Text(row.Artist, theirs.Artist, clears: false),
+            Album: Text(row.Album, theirs.Album, clears: false),
+            AlbumArtist: Text(row.AlbumArtist, tags?.AlbumArtist, clears),
+            Genre: Text(row.Genre, tags?.Genre, clears),
+            Year: Count(row.Year, tags?.Year, clears),
+            TrackNumber: Count(row.TrackNumber, tags?.TrackNumber, clears),
+            DiscNumber: Count(row.DiscNumber, tags?.DiscNumber, clears),
+            DiscCount: Count(row.DiscCount, tags?.DiscCount, clears));
 
         // The favourite, compared exactly: false is a real answer. A catalogue row with no tags says no
         // mark, so a mark here is sent.
@@ -210,11 +230,15 @@ public static class CloudSyncPlan
             favourite,
             favourite == true ? row.FavoritedUtcTicks : 0);
 
-        static string? Text(string? mine, string? there)
-            => string.IsNullOrWhiteSpace(mine) || string.Equals(mine, there, StringComparison.Ordinal) ? null : mine;
+        static string? Text(string? mine, string? there, bool clears)
+            => string.IsNullOrWhiteSpace(mine)
+                ? (clears && !string.IsNullOrWhiteSpace(there) ? "" : null)
+                : string.Equals(mine, there, StringComparison.Ordinal) ? null : mine;
 
-        static int? Count(uint mine, int? there)
-            => mine == 0 || mine == (uint)Math.Max(there ?? 0, 0) ? null : (int)mine;
+        static int? Count(uint mine, int? there, bool clears)
+            => mine == 0
+                ? (clears && there > 0 ? 0 : null)
+                : mine == (uint)Math.Max(there ?? 0, 0) ? null : (int)mine;
     }
 
     /// <summary>

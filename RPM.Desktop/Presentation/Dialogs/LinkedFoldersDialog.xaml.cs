@@ -256,7 +256,12 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             if (_following)
                 return;
             var ticked = box.IsChecked == true;
-            _choice.Set(folder, ticked);
+            if (!_choice.Set(folder, ticked))
+            {
+                // The box was ticked by the click, so it is unticked again below with the others.
+                ticked = false;
+                ShowFailure(Loc.Format("Linked_FolderLimit", LinkedFolderChoice.MaxFolders), canRetry: false);
+            }
             _following = true;
             try
             {

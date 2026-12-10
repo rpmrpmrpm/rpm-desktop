@@ -480,6 +480,7 @@ public class CloudSyncPlanTests
         Assert.Single(plan.Linked);
         Assert.Empty(plan.Sidecars);
         Assert.Empty(plan.CloudOnlySidecars);
+        Assert.Equal([other.RpmId], plan.LinkedSettled);
     }
 
     [Fact]
@@ -489,6 +490,7 @@ public class CloudSyncPlanTests
 
         Assert.Empty(plan.Push);
         Assert.Empty(plan.Linked);
+        Assert.Equal([Id], plan.LinkedSettled);
     }
 
     [Fact]
@@ -499,6 +501,57 @@ public class CloudSyncPlanTests
             [TheirsLinked() with { Title = "Brimful of Asha (Radio Edit)", UpdatedAt = 900 }]);
 
         Assert.Single(plan.Pull);
+        Assert.Empty(plan.Linked);
+    }
+
+    [Fact]
+    public void A_linked_row_edited_with_nothing_to_send_is_settled()
+    {
+        // A verdict, or an edit back to what the store has: the row reads as edited here, and nothing the
+        // edit route carries differs. Unless it is settled, it reads as edited here on every pass, so the
+        // listing never updates it and a correction made elsewhere is never pulled.
+        var plan = CloudSyncPlan.Make([MineLinked()], [TheirsLinked()]);
+
+        Assert.Empty(plan.Linked);
+        Assert.Empty(plan.Pull);
+        Assert.Equal([Id], plan.LinkedSettled);
+    }
+
+    [Fact]
+    public void A_linked_row_that_agrees_and_was_not_edited_here_is_not_settled()
+    {
+        var plan = CloudSyncPlan.Make([MineLinked(edited: 0)], [TheirsLinked()]);
+
+        Assert.Empty(plan.LinkedSettled);
+    }
+
+    [Fact]
+    public void A_field_cleared_here_on_a_linked_row_is_sent_as_a_clear()
+    {
+        var mine = MineLinked() with { AlbumArtist = null, Genre = "", Year = 0 };
+        var theirs = TheirsLinked() is var t ? t with { Tags = t.Tags! with { Genre = "Britpop" } } : null!;
+
+        var plan = CloudSyncPlan.Make([mine], [theirs]);
+
+        var push = Assert.Single(plan.Linked);
+        Assert.Equal(new LinkedTrackEdits(AlbumArtist: "", Genre: "", Year: 0), push.Edits);
+        Assert.Empty(plan.LinkedSettled);
+    }
+
+    [Fact]
+    public void A_linked_row_not_edited_here_never_sends_a_clear()
+    {
+        var mine = MineLinked(edited: 0) with { Genre = null };
+        var theirs = TheirsLinked() is var t ? t with { Tags = t.Tags! with { Genre = "Britpop" } } : null!;
+
+        Assert.Empty(CloudSyncPlan.Make([mine], [theirs]).Linked);
+    }
+
+    [Fact]
+    public void A_name_is_never_sent_empty()
+    {
+        var plan = CloudSyncPlan.Make([MineLinked(title: "")], [TheirsLinked()]);
+
         Assert.Empty(plan.Linked);
     }
 }

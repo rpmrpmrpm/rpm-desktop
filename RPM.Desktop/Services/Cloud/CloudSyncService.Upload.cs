@@ -760,6 +760,7 @@ public sealed partial class CloudSyncService
             foreach (var (id, error) in linked.Failed)
                 _log.LogWarning(error, "[Cloud] Could not send the changes to linked track {RpmId}", id);
         }
+        LinkedPushSender.Settle(db, mine, plan.LinkedSettled, readAt);
 
         await RefreshSidecarsAsync(db, root, plan.Sidecars, ct);
 

@@ -201,7 +201,7 @@ public sealed partial class RPaMpModel
 
         // Play the track now at the index of the refused song, which is the one that was next. After
         // the end of the queue it wraps to the start, as stepping forward does.
-        PlayIndex(at < Playlist.Count ? at : 0, "the playing song was turned down");
+        PlayIndex(at < Playlist.Count ? at : 0, RPM.Core.Cloud.Linked.TrackStart.MovedOn, "the playing song was turned down");
     }
 
     /// <summary>

@@ -124,4 +124,25 @@ public class LinkedPushSenderTests : IDisposable
         Assert.Equal(RpmId, Assert.Single(outcome.Failed).RpmId);
         Assert.Equal((50L, 0L), (Row().CloudUpdatedAt, Row().CloudSyncedUtcTicks));
     }
+
+    [Fact]
+    public void A_settled_row_is_marked_in_step_with_its_own_stamp()
+    {
+        Assert.True(_db.SetTrackVerdict(Path, SmartPlaylistKind.FavoriteTracks, TrackVerdict.Liked, atUtcTicks: 99));
+
+        LinkedPushSender.Settle(_db, [Row()], [RpmId, "not-a-row"], readAt: 4242);
+
+        Assert.Equal((50L, 4242L), (Row().CloudUpdatedAt, Row().CloudSyncedUtcTicks));
+    }
+
+    [Fact]
+    public void An_edit_made_after_the_read_is_still_an_edit_after_the_settle()
+    {
+        // The decision was made from rows read at 40. The edit at 99 came after, so it is not settled away.
+        Assert.True(_db.SetTrackVerdict(Path, SmartPlaylistKind.FavoriteTracks, TrackVerdict.Liked, atUtcTicks: 99));
+
+        LinkedPushSender.Settle(_db, [Row()], [RpmId], readAt: 40);
+
+        Assert.True(Row().MetadataEditedUtcTicks > Row().CloudSyncedUtcTicks);
+    }
 }

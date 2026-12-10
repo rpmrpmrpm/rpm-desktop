@@ -267,10 +267,10 @@ public sealed partial class RPaMpModel
             $"track ended with the cursor on row {_currentIndex + 1} of {Playlist.Count}; " +
             $"the engine is on '{Path.GetFileName(_playback.PlayingPath ?? "nothing")}'");
 
-        if (_repeat) { PlayIndex(_currentIndex, "track ended, repeat"); return; }
+        if (_repeat) { PlayIndex(_currentIndex, RPM.Core.Cloud.Linked.TrackStart.MovedOn, "track ended, repeat"); return; }
         if (_shuffle) { Step(+1, "track ended, shuffle"); return; }
         // Advance; stop at the end of a non-repeating list.
-        if (_currentIndex + 1 < Playlist.Count) PlayIndex(_currentIndex + 1, "track ended");
+        if (_currentIndex + 1 < Playlist.Count) PlayIndex(_currentIndex + 1, RPM.Core.Cloud.Linked.TrackStart.MovedOn, "track ended");
         else { _currentIndex = -1; SetDeck(null); Renumber(); RaiseNowPlaying(); }
     });
 

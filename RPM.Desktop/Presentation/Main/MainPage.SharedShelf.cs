@@ -10,23 +10,6 @@ namespace RPM.Desktop.Presentation.Main;
 
 public sealed partial class MainPage
 {
-    /// <summary>The two things about a borrowed shelf that cannot be shown by drawing: whose it is,
-    /// and whether that computer can be reached. Louder than either is a stop in the music, which
-    /// happens when neither that computer nor the cloud can be reached.
-    ///
-    /// <para>A shelf taken from someone else is kept on this disk, so it stays readable after they shut
-    /// their laptop. Every record on it that exists only on their disk stops being playable at that
-    /// moment. Pressing play on one of them does nothing.</para>
-    ///
-    /// <para>So when their computer cannot be reached, the shelf narrows to what the cloud holds. That is
-    /// the rule the sharing was agreed under. The blue band explains why the wall has fewer records on it
-    /// than it did a minute ago.</para>
-    ///
-    /// <para>The red band is the other case. It is about the player rather than the shelf. A record
-    /// that was playing from that computer stopped in the middle of a track, the cloud had no copy to
-    /// fall back to, and the music is off. The red band wins when both are true, because it is the one
-    /// the listener needs to see.</para>
-    /// </summary>
     /// <summary>Why the music stopped: a linked track the cloud refused (with the provider's name, read from
     /// the track's row), or no connection to the computer sharing it or to the cloud.</summary>
     private static string PlaybackLostText(LibraryService? library)
@@ -41,6 +24,24 @@ public sealed partial class MainPage
         return Loc.Get("Share_PlaybackLost");
     }
 
+    /// <summary>The two things about a borrowed shelf that cannot be shown by drawing: whose it is,
+    /// and whether that computer can be reached. Louder than either is a stop in the music, which
+    /// happens when neither that computer nor the cloud can be reached.
+    ///
+    /// <para>A shelf taken from someone else is kept on this disk, so it stays readable after they shut
+    /// their laptop. Every record on it that exists only on their disk stops being playable at that
+    /// moment. Pressing play on one of them does nothing.</para>
+    ///
+    /// <para>So when their computer cannot be reached, the shelf narrows to what the cloud holds. That is
+    /// the rule the sharing was agreed under. The blue band explains why the wall has fewer records on it
+    /// than it did a minute ago.</para>
+    ///
+    /// <para>The red band is the other case. It is about the player rather than the shelf. A record
+    /// that was playing from that computer stopped in the middle of a track, the cloud had no copy to
+    /// fall back to, and the music is off. It shows as well when the cloud refused a track in the person's
+    /// Dropbox or OneDrive, with the reason (see <see cref="PlaybackLostText"/>). The red band wins when
+    /// both are true, because it is the one the listener needs to see.</para>
+    /// </summary>
     private void SyncLibraryBand()
     {
         var library = App.Services.GetService<LibraryService>();

@@ -2195,8 +2195,6 @@ public sealed partial class RpmCloudClient(
         throw new CloudRejectedException($"S3 refused the upload ({(int)resp.StatusCode}): {body}");
     }
 
-    /// <summary>Throws <see cref="CloudOfflineException"/> when this response is the app's own gate
-    /// refusing the request, and not an answer from the server.</summary>
     /// <summary>The stream route's reason in a refusal's body, or null for any other body.</summary>
     private static async Task<string?> StreamRefusalAsync(HttpResponseMessage resp, CancellationToken ct)
     {
@@ -2216,6 +2214,8 @@ public sealed partial class RpmCloudClient(
         }
     }
 
+    /// <summary>Throws <see cref="CloudOfflineException"/> when this response is the app's own gate
+    /// refusing the request, and not an answer from the server.</summary>
     private static void ThrowIfRefused(HttpResponseMessage resp)
     {
         if (RPM.Core.Net.OnlineGateHandler.WasRefused(resp))

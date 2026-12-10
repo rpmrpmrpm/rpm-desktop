@@ -623,8 +623,11 @@ public sealed partial class PlaybackService : IDisposable
 
             // If that fails, use this account's store. That is where the cover went when this machine's
             // files for the record left.
+            // The sidecar id is null for a record that is not this account's, or whose file is in linked
+            // storage: neither has a sidecar here to read.
+            var sidecarId = Sharing is { } own ? own.OwnSidecarId(rpmId) : rpmId;
             if (CloudArt is { } art &&
-                (await art.CoverAsync(track.Artist, track.Artist, track.Album, rpmId, ct)).Answers(out var stored, out _)
+                (await art.CoverAsync(track.Artist, track.Artist, track.Album, sidecarId, ct)).Answers(out var stored, out _)
                 && stored is { Length: > 0 })
                 return new AlbumCover(stored, AlbumArt.SniffMime(stored), AlbumCover.SourceElsewhere);
         }

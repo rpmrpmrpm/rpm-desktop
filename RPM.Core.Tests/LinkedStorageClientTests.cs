@@ -234,6 +234,24 @@ public class LinkedPlaybackTests
     }
 
     [Theory]
+    [InlineData("needs-signin")]
+    [InlineData("missing")]
+    [InlineData("unlinked")]
+    public void A_refused_track_stops_the_queue_only_when_the_listener_asked_for_it(string reason)
+    {
+        // A track the queue moved on to is passed over, so one file deleted from Dropbox does not stop an album.
+        Assert.True(LinkedPlayback.StopsQueue(reason, TrackStart.Asked));
+        Assert.False(LinkedPlayback.StopsQueue(reason, TrackStart.MovedOn));
+    }
+
+    [Fact]
+    public void A_failure_that_is_not_a_refusal_never_stops_the_queue_here()
+    {
+        Assert.False(LinkedPlayback.StopsQueue(null, TrackStart.Asked));
+        Assert.False(LinkedPlayback.StopsQueue("something-new", TrackStart.Asked));
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("something-new")]

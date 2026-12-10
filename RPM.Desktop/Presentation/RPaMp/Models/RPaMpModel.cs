@@ -224,7 +224,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
         // quietly". Callers that mean "put these in the queue" pass false, which is the whole
         // difference between the two.
         if (startPlaying && firstNew < Playlist.Count)
-            PlayIndex(firstNew, "tracks added with play");
+            PlayIndex(firstNew, RPM.Core.Cloud.Linked.TrackStart.Asked, "tracks added with play");
     }
 
     /// <summary>Queues tracks to play right after the current one, without interrupting it (the "play
@@ -255,11 +255,11 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
     public void PlayTrack(PlaylistTrack track)
     {
         var i = Playlist.IndexOf(track);
-        if (i >= 0) PlayIndex(i, "a queue row played");
+        if (i >= 0) PlayIndex(i, RPM.Core.Cloud.Linked.TrackStart.Asked, "a queue row played");
     }
 
     /// <summary>Plays the track at this position, leaving the queue's order alone.</summary>
-    public void PlayAt(int index) => PlayIndex(index, "a queue row played where it stands");
+    public void PlayAt(int index) => PlayIndex(index, RPM.Core.Cloud.Linked.TrackStart.Asked, "a queue row played where it stands");
 
     /// <summary>Grid "play" audition: make this track the now-playing track, replacing the current
     /// one. A track that is already queued is jumped to. A new track replaces the current slot (so
@@ -274,14 +274,14 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
         if (_currentIndex >= 0 && _currentIndex < Playlist.Count)
         {
             Playlist[_currentIndex] = item;          // replace the current slot in place
-            PlayIndex(_currentIndex, "played now in the current row's place");
+            PlayIndex(_currentIndex, RPM.Core.Cloud.Linked.TrackStart.Asked, "played now in the current row's place");
         }
         else
         {
             Playlist.Add(item);
             Renumber();
             OnChanged(nameof(HasTracks));
-            PlayIndex(Playlist.Count - 1, "played now");
+            PlayIndex(Playlist.Count - 1, RPM.Core.Cloud.Linked.TrackStart.Asked, "played now");
         }
         OnChanged(nameof(TotalTimeText));
     }
@@ -313,7 +313,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
         Renumber();
         OnChanged(nameof(HasTracks));
         OnChanged(nameof(TotalTimeText));
-        PlayIndex(0, "a record played from a track");
+        PlayIndex(0, RPM.Core.Cloud.Linked.TrackStart.Asked, "a record played from a track");
     }
 
     /// <summary>Brings a queued track to the front of the queue and plays it (the "play now" action of
@@ -332,7 +332,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
         }
         _currentIndex = 0;
         Renumber();
-        PlayIndex(0, "a queue row moved to the top and played");
+        PlayIndex(0, RPM.Core.Cloud.Linked.TrackStart.Asked, "a queue row moved to the top and played");
     }
 
     /// <summary>Takes tracks out of the queue by position (the multi-select removal of the queue
@@ -458,8 +458,8 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
     {
         if (_playback.IsPaused) { _playback.Resume(); return; }
         if (_playback.PlayingPath is not null) return;   // already playing
-        if (_currentIndex >= 0) PlayIndex(_currentIndex, "play pressed");
-        else if (Playlist.Count > 0) PlayIndex(0, "play pressed");
+        if (_currentIndex >= 0) PlayIndex(_currentIndex, RPM.Core.Cloud.Linked.TrackStart.Asked, "play pressed");
+        else if (Playlist.Count > 0) PlayIndex(0, RPM.Core.Cloud.Linked.TrackStart.Asked, "play pressed");
     }
 
     private void Pause() => _playback.Pause();
@@ -503,10 +503,13 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
             CarryOnAsMixtape(track);
     }
 
+    /// <param name="start">Whether the listener asked for this track, or the queue moved on to it. A
+    /// linked track the cloud refuses stops the queue only when it was asked for
+    /// (<see cref="RPM.Core.Cloud.Linked.LinkedPlayback.StopsQueue"/>).</param>
     /// <param name="why">What moved the queue here, for the <c>queue</c> ring channel. It is required,
     /// so that moves nobody asked for (a track ending, a start that failed) can be told apart from
     /// button presses.</param>
-    private void PlayIndex(int index, string why)
+    private void PlayIndex(int index, RPM.Core.Cloud.Linked.TrackStart start, string why)
     {
         if (index < 0 || index >= Playlist.Count) return;
         _currentIndex = index;
@@ -522,7 +525,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
         // top, and matching on the number alone would put the needle a minute into a song that nobody
         // had been playing. It is spent on the first play either way: the offer is "carry on from
         // where you were", and it ends as soon as the listener plays anything.
-        var start = index == _resumeIndex
+        var from = index == _resumeIndex
                  && string.Equals(t.FilePath, _resumePath, StringComparison.Ordinal)
             ? _resumeSeconds
             : 0;
@@ -531,7 +534,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
         // Not every track is a file: a track that was offloaded, or that belongs to another of the
         // user's installs, is streamed. StartTrackAsync decides which of the two it is. The deck above
         // already shows the record either way, so nothing on screen waits for a signature.
-        _ = StartTrackAsync(t, start);
+        _ = StartTrackAsync(t, start, from);
         RaiseNowPlaying();
         RememberQueue();
     }
@@ -687,7 +690,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
             if (next < 0) next = Playlist.Count - 1;
             if (next >= Playlist.Count) next = 0;
         }
-        PlayIndex(next, why);
+        PlayIndex(next, RPM.Core.Cloud.Linked.TrackStart.Asked, why);
     }
 
 }

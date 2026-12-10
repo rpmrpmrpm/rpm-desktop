@@ -24,6 +24,25 @@ public class LinkedFolderChoiceTests
     }
 
     [Fact]
+    public void A_folder_past_the_limit_of_the_cloud_is_not_ticked()
+    {
+        // The cloud refuses more than 50 folders (LinkedController.MaxFolders).
+        Assert.Equal(50, LinkedFolderChoice.MaxFolders);
+        var choice = new LinkedFolderChoice(
+            [.. Enumerable.Range(0, 50).Select(i => new LinkedFolder($"id:{i}", $"/F{i}"))]);
+
+        Assert.False(choice.Set(new DriveFolder("id:new", "/New", "New"), ticked: true));
+        Assert.False(choice.IsTicked("id:new"));
+        Assert.Equal(50, choice.Ticked.Count);
+
+        // A folder already ticked can be ticked again, and one can be unticked to make room.
+        Assert.True(choice.Set(new DriveFolder("id:0", "/F0", "F0"), ticked: true));
+        Assert.True(choice.Set(new DriveFolder("id:1", "/F1", "F1"), ticked: false));
+        Assert.True(choice.Set(new DriveFolder("id:new", "/New", "New"), ticked: true));
+        Assert.Equal(50, choice.Ticked.Count);
+    }
+
+    [Fact]
     public void Unticking_a_folder_with_tracks_asks_with_its_count()
     {
         var choice = new LinkedFolderChoice([Music, Live]);

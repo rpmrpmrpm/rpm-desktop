@@ -196,6 +196,9 @@ public class TagSidecarTests : IDisposable
         // about the recording. A track restored onto another computer starts that process from
         // scratch, with its own ffmpeg and its own result.
         nameof(TrackInfo.CloudPartialError), nameof(TrackInfo.CloudAttempts),
+        // The linked storage a file is in. Bookkeeping, like CloudState, and a linked track has no
+        // sidecar at all: the store keeps none for a file in the person's Dropbox or OneDrive.
+        nameof(TrackInfo.CloudProvider), nameof(TrackInfo.IsLinked),
         // The listener's own mark. Carried by the sidecar (v5) but never read from the FILE: no
         // container has a field for it, and writing one person's taste into a shared encoding is the
         // reason it lives on the row. It is put on the sidecar from the library row on the way up, and

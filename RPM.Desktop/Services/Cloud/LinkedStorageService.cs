@@ -175,8 +175,11 @@ public sealed partial class LinkedStorageService
 
             case HttpStatusCode.Conflict:
                 var conflict = await finished.Content.ReadFromJsonAsync(LinkedStorageJson.Default.ConflictAnswer, ct);
-                if (conflict is { Reason: "other-account", LinkedAccount: { } other })
-                    return new LinkOutcome.OtherAccount(other);
+                // An account the provider gave no name for is still another account, so the person is
+                // asked. The question names the provider instead.
+                if (conflict is { Reason: "other-account" })
+                    return new LinkOutcome.OtherAccount(
+                        conflict.LinkedAccount is { Length: > 0 } other ? other : LinkedProviders.Name(provider));
                 break;
 
             case HttpStatusCode.Gone:

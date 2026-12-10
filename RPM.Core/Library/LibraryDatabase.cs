@@ -245,6 +245,10 @@ public sealed record LibraryTrack
     /// of it, so it cannot be downloaded, deleted from the cloud or uploaded.</summary>
     public bool IsLinked => CloudProvider is not null;
 
+    /// <summary>The id to read this row's sidecar under (<c>cloud/sidecar/{rpmId}</c>), or null when the
+    /// store keeps none: a linked row has no sidecar, because its file is not in rpm's storage.</summary>
+    public string? SidecarRpmId => IsLinked ? null : RpmId;
+
     /// <summary>
     /// When this machine last changed the row's own metadata (UTC ticks), or zero.
     ///

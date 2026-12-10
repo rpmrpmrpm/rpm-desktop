@@ -745,7 +745,7 @@ public sealed partial class SharingService : IDisposable
         if (_art is not { } art)
             return Asked.Answer<(byte[], string)?>(null);
 
-        return (await art.CoverAsync(track.AlbumArtist, track.Artist, track.Album, track.RpmId, ct))
+        return (await art.CoverAsync(track.AlbumArtist, track.Artist, track.Album, track.SidecarRpmId, ct))
             .Then<(byte[], string)?>(stored => stored is { Length: > 0 } ? (stored, AlbumArt.SniffMime(stored)) : null);
     }
 
@@ -1555,6 +1555,19 @@ public sealed partial class SharingService : IDisposable
     /// </summary>
     public string? OwnCloudId(string? rpmId) =>
         string.IsNullOrEmpty(rpmId) ? rpmId : OwnCloudId(rpmId, DeviceHolding(rpmId));
+
+    /// <summary>
+    /// The id to read a sidecar of this account's own cloud under, for a caller that holds only the id:
+    /// <see cref="OwnCloudId(string?)"/>, or null when the row is linked and so has no sidecar
+    /// (<see cref="LibraryTrack.SidecarRpmId"/>).
+    /// </summary>
+    public string? OwnSidecarId(string? rpmId)
+    {
+        var own = OwnCloudId(rpmId);
+        return own is { Length: > 0 } && _library.IsOpen && _library.Db.FindByRpmId(own) is { IsLinked: true }
+            ? null
+            : own;
+    }
 
     /// <summary>
     /// Whose cloud a record's pictures are in, when it is not this account's: the account of the

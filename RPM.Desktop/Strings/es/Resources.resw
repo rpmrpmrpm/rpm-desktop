@@ -13994,6 +13994,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>{0} no se ha vinculado porque el navegador no volvió en 3 minutos.</value>
     <comment>Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_Waiting" xml:space="preserve">
+    <value>Esperando a {0}…</value>
+    <comment>Cloud settings, Linked storage card: under the provider while its sign-in page is open, beside a Cancel button. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_LinkExpired" xml:space="preserve">
     <value>La vinculación tardó demasiado. Vuelve a intentarlo.</value>
     <comment>Cloud settings, Linked storage card: the code from the provider expired before rpm used it.</comment>
@@ -14057,6 +14061,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
   <data name="Linked_SaveFailed" xml:space="preserve">
     <value>No se han guardado las carpetas. Vuelve a intentarlo.</value>
     <comment>Folder picker of a linked storage account: saving the ticked folders failed.</comment>
+  </data>
+  <data name="Linked_FolderLimit" xml:space="preserve">
+    <value>Puedes elegir hasta {0} carpetas.</value>
+    <comment>Folder picker of a linked storage account: shown when a folder past the limit is ticked. {0} is the number of folders (50).</comment>
   </data>
   <data name="Linked_RemoveFolderBody" xml:space="preserve">
     <value>¿Quitar de tu biblioteca {0} canciones de {1}?</value>

@@ -13994,6 +13994,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>{0} 未关联，因为浏览器未在 3 分钟内返回。</value>
     <comment>Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_Waiting" xml:space="preserve">
+    <value>正在等待 {0}…</value>
+    <comment>Cloud settings, Linked storage card: under the provider while its sign-in page is open, beside a Cancel button. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_LinkExpired" xml:space="preserve">
     <value>关联耗时过长。请重试。</value>
     <comment>Cloud settings, Linked storage card: the code from the provider expired before rpm used it.</comment>
@@ -14057,6 +14061,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Linked_SaveFailed" xml:space="preserve">
     <value>文件夹未保存。请重试。</value>
     <comment>Folder picker of a linked storage account: saving the ticked folders failed.</comment>
+  </data>
+  <data name="Linked_FolderLimit" xml:space="preserve">
+    <value>最多可以选择 {0} 个文件夹。</value>
+    <comment>Folder picker of a linked storage account: shown when a folder past the limit is ticked. {0} is the number of folders (50).</comment>
   </data>
   <data name="Linked_RemoveFolderBody" xml:space="preserve">
     <value>要从资料库中移除 {1} 中的 {0} 首曲目吗？</value>

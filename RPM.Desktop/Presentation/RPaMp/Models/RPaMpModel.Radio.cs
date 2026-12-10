@@ -36,7 +36,7 @@ public sealed partial class RPaMpModel
         Renumber();
         OnChanged(nameof(HasTracks));
         OnChanged(nameof(TotalTimeText));
-        PlayIndex(0, "Start radio");
+        PlayIndex(0, RPM.Core.Cloud.Linked.TrackStart.Asked, "Start radio");
     }
 
     /// <summary>

@@ -135,13 +135,21 @@ public sealed class LinkedFolderChoice
     /// <summary>The folders to send, in the order they were ticked.</summary>
     public IReadOnlyList<LinkedFolder> Ticked => _ticked;
 
+    /// <summary>The most folders the cloud reads in one account. It refuses a longer list.</summary>
+    public const int MaxFolders = 50;
+
     public bool IsTicked(string id) => _ticked.Any(f => f.Id == id);
 
-    public void Set(DriveFolder folder, bool ticked)
+    /// <summary>Ticks or unticks <paramref name="folder"/>. False, with nothing changed, when it would be
+    /// a folder past <see cref="MaxFolders"/>.</summary>
+    public bool Set(DriveFolder folder, bool ticked)
     {
+        if (ticked && !IsTicked(folder.Id) && _ticked.Count >= MaxFolders)
+            return false;
         _ticked.RemoveAll(f => f.Id == folder.Id);
         if (ticked)
             _ticked.Add(new LinkedFolder(folder.Id, folder.Path));
+        return true;
     }
 
     /// <summary>The folders in <paramref name="before"/> that are no longer ticked.</summary>

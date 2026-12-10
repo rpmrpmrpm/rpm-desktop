@@ -94,7 +94,8 @@ public sealed partial class RPaMpModel
     /// </summary>
     /// <param name="startSeconds">Where to start playback, in seconds. It is not zero only when the app has just opened
     /// on a track that was playing when the app closed. See <see cref="RestoreQueue"/>.</param>
-    private async Task StartTrackAsync(PlaylistTrack track, double startSeconds = 0)
+    /// <param name="start">Whether the listener asked for this track. See <see cref="PlayIndex"/>.</param>
+    private async Task StartTrackAsync(PlaylistTrack track, RPM.Core.Cloud.Linked.TrackStart start, double startSeconds)
     {
         var generation = ++_startGeneration;
 
@@ -142,8 +143,12 @@ public sealed partial class RPaMpModel
         }
 
         // A linked track the cloud refused: the file is gone from the person's storage, or the provider wants them to
-        // sign in again. The queue stops and the band says why, so the listener is not left with a silent skip.
-        if (_playback.Refused is { } refused && refused.RpmId == track.RpmId)
+        // sign in again. A track the listener asked for stops the queue and the band says why, so they are not left
+        // with a silent skip. A track the queue moved on to is passed over below, like any track that cannot be
+        // played, unless it is the last one: then the queue stops here, with the band.
+        var at = _currentIndex;
+        if (_playback.Refused is { } refused && refused.RpmId == track.RpmId
+            && (RPM.Core.Cloud.Linked.LinkedPlayback.StopsQueue(refused.Reason, start) || at + 1 >= Playlist.Count))
         {
             _skips = 0;
             _playback.NoteSourceLost();
@@ -160,9 +165,8 @@ public sealed partial class RPaMpModel
             return;
         }
 
-        var at = _currentIndex;
         if (at >= 0 && at + 1 < Playlist.Count)
-            PlayIndex(at + 1, $"the start of row {at + 1} failed ({failure ?? "nothing to play it from"})");
+            PlayIndex(at + 1, RPM.Core.Cloud.Linked.TrackStart.MovedOn, $"the start of row {at + 1} failed ({failure ?? "nothing to play it from"})");
     }
 
     private PlaybackService.PlayRequest Request(PlaylistTrack track) =>

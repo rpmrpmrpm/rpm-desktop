@@ -14,10 +14,26 @@ public static class LinkedProviders
     };
 }
 
+/// <summary>How a track in the queue came to be started.</summary>
+public enum TrackStart
+{
+    /// <summary>The listener asked for this track: a row played, Play, Next or Previous pressed.</summary>
+    Asked,
+
+    /// <summary>The queue moved on by itself: a track ended, a start failed, or the playing song was
+    /// turned down.</summary>
+    MovedOn,
+}
+
 /// <summary>What the player does when the cloud refuses a link to a linked track
 /// (<see cref="CloudStreamRefusedException.Reason"/>).</summary>
 public static class LinkedPlayback
 {
+    /// <summary>Whether a refused track stops the queue, with the band saying why. A track the listener
+    /// asked for stops it. A track the queue moved on to is passed over like any track that cannot be
+    /// played, as in the web app, so one file deleted from Dropbox does not stop an album.</summary>
+    public static bool StopsQueue(string? reason, TrackStart start) => StopsPlay(reason) && start == TrackStart.Asked;
+
     /// <summary>Whether the refusal is an answer about the file or the account, so trying the same track
     /// again gives the same answer. The player stops and says why, and does not retry.</summary>
     public static bool StopsPlay(string? reason) => MessageKey(reason) is not null;

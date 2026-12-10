@@ -148,6 +148,34 @@ public class LinkedMirrorTests : IDisposable
     }
 
     [Fact]
+    public void A_row_edited_here_still_takes_its_state_from_the_listing()
+    {
+        var one = Linked("lnk-1", "Music/Band/Record/01 One.flac");
+        _db.MirrorCloudLibrary([one]);
+
+        // A verdict stamps the row as edited here. The edited title and tags are kept until the store has
+        // them, but whether the file is there comes from the store and never from the person.
+        Assert.True(_db.SetTrackVerdict("Music/Band/Record/01 One.flac", SmartPlaylistKind.FavoriteTracks, TrackVerdict.Liked, atUtcTicks: 99));
+        _db.MirrorCloudLibrary([one with { State = "missing", Title = "Renamed" }]);
+
+        Assert.Empty(Shown());
+        var row = Assert.Single(_db.QueryByCloudState(CloudState.CloudOnly));
+        Assert.Equal(LinkedState.Missing, row.LinkedState);
+        Assert.Equal("Song", row.Title);
+    }
+
+    [Fact]
+    public void A_linked_row_has_no_sidecar_to_read_and_an_uploaded_row_has_its_own()
+    {
+        _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Band/Record/01 One.flac")]);
+        AddLocal("Artist/Album/01 x.flac", rpmId: "up-1");
+
+        Assert.Equal("lnk-1", Row("Music/Band/Record/01 One.flac").RpmId);
+        Assert.Null(Row("Music/Band/Record/01 One.flac").SidecarRpmId);
+        Assert.Equal("up-1", Row("Artist/Album/01 x.flac").SidecarRpmId);
+    }
+
+    [Fact]
     public void A_needs_signin_row_shows()
     {
         _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Band/Record/01 One.flac", state: "needs-signin")]);
@@ -231,6 +259,20 @@ public class LinkedMirrorTests : IDisposable
 
         Assert.Equal(CloudState.Local, Row("Artist/Album/01 x.flac").CloudState);
         Assert.Empty(_db.QueryDueForUpload(nowUtcTicks: long.MaxValue));
+    }
+
+    [Fact]
+    public void A_failed_upload_goes_back_when_its_linked_twin_appears()
+    {
+        var local = AddLocal("Artist/Album/01 x.flac");
+        Assert.Equal(1, _db.QueueForUpload(everything: true));
+        _db.MarkCloudAttemptFailed(local.Id, "refused", nextAttemptUtcTicks: 10);
+
+        _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Artist/Album/01 x.flac")]);
+
+        var row = Row("Artist/Album/01 x.flac");
+        Assert.Equal(CloudState.Local, row.CloudState);
+        Assert.Null(row.CloudError);
     }
 
     [Fact]

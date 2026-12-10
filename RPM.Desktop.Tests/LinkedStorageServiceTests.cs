@@ -123,6 +123,21 @@ public sealed class LinkedStorageServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task A_finish_409_without_a_name_is_other_account_with_the_provider_name()
+    {
+        var accounts = new FakeApi();
+        var start = accounts.Answer;
+        accounts.Answer = uri => uri.AbsolutePath.EndsWith("/finish", StringComparison.Ordinal)
+            ? (HttpStatusCode.Conflict, """{"reason":"other-account","linkedAccount":null}""")
+            : start(uri);
+
+        var outcome = await Service(SignedIn(), new FakeApi(), accounts, new FakeConsent(new StorageReturn.Code("s1", "c1")))
+            .LinkAsync("onedrive", replace: false, default);
+
+        Assert.Equal(new LinkOutcome.OtherAccount("OneDrive"), outcome);
+    }
+
+    [Fact]
     public async Task A_finish_410_is_expired()
     {
         var accounts = new FakeApi();
