@@ -76,93 +76,7 @@ public static class TagReader
         try
         {
             using var file = OpenToRead(path);
-            var tag = file.Tag;
-
-            string? artist = Clean(Join(tag.Performers)) ?? Clean(Join(tag.AlbumArtists));
-            var (movement, movementCount) = MovementTag.Read(file);
-
-            // A download tool's explicit mark at the end of the title is the advisory flag, not part of
-            // the name. See ExplicitTitleMark.
-            var (title, marked) = ExplicitTitleMark.Split(Clean(tag.Title));
-
-            var info = new TrackInfo
-            {
-                FilePath = path,
-                Extension = ext,
-                DurationSeconds = file.Properties?.Duration.TotalSeconds ?? 0,
-                Title = title,
-                Artist = artist,
-                AlbumArtist = Clean(Join(tag.AlbumArtists)),
-                Album = Clean(tag.Album),
-                TrackNumber = tag.Track,
-                TrackCount = tag.TrackCount,
-                DiscNumber = tag.Disc,
-                DiscCount = tag.DiscCount,
-                DiscSubtitle = ExtendedTags.DiscSubtitle.Read(file),
-                Year = tag.Year,
-                Genre = Clean(Genres.FromTag(tag.Genres)),
-                Subgenre = Clean(ExtendedTags.ReadSubgenre(file)),
-                Composers = Clean(Join(tag.Composers)),
-                Conductor = Clean(tag.Conductor),
-                Comment = Clean(tag.Comment),
-                Lyrics = Clean(tag.Lyrics),
-                Grouping = Clean(tag.Grouping),
-                Bpm = tag.BeatsPerMinute,
-                Copyright = Clean(tag.Copyright),
-                Publisher = Clean(tag.Publisher),
-                RemixedBy = Clean(tag.RemixedBy),
-                Isrc = Clean(tag.ISRC),
-                MusicalKey = Clean(tag.InitialKey),
-                ReleaseCountry = Clean(tag.MusicBrainzReleaseCountry),
-                RpmId = RpmTag.Read(file),
-                HasArt = tag.Pictures is { Length: > 0 },
-                Advisory = ExplicitTitleMark.Advisory(marked, AdvisoryTag.Read(file)) ?? ContentAdvisory.Unknown,
-
-                TitleSort = Clean(tag.TitleSort),
-                ArtistSort = Clean(Join(tag.PerformersSort)),
-                AlbumArtistSort = Clean(Join(tag.AlbumArtistsSort)),
-                ComposerSort = Clean(Join(tag.ComposersSort)),
-
-                Work = ExtendedTags.Work.Read(file),
-                MovementName = ExtendedTags.MovementName.Read(file),
-                MovementNumber = movement,
-                MovementCount = movementCount,
-                Lyricist = ExtendedTags.Lyricist.Read(file),
-                Arranger = ExtendedTags.Arranger.Read(file),
-                Ensemble = ExtendedTags.Ensemble.Read(file),
-                Soloists = ExtendedTags.Soloists.Read(file),
-
-                Barcode = ExtendedTags.Barcode.Read(file),
-                CatalogNumber = ExtendedTags.CatalogNumber.Read(file),
-                MusicBrainzDiscId = ExtendedTags.MusicBrainzDiscId.Read(file),
-                Media = ExtendedTags.Media.Read(file),
-                ReleaseType = ReleaseTypeTag.Read(file),
-                OriginalYear = ExtendedTags.OriginalYear.ReadNumber(file),
-
-                MusicBrainzRecordingId = Clean(tag.MusicBrainzTrackId),
-                MusicBrainzReleaseId = Clean(tag.MusicBrainzReleaseId),
-                MusicBrainzReleaseGroupId = Clean(tag.MusicBrainzReleaseGroupId),
-                MusicBrainzArtistId = Clean(tag.MusicBrainzArtistId),
-                MusicBrainzReleaseArtistId = Clean(tag.MusicBrainzReleaseArtistId),
-
-                // The stream values. These are stored even when the decoder reports nothing (zero, not
-                // null). In the mirror, null means "never read". Re-reading a file that has already refused
-                // to answer costs as much as reading one that would answer.
-                Channels = file.Properties?.AudioChannels ?? 0,
-                SampleRate = file.Properties?.AudioSampleRate ?? 0,
-                BitsPerSample = file.Properties?.BitsPerSample ?? 0,
-                BitrateKbps = file.Properties?.AudioBitrate ?? 0,
-                CodecDescription = Clean(file.Properties?.Description),
-
-                // A reading that another tagger already made, if the file has one. It is worth taking. It
-                // saves decoding the whole track. A library that came through foobar2000, beets or Picard
-                // already has these values.
-                LoudnessLufs = TaggedLoudness(tag),
-                TruePeak = TaggedPeak(tag),
-            };
-
-            info = info with { Source = info.HasUsableMetadata ? MetadataSource.Tags : MetadataSource.Unknown };
-            return WithProbedStream(path, info);
+            return WithProbedStream(path, FromTagLib(file, path, ext));
         }
         catch
         {
@@ -170,6 +84,119 @@ public static class TagReader
             // that play correctly. So ffmpeg makes the final decision below.
             return WithProbedStream(path, new TrackInfo { FilePath = path, Extension = ext });
         }
+    }
+
+    /// <summary>
+    /// Reads the tags of a file that is not on this disk, from any byte source TagLib can read: for
+    /// example a stream over HTTP range requests. <paramref name="source"/>'s name must end in the file's
+    /// extension, because TagLib chooses the format from it. The caller owns the source.
+    ///
+    /// <para>This never throws. There is no path for ffmpeg here, so there is no second try: when TagLib
+    /// cannot read the source, the answer is <see cref="FileAvailability.Unreadable"/>.</para>
+    /// </summary>
+    public static TrackInfo Read(TagLib.File.IFileAbstraction source)
+    {
+        string ext = Path.GetExtension(source.Name).ToLowerInvariant();
+        try
+        {
+            using var file = TagLib.File.Create(source);
+            return FromTagLib(file, source.Name, ext);
+        }
+        catch
+        {
+            return new TrackInfo { FilePath = source.Name, Extension = ext, Availability = FileAvailability.Unreadable };
+        }
+    }
+
+    /// <summary>The fields of a <see cref="TrackInfo"/> that TagLib can give, from an opened file.</summary>
+    private static TrackInfo FromTagLib(TagLib.File file, string path, string ext)
+    {
+        var tag = file.Tag;
+
+        string? artist = Clean(Join(tag.Performers)) ?? Clean(Join(tag.AlbumArtists));
+        var (movement, movementCount) = MovementTag.Read(file);
+
+        // A download tool's explicit mark at the end of the title is the advisory flag, not part of
+        // the name. See ExplicitTitleMark.
+        var (title, marked) = ExplicitTitleMark.Split(Clean(tag.Title));
+
+        var info = new TrackInfo
+        {
+            FilePath = path,
+            Extension = ext,
+            DurationSeconds = file.Properties?.Duration.TotalSeconds ?? 0,
+            Title = title,
+            Artist = artist,
+            AlbumArtist = Clean(Join(tag.AlbumArtists)),
+            Album = Clean(tag.Album),
+            TrackNumber = tag.Track,
+            TrackCount = tag.TrackCount,
+            DiscNumber = tag.Disc,
+            DiscCount = tag.DiscCount,
+            DiscSubtitle = ExtendedTags.DiscSubtitle.Read(file),
+            Year = tag.Year,
+            Genre = Clean(Genres.FromTag(tag.Genres)),
+            Subgenre = Clean(ExtendedTags.ReadSubgenre(file)),
+            Composers = Clean(Join(tag.Composers)),
+            Conductor = Clean(tag.Conductor),
+            Comment = Clean(tag.Comment),
+            Lyrics = Clean(tag.Lyrics),
+            Grouping = Clean(tag.Grouping),
+            Bpm = tag.BeatsPerMinute,
+            Copyright = Clean(tag.Copyright),
+            Publisher = Clean(tag.Publisher),
+            RemixedBy = Clean(tag.RemixedBy),
+            Isrc = Clean(tag.ISRC),
+            MusicalKey = Clean(tag.InitialKey),
+            ReleaseCountry = Clean(tag.MusicBrainzReleaseCountry),
+            RpmId = RpmTag.Read(file),
+            HasArt = tag.Pictures is { Length: > 0 },
+            Advisory = ExplicitTitleMark.Advisory(marked, AdvisoryTag.Read(file)) ?? ContentAdvisory.Unknown,
+
+            TitleSort = Clean(tag.TitleSort),
+            ArtistSort = Clean(Join(tag.PerformersSort)),
+            AlbumArtistSort = Clean(Join(tag.AlbumArtistsSort)),
+            ComposerSort = Clean(Join(tag.ComposersSort)),
+
+            Work = ExtendedTags.Work.Read(file),
+            MovementName = ExtendedTags.MovementName.Read(file),
+            MovementNumber = movement,
+            MovementCount = movementCount,
+            Lyricist = ExtendedTags.Lyricist.Read(file),
+            Arranger = ExtendedTags.Arranger.Read(file),
+            Ensemble = ExtendedTags.Ensemble.Read(file),
+            Soloists = ExtendedTags.Soloists.Read(file),
+
+            Barcode = ExtendedTags.Barcode.Read(file),
+            CatalogNumber = ExtendedTags.CatalogNumber.Read(file),
+            MusicBrainzDiscId = ExtendedTags.MusicBrainzDiscId.Read(file),
+            Media = ExtendedTags.Media.Read(file),
+            ReleaseType = ReleaseTypeTag.Read(file),
+            OriginalYear = ExtendedTags.OriginalYear.ReadNumber(file),
+
+            MusicBrainzRecordingId = Clean(tag.MusicBrainzTrackId),
+            MusicBrainzReleaseId = Clean(tag.MusicBrainzReleaseId),
+            MusicBrainzReleaseGroupId = Clean(tag.MusicBrainzReleaseGroupId),
+            MusicBrainzArtistId = Clean(tag.MusicBrainzArtistId),
+            MusicBrainzReleaseArtistId = Clean(tag.MusicBrainzReleaseArtistId),
+
+            // The stream values. These are stored even when the decoder reports nothing (zero, not
+            // null). In the mirror, null means "never read". Re-reading a file that has already refused
+            // to answer costs as much as reading one that would answer.
+            Channels = file.Properties?.AudioChannels ?? 0,
+            SampleRate = file.Properties?.AudioSampleRate ?? 0,
+            BitsPerSample = file.Properties?.BitsPerSample ?? 0,
+            BitrateKbps = file.Properties?.AudioBitrate ?? 0,
+            CodecDescription = Clean(file.Properties?.Description),
+
+            // A reading that another tagger already made, if the file has one. It is worth taking. It
+            // saves decoding the whole track. A library that came through foobar2000, beets or Picard
+            // already has these values.
+            LoudnessLufs = TaggedLoudness(tag),
+            TruePeak = TaggedPeak(tag),
+        };
+
+        return info with { Source = info.HasUsableMetadata ? MetadataSource.Tags : MetadataSource.Unknown };
     }
 
     /// <summary>
@@ -541,19 +568,41 @@ public static class TagReader
         try
         {
             using var file = OpenToRead(path);
-            var pics = file.Tag.Pictures;
-            if (pics is not { Length: > 0 })
-                return null;
-            var pic = pics.FirstOrDefault(p => p.Type == TagLib.PictureType.FrontCover) ?? pics[0];
-            var data = pic.Data?.Data;
-            if (data is not { Length: > 0 })
-                return null;
-            return (data, string.IsNullOrWhiteSpace(pic.MimeType) ? "image/jpeg" : pic.MimeType);
+            return FrontCover(file);
         }
         catch
         {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Loads the front-cover art from any byte source TagLib can read, as <see cref="Read(TagLib.File.IFileAbstraction)"/>
+    /// does for tags. Returns null when there is none, or on error. The caller owns the source.
+    /// </summary>
+    public static (byte[] Bytes, string Mime)? LoadArt(TagLib.File.IFileAbstraction source)
+    {
+        try
+        {
+            using var file = TagLib.File.Create(source);
+            return FrontCover(file);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static (byte[] Bytes, string Mime)? FrontCover(TagLib.File file)
+    {
+        var pics = file.Tag.Pictures;
+        if (pics is not { Length: > 0 })
+            return null;
+        var pic = pics.FirstOrDefault(p => p.Type == TagLib.PictureType.FrontCover) ?? pics[0];
+        var data = pic.Data?.Data;
+        if (data is not { Length: > 0 })
+            return null;
+        return (data, string.IsNullOrWhiteSpace(pic.MimeType) ? "image/jpeg" : pic.MimeType);
     }
 
     /// <summary>
