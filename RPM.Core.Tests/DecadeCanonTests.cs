@@ -281,6 +281,15 @@ public class DecadeCanonTests
     public void A_genre_list_names_its_genre_and_its_decade()
         => Assert.Equal("Decade in Rock: 90's", ListNames.Name(SmartPlaylistId.In(1990, "Rock"), English));
 
+    /// <summary>A cut from another device carries the kind as a string. The decade lists have the same
+    /// names when they are asked that way.</summary>
+    [Theory]
+    [InlineData(null, 1970, "Best of the 70's")]
+    [InlineData("Rock", 1980, "Decade in Rock: 80's")]
+    public void A_decade_list_has_the_same_name_with_the_kind_spelled_as_it_travels(
+        string? genre, int decade, string name)
+        => Assert.Equal(name, ListNames.Name("Decade", genre, decade, English));
+
     [Fact]
     public void A_genre_list_hangs_under_its_decades_own_list()
     {

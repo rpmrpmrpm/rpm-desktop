@@ -34,7 +34,13 @@ public static class CoverLooks
             return null;
 
         if (id.Decade > 0)
+        {
+            // A decade's own list, and each genre in it, has words of its own. A mood in a decade composes
+            // them from the decade and a scene.
+            if (id.Kind == SmartPlaylistKind.Decade && Charts.TryGetValue((id.Decade, id.Genre), out var chart))
+                return new CoverLook(chart);
             return InThe(id.Kind) is { } scene ? new CoverLook($"{id.Decade}s {scene}") : null;
+        }
 
         return id.Genre is { } genre && Within.TryGetValue((id.Kind, genre), out var words)
             ? new CoverLook(words)
@@ -65,14 +71,185 @@ public static class CoverLooks
         SmartPlaylistKind.Danceable => "dancefloor lights",
         SmartPlaylistKind.Focus => "desk lamp at night",
 
-        // The decade's own list is a chart, not a mood. A shop full of the records people were buying shows
-        // that.
+        // A decade's own list with no line in Charts. The list is a chart, not a mood. A shop full of the
+        // records people were buying shows that.
         SmartPlaylistKind.Decade => "record shop interior",
 
         // The room the music is written for. Not a musician and not an instrument. Keys are the one thing
         // every classical record has, and a picture of an empty hall never shows a face.
         SmartPlaylistKind.Classical => "empty concert hall seats",
         _ => null,
+    };
+
+    /// <summary>
+    /// What each decade's own list ("Best of the 60's") and each genre in a decade ("Decade in Blues: 60's")
+    /// searches for.
+    ///
+    /// <para><b>Written out for each list.</b> These photographs were chosen one list at a time, so the words
+    /// that found each one are written here, as in <see cref="Within"/>. They name a thing of the decade that
+    /// can be photographed, never a person: a camper van for the sixties, a harmonica for sixties blues. A
+    /// decade list with no line here asks for the decade's record shop (see <see cref="InThe"/>).</para>
+    ///
+    /// <para>Each line matches the query of its photograph in <c>scripts/playlist-photos.json</c>
+    /// (<c>PlaylistPhotoTests</c>).</para>
+    /// </summary>
+    private static readonly Dictionary<(int Decade, string? Genre), string> Charts = new()
+    {
+        // ── The 1960s ──
+        [(1960, null)] = "vw camper van vintage",
+        [(1960, "Avant-Garde")] = "op art pattern",
+        [(1960, "Blues")] = "vintage harmonica",
+        [(1960, "Country")] = "pedal steel guitar",
+        [(1960, "Electronic / Dance")] = "vintage oscilloscope",
+        [(1960, "Folk")] = "acoustic guitar wooden chair",
+        [(1960, "Funk")] = "brass trumpet closeup",
+        [(1960, "Indie")] = "silver foil texture",
+        [(1960, "Jazz")] = "double bass closeup",
+        [(1960, "Latin")] = "copacabana sidewalk",
+        [(1960, "Metal")] = "vintage guitar amp",
+        [(1960, "Musical")] = "marquee light bulbs",
+        [(1960, "Pop")] = "vintage telephone pastel",
+        [(1960, "Punk")] = "old garage door",
+        [(1960, "R&B")] = "old upright piano",
+        [(1960, "Reggae")] = "colorful wooden shack caribbean",
+        [(1960, "Religious")] = "old church pews",
+        [(1960, "Rock")] = "vintage electric guitar sunburst",
+        [(1960, "Soul")] = "vintage jukebox chrome",
+        [(1960, "Soundtrack")] = "martini glass dark",
+        [(1960, "World")] = "sitar instrument",
+        // ── The 1970s ──
+        [(1970, null)] = "70s wallpaper pattern",
+        [(1970, "Avant-Garde")] = "autobahn night",
+        [(1970, "Blues")] = "southern porch rocking chair",
+        [(1970, "Classical")] = "sunlight shadows on wall",
+        [(1970, "Country")] = "rusty pickup truck",
+        [(1970, "Disco")] = "disco ball closeup",
+        [(1970, "Electronic / Dance")] = "analog synthesizer",
+        [(1970, "Folk")] = "acoustic guitar by window",
+        [(1970, "Funk")] = "vintage bass guitar",
+        [(1970, "Indie")] = "45 rpm single",
+        [(1970, "Jazz")] = "foggy lake minimal",
+        [(1970, "Latin")] = "bongo drums",
+        [(1970, "Metal")] = "industrial factory smoke",
+        [(1970, "Musical")] = "empty theater stage spotlight",
+        [(1970, "Old School Hip Hop")] = "graffiti train vintage",
+        [(1970, "Pop")] = "rainbow platform shoes",
+        [(1970, "Punk")] = "safety pins",
+        [(1970, "R&B")] = "radio dial glow",
+        [(1970, "Reggae")] = "dub mixing console",
+        [(1970, "Religious")] = "acoustic guitar beach",
+        [(1970, "Rock")] = "stadium stage lights",
+        [(1970, "Soul")] = "70s lounge orange",
+        [(1970, "Soundtrack")] = "new york taxi 1970s",
+        [(1970, "World")] = "african wax print fabric",
+        // ── The 1980s ──
+        [(1980, null)] = "cassette tapes colorful",
+        [(1980, "Avant-Garde")] = "scrap metal texture",
+        [(1980, "Blues")] = "worn electric guitar",
+        [(1980, "Club")] = "club speakers neon",
+        [(1980, "Country")] = "cowboy hat on wood",
+        [(1980, "Disco")] = "neon geometric lights",
+        [(1980, "Electronic / Dance")] = "drum machine buttons",
+        [(1980, "Folk")] = "pint of stout pub table",
+        [(1980, "Funk")] = "purple neon lights",
+        [(1980, "Hip-Hop / Rap")] = "graffiti wall colorful",
+        [(1980, "House")] = "old warehouse interior",
+        [(1980, "Indie")] = "rainy manchester street",
+        [(1980, "Jazz")] = "new orleans balcony",
+        [(1980, "Latin")] = "pastel art deco",
+        [(1980, "Metal")] = "flying v guitar",
+        [(1980, "Musical")] = "crystal chandelier",
+        [(1980, "Neo-Classical")] = "glass building reflections",
+        [(1980, "Old School Hip Hop")] = "turntable needle",
+        [(1980, "Pop")] = "retro tv static",
+        [(1980, "Punk")] = "band flyers stapled pole",
+        [(1980, "R&B")] = "roller skates on floor",
+        [(1980, "Rap")] = "brownstone stoop",
+        [(1980, "Reggae")] = "jamaica sound system",
+        [(1980, "Religious")] = "sunbeams through clouds",
+        [(1980, "Rock")] = "big drum kit spotlight",
+        [(1980, "Soul")] = "satin fabric red",
+        [(1980, "Soundtrack")] = "fighter jet sunset",
+        [(1980, "Techno")] = "michigan central station",
+        [(1980, "Video Game")] = "arcade joystick buttons",
+        [(1980, "World")] = "flamenco guitar",
+        // ── The 1990s ──
+        [(1990, null)] = "floppy disks colorful",
+        [(1990, "Blues")] = "cotton field road",
+        [(1990, "Club")] = "blue laser beams",
+        [(1990, "Country")] = "cowboy hats row",
+        [(1990, "Electronic / Dance")] = "minidisc player",
+        [(1990, "Folk")] = "rural mailbox",
+        [(1990, "Hip-Hop / Rap")] = "boombox graffiti wall",
+        [(1990, "House")] = "paris rooftops night",
+        [(1990, "Indie")] = "four track cassette recorder",
+        [(1990, "Jazz")] = "jazz club neon sign",
+        [(1990, "Latin")] = "havana old car",
+        [(1990, "Metal")] = "frozen forest dark",
+        [(1990, "Musical")] = "comedy tragedy masks",
+        [(1990, "Pop")] = "pink inflatable",
+        [(1990, "Punk")] = "chain link fence graffiti",
+        [(1990, "R&B")] = "rose petals candles",
+        [(1990, "Rap")] = "lowrider car",
+        [(1990, "Reggae")] = "red yellow green painted wood",
+        [(1990, "Religious")] = "church organ pipes",
+        [(1990, "Rock")] = "plaid flannel fabric",
+        [(1990, "Soul")] = "warm candle room plants",
+        [(1990, "Soundtrack")] = "ocean liner bow",
+        [(1990, "Techno")] = "bank vault door",
+        [(1990, "Video Game")] = "crt tv game console",
+        [(1990, "World")] = "senegal market colors",
+        // ── The 2000s ──
+        [(2000, null)] = "flip phone y2k",
+        [(2000, "Club")] = "superclub laser lights",
+        [(2000, "Country")] = "dirt road sunset fence",
+        [(2000, "Electronic / Dance")] = "white earbuds",
+        [(2000, "Folk")] = "cabin in snowy woods",
+        [(2000, "Hip-Hop / Rap")] = "chrome car rims",
+        [(2000, "House")] = "ibiza sunset",
+        [(2000, "Indie")] = "dive bar night",
+        [(2000, "Jazz")] = "coffee shop piano",
+        [(2000, "Latin")] = "san juan colorful street",
+        [(2000, "Metal")] = "barbed wire dark",
+        [(2000, "Musical")] = "school gym bleachers",
+        [(2000, "Neo-Classical")] = "paris window rain",
+        [(2000, "Pop")] = "y2k pink glitter",
+        [(2000, "Punk")] = "checkered slip on shoes",
+        [(2000, "R&B")] = "purple club lights",
+        [(2000, "Rap")] = "gold chain jewelry",
+        [(2000, "Reggae")] = "tropical beach bar",
+        [(2000, "Religious")] = "concert haze light beams",
+        [(2000, "Rock")] = "joshua tree desert",
+        [(2000, "Soul")] = "incense smoke candles",
+        [(2000, "Soundtrack")] = "misty mountains",
+        [(2000, "Techno")] = "abandoned power plant",
+        [(2000, "Trap")] = "atlanta skyline night",
+        [(2000, "Video Game")] = "game controller dark",
+        [(2000, "World")] = "sahara desert dunes",
+        // ── The 2010s ──
+        [(2010, null)] = "wireless earbuds case",
+        [(2010, "Country")] = "pickup truck sunset",
+        [(2010, "Electronic / Dance")] = "confetti falling dark",
+        [(2010, "Folk")] = "mason jar lights",
+        [(2010, "Funk")] = "gold sequins",
+        [(2010, "Hip-Hop / Rap")] = "sneaker collection",
+        [(2010, "House")] = "warehouse party lights",
+        [(2010, "Indie")] = "bedroom fairy lights",
+        [(2010, "Jazz")] = "los angeles palm trees",
+        [(2010, "Latin")] = "neon palm tree",
+        [(2010, "Metal")] = "skull candles",
+        [(2010, "Musical")] = "quill and ink",
+        [(2010, "Neo-Classical")] = "piano soft light",
+        [(2010, "Pop")] = "headphones pastel",
+        [(2010, "R&B")] = "toronto night skyline",
+        [(2010, "Rap")] = "penthouse city night view",
+        [(2010, "Rock")] = "guitar amp garage door",
+        [(2010, "Soul")] = "vintage studio tape machine",
+        [(2010, "Soundtrack")] = "ice crystals frost",
+        [(2010, "Techno")] = "industrial tunnel lights",
+        [(2010, "Trap")] = "purple smoke dark",
+        [(2010, "Video Game")] = "rgb gaming setup",
+        [(2010, "World")] = "lagos city",
     };
 
     /// <summary>

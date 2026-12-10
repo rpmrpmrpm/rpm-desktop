@@ -140,10 +140,14 @@ public class SmartPlaylistFaceTests : IDisposable
     /// The same name, asked with the kind spelled as it travels. Both wires carry the kind as a string: the
     /// peer catalogue and the cloud cut. Both name their lists through this one door. So a borrowed "Slow
     /// Burn" and a phone's "Slow Burn" are the same list the owner sees.
+    ///
+    /// <para>A mood within a decade is named by the decade's number. A decade's own list ("Best of the 70's")
+    /// is named from the string table, which these tests cannot load, so RPM.Core's
+    /// <c>DecadeCanonTests</c> asks that name with an English table.</para>
     /// </summary>
     [Theory]
     [InlineData("Calm", "Rock", 0, "Slow Burn")]
-    [InlineData("Decade", null, 1970, "1970s")]
+    [InlineData("Calm", null, 1970, "1970s")]
     public void The_same_name_answers_a_kind_spelled_as_it_travels(
         string kind, string? genre, int decade, string expected)
         => Assert.Equal(expected, SmartPlaylistFace.Name(kind, genre, decade));
