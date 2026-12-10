@@ -1,0 +1,305 @@
+using RPM.Core.Cloud;
+using RPM.Core.Cloud.Linked;
+using RPM.Core.Library;
+
+namespace RPM.Core.Tests;
+
+/// <summary>
+/// Rows whose files are in the person's Dropbox or OneDrive, as the mirror pass adopts them: their
+/// provider and state, the rows whose file has gone (kept, but not shown), and the "twin" rule, which
+/// keeps a linked copy of a file this computer holds off the shelf and keeps the local file from being
+/// uploaded as well.
+/// </summary>
+public class LinkedMirrorTests : IDisposable
+{
+    private readonly string _root;
+    private readonly LibraryDatabase _db;
+
+    public LinkedMirrorTests()
+    {
+        _root = Path.Combine(Path.GetTempPath(), $"linked-mirror-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_root);
+        _db = new LibraryDatabase(MirrorLocation.InFolder(_root));
+    }
+
+    public void Dispose()
+    {
+        _db.Dispose();
+        try { Directory.Delete(_root, recursive: true); } catch { }
+        GC.SuppressFinalize(this);
+    }
+
+    private static CloudTrack Linked(
+        string rpmId,
+        string relativePath,
+        string state = "available",
+        string provider = "dropbox",
+        string title = "Song",
+        string artist = "Band",
+        string album = "Record",
+        int trackNumber = 1)
+        => new(
+            RpmId: rpmId,
+            Sha256: "",
+            RelativePath: relativePath,
+            OriginalSize: 5_000_000,
+            Title: title,
+            Artist: artist,
+            Album: album,
+            AddedAt: 1000,
+            Tags: new CloudTrackTags(DurationSeconds: 200, TrackNumber: trackNumber, AlbumArtist: artist),
+            Source: "linked",
+            Provider: provider,
+            State: state);
+
+    private static CloudTrack Blob(string rpmId, string relativePath)
+        => new(
+            RpmId: rpmId,
+            Sha256: rpmId + "-sha",
+            RelativePath: relativePath,
+            OriginalSize: 5_000_000,
+            Title: "Song",
+            Artist: "Band",
+            Album: "Record",
+            AddedAt: 1000,
+            Tags: new CloudTrackTags(DurationSeconds: 200, TrackNumber: 1, AlbumArtist: "Band"));
+
+    private LibraryTrack AddLocal(string relativePath, string? rpmId = null)
+    {
+        var cut = relativePath.LastIndexOf('/');
+        _db.Upsert(new LibraryTrack
+        {
+            RelativePath = relativePath,
+            Folder = cut < 0 ? "" : relativePath[..cut],
+            FileName = cut < 0 ? relativePath : relativePath[(cut + 1)..],
+            Extension = Path.GetExtension(relativePath).ToLowerInvariant(),
+            SizeBytes = 10,
+            ModifiedUtcTicks = 5,
+            DurationSeconds = 200,
+            RpmId = rpmId,
+        });
+        return Row(relativePath);
+    }
+
+    private LibraryTrack Row(string relativePath)
+        => _db.QueryUnderFolder(relativePath[..relativePath.LastIndexOf('/')])
+            .Single(t => string.Equals(t.RelativePath, relativePath, StringComparison.OrdinalIgnoreCase));
+
+    private IReadOnlyList<string> Shown()
+        => [.. _db.Query().Select(t => t.RelativePath).OrderBy(p => p, StringComparer.Ordinal)];
+
+    // ── adopting a linked row ──
+
+    [Fact]
+    public void A_linked_row_is_adopted_cloud_only_with_its_provider_and_state()
+    {
+        _db.MirrorCloudLibrary([
+            Linked("lnk-1", "Music/Band/Record/01 One.flac", provider: "onedrive"),
+            Blob("blob-1", "Band/Other/01 Two.flac"),
+        ]);
+
+        var linked = Row("Music/Band/Record/01 One.flac");
+        Assert.True(linked.CloudAdopted);
+        Assert.Equal(CloudState.CloudOnly, linked.CloudState);
+        Assert.Equal("onedrive", linked.CloudProvider);
+        Assert.Equal(LinkedState.Available, linked.LinkedState);
+        Assert.True(linked.IsLinked);
+        Assert.Null(linked.ContentHash);
+
+        var blob = Row("Band/Other/01 Two.flac");
+        Assert.Null(blob.CloudProvider);
+        Assert.False(blob.IsLinked);
+    }
+
+    [Fact]
+    public void A_missing_linked_row_stays_and_is_hidden_from_the_library()
+    {
+        _db.MirrorCloudLibrary([
+            Linked("lnk-1", "Music/Band/Record/01 One.flac", trackNumber: 1),
+            Linked("lnk-2", "Music/Band/Record/02 Two.flac", state: "missing", trackNumber: 2),
+        ]);
+
+        Assert.Equal(["Music/Band/Record/01 One.flac"], Shown());
+        Assert.Contains(("Music/Band/Record", 1), _db.QueryFolderTrackCounts());
+        Assert.Single(_db.QueryUnderFolder("Music/Band/Record"));
+        Assert.Single(_db.QueryAlbumFacts());
+        Assert.Equal(200, _db.QueryTotalDurationSeconds(), 3);
+
+        // The row is still there: it is the only record that the file was in the person's storage.
+        Assert.Equal(2, _db.CountAdopted());
+    }
+
+    [Fact]
+    public void A_missing_row_that_comes_back_shows_again()
+    {
+        var one = Linked("lnk-1", "Music/Band/Record/01 One.flac", trackNumber: 1);
+        var two = Linked("lnk-2", "Music/Band/Record/02 Two.flac", trackNumber: 2);
+
+        _db.MirrorCloudLibrary([one, two]);
+        Assert.Equal(2, Shown().Count);
+
+        // An available row that goes missing is hidden on the next pass, and shows again when it is back.
+        _db.MirrorCloudLibrary([one, two with { State = "missing" }]);
+        Assert.Equal(["Music/Band/Record/01 One.flac"], Shown());
+
+        _db.MirrorCloudLibrary([one, two]);
+        Assert.Equal(2, Shown().Count);
+        Assert.Equal(LinkedState.Available, Row("Music/Band/Record/02 Two.flac").LinkedState);
+    }
+
+    [Fact]
+    public void A_needs_signin_row_shows()
+    {
+        _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Band/Record/01 One.flac", state: "needs-signin")]);
+
+        var row = Assert.Single(_db.Query());
+        Assert.Equal(LinkedState.NeedsSignin, row.LinkedState);
+    }
+
+    // ── twins: a linked copy of a file this computer holds ──
+
+    [Fact]
+    public void A_linked_row_whose_path_ends_with_a_local_path_is_not_shown()
+    {
+        AddLocal("Artist/Album/01 x.flac");
+
+        _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Artist/Album/01 x.flac", artist: "Artist", album: "Album")]);
+
+        Assert.Equal(0, _db.CountAdopted());
+        Assert.Equal(["Artist/Album/01 x.flac"], Shown());
+    }
+
+    [Fact]
+    public void A_linked_row_adopted_before_its_local_twin_arrived_goes()
+    {
+        var linked = Linked("lnk-1", "Music/Artist/Album/01 x.flac", artist: "Artist", album: "Album");
+        _db.MirrorCloudLibrary([linked]);
+        Assert.Equal(1, _db.CountAdopted());
+
+        AddLocal("Artist/Album/01 x.flac");
+        _db.MirrorCloudLibrary([linked]);
+
+        Assert.Equal(0, _db.CountAdopted());
+        Assert.Equal(["Artist/Album/01 x.flac"], Shown());
+    }
+
+    [Fact]
+    public void A_linked_row_with_a_local_rpm_id_is_not_shown()
+    {
+        AddLocal("Elsewhere/Thing/01 y.flac", rpmId: "lnk-2");
+
+        _db.MirrorCloudLibrary([Linked("lnk-2", "Music/Other/Path/09 z.flac")]);
+
+        Assert.Equal(0, _db.CountAdopted());
+    }
+
+    [Fact]
+    public void A_partial_name_is_not_a_twin()
+    {
+        AddLocal("artist/Album/01 x.flac");
+
+        _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Xartist/Album/01 x.flac", artist: "Xartist", album: "Album")]);
+
+        Assert.Equal(1, _db.CountAdopted());
+        Assert.Equal(1, _db.QueueForUpload(everything: true));
+    }
+
+    [Theory]
+    [InlineData("Artist/Album/01 x.flac", null, "Music/Artist/Album/01 x.flac", "lnk-1")]
+    [InlineData("ARTIST/album/01 X.flac", null, "Music/Artist/Album/01 x.flac", "lnk-1")]
+    [InlineData("Elsewhere/Thing/01 y.flac", "lnk-2", "Music/Other/Path/09 z.flac", "lnk-2")]
+    public void A_local_track_with_a_linked_twin_is_not_queued_for_upload(
+        string localPath, string? localId, string linkedPath, string linkedId)
+    {
+        AddLocal(localPath, localId);
+        AddLocal("Solo/Single/01 only here.flac");
+
+        _db.MirrorCloudLibrary([Linked(linkedId, linkedPath)]);
+
+        Assert.Equal(1, _db.QueueForUpload(everything: true));
+        Assert.Equal(CloudState.Local, Row(localPath).CloudState);
+        Assert.Equal(CloudState.Queued, Row("Solo/Single/01 only here.flac").CloudState);
+    }
+
+    [Fact]
+    public void A_queued_track_goes_back_when_its_linked_twin_appears()
+    {
+        AddLocal("Artist/Album/01 x.flac");
+        Assert.Equal(1, _db.QueueForUpload(everything: true));
+
+        _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Artist/Album/01 x.flac")]);
+
+        Assert.Equal(CloudState.Local, Row("Artist/Album/01 x.flac").CloudState);
+        Assert.Empty(_db.QueryDueForUpload(nowUtcTicks: long.MaxValue));
+    }
+
+    [Fact]
+    public void The_twin_mark_clears_when_the_linked_row_goes()
+    {
+        AddLocal("Artist/Album/01 x.flac");
+        _db.MirrorCloudLibrary([Linked("lnk-1", "Music/Artist/Album/01 x.flac")]);
+        Assert.Equal(0, _db.QueueForUpload(everything: true));
+
+        // The person removed the file from their storage, or unlinked it: the local file is the only
+        // copy again, and the upload takes it.
+        _db.MirrorCloudLibrary([]);
+
+        Assert.Equal(1, _db.QueueForUpload(everything: true));
+    }
+
+    // ── the SQL rule and the row-by-row rule ──
+
+    /// <summary>
+    /// A playlist holding the whole shelf plays exactly what the shelf shows, under every combination of
+    /// the two narrowings, with a missing linked row in it. If this fails, the SQL rule and the
+    /// row-by-row rule no longer agree.
+    /// </summary>
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void Reaches_agrees_with_ReachTerm_for_missing_rows(bool cloudOnly, bool localOnly)
+    {
+        var local = AddLocal("Band/Record/1.flac");
+        _db.MirrorCloudLibrary([
+            Linked("lnk-1", "Music/X/Y/1.flac", artist: "X", album: "Y", trackNumber: 1),
+            Linked("lnk-2", "Music/X/Y/2.flac", state: "missing", artist: "X", album: "Y", trackNumber: 2),
+        ]);
+
+        var list = _db.CreatePlaylist(null, "Everything");
+        _db.AddSongsToPlaylist(list, [
+            (null, local.RelativePath),
+            ("lnk-1", "Music/X/Y/1.flac"),
+            ("lnk-2", "Music/X/Y/2.flac"),
+        ], AlreadyInPlaylist.AddAnother);
+
+        _db.CloudRowsOnly = cloudOnly;
+        _db.LocalRowsOnly = localOnly;
+
+        Assert.Equal(
+            _db.Query().Select(t => t.RelativePath).OrderBy(p => p, StringComparer.Ordinal),
+            _db.FlattenPlaylistTracks(list).Select(t => t.RelativePath).OrderBy(p => p, StringComparer.Ordinal));
+        Assert.DoesNotContain("Music/X/Y/2.flac", _db.FlattenPlaylistTracks(list).Select(t => t.RelativePath));
+    }
+
+    // ── the twin rule itself ──
+
+    [Fact]
+    public void LinkedTwins_matches_on_a_folder_boundary_and_ignores_case()
+    {
+        var twins = CloudLibraryMirror.LinkedTwins(
+            ["Artist/Album/01 x.flac", "artist/Album/02 y.flac", "Loose.flac", "01 Intro.flac"],
+            [
+                Linked("a", "Music/ARTIST/album/01 X.flac"),
+                Linked("b", "Music/Xartist/Album/02 y.flac"),
+                Linked("c", "Loose.flac"),
+                Linked("d", "Music/Other/03 z.flac"),
+                // A file name alone says too little: many records have an "01 Intro.flac".
+                Linked("e", "Music/Some/Record/01 Intro.flac"),
+            ]);
+
+        Assert.Equal(["a", "c"], twins.LinkedIds.Order(StringComparer.Ordinal));
+        Assert.Equal(["Artist/Album/01 x.flac", "Loose.flac"], twins.LocalPaths.Order(StringComparer.Ordinal));
+    }
+}

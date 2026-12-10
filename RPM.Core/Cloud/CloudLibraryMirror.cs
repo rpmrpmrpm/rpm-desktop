@@ -1,3 +1,4 @@
+using RPM.Core.Cloud.Linked;
 using RPM.Core.Library;
 using RPM.Core.Import;
 
@@ -112,6 +113,11 @@ public static class CloudLibraryMirror
             // The store's stamp on the row this was built from. The next pass compares against it to know
             // whether the catalogue has changed since. See CloudSyncPlan.
             CloudUpdatedAt = track.UpdatedAt,
+
+            // A row whose file is in the person's Dropbox or OneDrive. Null names no provider, which is how
+            // every other row reads (LibraryTrack.IsLinked).
+            CloudProvider = track.IsLinked ? track.Provider ?? "" : null,
+            LinkedState = track.IsLinked ? LinkedStates.From(track.State) : LinkedState.Available,
         };
     }
 
@@ -302,7 +308,64 @@ public static class CloudLibraryMirror
             // Only where the catalogue states a flag. A catalogue with none keeps the row's own (see
             // UpdateAdoptedLocked), so counting that as a difference would rewrite the row every pass.
             && (fresh.Advisory is null || existing.Advisory == fresh.Advisory)
+            // A linked row whose file goes missing is hidden, and shown again when it is back, so a change
+            // of state must reach the row.
+            && string.Equals(existing.CloudProvider, fresh.CloudProvider, StringComparison.Ordinal)
+            && existing.LinkedState == fresh.LinkedState
             && Math.Abs(existing.DurationSeconds - fresh.DurationSeconds) < 0.05;
+    }
+
+    /// <summary>
+    /// Which linked rows are copies of a file this computer holds (a "twin"). A linked row is a twin when
+    /// its path ends with the local file's path, on a folder boundary and ignoring case.
+    ///
+    /// <para>The linked folder can be anywhere in the person's storage, and the library's own layout starts
+    /// at its root. So "Music/Artist/Album/01 x.flac" in Dropbox is the same file as "Artist/Album/01 x.flac"
+    /// here, and "Music/Xartist/Album/01 x.flac" is not.</para>
+    ///
+    /// <para>A local path with no folder in it matches only the same path. A file name alone says too
+    /// little: many records have an "01 Intro.flac".</para>
+    /// </summary>
+    /// <param name="localPaths">The relative paths of this library's own rows.</param>
+    /// <param name="linked">The linked rows to test. Rows that are not linked are the caller's to leave out.</param>
+    public static LinkedTwinMatch LinkedTwins(IReadOnlyCollection<string> localPaths, IEnumerable<CloudTrack> linked)
+    {
+        ArgumentNullException.ThrowIfNull(localPaths);
+        ArgumentNullException.ThrowIfNull(linked);
+
+        var local = new HashSet<string>(localPaths, StringComparer.OrdinalIgnoreCase);
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        var matched = new HashSet<string>(StringComparer.Ordinal);
+
+        foreach (var track in linked)
+        {
+            if (Twin(PathFor(track)) is not { } hit)
+                continue;
+
+            ids.Add(track.RpmId);
+            matched.Add(hit);
+        }
+
+        return new LinkedTwinMatch(ids, matched);
+
+        // The longest local path the linked path ends with, as the library stores it, or null. The whole
+        // path first, then each tail that still has a folder in it, one leading folder shorter each time.
+        string? Twin(string path)
+        {
+            if (local.TryGetValue(path, out var same))
+                return same;
+
+            for (var cut = path.IndexOf('/'); cut >= 0; cut = path.IndexOf('/', cut + 1))
+            {
+                var tail = path[(cut + 1)..];
+                if (!tail.Contains('/'))
+                    break;
+                if (local.TryGetValue(tail, out var hit))
+                    return hit;
+            }
+
+            return null;
+        }
     }
 
     private static string? Normalize(string? relativePath)
@@ -315,3 +378,8 @@ public static class CloudLibraryMirror
 
     private static uint Position(int? value) => value is > 0 ? (uint)value : 0u;
 }
+
+/// <summary>The result of <see cref="CloudLibraryMirror.LinkedTwins"/>.</summary>
+/// <param name="LinkedIds">The rpm ids of the linked rows that are copies of a local file.</param>
+/// <param name="LocalPaths">The local relative paths they matched, as the library stores them.</param>
+public sealed record LinkedTwinMatch(IReadOnlySet<string> LinkedIds, IReadOnlySet<string> LocalPaths);

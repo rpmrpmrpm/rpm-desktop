@@ -1,6 +1,7 @@
 ﻿using Microsoft.Data.Sqlite;
 using RPM.Core.Art;
 using RPM.Core.Cloud;
+using RPM.Core.Cloud.Linked;
 using RPM.Core.Models;
 
 namespace RPM.Core.Library;
@@ -231,6 +232,18 @@ public sealed record LibraryTrack
     /// <summary>Which peer holds the file; see <see cref="Sharing.PeerIdentity.DeviceId"/>. Null for
     /// every row of this machine's own.</summary>
     public string? PeerDeviceId { get; init; }
+
+    /// <summary>For a row adopted from the person's linked storage: <c>dropbox</c> or <c>onedrive</c>.
+    /// Null for every other row, including rows whose audio is in rpm's own storage.</summary>
+    public string? CloudProvider { get; init; }
+
+    /// <summary>Whether rpm can read a linked row's file now. <see cref="LinkedState.Available"/> on every
+    /// row that is not linked.</summary>
+    public LinkedState LinkedState { get; init; }
+
+    /// <summary>The audio is in the person's Dropbox or OneDrive, not in rpm's storage. rpm holds no copy
+    /// of it, so it cannot be downloaded, deleted from the cloud or uploaded.</summary>
+    public bool IsLinked => CloudProvider is not null;
 
     /// <summary>
     /// When this machine last changed the row's own metadata (UTC ticks), or zero.
@@ -1955,6 +1968,15 @@ public sealed partial class LibraryDatabase : IDisposable
         AddColumnIfMissing("tracks", "rating", "INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("tracks", "rating_sent", "INTEGER NOT NULL DEFAULT 1");
 
+        // Rows from the person's linked storage (see CloudLibraryMirror): which provider holds the file,
+        // whether rpm can read it now (LinkedState), and on a row of this library's own, whether a linked
+        // row is a copy of the same file (a "twin", which is not uploaded). Added on every open and not
+        // behind a version step, for the same reason as release_type above. The defaults are right for
+        // every existing row: none of them is linked.
+        AddColumnIfMissing("tracks", "cloud_provider", "TEXT");
+        AddColumnIfMissing("tracks", "cloud_linked_state", "INTEGER NOT NULL DEFAULT 0");
+        AddColumnIfMissing("tracks", "cloud_linked_twin", "INTEGER NOT NULL DEFAULT 0");
+
         // Which listens travel between the listener's devices (see LibraryDatabase.SharedListens). Added on
         // every open and not behind a version step, for the same reason as release_type above. An older build
         // writes a listen with none of these, and that is a listen of this library's own that has not been
@@ -3216,7 +3238,8 @@ public sealed partial class LibraryDatabase : IDisposable
     public bool LocalRowsOnly { get; set; }
 
     /// <summary>
-    /// Which rows this mirror may show at all, as a SQL term, or "" when it may show all of them.
+    /// Which rows this mirror may show at all, as a SQL term. It always hides linked rows whose file is
+    /// missing (<see cref="LinkedState.Missing"/>), and adds the two narrowings when they are set.
     ///
     /// <para>One expression for both narrowings, so that a read cannot honour one and forget the other.
     /// When both are set, the answer is nothing, which is correct: a borrowed library whose owner has
@@ -3228,23 +3251,23 @@ public sealed partial class LibraryDatabase : IDisposable
     /// the other table gains a column of the same name.</param>
     private string ReachTerm(string column)
     {
-        var terms = new List<string>(2);
+        // A linked row whose file is gone from the person's storage is never shown, whatever the
+        // narrowing. The row stays, and shows again when the file is back. Its column is in the same
+        // table as cloud_state, so it takes the same qualifier.
+        var linked = column.Replace("cloud_state", "cloud_linked_state", StringComparison.Ordinal);
+        var terms = new List<string>(3) { $"{linked} <> {(int)LinkedState.Missing}" };
         if (CloudRowsOnly) terms.Add($"{column} = {(int)CloudState.CloudOnly}");
         if (LocalRowsOnly) terms.Add($"{column} <> {(int)CloudState.CloudOnly}");
-        return terms.Count switch
-        {
-            0 => "",
-            1 => terms[0],
-            _ => "(" + string.Join(" AND ", terms) + ")",
-        };
+        return terms.Count == 1 ? terms[0] : "(" + string.Join(" AND ", terms) + ")";
     }
 
     /// <summary>The same rule asked about one row and not about a statement, for the reads that
     /// walk rows and do not filter them. It must agree with <see cref="ReachTerm"/>; a test
     /// holds the two together.</summary>
-    private bool Reaches(CloudState state) =>
-        (!CloudRowsOnly || state == CloudState.CloudOnly)
-        && (!LocalRowsOnly || state != CloudState.CloudOnly);
+    private bool Reaches(LibraryTrack track) =>
+        track.LinkedState != LinkedState.Missing
+        && (!CloudRowsOnly || track.CloudState == CloudState.CloudOnly)
+        && (!LocalRowsOnly || track.CloudState != CloudState.CloudOnly);
 
     /// <summary>Shared search predicate: substring match over the same columns
     /// <see cref="Query"/> uses. Empty string when there is no search; otherwise a
@@ -3558,6 +3581,7 @@ public sealed partial class LibraryDatabase : IDisposable
                 WHERE cloud_state IN ({(int)CloudState.Queued}, {(int)CloudState.Error})
                   AND cloud_next_attempt_utc_ticks <= $now
                   AND cloud_attempts < {CloudRetrySchedule.MaxAttempts}
+                  AND cloud_linked_twin = 0
                 ORDER BY cloud_state DESC, id
                 LIMIT $limit
                 """;
@@ -3728,7 +3752,7 @@ public sealed partial class LibraryDatabase : IDisposable
     /// Queues everything that the current sync mode says belongs in the cloud and that is not there
     /// yet. Returns how many were added. Tracks that are already up, already queued or already
     /// offloaded are left alone. A track that failed keeps its backoff and is not moved to the front
-    /// of the queue.
+    /// of the queue. A track whose file is also in the person's linked storage (a twin) is never queued.
     /// </summary>
     public int QueueForUpload(bool everything)
     {
@@ -3739,8 +3763,11 @@ public sealed partial class LibraryDatabase : IDisposable
                 $"""
                 UPDATE tracks SET cloud_state = {(int)CloudState.Queued}
                 WHERE cloud_state = {(int)CloudState.Local}
+                  AND cloud_linked_twin = 0
                   {(everything ? "" : "AND cloud_selected = 1")}
                 """;
+            // A twin's file is already in the person's linked storage, so rpm plays it from there and
+            // does not keep a second copy. See CloudLibraryMirror.LinkedTwins.
             return cmd.ExecuteNonQuery();
         }
     }
@@ -4390,6 +4417,8 @@ public sealed partial class LibraryDatabase : IDisposable
         CloudUpdatedAt = r.GetInt64(r.GetOrdinal("cloud_updated_at")),
         PeerAdopted = r.GetInt64(r.GetOrdinal("peer_adopted")) != 0,
         PeerDeviceId = NullableString(r, "peer_device_id"),
+        CloudProvider = NullableString(r, "cloud_provider"),
+        LinkedState = (LinkedState)r.GetInt64(r.GetOrdinal("cloud_linked_state")),
     };
 
     /// <summary>Null means the column was never filled in; see the v12 note on the schema.</summary>

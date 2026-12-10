@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using RPM.Core.Cloud;
+using RPM.Core.Cloud.Linked;
 
 namespace RPM.Core.Library;
 
@@ -169,6 +170,13 @@ public sealed partial class LibraryDatabase
             // still have the row that the catalogue put here. One of the two is a duplicate.
             forgotten += ForgetAdoptedAlsoLocalLocked();
 
+            // The same for a linked copy, which sits at a longer path than the local file, and the
+            // mark that keeps the local file from being uploaded. Read again here, because files may
+            // have arrived since the batches read the library.
+            var twins = LinkedTwinsLocked(wanted);
+            forgotten += ForgetAdoptedLocked([.. twins.LinkedIds]);
+            MarkLinkedTwinsLocked(twins.LocalPaths, wholeListing: prune);
+
             // After the duplicates are gone, so an adopted row cannot be the row that holds the store's
             // id. The listing in the temp table is the whole catalogue, written before any batch ran.
             renamed += TakeStoreIdsForCloudOnlyLocked(tx);
@@ -185,7 +193,13 @@ public sealed partial class LibraryDatabase
         Here Read()
         {
             var albumsHere = LocalAlbums();
-            return new Here(KnownLocally(), albumsHere.Folders, albumsHere.Tagged, AdoptedByRpmId());
+            var known = KnownLocally();
+
+            // A linked copy of a file this machine holds is the same track filed under the linked
+            // folder, so it is not adopted. See CloudLibraryMirror.LinkedTwins.
+            known.UnionWith(LinkedTwinsLocked(wanted).LinkedIds);
+
+            return new Here(known, albumsHere.Folders, albumsHere.Tagged, AdoptedByRpmId());
         }
     }
 
@@ -579,24 +593,108 @@ public sealed partial class LibraryDatabase
             CREATE TEMP TABLE cloud_listing (
                 rpm_id TEXT PRIMARY KEY,
                 sha TEXT,
-                rel_path TEXT COLLATE NOCASE
+                rel_path TEXT COLLATE NOCASE,
+                twin_source INTEGER NOT NULL
             )
             """);
 
         using var cmd = _connection.CreateCommand();
         cmd.CommandText =
-            "INSERT OR REPLACE INTO temp.cloud_listing (rpm_id, sha, rel_path) VALUES ($id, $sha, $path)";
+            """
+            INSERT OR REPLACE INTO temp.cloud_listing (rpm_id, sha, rel_path, twin_source)
+            VALUES ($id, $sha, $path, $twin)
+            """;
         var id = cmd.Parameters.Add("$id", SqliteType.Text);
         var sha = cmd.Parameters.Add("$sha", SqliteType.Text);
         var path = cmd.Parameters.Add("$path", SqliteType.Text);
+        var twin = cmd.Parameters.Add("$twin", SqliteType.Integer);
 
         foreach (var track in cloud)
         {
             id.Value = track.RpmId;
             sha.Value = string.IsNullOrWhiteSpace(track.Sha256) ? DBNull.Value : track.Sha256.Trim();
             path.Value = CloudLibraryMirror.PathFor(track);
+            twin.Value = IsTwinSource(track) ? 1 : 0;
             cmd.ExecuteNonQuery();
         }
+    }
+
+    /// <summary>
+    /// A row that makes a local file with the same id, audio or path a twin: a linked row whose file
+    /// is there. A linked row whose file is missing does not, because the local file is then the only
+    /// copy, and it may be uploaded.
+    /// </summary>
+    private static bool IsTwinSource(CloudTrack track) =>
+        track.IsLinked && LinkedStates.From(track.State) != LinkedState.Missing;
+
+    /// <summary>The linked rows of <paramref name="wanted"/> whose path ends with the path of a row of
+    /// this library's own. See <see cref="CloudLibraryMirror.LinkedTwins"/>.</summary>
+    private LinkedTwinMatch LinkedTwinsLocked(IReadOnlyList<CloudTrack> wanted)
+    {
+        var sources = wanted.Where(IsTwinSource).ToList();
+        if (sources.Count == 0)
+            return new LinkedTwinMatch(new HashSet<string>(), new HashSet<string>());
+
+        var local = new List<string>();
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText = "SELECT relative_path FROM tracks WHERE cloud_adopted = 0";
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+            local.Add(reader.GetString(0));
+
+        return CloudLibraryMirror.LinkedTwins(local, sources);
+    }
+
+    /// <summary>
+    /// Sets <c>cloud_linked_twin</c> on every row of this library's own that a linked row is a copy of:
+    /// by path (<paramref name="twinPaths"/>), by id or by audio (the twin sources in the temp listing).
+    /// A queued twin goes back to <see cref="CloudState.Local"/>, so its album stops showing an upload
+    /// that will not happen.
+    /// </summary>
+    /// <param name="twinPaths">The local paths that <see cref="CloudLibraryMirror.LinkedTwins"/> matched.</param>
+    /// <param name="wholeListing">The listing is the whole catalogue, so a mark it does not support is
+    /// cleared. With part of the catalogue, marks are only added: a linked row that is not in the part
+    /// may still be there.</param>
+    private void MarkLinkedTwinsLocked(IReadOnlySet<string> twinPaths, bool wholeListing)
+    {
+        Execute("DROP TABLE IF EXISTS temp.linked_twin_path");
+        Execute("CREATE TEMP TABLE linked_twin_path (rel_path TEXT PRIMARY KEY COLLATE NOCASE)");
+
+        using (var insert = _connection.CreateCommand())
+        {
+            insert.CommandText = "INSERT OR IGNORE INTO temp.linked_twin_path (rel_path) VALUES ($path)";
+            var path = insert.Parameters.Add("$path", SqliteType.Text);
+            foreach (var twin in twinPaths)
+            {
+                path.Value = twin;
+                insert.ExecuteNonQuery();
+            }
+        }
+
+        const string IsTwin =
+            """
+            CASE WHEN relative_path IN (SELECT rel_path FROM temp.linked_twin_path)
+                   OR rpm_id IN (SELECT rpm_id FROM temp.cloud_listing WHERE twin_source = 1)
+                   OR content_hash IN (SELECT sha FROM temp.cloud_listing WHERE twin_source = 1 AND sha IS NOT NULL)
+                 THEN 1 ELSE 0 END
+            """;
+
+        // Only rows whose mark changes are written, so a pass that finds nothing new writes nothing.
+        Execute(
+            $"""
+            UPDATE tracks SET cloud_linked_twin = {IsTwin}
+            WHERE cloud_adopted = 0
+              AND cloud_linked_twin <> {IsTwin}
+              {(wholeListing ? "" : "AND cloud_linked_twin = 0")}
+            """);
+
+        Execute(
+            $"""
+            UPDATE tracks SET cloud_state = {(int)CloudState.Local}
+            WHERE cloud_linked_twin = 1 AND cloud_state = {(int)CloudState.Queued}
+            """);
+
+        Execute("DROP TABLE temp.linked_twin_path");
     }
 
     /// <summary>The cloud tracks this machine already holds: by id, by canonical hash, or by the path
@@ -850,13 +948,15 @@ public sealed partial class LibraryDatabase
                                 rpm_id, content_hash, cloud_state, cloud_selected, cloud_pinned,
                                 canonical_size_bytes, cloud_synced_utc_ticks, cloud_error,
                                 added_utc_ticks, cloud_adopted, cloud_updated_at,
-                                favorite, favorited_utc_ticks, advisory)
+                                favorite, favorited_utc_ticks, advisory,
+                                cloud_provider, cloud_linked_state)
             VALUES ($path, $folder, $name, $ext, $size, $mtime, $dur, $title, $artist,
                     $albumartist, $album, $genre, $track, $disc, $disccount, $discsub,
                     $work, $movement, $movementno, $composer, $year,
                     $chan, $rate, $bits, $kbps, $codec, $lufs, $peak,
                     $gid, $hash, $cstate, $csel, $cpin, $csize, $cticks, $cerr,
-                    $added, 1, $cloudat, $fav, $favat, $advisory)
+                    $added, 1, $cloudat, $fav, $favat, $advisory,
+                    $provider, $linked)
             ON CONFLICT(relative_path) DO UPDATE SET
                 folder = $folder, file_name = $name, extension = $ext, size_bytes = $size,
                 duration_seconds = $dur, title = $title, artist = $artist,
@@ -880,7 +980,8 @@ public sealed partial class LibraryDatabase
                 -- holds the record is the one that made the mark.
                 favorite = $fav, favorited_utc_ticks = $favat,
                 -- Only where the catalog states a flag, as with the loudness above.
-                advisory = COALESCE($advisory, advisory)
+                advisory = COALESCE($advisory, advisory),
+                cloud_provider = $provider, cloud_linked_state = $linked
             WHERE tracks.cloud_adopted = 1
             """;
         BindAdopted(cmd, t);
@@ -911,7 +1012,8 @@ public sealed partial class LibraryDatabase
                 content_hash = $hash, cloud_state = $cstate, cloud_updated_at = $cloudat,
                 favorite = $fav, favorited_utc_ticks = $favat,
                 -- Only where the catalog states a flag: a catalog that says nothing keeps the row's.
-                advisory = COALESCE($advisory, advisory)
+                advisory = COALESCE($advisory, advisory),
+                cloud_provider = $provider, cloud_linked_state = $linked
             WHERE id = $id AND cloud_adopted = 1
             """;
         BindAdopted(cmd, t);
@@ -928,6 +1030,9 @@ public sealed partial class LibraryDatabase
         cmd.Parameters.AddWithValue("$cloudat", t.CloudUpdatedAt);
         cmd.Parameters.AddWithValue("$fav", t.IsFavorite ? 1 : 0);
         cmd.Parameters.AddWithValue("$favat", t.FavoritedUtcTicks);
+        // Where the file is, for a row from the person's linked storage. Null and Available otherwise.
+        cmd.Parameters.AddWithValue("$provider", (object?)t.CloudProvider ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$linked", (int)t.LinkedState);
     }
 
     /// <summary>Rows adopted from a catalogue that no longer names them: the track was deleted from

@@ -846,7 +846,7 @@ public sealed partial class LibraryDatabase
                 // list that plays only half of itself. The second rule does NOT hide the playlist. This is
                 // the listener's own list on their own shelf, and a list that plays nine of its ten songs
                 // is still theirs.
-                if (!Reaches(track.CloudState))
+                if (!Reaches(track))
                     continue;
 
                 into.Add(track);
