@@ -13918,4 +13918,164 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Aus gespeicherten Sendern entfernen</value>
     <comment>Long-press menu on a saved radio station (phone): the opposite of Radio_Save.</comment>
   </data>
+  <data name="Linked_Heading" xml:space="preserve">
+    <value>Verknüpfter Speicher</value>
+    <comment>Cloud settings, Linked storage card: heading.</comment>
+  </data>
+  <data name="Linked_Intro" xml:space="preserve">
+    <value>Spiele Musik, die du in einem anderen Speicher hast. rpm fügt die Dateien deiner Mediathek hinzu. Sie bleiben, wo sie sind.</value>
+    <comment>Cloud settings, Linked storage card: text under the heading.</comment>
+  </data>
+  <data name="Linked_NotLinked" xml:space="preserve">
+    <value>Nicht verknüpft</value>
+    <comment>Cloud settings, Linked storage card: status of a provider that is not linked.</comment>
+  </data>
+  <data name="Linked_LinkedAs" xml:space="preserve">
+    <value>Verknüpft als {0}</value>
+    <comment>Cloud settings, Linked storage card: status of a linked provider. {0} is the account name at the provider.</comment>
+  </data>
+  <data name="Linked_TrackCount" xml:space="preserve">
+    <value>{0} Titel</value>
+    <comment>Cloud settings, Linked storage card: how many tracks come from this provider. {0} is the number.</comment>
+  </data>
+  <data name="Linked_TrackCountOne" xml:space="preserve">
+    <value>1 Titel</value>
+    <comment>Cloud settings, Linked storage card: Linked_TrackCount for exactly one track.</comment>
+  </data>
+  <data name="Linked_Scanning" xml:space="preserve">
+    <value>{0} (wird durchsucht)</value>
+    <comment>Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders.</comment>
+  </data>
+  <data name="Linked_ComingLater" xml:space="preserve">
+    <value>Folgt später</value>
+    <comment>Cloud settings, Linked storage card: status of a provider that cannot be linked yet (Google Drive).</comment>
+  </data>
+  <data name="Linked_Link" xml:space="preserve">
+    <value>Verknüpfen</value>
+    <comment>Cloud settings, Linked storage card: button that links a provider account.</comment>
+  </data>
+  <data name="Linked_Folders" xml:space="preserve">
+    <value>Ordner</value>
+    <comment>Cloud settings, Linked storage card: button that opens the folder picker.</comment>
+  </data>
+  <data name="Linked_Unlink" xml:space="preserve">
+    <value>Verknüpfung aufheben</value>
+    <comment>Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle.</comment>
+  </data>
+  <data name="Linked_SignInAgain" xml:space="preserve">
+    <value>Melde dich erneut bei {0} an. Deine Titel bleiben in deiner Mediathek.</value>
+    <comment>Cloud settings, Linked storage card: the provider refused rpm's sign-in. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_SignIn" xml:space="preserve">
+    <value>Anmelden</value>
+    <comment>Cloud settings, Linked storage card: button next to Linked_SignInAgain.</comment>
+  </data>
+  <data name="Linked_FolderUnreadable" xml:space="preserve">
+    <value>Ein ausgewählter Ordner konnte nicht gelesen werden. Es wurde nichts entfernt.</value>
+    <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
+  </data>
+  <data name="Linked_SignedOut" xml:space="preserve">
+    <value>Melde dich bei rpm an, um Speicher zu verknüpfen.</value>
+    <comment>Cloud settings, Linked storage card: shown when no one is signed in.</comment>
+  </data>
+  <data name="Linked_LoadFailed" xml:space="preserve">
+    <value>Der verknüpfte Speicher konnte nicht geladen werden.</value>
+    <comment>Cloud settings, Linked storage card: the list could not be read.</comment>
+  </data>
+  <data name="Linked_Retry" xml:space="preserve">
+    <value>Erneut versuchen</value>
+    <comment>Cloud settings, Linked storage card and folder picker: button after a failed load.</comment>
+  </data>
+  <data name="Linked_LinkFailed" xml:space="preserve">
+    <value>{0} wurde nicht verknüpft.</value>
+    <comment>Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_LinkTimedOut" xml:space="preserve">
+    <value>{0} wurde nicht verknüpft, weil der Browser nicht innerhalb von 3 Minuten zurückkam.</value>
+    <comment>Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_LinkExpired" xml:space="preserve">
+    <value>Das Verknüpfen hat zu lange gedauert. Versuche es erneut.</value>
+    <comment>Cloud settings, Linked storage card: the code from the provider expired before rpm used it.</comment>
+  </data>
+  <data name="Linked_ReplaceTitle" xml:space="preserve">
+    <value>{0} ersetzen?</value>
+    <comment>Cloud settings, Linked storage card: another account of the same provider is linked. {0} is that account's name.</comment>
+  </data>
+  <data name="Linked_ReplaceBody" xml:space="preserve">
+    <value>Seine Titel werden aus deiner Mediathek entfernt. Die Dateien bleiben in {0}.</value>
+    <comment>Cloud settings, Linked storage card: body of Linked_ReplaceTitle. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_Replace" xml:space="preserve">
+    <value>Ersetzen</value>
+    <comment>Cloud settings, Linked storage card: confirm button of Linked_ReplaceTitle.</comment>
+  </data>
+  <data name="Linked_UnlinkTitle" xml:space="preserve">
+    <value>Verknüpfung mit {0} aufheben?</value>
+    <comment>Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_UnlinkBody" xml:space="preserve">
+    <value>{0} Titel aus deiner Mediathek entfernen? Die Dateien bleiben in {1}.</value>
+    <comment>Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name.</comment>
+  </data>
+  <data name="Linked_FoldersTitle" xml:space="preserve">
+    <value>Ordner in {0}</value>
+    <comment>Folder picker of a linked storage account: title. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_FoldersIntro" xml:space="preserve">
+    <value>rpm fügt die Musik aus den Ordnern hinzu, die du ankreuzt.</value>
+    <comment>Folder picker of a linked storage account: text under the title.</comment>
+  </data>
+  <data name="Linked_Suggested" xml:space="preserve">
+    <value>Vorschläge</value>
+    <comment>Folder picker of a linked storage account: heading of the folders that hold music.</comment>
+  </data>
+  <data name="Linked_AllFolders" xml:space="preserve">
+    <value>Alle Ordner</value>
+    <comment>Folder picker of a linked storage account: heading of the folder tree.</comment>
+  </data>
+  <data name="Linked_Looking" xml:space="preserve">
+    <value>Ordner mit Musik werden gesucht</value>
+    <comment>Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds).</comment>
+  </data>
+  <data name="Linked_NoSuggestions" xml:space="preserve">
+    <value>Keine Ordner mit Musik gefunden. Wähle sie unten aus.</value>
+    <comment>Folder picker of a linked storage account: the suggestions came back empty.</comment>
+  </data>
+  <data name="Linked_FoldersFailed" xml:space="preserve">
+    <value>Die Ordner konnten nicht geladen werden.</value>
+    <comment>Folder picker of a linked storage account: a folder list could not be read.</comment>
+  </data>
+  <data name="Linked_Save" xml:space="preserve">
+    <value>Speichern</value>
+    <comment>Folder picker of a linked storage account: saves the ticked folders.</comment>
+  </data>
+  <data name="Linked_RemoveFolderBody" xml:space="preserve">
+    <value>{0} Titel in {1} aus deiner Mediathek entfernen?</value>
+    <comment>Folder picker of a linked storage account: asked before unticked folders are saved. {0} is the number of tracks, {1} the folder name or names.</comment>
+  </data>
+  <data name="Linked_RemoveAllBody" xml:space="preserve">
+    <value>Alle {0} Titel aus {1} aus deiner Mediathek entfernen?</value>
+    <comment>Folder picker of a linked storage account: asked before saving with no folder ticked. {0} is the number of tracks, {1} the provider name.</comment>
+  </data>
+  <data name="Linked_Remove" xml:space="preserve">
+    <value>Entfernen</value>
+    <comment>Folder picker of a linked storage account: confirm button of Linked_RemoveFolderBody and Linked_RemoveAllBody.</comment>
+  </data>
+  <data name="Linked_BrowserDoneTitle" xml:space="preserve">
+    <value>Zurück zu rpm</value>
+    <comment>Browser page after linking storage from the desktop on Windows and Linux: title.</comment>
+  </data>
+  <data name="Linked_BrowserDoneBody" xml:space="preserve">
+    <value>Du kannst diesen Tab schließen und zu rpm zurückkehren.</value>
+    <comment>Browser page after linking storage from the desktop on Windows and Linux: text.</comment>
+  </data>
+  <data name="Linked_PlayNeedsSignin" xml:space="preserve">
+    <value>Melde dich in den Einstellungen erneut bei {0} an, um diesen Titel abzuspielen.</value>
+    <comment>Playback message for a linked track: the provider refused rpm's sign-in. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_PlayMissing" xml:space="preserve">
+    <value>Diese Datei ist nicht mehr in {0}.</value>
+    <comment>Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name.</comment>
+  </data>
 </root>
