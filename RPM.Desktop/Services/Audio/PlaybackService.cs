@@ -140,6 +140,17 @@ public sealed partial class PlaybackService : IDisposable
     /// </summary>
     public bool SourceLost { get; private set; }
 
+    /// <summary>
+    /// The linked track the cloud last refused a link for, and why, or null. Set when a start finds no
+    /// source because of a refusal (<see cref="RPM.Core.Cloud.Linked.LinkedPlayback"/>), cleared when anything
+    /// plays. The library's warning band reads it beside <see cref="SourceLost"/> to say why the music
+    /// stopped: the file is gone from the person's storage, or the provider wants them to sign in again.
+    /// </summary>
+    public LinkedRefusal? Refused { get; private set; }
+
+    /// <summary>A refusal of a link to a linked track: which track, and the cloud's reason.</summary>
+    public sealed record LinkedRefusal(string RpmId, string Reason);
+
     /// <summary>How many tries one track gets when it re-opens itself, before the player gives up on it.
     /// See <see cref="RPM.Core.Playback.Retries"/>. The phone uses the same rule.</summary>
     private readonly RPM.Core.Playback.Retries _retries = new();
@@ -935,7 +946,14 @@ public sealed partial class PlaybackService : IDisposable
 
         var found = await FindAsync(track, route, ct);
         if (found.Source is not { } source)
+        {
+            // Why there is nothing to play, when the cloud said why. Read as state by the band and by the queue.
+            SetRefused(track.RpmId is { } id && _stream?.RefusalFor(id) is { } reason
+                       && RPM.Core.Cloud.Linked.LinkedPlayback.StopsPlay(reason)
+                ? new LinkedRefusal(id, reason)
+                : null);
             return false;
+        }
 
         var gainDb = await gain;
 
@@ -1241,6 +1259,16 @@ public sealed partial class PlaybackService : IDisposable
                 ClearChain();
         }
 
+        // A linked track the cloud has refused gives the same answer every time (the file is gone, or the
+        // provider wants the person to sign in again), so it is not tried again. See LinkedPlayback.
+        if (_stream?.RefusalFor(rpmId) is { } refusal && RPM.Core.Cloud.Linked.LinkedPlayback.StopsPlay(refusal))
+        {
+            Said.Line("play", $"stopped on {rpmId}: the cloud said {refusal}");
+            SetRefused(new LinkedRefusal(rpmId, refusal));
+            NoteSourceLost();
+            return;
+        }
+
         if (!_retries.MayRetry(rpmId))
         {
             Said.Line("play", $"gave up on {rpmId} at {reached:0.#}s");
@@ -1254,6 +1282,10 @@ public sealed partial class PlaybackService : IDisposable
         // changes on every Play and every Stop, and on nothing else.
         if (_engine.PlaySession != session)
             return;
+
+        // The link that broke is not used again. A link to a file in the person's storage stops working when
+        // the file is moved or deleted, and asking for a new one is how the player learns that.
+        _stream?.Drop(rpmId);
 
         bool started;
         try
@@ -1282,9 +1314,19 @@ public sealed partial class PlaybackService : IDisposable
     /// <summary>Something is playing again. The report was about a moment, and the moment passed.</summary>
     private void NoteSourceFound()
     {
+        Refused = null;
         if (!SourceLost) return;
         SourceLost = false;
         SourceLostChanged?.Invoke();
+    }
+
+    /// <summary>Records why the last start found nothing. While the band is up, a different reason is a
+    /// change the band must show, so it is told.</summary>
+    private void SetRefused(LinkedRefusal? refused)
+    {
+        if (Refused == refused) return;
+        Refused = refused;
+        if (SourceLost) SourceLostChanged?.Invoke();
     }
 
     /// <summary>Signs the URLs and fetches the opening seconds of tracks that are about to be wanted, so

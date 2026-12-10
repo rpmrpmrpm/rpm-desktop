@@ -490,6 +490,8 @@ public partial class App : Application
                         .AddSingleton<RPM.Desktop.Services.Account.AccountDeletion>()
                         // What a track is played from when its bytes are not on this disk: the signed URL,
                         // and the opening seconds to start on while it opens.
+                        // The clock the stream links' life is measured on.
+                        .AddSingleton(TimeProvider.System)
                         .AddSingleton<CloudStreamService>()
                         // The sleeve of a record that is only in the cloud. It has no folder here to read a
                         // cover.jpg from, and no file to read an embedded picture from.

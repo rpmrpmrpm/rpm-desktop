@@ -27,6 +27,20 @@ public sealed partial class MainPage
     /// fall back to, and the music is off. The red band wins when both are true, because it is the one
     /// the listener needs to see.</para>
     /// </summary>
+    /// <summary>Why the music stopped: a linked track the cloud refused (with the provider's name, read from
+    /// the track's row), or no connection to the computer sharing it or to the cloud.</summary>
+    private static string PlaybackLostText(LibraryService? library)
+    {
+        if (App.Services.GetService<PlaybackService>()?.Refused is { } refused
+            && RPM.Core.Cloud.Linked.LinkedPlayback.MessageKey(refused.Reason) is { } key)
+        {
+            var provider = library?.Db.FindByRpmId(refused.RpmId)?.CloudProvider;
+            return Loc.Format(key, RPM.Core.Cloud.Linked.LinkedProviders.Name(provider));
+        }
+
+        return Loc.Get("Share_PlaybackLost");
+    }
+
     private void SyncLibraryBand()
     {
         var library = App.Services.GetService<LibraryService>();
@@ -44,7 +58,7 @@ public sealed partial class MainPage
         switch (reading)
         {
             case RPM.Core.Sharing.LibraryBandReading.PlaybackLost:
-                ShowLibraryBand(Loc.Get("Share_PlaybackLost"), "BandError", mark: "\uf06a");
+                ShowLibraryBand(PlaybackLostText(library), "BandError", mark: "\uf06a");
                 break;
 
             case RPM.Core.Sharing.LibraryBandReading.PeerAway:

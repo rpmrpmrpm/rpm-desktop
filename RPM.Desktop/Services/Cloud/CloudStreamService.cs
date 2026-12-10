@@ -23,12 +23,17 @@ public sealed class CloudStreamService
 {
     private readonly RpmCloudClient _cloud;
     private readonly AuthService _auth;
+    private readonly TimeProvider _time;
     private readonly ILogger<CloudStreamService> _log;
 
-    /// <summary>Signed URLs held in memory. The server signs for six hours, and they are kept for four.
-    /// That margin means a URL is never handed to a decoder just before it expires.</summary>
+    /// <summary>Signed URLs held in memory, each until the end of its life (see <see cref="LifeOf"/>).</summary>
     private readonly Dictionary<string, (string Url, DateTimeOffset Until)> _urls = new(StringComparer.Ordinal);
 
+    /// <summary>Why the cloud last refused a link for a track, by rpm id. See <see cref="RefusalFor"/>.</summary>
+    private readonly Dictionary<string, string> _refusals = new(StringComparer.Ordinal);
+
+    /// <summary>The longest a URL is kept. rpm's own storage signs for six hours, and the margin means a URL
+    /// is never handed to a decoder just before it expires.</summary>
     private static readonly TimeSpan UrlLife = TimeSpan.FromHours(4);
 
     /// <summary>A ceiling on the number of URLs kept, so a machine left playing for a week does not collect
@@ -38,10 +43,11 @@ public sealed class CloudStreamService
 
     private readonly object _gate = new();
 
-    public CloudStreamService(RpmCloudClient cloud, AuthService auth, ILogger<CloudStreamService> log)
+    public CloudStreamService(RpmCloudClient cloud, AuthService auth, TimeProvider time, ILogger<CloudStreamService> log)
     {
         _cloud = cloud;
         _auth = auth;
+        _time = time;
         _log = log;
 
         // Somebody else's music must not be left behind for the next person who signs in. A URL is this
@@ -77,20 +83,31 @@ public sealed class CloudStreamService
         if (Sharing is { } sharing && sharing.OwnCloudId(rpmId) is null) return null;
 
         lock (_gate)
-            if (_urls.TryGetValue(rpmId, out var known) && known.Until > DateTimeOffset.UtcNow)
+            if (_urls.TryGetValue(rpmId, out var known) && known.Until > _time.GetUtcNow())
                 return known.Url;
 
         try
         {
-            var url = (await _cloud.GetStreamAsync(CloudShelf.Own, rpmId, AudioLadder.Original, ct)).Url;
+            var link = await _cloud.GetStreamAsync(CloudShelf.Own, rpmId, AudioLadder.Original, ct);
 
             lock (_gate)
             {
                 if (_urls.Count >= UrlsKept) _urls.Clear();
-                _urls[rpmId] = (url, DateTimeOffset.UtcNow.Add(UrlLife));
+                _urls[rpmId] = (link.Url, _time.GetUtcNow().Add(LifeOf(link)));
+                _refusals.Remove(rpmId);
             }
 
-            return url;
+            return link.Url;
+        }
+        catch (CloudStreamRefusedException refused)
+        {
+            // The cloud said why it cannot give a link: the file is gone from the person's storage, the
+            // account is unlinked, or the provider needs them to sign in again. That is an answer and not a
+            // fault, so it is remembered for the player to show, and not retried.
+            lock (_gate)
+                _refusals[rpmId] = refused.Reason;
+            _log.LogInformation("[Cloud] No stream for {Id}: {Reason}", rpmId, refused.Reason);
+            return null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -118,8 +135,40 @@ public sealed class CloudStreamService
         }
     }
 
+    /// <summary>
+    /// Why the cloud last refused a link for this track (<see cref="CloudStreamRefusedException.Missing"/>,
+    /// <see cref="CloudStreamRefusedException.Unlinked"/> or <see cref="CloudStreamRefusedException.NeedsSignin"/>),
+    /// or null. The next link for the track clears it.
+    /// </summary>
+    public string? RefusalFor(string rpmId)
+    {
+        lock (_gate)
+            return _refusals.TryGetValue(rpmId, out var reason) ? reason : null;
+    }
+
+    /// <summary>Forgets the link kept for a track, so the next start asks for a new one. Used when a stream
+    /// broke: a link to a file in the person's storage stops working when the file is moved or deleted, and
+    /// asking again is how the player learns that.</summary>
+    public void Drop(string rpmId)
+    {
+        lock (_gate)
+            _urls.Remove(rpmId);
+    }
+
+    /// <summary>How long a link is kept: the life the cloud states, but never more than
+    /// <see cref="UrlLife"/>. A link to a file in the person's OneDrive lives for under an hour. A server that
+    /// states no life signs rpm's own storage, for six hours.</summary>
+    private static TimeSpan LifeOf(CloudStreamLink link)
+        => link.ExpiresInSeconds > 0 && TimeSpan.FromSeconds(link.ExpiresInSeconds) < UrlLife
+            ? TimeSpan.FromSeconds(link.ExpiresInSeconds)
+            : UrlLife;
+
     private void Forget()
     {
-        lock (_gate) _urls.Clear();
+        lock (_gate)
+        {
+            _urls.Clear();
+            _refusals.Clear();
+        }
     }
 }

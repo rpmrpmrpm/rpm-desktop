@@ -219,3 +219,36 @@ public class LinkedStorageClientTests
         Assert.Equal("""{"favorite":true,"favoritedAt":1765400000}""", body);
     }
 }
+
+/// <summary>What the player says when the cloud refuses a link to a linked track.</summary>
+public class LinkedPlaybackTests
+{
+    [Theory]
+    [InlineData("needs-signin", "Linked_PlayNeedsSignin")]
+    [InlineData("missing", "Linked_PlayMissing")]
+    [InlineData("unlinked", "Linked_PlayMissing")]
+    public void Each_refusal_stops_play_with_its_message(string reason, string key)
+    {
+        Assert.True(LinkedPlayback.StopsPlay(reason));
+        Assert.Equal(key, LinkedPlayback.MessageKey(reason));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("something-new")]
+    public void Anything_else_is_not_a_reason_to_stop(string? reason)
+    {
+        Assert.False(LinkedPlayback.StopsPlay(reason));
+        Assert.Null(LinkedPlayback.MessageKey(reason));
+    }
+
+    [Theory]
+    [InlineData("dropbox", "Dropbox")]
+    [InlineData("onedrive", "OneDrive")]
+    [InlineData("googledrive", "Google Drive")]
+    public void Provider_names_are_the_names_people_know(string provider, string name)
+    {
+        Assert.Equal(name, LinkedProviders.Name(provider));
+    }
+}

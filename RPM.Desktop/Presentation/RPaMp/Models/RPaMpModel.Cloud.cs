@@ -141,6 +141,15 @@ public sealed partial class RPaMpModel
             return;
         }
 
+        // A linked track the cloud refused: the file is gone from the person's storage, or the provider wants them to
+        // sign in again. The queue stops and the band says why, so the listener is not left with a silent skip.
+        if (_playback.Refused is { } refused && refused.RpmId == track.RpmId)
+        {
+            _skips = 0;
+            _playback.NoteSourceLost();
+            return;
+        }
+
         // Nothing can play the track: there is no file on this disk, and no cloud copy can be reached. Move on, so the
         // queue does not stop on a silent record. The number of failures in a row is limited (see MostSkips). A queue
         // of records from a computer that has left the network fails the same way on every track.
