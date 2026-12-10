@@ -47,7 +47,39 @@ internal sealed partial class LoopbackCallback : IDisposable
     /// <paramref name="page"/> and returns the one-time code. Throws <see cref="OperationCanceledException"/>
     /// when <paramref name="ct"/> is cancelled first.
     /// </summary>
-    public async Task<string> WaitForCodeAsync(string sessionId, string page, CancellationToken ct)
+    public Task<string> WaitForCodeAsync(string sessionId, string page, CancellationToken ct) =>
+        WaitForAsync(
+            line => Parse(line) is { } back && back.SessionId == sessionId ? (true, back.Code) : (false, ""),
+            page, ct);
+
+    /// <summary>
+    /// Waits until the browser comes back from a storage link for <paramref name="provider"/>
+    /// (<c>/storage?link=…&amp;linkState=…&amp;linkCode=…</c>, or <c>/storage?linkError=…</c> when the
+    /// person refused), answers it with <paramref name="page"/> and returns what it brought. Throws
+    /// <see cref="OperationCanceledException"/> when <paramref name="ct"/> is cancelled first.
+    /// </summary>
+    public Task<StorageReturn> WaitForStorageAsync(string provider, string page, CancellationToken ct) =>
+        WaitForAsync(
+            line => ParseStorage(line, provider) is { } back ? (true, back) : (false, null!),
+            page, ct);
+
+    /// <summary>What a request line such as <c>GET /storage?linkError=dropbox HTTP/1.1</c> brings back for
+    /// <paramref name="provider"/>, or null when it is anything else.</summary>
+    internal static StorageReturn? ParseStorage(string? requestLine, string provider)
+    {
+        var parts = requestLine?.Split(' ');
+        if (parts is not { Length: 3 } || parts[0] != "GET") return null;
+
+        var target = parts[1];
+        var query = target.IndexOf('?');
+        return query >= 0 && target[..query] == "/storage"
+            ? StorageReturn.FromQuery(target[(query + 1)..], provider)
+            : null;
+    }
+
+    /// <summary>Answers every request with 404 until <paramref name="match"/> takes one, then answers that
+    /// one with <paramref name="page"/>.</summary>
+    private async Task<T> WaitForAsync<T>(Func<string?, (bool Matched, T Value)> match, string page, CancellationToken ct)
     {
         while (true)
         {
@@ -63,10 +95,10 @@ internal sealed partial class LoopbackCallback : IDisposable
                 catch (IOException) { continue; }
             }
 
-            if (Parse(requestLine) is { } back && back.SessionId == sessionId)
+            if (match(requestLine) is (true, var value))
             {
                 await RespondAsync(stream, "200 OK", page, ct);
-                return back.Code;
+                return value;
             }
             await RespondAsync(stream, "404 Not Found", "", ct);
         }

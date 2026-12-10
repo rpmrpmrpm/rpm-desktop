@@ -493,6 +493,8 @@ public partial class App : Application
                         // The clock the stream links' life is measured on.
                         .AddSingleton(TimeProvider.System)
                         .AddSingleton<CloudStreamService>()
+                        // Links the person's Dropbox and OneDrive, and chooses the folders rpm reads there.
+                        .AddSingleton<LinkedStorageService>()
                         // The sleeve of a record that is only in the cloud. It has no folder here to read a
                         // cover.jpg from, and no file to read an embedded picture from.
                         .AddSingleton<CloudArtService>()
