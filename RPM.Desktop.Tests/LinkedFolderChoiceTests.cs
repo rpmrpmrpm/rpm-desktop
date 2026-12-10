@@ -1,0 +1,82 @@
+using RPM.Core.Cloud.Linked;
+using RPM.Desktop.Presentation.Settings;
+
+namespace RPM.Desktop.Tests;
+
+/// <summary>
+/// The folder picker's ticks, and what Save asks before it sends them. Unticking a folder removes its
+/// tracks from the library at the next scan, so Save asks first when that takes any.
+/// </summary>
+public class LinkedFolderChoiceTests
+{
+    private static readonly LinkedFolder Music = new("id:1", "/Music");
+    private static readonly LinkedFolder Live = new("id:2", "/Live sets");
+
+    [Fact]
+    public void Saving_without_a_removed_folder_asks_nothing()
+    {
+        var choice = new LinkedFolderChoice([Music]);
+        choice.Set(new DriveFolder("id:2", "/Live sets", "Live sets"), ticked: true);
+
+        Assert.Equal([Music, Live], choice.Ticked);
+        Assert.Empty(choice.Removed([Music]));
+        Assert.Null(LinkedFolderChoice.Question(choice.Ticked, [], allTracks: 30, "Dropbox"));
+    }
+
+    [Fact]
+    public void Unticking_a_folder_with_tracks_asks_with_its_count()
+    {
+        var choice = new LinkedFolderChoice([Music, Live]);
+        choice.Set(new DriveFolder("id:2", "/Live sets", "Live sets"), ticked: false);
+
+        Assert.Equal([Live], choice.Removed([Music, Live]));
+        Assert.Equal(
+            Sentence.Of("Linked_RemoveFolderBody", 12, "/Live sets"),
+            LinkedFolderChoice.Question(choice.Ticked, [(Live, 12)], allTracks: 30, "Dropbox"));
+
+        // A folder with no tracks in the library takes nothing with it.
+        Assert.Null(LinkedFolderChoice.Question(choice.Ticked, [(Live, 0)], allTracks: 30, "Dropbox"));
+    }
+
+    [Fact]
+    public void Several_removed_folders_are_one_question_with_the_total()
+    {
+        var other = new LinkedFolder("id:3", "/Old");
+
+        Assert.Equal(
+            Sentence.Of("Linked_RemoveFolderBody", 15, "/Live sets, /Old"),
+            LinkedFolderChoice.Question([Music], [(Live, 12), (other, 3)], allTracks: 30, "Dropbox"));
+    }
+
+    [Fact]
+    public void Saving_no_folders_asks_to_remove_all()
+    {
+        var choice = new LinkedFolderChoice([Music]);
+        choice.Set(new DriveFolder("id:1", "/Music", "Music"), ticked: false);
+
+        Assert.Empty(choice.Ticked);
+        Assert.Equal(
+            Sentence.Of("Linked_RemoveAllBody", 30, "OneDrive"),
+            LinkedFolderChoice.Question(choice.Ticked, [(Music, 30)], allTracks: 30, "OneDrive"));
+        Assert.Null(LinkedFolderChoice.Question(choice.Ticked, [], allTracks: 0, "OneDrive"));
+    }
+
+    [Fact]
+    public void The_shortlist_shows_the_ticked_folders_first_and_each_folder_once()
+    {
+        var nested = new LinkedFolder("id:9", "/Archive/2019/Vinyl rips");
+        var suggested = new[]
+        {
+            new DriveFolder("id:2", "/Live sets", "Live sets"),
+            new DriveFolder("id:3", "/Podcasts/Music", "Music"),
+        };
+
+        Assert.Equal(
+            [
+                new DriveFolder("id:9", "/Archive/2019/Vinyl rips", "Vinyl rips"),
+                new DriveFolder("id:2", "/Live sets", "Live sets"),
+                new DriveFolder("id:3", "/Podcasts/Music", "Music"),
+            ],
+            LinkedFolderChoice.Shortlist([nested, Live], suggested));
+    }
+}

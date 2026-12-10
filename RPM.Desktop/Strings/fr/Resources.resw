@@ -14014,6 +14014,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Dissocier {0} ?</value>
     <comment>Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_UnlinkFailed" xml:space="preserve">
+    <value>{0} n'a pas été dissocié. Réessayez.</value>
+    <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>Retirer {0} titres de votre bibliothèque ? Les fichiers restent dans {1}.</value>
     <comment>Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name.</comment>
@@ -14049,6 +14053,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Linked_Save" xml:space="preserve">
     <value>Enregistrer</value>
     <comment>Folder picker of a linked storage account: saves the ticked folders.</comment>
+  </data>
+  <data name="Linked_SaveFailed" xml:space="preserve">
+    <value>Les dossiers n'ont pas été enregistrés. Réessayez.</value>
+    <comment>Folder picker of a linked storage account: saving the ticked folders failed.</comment>
   </data>
   <data name="Linked_RemoveFolderBody" xml:space="preserve">
     <value>Retirer {0} titres de {1} de votre bibliothèque ?</value>

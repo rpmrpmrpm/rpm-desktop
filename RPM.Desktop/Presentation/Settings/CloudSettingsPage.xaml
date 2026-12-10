@@ -200,6 +200,38 @@
           </StackPanel>
         </Border>
 
+        <!-- Linked storage: Dropbox and OneDrive accounts whose music rpm plays from where it is. One row
+             per provider, made in CloudSettingsPage.Linked.cs from what the cloud lists. -->
+        <Border Style="{StaticResource ContentBorderStyle}" Padding="18">
+          <StackPanel Spacing="12">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf0c1;" FontSize="12"
+                        Foreground="#66FFFFFF" VerticalAlignment="Center" />
+              <TextBlock Text="{loc:Str Key=Linked_Heading}" FontSize="15" FontWeight="SemiBold"
+                         Foreground="White" VerticalAlignment="Center" />
+            </StackPanel>
+
+            <TextBlock Text="{loc:Str Key=Linked_Intro}"
+                       FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap" />
+
+            <StackPanel x:Name="LinkedRows" Spacing="16" />
+
+            <!-- Signed out, or the list could not be read. A list that could not be read is never shown
+                 as "Not linked". -->
+            <TextBlock x:Name="LinkedNote" FontSize="12" Foreground="#99FFFFFF"
+                       TextWrapping="Wrap" Visibility="Collapsed" />
+            <Button x:Name="LinkedRetryButton" Click="OnLinkedRetry"
+                    Style="{StaticResource GlassButtonStyle}"
+                    HorizontalAlignment="Left" Visibility="Collapsed">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf021;" FontSize="11"
+                          VerticalAlignment="Center" />
+                <TextBlock Text="{loc:Str Key=Linked_Retry}" VerticalAlignment="Center" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
         <!-- What went wrong, in full. The deck's chip says only that a track did not go through. A
              failure's own words run to four lines, and four lines under every row of a batch make a
              panel that nobody reads. The full text lives here, where there is room for it, and a button

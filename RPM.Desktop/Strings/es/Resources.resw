@@ -14014,6 +14014,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>¿Desvincular {0}?</value>
     <comment>Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_UnlinkFailed" xml:space="preserve">
+    <value>{0} no se ha desvinculado. Vuelve a intentarlo.</value>
+    <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>¿Quitar {0} canciones de tu biblioteca? Los archivos se quedan en {1}.</value>
     <comment>Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name.</comment>
@@ -14049,6 +14053,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
   <data name="Linked_Save" xml:space="preserve">
     <value>Guardar</value>
     <comment>Folder picker of a linked storage account: saves the ticked folders.</comment>
+  </data>
+  <data name="Linked_SaveFailed" xml:space="preserve">
+    <value>No se han guardado las carpetas. Vuelve a intentarlo.</value>
+    <comment>Folder picker of a linked storage account: saving the ticked folders failed.</comment>
   </data>
   <data name="Linked_RemoveFolderBody" xml:space="preserve">
     <value>¿Quitar de tu biblioteca {0} canciones de {1}?</value>

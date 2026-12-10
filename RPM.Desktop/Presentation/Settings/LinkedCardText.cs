@@ -1,0 +1,184 @@
+using RPM.Core.Cloud.Linked;
+using RPM.Desktop.Services.Cloud;
+using RPM.Desktop.Strings;
+
+namespace RPM.Desktop.Presentation.Settings;
+
+/// <summary>A sentence from the string table: its key, and what fills its placeholders. An argument may
+/// itself be a <see cref="Sentence"/>, which is put in as its own text.</summary>
+public sealed record Sentence(string StringKey, IReadOnlyList<object> Args)
+{
+    public static Sentence Of(string key, params object[] args) => new(key, args);
+
+    /// <summary>The sentence in the app's language.</summary>
+    public string Text => Args.Count == 0
+        ? Loc.Get(StringKey)
+        : Loc.Format(StringKey, [.. Args.Select(a => a is Sentence inner ? inner.Text : a)]);
+
+    public bool Equals(Sentence? other) =>
+        other is not null && StringKey == other.StringKey && Args.SequenceEqual(other.Args);
+
+    public override int GetHashCode() => StringKey.GetHashCode(StringComparison.Ordinal);
+
+    public override string ToString() => $"{StringKey}({string.Join(", ", Args)})";
+}
+
+/// <summary>The mark beside a provider's name.</summary>
+public enum LinkedMark
+{
+    /// <summary>Not linked, or rpm could not ask.</summary>
+    Off,
+
+    /// <summary>Linked and readable.</summary>
+    Linked,
+
+    /// <summary>Linked, and something needs the person: sign in again, or a folder could not be read.</summary>
+    Warning,
+}
+
+/// <summary>What the card shows for one provider.</summary>
+/// <param name="Name">The provider's name, which is not translated.</param>
+/// <param name="Status">Beside the name: not linked, linked as, coming later, or could not be loaded.</param>
+/// <param name="Count">How many tracks rpm holds from the account, with "(scanning)" while a scan runs.</param>
+/// <param name="Warning">Something the person needs to do or know, or null.</param>
+/// <param name="CanRetry">The account could not be asked about. The card offers to try again, never to
+/// link.</param>
+public sealed record LinkedRowText(
+    string Name, Sentence Status, Sentence? Count, Sentence? Warning, LinkedMark Mark,
+    bool CanLink, bool CanSignIn, bool CanChooseFolders, bool CanUnlink, bool CanRetry);
+
+/// <summary>
+/// The words and buttons of the linked storage card, as data, so they are read and tested without the
+/// page.
+/// </summary>
+public static class LinkedCardText
+{
+    /// <summary>The rows of the card, in order. Google Drive is listed as coming later.</summary>
+    public static readonly IReadOnlyList<string> Providers = ["dropbox", "onedrive", "googledrive"];
+
+    /// <summary>The providers that can be linked now.</summary>
+    public static bool CanBeLinked(string provider) => provider is "dropbox" or "onedrive";
+
+    /// <summary>The entry the row for <paramref name="provider"/> shows. After a replace, the account being
+    /// removed can be listed beside the new one, and the new one is shown.</summary>
+    public static LinkedSourceEntry? EntryFor(IReadOnlyList<LinkedSourceEntry> sources, string provider) =>
+        sources.Where(s => s.Provider == provider).OrderBy(s => s.State == "removing").FirstOrDefault();
+
+    public static LinkedRowText For(LinkedSourceEntry? entry, string provider)
+    {
+        var name = LinkedProviders.Name(provider);
+
+        if (!CanBeLinked(provider))
+            return new(name, Sentence.Of("Linked_ComingLater"), null, null, LinkedMark.Off,
+                CanLink: false, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: false);
+
+        switch (entry?.State)
+        {
+            // rpm could not ask the accounts service. The tracks are still in the library.
+            case "unavailable":
+                return new(name, Sentence.Of("Linked_LoadFailed"), null, null, LinkedMark.Off,
+                    CanLink: false, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: true);
+
+            case "linked":
+            case "needs-signin":
+                var signIn = entry.State == "needs-signin";
+                var count = TrackCount(entry.TrackCount);
+                Sentence? warning = signIn
+                    ? Sentence.Of("Linked_SignInAgain", name)
+                    : entry.LastScanResult is "folder-gone" or "folder-empty" ? Sentence.Of("Linked_FolderUnreadable") : null;
+                return new(
+                    name, Sentence.Of("Linked_LinkedAs", entry.AccountName ?? ""),
+                    entry.Scanning ? Sentence.Of("Linked_Scanning", count) : count,
+                    warning, warning is null ? LinkedMark.Linked : LinkedMark.Warning,
+                    // The folders are read with the account's sign-in, so they wait until it works again.
+                    CanLink: false, CanSignIn: signIn, CanChooseFolders: !signIn, CanUnlink: true, CanRetry: false);
+
+            // Not linked, or only an old account whose tracks are being removed.
+            default:
+                return new(name, Sentence.Of("Linked_NotLinked"), null, null, LinkedMark.Off,
+                    CanLink: true, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: false);
+        }
+    }
+
+    /// <summary>"12 tracks", or "1 track".</summary>
+    public static Sentence TrackCount(int count) =>
+        count == 1 ? Sentence.Of("Linked_TrackCountOne") : Sentence.Of("Linked_TrackCount", count);
+
+    /// <summary>What Unlink asks first.</summary>
+    public static (Sentence Title, Sentence Body) UnlinkPrompt(LinkedSourceEntry entry)
+    {
+        var name = LinkedProviders.Name(entry.Provider);
+        return (Sentence.Of("Linked_UnlinkTitle", name), Sentence.Of("Linked_UnlinkBody", entry.TrackCount, name));
+    }
+
+    /// <summary>The line the card shows after a link that did not finish, or null for nothing to say: a
+    /// closed sheet is the person's own choice.</summary>
+    public static Sentence? LinkFailure(LinkOutcome outcome, string provider) => outcome switch
+    {
+        LinkOutcome.Linked or LinkOutcome.Cancelled or LinkOutcome.OtherAccount => null,
+        LinkOutcome.TimedOut => Sentence.Of("Linked_LinkTimedOut", LinkedProviders.Name(provider)),
+        LinkOutcome.Expired => Sentence.Of("Linked_LinkExpired"),
+        _ => Sentence.Of("Linked_LinkFailed", LinkedProviders.Name(provider)),
+    };
+}
+
+/// <summary>
+/// The folders ticked in the folder picker, and what Save asks before it sends them.
+/// </summary>
+public sealed class LinkedFolderChoice
+{
+    private readonly List<LinkedFolder> _ticked;
+
+    /// <param name="chosen">The folders rpm reads now.</param>
+    public LinkedFolderChoice(IReadOnlyList<LinkedFolder> chosen) => _ticked = [.. chosen];
+
+    /// <summary>The folders to send, in the order they were ticked.</summary>
+    public IReadOnlyList<LinkedFolder> Ticked => _ticked;
+
+    public bool IsTicked(string id) => _ticked.Any(f => f.Id == id);
+
+    public void Set(DriveFolder folder, bool ticked)
+    {
+        _ticked.RemoveAll(f => f.Id == folder.Id);
+        if (ticked)
+            _ticked.Add(new LinkedFolder(folder.Id, folder.Path));
+    }
+
+    /// <summary>The folders in <paramref name="before"/> that are no longer ticked.</summary>
+    public IReadOnlyList<LinkedFolder> Removed(IReadOnlyList<LinkedFolder> before) =>
+        [.. before.Where(f => !IsTicked(f.Id))];
+
+    /// <summary>The folders the picker lists first: the ticked ones, so a ticked folder deep in the
+    /// drive can be unticked without opening the tree, then the suggested ones.</summary>
+    public static IReadOnlyList<DriveFolder> Shortlist(
+        IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<DriveFolder> suggested)
+    {
+        var listed = ticked.Select(f => new DriveFolder(f.Id, f.Path, NameOf(f.Path))).ToList();
+        listed.AddRange(suggested.Where(s => !listed.Any(f => f.Id == s.Id)));
+        return listed;
+    }
+
+    /// <summary>The last part of a path: "Vinyl rips" for "/Archive/Vinyl rips".</summary>
+    private static string NameOf(string path) =>
+        path.TrimEnd('/') is { Length: > 0 } trimmed ? trimmed[(trimmed.LastIndexOf('/') + 1)..] : path;
+
+    /// <summary>What Save asks before it sends, or null to send at once.</summary>
+    /// <param name="removed">Each folder no longer ticked, with how many tracks the library holds from
+    /// it.</param>
+    /// <param name="allTracks">How many tracks the library holds from the account.</param>
+    public static Sentence? Question(
+        IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<(LinkedFolder Folder, int Tracks)> removed,
+        int allTracks, string providerName)
+    {
+        if (ticked.Count == 0)
+            return allTracks > 0 ? Sentence.Of("Linked_RemoveAllBody", allTracks, providerName) : null;
+
+        var taking = removed.Where(r => r.Tracks > 0).ToList();
+        return taking.Count == 0
+            ? null
+            : Sentence.Of(
+                "Linked_RemoveFolderBody",
+                taking.Sum(r => r.Tracks),
+                string.Join(", ", taking.Select(r => r.Folder.Path)));
+    }
+}

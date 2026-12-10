@@ -14014,6 +14014,10 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Verknüpfung mit {0} aufheben?</value>
     <comment>Cloud settings, Linked storage card: confirm before unlinking. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_UnlinkFailed" xml:space="preserve">
+    <value>Die Verknüpfung mit {0} wurde nicht aufgehoben. Versuche es erneut.</value>
+    <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>{0} Titel aus deiner Mediathek entfernen? Die Dateien bleiben in {1}.</value>
     <comment>Cloud settings, Linked storage card: body of Linked_UnlinkTitle. {0} is the number of tracks, {1} the provider name.</comment>
@@ -14049,6 +14053,10 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
   <data name="Linked_Save" xml:space="preserve">
     <value>Speichern</value>
     <comment>Folder picker of a linked storage account: saves the ticked folders.</comment>
+  </data>
+  <data name="Linked_SaveFailed" xml:space="preserve">
+    <value>Die Ordner wurden nicht gespeichert. Versuche es erneut.</value>
+    <comment>Folder picker of a linked storage account: saving the ticked folders failed.</comment>
   </data>
   <data name="Linked_RemoveFolderBody" xml:space="preserve">
     <value>{0} Titel in {1} aus deiner Mediathek entfernen?</value>

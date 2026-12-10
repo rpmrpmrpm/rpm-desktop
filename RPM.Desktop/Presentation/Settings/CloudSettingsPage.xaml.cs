@@ -1,6 +1,7 @@
 using RPM.Core.Cloud;
 using RPM.Desktop.Presentation.Dialogs;
 using RPM.Desktop.Services;
+using RPM.Desktop.Services.Cloud;
 using RPM.Desktop.Strings;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,6 +32,7 @@ public sealed partial class CloudSettingsPage : Page
         _library = services.GetRequiredService<LibraryService>();
         _jobs = services.GetRequiredService<CloudJobService>();
         _supporter = services.GetRequiredService<SupporterService>();
+        _linkedService = services.GetRequiredService<LinkedStorageService>();
 
         InitializeComponent();
 
@@ -64,6 +66,7 @@ public sealed partial class CloudSettingsPage : Page
         _ = _supporter.GetAsync();
 
         ShowPretend();
+        StartLinked();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -73,6 +76,7 @@ public sealed partial class CloudSettingsPage : Page
         _jobs.Changed -= OnJobsChanged;
         _supporter.Changed -= OnSupporterChanged;
         _settings.Changed -= OnSettingsChanged;
+        StopLinked();
     }
 
     /// <summary>Any setting. The radio is re-read from what is stored. This is cheap, and without it
@@ -120,6 +124,7 @@ public sealed partial class CloudSettingsPage : Page
         Load();
         RenderSupporter();
         _ = _supporter.GetAsync();
+        _ = RefreshLinkedAsync();
     });
 
     private void OnSupporterChanged() => DispatcherQueue.TryEnqueue(RenderSupporter);
