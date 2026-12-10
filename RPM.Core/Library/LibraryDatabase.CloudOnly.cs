@@ -31,7 +31,8 @@ public sealed partial class LibraryDatabase
     /// a fingerprint for every track whose row is missing, stale or from an older recipe
     /// (<see cref="QueryTracksNeedingFingerprint"/>), when fingerprinting is on. A row lent by another computer
     /// is left out, as those passes leave it out, and so is a row without an rpm id, because the store is
-    /// asked by that id.</para>
+    /// asked by that id. A row whose file is in the person's linked storage is left out too: the store
+    /// holds no copy of it to measure.</para>
     ///
     /// <para><b>A page starts after the last row of the page before</b>, not at the top of the list. A caller
     /// that skips some rows (a track the store holds no copy of) would otherwise be handed the same skipped
@@ -122,6 +123,7 @@ public sealed partial class LibraryDatabase
         $"""
         t.cloud_state = {(int)CloudState.CloudOnly}
           AND t.peer_adopted = 0
+          AND t.cloud_provider IS NULL
           AND t.rpm_id IS NOT NULL AND t.rpm_id <> ''
           AND ({NeedsLevel} OR {NeedsMood} OR {NeedsSound} OR {NeedsFingerprint})
         """;

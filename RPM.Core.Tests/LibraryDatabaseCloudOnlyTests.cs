@@ -178,6 +178,22 @@ public class LibraryDatabaseCloudOnlyTests : IDisposable
         Assert.Equal("song.flac", Assert.Single(All()).RelativePath);
     }
 
+    /// <summary>A track whose file is in the person's Dropbox or OneDrive is not handed out: the store holds
+    /// no copy of it to measure.</summary>
+    [Fact]
+    public void Linked_rows_are_not_measured()
+    {
+        _db.Upsert(CloudTrack("song.flac"));
+        _db.MirrorCloudLibrary([new RPM.Core.Cloud.CloudTrack(
+            RpmId: "linked-1", Sha256: "", RelativePath: "Music/Band/Record/01 One.flac", OriginalSize: 100,
+            Title: "One", Artist: "Band", Album: "Record", AddedAt: 1,
+            Tags: new CloudTrackTags(DurationSeconds: 240, TrackNumber: 1, AlbumArtist: "Band"),
+            Source: "linked", Provider: "dropbox")]);
+
+        Assert.Equal("song.flac", Assert.Single(All()).RelativePath);
+        Assert.Equal(1, _db.CountCloudOnlyTracksToMeasure(fingerprints: true));
+    }
+
     /// <summary>The local passes' queries do not hand these tracks out, so the two never ask about the same
     /// track.</summary>
     [Fact]

@@ -750,6 +750,17 @@ public sealed partial class CloudSyncService
             }
         }
 
+        // Tracks whose file is in the person's Dropbox or OneDrive go to their own routes: the store does
+        // not take a catalogue push or a sidecar for them. See CloudSyncDecision.Linked.
+        if (plan.Linked.Count > 0)
+        {
+            var linked = await LinkedPushSender.SendAsync(_cloud, db, mine, plan.Linked, readAt, ct);
+            if (linked.Sent > 0)
+                _log.LogInformation("[Cloud] Sent changes to {Count} linked tracks", linked.Sent);
+            foreach (var (id, error) in linked.Failed)
+                _log.LogWarning(error, "[Cloud] Could not send the changes to linked track {RpmId}", id);
+        }
+
         await RefreshSidecarsAsync(db, root, plan.Sidecars, ct);
 
         // Only the cloud-only rows that this run actually corrected are handled here. The pass

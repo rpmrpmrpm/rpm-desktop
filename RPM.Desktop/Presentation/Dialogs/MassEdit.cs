@@ -520,6 +520,9 @@ internal static class MassEdit
         // The whole edit into each cloud-only track's sidecar, awaited: an upload left running behind a
         // closed window was lost with the app, and with it the edit. The kept copy of every track's tags
         // is replaced first, all at once, so whatever reads them meanwhile reads the edit.
+        // A track whose file is in the person's linked storage has no sidecar. Its edit reaches the store
+        // through the catalogue pass (CloudSyncDecision.Linked).
+        cloudEdits.RemoveAll(e => e.Row.IsLinked);
         if (cloudEdits.Count > 0)
             await WriteSidecarsAsync(cloudEdits, log);
 

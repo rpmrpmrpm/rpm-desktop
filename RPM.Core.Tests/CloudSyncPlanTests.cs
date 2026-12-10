@@ -1,4 +1,5 @@
 using RPM.Core.Cloud;
+using RPM.Core.Cloud.Linked;
 using RPM.Core.Library;
 
 namespace RPM.Core.Tests;
@@ -62,6 +63,30 @@ public class CloudSyncPlanTests
             Id, "sha", relativePath, 1000, title, artist, "When I Was Born for the 7th Time", 0,
             new CloudTrackTags(318, 2, 0, 1, 0, 1997, null, "Cornershop", ".flac", 2, 44100, 16),
             updatedAt);
+
+    /// <summary>A track whose file is in the person's Dropbox, edited here (<paramref name="edited"/> after
+    /// <c>synced</c>), with no file on this disk.</summary>
+    private static LibraryTrack MineLinked(
+        string? title = "Brimful of Asha", long edited = 200, bool favourite = false, string? composer = null)
+        => Mine(title: title, modified: 0, synced: 100, edited: edited, state: CloudState.CloudOnly) with
+        {
+            CloudAdopted = true,
+            CloudProvider = "dropbox",
+            IsFavorite = favourite,
+            FavoritedUtcTicks = favourite ? 777 : 0,
+            Composer = composer,
+        };
+
+    private static CloudTrack TheirsLinked(bool favourite = false)
+        => Theirs() is var theirs
+            ? theirs with
+            {
+                Sha256 = "",
+                Source = "linked",
+                Provider = "dropbox",
+                Tags = theirs.Tags! with { Favorite = favourite, FavoritedAt = favourite ? 555 : 0 },
+            }
+            : throw new InvalidOperationException();
 
     // ── nothing has moved ──
 
@@ -406,5 +431,74 @@ public class CloudSyncPlanTests
         Assert.Equal("New", over.Title);
         Assert.Equal("Rock", over.Genre);     // the row has no genre: not known there
         Assert.Equal(1997u, over.Year);
+    }
+
+    // ── linked rows: the file is in the person's Dropbox or OneDrive ──
+
+    [Fact]
+    public void A_linked_row_edit_becomes_a_linked_push_not_a_catalog_push()
+    {
+        var plan = CloudSyncPlan.Make([MineLinked(title: "Brimful of Asha (Norman Cook remix)")], [TheirsLinked()]);
+
+        Assert.Empty(plan.Push);
+        var push = Assert.Single(plan.Linked);
+        Assert.Equal(Id, push.RpmId);
+        Assert.Equal(new LinkedTrackEdits(Title: "Brimful of Asha (Norman Cook remix)"), push.Edits);
+        Assert.Null(push.Favorite);
+    }
+
+    [Fact]
+    public void A_linked_row_favourite_becomes_a_mark()
+    {
+        var plan = CloudSyncPlan.Make([MineLinked(favourite: true)], [TheirsLinked()]);
+
+        Assert.Empty(plan.Push);
+        var push = Assert.Single(plan.Linked);
+        Assert.Null(push.Edits);
+        Assert.Equal((true, 777L), (push.Favorite, push.FavoritedAt));
+    }
+
+    [Fact]
+    public void Taking_a_linked_favourite_off_is_a_mark_too()
+    {
+        var plan = CloudSyncPlan.Make([MineLinked(favourite: false)], [TheirsLinked(favourite: true)]);
+
+        var push = Assert.Single(plan.Linked);
+        Assert.Equal((false, 0L), (push.Favorite, push.FavoritedAt));
+    }
+
+    [Fact]
+    public void A_linked_row_gets_no_sidecar_work()
+    {
+        // One row being sent, and one that agrees with the catalogue but was edited after it last agreed,
+        // which is what makes a cloud-only row owe its sidecar.
+        var other = MineLinked() with { RpmId = "99999999-2222-3333-4444-555555555555" };
+        var plan = CloudSyncPlan.Make(
+            [MineLinked(title: "Retitled"), other],
+            [TheirsLinked(), TheirsLinked() with { RpmId = other.RpmId! }]);
+
+        Assert.Single(plan.Linked);
+        Assert.Empty(plan.Sidecars);
+        Assert.Empty(plan.CloudOnlySidecars);
+    }
+
+    [Fact]
+    public void A_field_the_edit_route_does_not_carry_is_not_sent_for_a_linked_row()
+    {
+        var plan = CloudSyncPlan.Make([MineLinked(composer: "Tjinder Singh")], [TheirsLinked()]);
+
+        Assert.Empty(plan.Push);
+        Assert.Empty(plan.Linked);
+    }
+
+    [Fact]
+    public void A_correction_made_elsewhere_still_comes_down_to_a_linked_row()
+    {
+        var plan = CloudSyncPlan.Make(
+            [MineLinked(edited: 0)],
+            [TheirsLinked() with { Title = "Brimful of Asha (Radio Edit)", UpdatedAt = 900 }]);
+
+        Assert.Single(plan.Pull);
+        Assert.Empty(plan.Linked);
     }
 }

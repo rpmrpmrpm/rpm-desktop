@@ -1,3 +1,4 @@
+using RPM.Core.Cloud.Linked;
 using RPM.Core.Library;
 using RPM.Core.Models;
 
@@ -24,11 +25,25 @@ public sealed record CloudPull(CloudTrack Cloud, LibraryTrack Row, bool Sidecar)
 /// its sidecar and already agrees with the catalogue. Never a row that still differs from the
 /// catalogue and did not fit in this push: stamping its sidecar as sent would hide that the
 /// catalogue is still behind.</param>
+/// <param name="Linked">Rows whose file is in the person's linked storage, with what to send for them. They
+/// are never in <paramref name="Push"/> or either sidecar list: the store refuses a catalogue push for a
+/// linked row, and keeps no sidecar for one.</param>
 public sealed record CloudSyncDecision(
     IReadOnlyList<CatalogPush> Push,
     IReadOnlyList<CloudPull> Pull,
     IReadOnlyList<string> Sidecars,
-    IReadOnlyList<string> CloudOnlySidecars);
+    IReadOnlyList<string> CloudOnlySidecars,
+    IReadOnlyList<LinkedPush> Linked);
+
+/// <summary>
+/// What one linked track sends: its tag changes, for <c>PUT cloud/linked/edits/{rpmId}</c>, and its
+/// favourite, for <c>PUT cloud/track-mark/{rpmId}</c>. Either may be null, never both.
+/// </summary>
+/// <param name="Edits">The fields the edit route carries that differ from the catalogue, or null.</param>
+/// <param name="Favorite">The favourite mark to set, or null when it already agrees.</param>
+/// <param name="FavoritedAt">When it was made a favourite, as the catalogue's tags carry it. Zero when
+/// <paramref name="Favorite"/> is not true.</param>
+public sealed record LinkedPush(string RpmId, LinkedTrackEdits? Edits, bool? Favorite, long FavoritedAt);
 
 /// <summary>
 /// Who is right about a track's metadata, this library or the store. It is decided for each row, on
@@ -96,6 +111,7 @@ public static class CloudSyncPlan
         var pull = new List<CloudPull>();
         var sidecars = new List<string>();
         var cloudOnlySidecars = new List<string>();
+        var linked = new List<LinkedPush>();
 
         foreach (var row in mirror)
         {
@@ -115,6 +131,16 @@ public static class CloudSyncPlan
                         pull.Add(new CloudPull(theirs, row, sidecar));
                     continue;
                 }
+            }
+
+            // A track whose file is in the person's Dropbox or OneDrive. The store takes only the fields its
+            // edit route carries, and the favourite, and keeps no sidecar for it. So the row is sent its own
+            // way and none of the rest of this loop applies to it.
+            if (row.IsLinked)
+            {
+                if (LinkedDiffers(row, theirs) is { } change && linked.Count < limit)
+                    linked.Add(change);
+                continue;
             }
 
             AlbumMeta? album = null;
@@ -144,7 +170,51 @@ public static class CloudSyncPlan
                 sidecars.Add(id);
         }
 
-        return new CloudSyncDecision(push, pull, sidecars, cloudOnlySidecars);
+        return new CloudSyncDecision(push, pull, sidecars, cloudOnlySidecars, linked);
+    }
+
+    /// <summary>
+    /// What a linked row would have to send for the store to agree with it, or null when they agree.
+    ///
+    /// <para>Only the fields <see cref="LinkedTrackEdits"/> carries are compared. A difference in any other
+    /// field (the composer, the work) cannot be sent, so it is not a reason to send anything. Blank and zero
+    /// on this side mean "not known" and never travel, as in a catalogue push.</para>
+    /// </summary>
+    public static LinkedPush? LinkedDiffers(LibraryTrack row, CloudTrack theirs)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(theirs);
+
+        var tags = theirs.Tags;
+        var edits = new LinkedTrackEdits(
+            Title: Text(row.Title, theirs.Title),
+            Artist: Text(row.Artist, theirs.Artist),
+            Album: Text(row.Album, theirs.Album),
+            AlbumArtist: Text(row.AlbumArtist, tags?.AlbumArtist),
+            Genre: Text(row.Genre, tags?.Genre),
+            Year: Count(row.Year, tags?.Year),
+            TrackNumber: Count(row.TrackNumber, tags?.TrackNumber),
+            DiscNumber: Count(row.DiscNumber, tags?.DiscNumber),
+            DiscCount: Count(row.DiscCount, tags?.DiscCount));
+
+        // The favourite, compared exactly: false is a real answer. A catalogue row with no tags says no
+        // mark, so a mark here is sent.
+        bool? favourite = (tags?.Favorite ?? false) != row.IsFavorite ? row.IsFavorite : null;
+
+        if (edits.IsEmpty && favourite is null)
+            return null;
+
+        return new LinkedPush(
+            theirs.RpmId,
+            edits.IsEmpty ? null : edits,
+            favourite,
+            favourite == true ? row.FavoritedUtcTicks : 0);
+
+        static string? Text(string? mine, string? there)
+            => string.IsNullOrWhiteSpace(mine) || string.Equals(mine, there, StringComparison.Ordinal) ? null : mine;
+
+        static int? Count(uint mine, int? there)
+            => mine == 0 || mine == (uint)Math.Max(there ?? 0, 0) ? null : (int)mine;
     }
 
     /// <summary>
