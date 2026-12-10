@@ -272,6 +272,14 @@ public sealed record TrackInfo
     /// cloud's set.</summary>
     public bool CloudSelected { get; init; }
 
+    /// <summary>The linked storage the file is in (<c>dropbox</c>, <c>onedrive</c>), or null for any other
+    /// track. A linked track's file is in the person's own storage, and an edit to it can change only the
+    /// fields the cloud's edit route carries.</summary>
+    public string? CloudProvider { get; init; }
+
+    /// <summary>Whether the file is in the person's linked storage (see <see cref="CloudProvider"/>).</summary>
+    public bool IsLinked => CloudProvider is not null;
+
     /// <summary>
     /// Why this track is in the cloud without everything it should have, for example a head clip
     /// that could not be encoded. Null when nothing is wrong.

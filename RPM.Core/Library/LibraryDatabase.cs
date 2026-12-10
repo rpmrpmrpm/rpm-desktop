@@ -315,6 +315,7 @@ public sealed record LibraryTrack
         // one place a mirror row becomes one.
         CloudState = CloudState,
         CloudSelected = CloudSelected,
+        CloudProvider = CloudProvider,
         // What is wrong with it in the cloud, if anything. The mark on the line is drawn from this.
         CloudPartialError = CloudPartialError,
         CloudAttempts = CloudAttempts,

@@ -479,11 +479,22 @@ public sealed partial class AlbumEditDialog : ContentDialog
             write = v => box.Text = v;
         }
 
+        // One linked track on the record is enough: its file is in the person's own storage, and a field
+        // the cloud's edit route does not carry is shown and cannot be changed, by hand or by a lookup
+        // (see TagFields.EditableForLinked). It does not settle a disagreement either.
+        bool editable = TagFields.Editable(tag.Kind, _rows.Any(r => r.IsLinked));
+        if (!editable)
+        {
+            input.IsEnabled = false;
+            write = _ => { };
+        }
+
         if (TagFields.Resolve(tag.Width) is { } w)
             input.Narrow(w);
 
         var disagreement = Disagreement(values);
-        _fields.Add(new Field(tag, input, read, write, seed, disc, settles && disagreement is not null));
+        _fields.Add(new Field(
+            tag, input, read, write, seed, disc, editable && settles && disagreement is not null));
         // A row with a tick under its box keeps its label level with the box, not with the pair.
         group.Add(null, label, placed ?? input, topAlign: placed is not null || tag.Lines,
             trailing: new AlbumMarker(disagreement, canArm: false));

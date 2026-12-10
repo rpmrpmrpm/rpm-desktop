@@ -18,6 +18,8 @@ public sealed partial class CloudSyncService
     {
         if (!_library.IsOpen) return;
         if (!RPM.Core.Metadata.RpmTag.IsId(track.RpmId)) return;
+        // A linked track's file is in the person's own storage and is played from there, not downloaded.
+        if (track.IsLinked) return;
 
         _jobs.StartBatch(CloudOp.Restore);
         _jobs.Expect(1);
@@ -55,7 +57,8 @@ public sealed partial class CloudSyncService
         ArgumentNullException.ThrowIfNull(tracks);
         if (!_library.IsOpen) return (0, 0);
 
-        var wanted = tracks.Where(t => RPM.Core.Metadata.RpmTag.IsId(t.RpmId)).ToList();
+        // A linked track's file is in the person's own storage and is played from there, not downloaded.
+        var wanted = tracks.Where(t => RPM.Core.Metadata.RpmTag.IsId(t.RpmId) && !t.IsLinked).ToList();
         if (wanted.Count == 0) return (0, 0);
 
         var restored = 0;
@@ -190,7 +193,12 @@ public sealed partial class CloudSyncService
     {
         var db = _library.Db;
 
-        var plan = CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, track.CloudState, track.RpmId);
+        var plan = CloudRemovalPlan.For(
+            CloudRemovalIntent.TakeOutOfCloud, track.CloudState, track.RpmId, track.IsLinked);
+
+        // The person's own file, in their linked storage. The row is not this action's to change either.
+        if (plan == CloudRemoval.LeaveLinked)
+            return;
 
         // Nothing was ever stored under this id, or the track never went up. There is no cloud copy to
         // delete. The row can still hold a selection or a place in the queue, so those are cleared, and
@@ -291,8 +299,14 @@ public sealed partial class CloudSyncService
                 // Nothing was ever stored under this id, or nothing has gone up yet. There is no cloud
                 // object to delete, only a selection and a place in the queue to clear. Nothing is
                 // downloaded here, and no playlist spares the track. See CloudRemovalIntent.
-                if (CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, track.CloudState, track.RpmId)
-                    != CloudRemoval.DeleteInCloud)
+                var plan = CloudRemovalPlan.For(
+                    CloudRemovalIntent.DeleteEverywhere, track.CloudState, track.RpmId, track.IsLinked);
+
+                // The person's own file, in their linked storage: nothing to delete and no row to change.
+                if (plan == CloudRemoval.LeaveLinked)
+                    continue;
+
+                if (plan != CloudRemoval.DeleteInCloud)
                 {
                     db.ForgetCloud(track.Id);
                     continue;
@@ -395,8 +409,12 @@ public sealed partial class CloudSyncService
         foreach (var track in tracks)
         {
             var plan = CloudRemovalPlan.For(
-                CloudRemovalIntent.TakeOutOfCloud, track.CloudState, track.RpmId,
+                CloudRemovalIntent.TakeOutOfCloud, track.CloudState, track.RpmId, track.IsLinked,
                 heldElsewhere: keep.Contains(track.Id));
+
+            // The person's own file, in their linked storage: nothing to delete and no row to change.
+            if (plan == CloudRemoval.LeaveLinked)
+                continue;
 
             if (plan == CloudRemoval.UnpinOnly)
             {

@@ -158,7 +158,7 @@ public sealed partial class MainPage
             CloudSelectedMode: settings.CloudMode == CloudSyncMode.Selected,
             CanAddToCloud: !inSet,
             // Which of the three Delete entries are live, off this one row.
-            Delete: DeleteOffer.For([row.CloudState], settings.CloudMode == CloudSyncMode.All),
+            Delete: DeleteOffer.For([(row.CloudState, row.IsLinked)], settings.CloudMode == CloudSyncMode.All),
             CanUpload: App.Services.GetRequiredService<CloudSyncService>().CanUpload,
             // Read from the mirror, for the same reason as the cloud state. The line was built when its
             // record was drawn, and the heart may have been clicked in another view of the same song
@@ -167,7 +167,7 @@ public sealed partial class MainPage
             InLibrary: true,
             // Whether the bytes are on this disk. A song the listener deleted to make room, or one
             // another of their machines uploaded, is offered back rather than shown as a dead line.
-            IsCloudOnly: row.IsOffloaded);
+            CanBringHome: MenuCloudEntries.CanBringHome([row]));
     }
 
     /// <summary>Whether the song is a favourite right now, straight off the mirror.</summary>

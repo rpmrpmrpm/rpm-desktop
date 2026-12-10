@@ -247,6 +247,10 @@ public sealed partial class TrackRow : INotifyPropertyChanged
     public long QueueId { get; set; }
 
     public TrackInfo Current => _current;
+
+    /// <summary>Whether the file is in the person's linked storage. An editor then lets only some fields
+    /// be changed (see <see cref="RPM.Desktop.Presentation.Dialogs.TagFields.EditableForLinked"/>).</summary>
+    public bool IsLinked => _current.IsLinked;
     public string FilePath => _current.FilePath;
 
     /// <summary>The file's size on disk, carried from the store. It is the Size column in the grid, and

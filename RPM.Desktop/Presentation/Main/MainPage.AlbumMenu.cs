@@ -1,5 +1,6 @@
 ﻿using RPM.Core.Cloud;
 using RPM.Core.Library;
+using RPM.Desktop.Presentation.Main.Library;
 using RPM.Desktop.Services;
 
 namespace RPM.Desktop.Presentation.Main;
@@ -57,10 +58,10 @@ public sealed partial class MainPage
             // Which of the three Delete entries are live. This is read from the record's own rows: where its
             // copies are, and whether this machine is set to put a deleted cloud copy straight back.
             Delete: DeleteOffer.For(
-                tracks.Select(t => t.CloudState), settings.CloudMode == CloudSyncMode.All),
+                tracks.Select(t => (t.CloudState, t.IsLinked)), settings.CloudMode == CloudSyncMode.All),
             // Any track with no local copy is enough to offer bringing the record down. A partly restored
             // album is the case where this offer is most useful.
-            IsCloudOnly: tracks.Any(t => t.IsOffloaded),
+            CanBringHome: MenuCloudEntries.CanBringHome(tracks),
             // Read here rather than stored, because the menu is built on every open. A store that filled up,
             // a record removed from the cloud, or a supporter plan bought a moment ago all show in the next
             // right-click. No notification is needed.

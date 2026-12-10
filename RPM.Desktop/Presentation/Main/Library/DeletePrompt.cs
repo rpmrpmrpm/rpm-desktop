@@ -40,17 +40,19 @@ public readonly record struct DeleteWording(string BodyKey, string ActionKey, bo
 /// </summary>
 public static class DeletePrompt
 {
-    /// <param name="states">The cloud state of every row about to be deleted. Never empty: a delete with
-    /// nothing to delete is stopped before a dialog is built.</param>
-    public static DeleteWording For(DeleteReach reach, DeleteSubject subject, IEnumerable<CloudState> states)
+    /// <param name="rows">The cloud state of every row about to be deleted, and whether its file is in the
+    /// person's linked storage. Never empty: a delete with nothing to delete is stopped before a dialog is
+    /// built.</param>
+    public static DeleteWording For(
+        DeleteReach reach, DeleteSubject subject, IEnumerable<(CloudState State, bool Linked)> rows)
     {
-        ArgumentNullException.ThrowIfNull(states);
+        ArgumentNullException.ThrowIfNull(rows);
 
         // If any copy will not survive this delete, that decides the wording for the whole set. Take a
         // selection where eleven keep their cloud copy and one does not. That delete loses a song. The
         // gentler sentence would be true for the eleven and false for the twelfth.
         var leaves = reach == DeleteReach.Everywhere
-            || states.Any(s => DeletePlan.For(reach, s) == DeleteOutcome.RemoveEntirely);
+            || rows.Any(r => DeletePlan.For(reach, r.State, r.Linked) == DeleteOutcome.RemoveEntirely);
 
         var prefix = subject switch
         {

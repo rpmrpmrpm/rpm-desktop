@@ -443,6 +443,26 @@ public static class TagFields
 
     public static TagField Get(TagFieldKind kind) => ByKind[kind];
 
+    /// <summary>
+    /// The fields that can be changed on a linked track: the ones the cloud's edit route
+    /// (<c>PUT cloud/linked/edits/{rpmId}</c>) carries and the library row keeps. The track count is
+    /// carried by the route, but the row has no column for it, so a change to it could not be seen and
+    /// sent. Every other field is shown and cannot be changed, because a change would be shown once and
+    /// then lost. <c>MassEdit.EditedLinked</c> writes exactly these fields.
+    /// </summary>
+    public static readonly IReadOnlySet<TagFieldKind> EditableForLinked = new HashSet<TagFieldKind>
+    {
+        TagFieldKind.Title, TagFieldKind.Artist, TagFieldKind.Album, TagFieldKind.AlbumArtist,
+        TagFieldKind.Genre, TagFieldKind.Year, TagFieldKind.TrackNo, TagFieldKind.Disc, TagFieldKind.DiscCount,
+    };
+
+    /// <summary>Whether an editor lets this field be changed.</summary>
+    /// <param name="anyLinked">Whether any of the tracks the editor holds is linked
+    /// (<see cref="TrackRow.IsLinked"/>). One linked track is enough to close every field outside
+    /// <see cref="EditableForLinked"/>, because the editor writes one value to all of them.</param>
+    public static bool Editable(TagFieldKind kind, bool anyLinked) =>
+        !anyLinked || EditableForLinked.Contains(kind);
+
     /// <summary>The fields of these scopes, in catalogue order.</summary>
     public static IEnumerable<TagField> InScope(params TagScope[] scopes) =>
         All.Where(f => scopes.Contains(f.Scope));

@@ -63,22 +63,31 @@ public static class DeletePlan
     /// it for exactly that case.</summary>
     public static bool HasLocalFile(CloudState state) => state != CloudState.CloudOnly;
 
-    public static DeleteOutcome For(DeleteReach reach, CloudState state) => reach switch
+    /// <param name="linked">Whether the row's file is in the person's linked storage
+    /// (<see cref="LibraryTrack.IsLinked"/>). rpm deletes nothing there, so such a row always gives
+    /// <see cref="DeleteOutcome.Nothing"/>.</param>
+    public static DeleteOutcome For(DeleteReach reach, CloudState state, bool linked)
     {
-        DeleteReach.Local =>
-            !HasLocalFile(state) ? DeleteOutcome.Nothing
-            : HasCloudCopy(state) ? DeleteOutcome.TrashKeepingCloud
-            : DeleteOutcome.RemoveEntirely,
+        if (linked)
+            return DeleteOutcome.Nothing;
 
-        DeleteReach.Cloud =>
-            // This uses the wider test. A track that is only queued has no object to delete, but it has a
-            // place in the line. Leaving it there would send it up again within a minute.
-            !CloudRemovalPlan.IsInTheCloudsHands(state) ? DeleteOutcome.Nothing
-            : HasLocalFile(state) ? DeleteOutcome.UncloudKeepingFile
-            : DeleteOutcome.RemoveEntirely,
+        return reach switch
+        {
+            DeleteReach.Local =>
+                !HasLocalFile(state) ? DeleteOutcome.Nothing
+                : HasCloudCopy(state) ? DeleteOutcome.TrashKeepingCloud
+                : DeleteOutcome.RemoveEntirely,
 
-        _ => DeleteOutcome.RemoveEntirely,
-    };
+            DeleteReach.Cloud =>
+                // This uses the wider test. A track that is only queued has no object to delete, but it has a
+                // place in the line. Leaving it there would send it up again within a minute.
+                !CloudRemovalPlan.IsInTheCloudsHands(state) ? DeleteOutcome.Nothing
+                : HasLocalFile(state) ? DeleteOutcome.UncloudKeepingFile
+                : DeleteOutcome.RemoveEntirely,
+
+            _ => DeleteOutcome.RemoveEntirely,
+        };
+    }
 
     /// <summary>Whether a folder goes to the OS trash as one folder, rather than file by file.
     ///
@@ -148,13 +157,18 @@ public readonly record struct DeleteOffer(
     public static readonly DeleteOffer None = new(false, false, false);
 
     /// <summary>The offer for a set of rows, read directly from their cloud states.</summary>
-    public static DeleteOffer For(IEnumerable<CloudState> states, bool cloudMirrorsEverything)
+    /// <param name="rows">Each row's cloud state, and whether its file is in the person's linked storage
+    /// (<see cref="LibraryTrack.IsLinked"/>). A linked row adds nothing to the offer: rpm deletes nothing
+    /// there.</param>
+    public static DeleteOffer For(IEnumerable<(CloudState State, bool Linked)> rows, bool cloudMirrorsEverything)
     {
-        ArgumentNullException.ThrowIfNull(states);
+        ArgumentNullException.ThrowIfNull(rows);
         var anyLocal = false;
         var anyCloud = false;
-        foreach (var state in states)
+        foreach (var (state, linked) in rows)
         {
+            if (linked)
+                continue;
             anyLocal |= DeletePlan.HasLocalFile(state);
             anyCloud |= CloudRemovalPlan.IsInTheCloudsHands(state);
         }

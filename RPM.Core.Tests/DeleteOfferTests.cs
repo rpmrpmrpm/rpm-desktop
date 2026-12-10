@@ -10,10 +10,39 @@ namespace RPM.Core.Tests;
 /// </summary>
 public class DeleteOfferTests
 {
+    /// <summary>Rows of the person's own library: none of them is linked.</summary>
+    private static (CloudState State, bool Linked)[] Own(params CloudState[] states) =>
+        [.. states.Select(s => (s, false))];
+
+    /// <summary>
+    /// A linked track's file is in the person's own Dropbox or OneDrive. rpm reads it there and never
+    /// deletes it, so none of the three entries is live for it, and in a mixed selection the entries
+    /// follow the other rows only.
+    /// </summary>
+    [Fact]
+    public void A_linked_track_is_not_offered_delete_from_cloud_or_everywhere()
+    {
+        foreach (var mirrorsEverything in new[] { true, false })
+        {
+            var offer = DeleteOffer.For([(CloudState.CloudOnly, true)], mirrorsEverything);
+
+            Assert.False(offer.Local);
+            Assert.False(offer.Cloud);
+            Assert.False(offer.Everywhere);
+        }
+
+        var mixed = DeleteOffer.For([(CloudState.CloudOnly, true), (CloudState.Local, false)], false);
+        Assert.Equal((true, false, false), (mixed.Local, mixed.Cloud, mixed.Everywhere));
+
+        foreach (var reach in Enum.GetValues<DeleteReach>())
+        foreach (var state in Enum.GetValues<CloudState>())
+            Assert.Equal(DeleteOutcome.Nothing, DeletePlan.For(reach, state, linked: true));
+    }
+
     [Fact]
     public void A_record_only_on_this_disk_offers_the_local_delete_alone()
     {
-        var offer = DeleteOffer.For([CloudState.Local, CloudState.Local], cloudMirrorsEverything: false);
+        var offer = DeleteOffer.For(Own(CloudState.Local, CloudState.Local), cloudMirrorsEverything: false);
 
         Assert.True(offer.Local);
         Assert.False(offer.Cloud);
@@ -23,7 +52,7 @@ public class DeleteOfferTests
     [Fact]
     public void A_record_only_in_the_cloud_offers_the_cloud_delete_alone()
     {
-        var offer = DeleteOffer.For([CloudState.CloudOnly], cloudMirrorsEverything: false);
+        var offer = DeleteOffer.For(Own(CloudState.CloudOnly), cloudMirrorsEverything: false);
 
         Assert.False(offer.Local);
         Assert.True(offer.Cloud);
@@ -33,7 +62,7 @@ public class DeleteOfferTests
     [Fact]
     public void A_record_in_both_places_offers_all_three()
     {
-        var offer = DeleteOffer.For([CloudState.Synced], cloudMirrorsEverything: false);
+        var offer = DeleteOffer.For(Own(CloudState.Synced), cloudMirrorsEverything: false);
 
         Assert.True(offer.Local);
         Assert.True(offer.Cloud);
@@ -47,7 +76,7 @@ public class DeleteOfferTests
     public void One_track_in_either_place_is_enough_to_light_that_entry()
     {
         var offer = DeleteOffer.For(
-            [CloudState.CloudOnly, CloudState.Local], cloudMirrorsEverything: false);
+            Own(CloudState.CloudOnly, CloudState.Local), cloudMirrorsEverything: false);
 
         Assert.True(offer.Local);
         Assert.True(offer.Cloud);
@@ -60,7 +89,7 @@ public class DeleteOfferTests
     [InlineData(CloudState.Queued)]
     [InlineData(CloudState.Uploading)]
     public void A_track_on_its_way_up_counts_as_being_in_the_clouds_hands(CloudState state)
-        => Assert.True(DeleteOffer.For([state], cloudMirrorsEverything: false).Cloud);
+        => Assert.True(DeleteOffer.For(Own(state), cloudMirrorsEverything: false).Cloud);
 
     /// <summary>
     /// In "all music" mode there is no per-record exclusion: clearing the cloud state of a row whose
@@ -70,7 +99,7 @@ public class DeleteOfferTests
     [Fact]
     public void Mirroring_everything_greys_the_cloud_delete_while_the_file_is_here()
     {
-        var offer = DeleteOffer.For([CloudState.Synced], cloudMirrorsEverything: true);
+        var offer = DeleteOffer.For(Own(CloudState.Synced), cloudMirrorsEverything: true);
 
         Assert.False(offer.Cloud);
         Assert.True(offer.Local);
@@ -87,7 +116,7 @@ public class DeleteOfferTests
     [Fact]
     public void Mirroring_everything_never_stops_a_cloud_only_record_leaving_the_cloud()
     {
-        var offer = DeleteOffer.For([CloudState.CloudOnly], cloudMirrorsEverything: true);
+        var offer = DeleteOffer.For(Own(CloudState.CloudOnly), cloudMirrorsEverything: true);
 
         Assert.True(offer.Cloud);
         Assert.False(offer.Local);
@@ -101,11 +130,11 @@ public class DeleteOfferTests
         foreach (var mirrorsEverything in new[] { true, false })
         {
             // Step one: on this disk and in the cloud. "Delete local files" is enabled.
-            var before = DeleteOffer.For([CloudState.Synced], mirrorsEverything);
+            var before = DeleteOffer.For(Own(CloudState.Synced), mirrorsEverything);
             Assert.True(before.Local);
 
             // Step two: the files are gone and the row is cloud-only. "Delete from cloud" is enabled.
-            var after = DeleteOffer.For([CloudState.CloudOnly], mirrorsEverything);
+            var after = DeleteOffer.For(Own(CloudState.CloudOnly), mirrorsEverything);
             Assert.True(after.Cloud);
         }
     }
@@ -114,22 +143,22 @@ public class DeleteOfferTests
     /// nothing for the next sync run to pick up.</summary>
     [Fact]
     public void Mirroring_everything_never_stops_a_record_going_entirely()
-        => Assert.True(DeleteOffer.For([CloudState.Synced], cloudMirrorsEverything: true).Everywhere);
+        => Assert.True(DeleteOffer.For(Own(CloudState.Synced), cloudMirrorsEverything: true).Everywhere);
 
     /// <summary>Two enabled entries that do the same thing would be ambiguous: with only one copy, the
     /// entry above already does the whole delete.</summary>
     [Fact]
     public void Delete_everywhere_is_live_only_where_there_are_two_copies_to_take()
     {
-        Assert.False(DeleteOffer.For([CloudState.Local], false).Everywhere);
-        Assert.False(DeleteOffer.For([CloudState.CloudOnly], false).Everywhere);
-        Assert.True(DeleteOffer.For([CloudState.Synced], false).Everywhere);
+        Assert.False(DeleteOffer.For(Own(CloudState.Local), false).Everywhere);
+        Assert.False(DeleteOffer.For(Own(CloudState.CloudOnly), false).Everywhere);
+        Assert.True(DeleteOffer.For(Own(CloudState.Synced), false).Everywhere);
     }
 
     [Fact]
     public void Nothing_selected_offers_nothing()
     {
-        var offer = DeleteOffer.For([], cloudMirrorsEverything: false);
+        var offer = DeleteOffer.For(Own(), cloudMirrorsEverything: false);
 
         Assert.False(offer.Any);
         Assert.False(offer.Local);
@@ -153,12 +182,12 @@ public class DeleteOfferTests
     {
         foreach (var state in Enum.GetValues<CloudState>())
         {
-            var offer = DeleteOffer.For([state], cloudMirrorsEverything: false);
+            var offer = DeleteOffer.For(Own(state), cloudMirrorsEverything: false);
 
             if (offer.Local)
-                Assert.NotEqual(DeleteOutcome.Nothing, DeletePlan.For(DeleteReach.Local, state));
+                Assert.NotEqual(DeleteOutcome.Nothing, DeletePlan.For(DeleteReach.Local, state, linked: false));
             if (offer.Cloud)
-                Assert.NotEqual(DeleteOutcome.Nothing, DeletePlan.For(DeleteReach.Cloud, state));
+                Assert.NotEqual(DeleteOutcome.Nothing, DeletePlan.For(DeleteReach.Cloud, state, linked: false));
         }
     }
 }

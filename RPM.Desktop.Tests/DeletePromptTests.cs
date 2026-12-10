@@ -11,6 +11,10 @@ namespace RPM.Desktop.Tests;
 /// </summary>
 public class DeletePromptTests
 {
+    /// <summary>Rows of the person's own library: none of them is linked.</summary>
+    private static (CloudState State, bool Linked)[] Own(params CloudState[] states) =>
+        [.. states.Select(s => (s, false))];
+
     // ── the title and the button say what the menu said ───────────────────────────────────────────
 
     /// <summary>The menu entry, the dialog title and the confirm button all use one string. So the dialog
@@ -22,7 +26,7 @@ public class DeletePromptTests
     public void Each_reach_is_named_by_one_string(DeleteReach reach, string key)
     {
         Assert.Equal(key, DeletePrompt.ActionKey(reach));
-        Assert.Equal(key, DeletePrompt.For(reach, DeleteSubject.Album, [CloudState.Synced]).ActionKey);
+        Assert.Equal(key, DeletePrompt.For(reach, DeleteSubject.Album, Own(CloudState.Synced)).ActionKey);
     }
 
     // ── delete local files ────────────────────────────────────────────────────────────────────────
@@ -31,7 +35,7 @@ public class DeletePromptTests
     [Fact]
     public void Trashing_the_files_of_a_record_that_is_also_in_the_cloud_says_the_record_stays()
     {
-        var wording = DeletePrompt.For(DeleteReach.Local, DeleteSubject.Album, [CloudState.Synced]);
+        var wording = DeletePrompt.For(DeleteReach.Local, DeleteSubject.Album, Own(CloudState.Synced));
 
         Assert.Equal("AlbumDelete_Local", wording.BodyKey);
         Assert.False(wording.LeavesLibrary);
@@ -40,7 +44,7 @@ public class DeletePromptTests
     [Fact]
     public void Trashing_the_files_of_a_record_that_is_nowhere_else_says_it_goes()
     {
-        var wording = DeletePrompt.For(DeleteReach.Local, DeleteSubject.Album, [CloudState.Local]);
+        var wording = DeletePrompt.For(DeleteReach.Local, DeleteSubject.Album, Own(CloudState.Local));
 
         Assert.Equal("AlbumDelete_LocalLast", wording.BodyKey);
         Assert.True(wording.LeavesLibrary);
@@ -54,7 +58,7 @@ public class DeletePromptTests
     {
         var states = Enumerable.Repeat(CloudState.Synced, 11).Append(CloudState.Local);
 
-        var wording = DeletePrompt.For(DeleteReach.Local, DeleteSubject.Tracks, states);
+        var wording = DeletePrompt.For(DeleteReach.Local, DeleteSubject.Tracks, Own([.. states]));
 
         Assert.Equal("TrackDelete_ManyLocalLast", wording.BodyKey);
         Assert.True(wording.LeavesLibrary);
@@ -64,7 +68,7 @@ public class DeletePromptTests
     public void A_selection_entirely_in_the_cloud_gets_the_gentle_sentence()
     {
         var wording = DeletePrompt.For(
-            DeleteReach.Local, DeleteSubject.Tracks, [CloudState.Synced, CloudState.Synced]);
+            DeleteReach.Local, DeleteSubject.Tracks, Own(CloudState.Synced, CloudState.Synced));
 
         Assert.Equal("TrackDelete_ManyLocal", wording.BodyKey);
         Assert.False(wording.LeavesLibrary);
@@ -75,7 +79,7 @@ public class DeletePromptTests
     [Fact]
     public void Deleting_the_cloud_copy_of_a_song_that_is_here_too_says_the_file_stays()
     {
-        var wording = DeletePrompt.For(DeleteReach.Cloud, DeleteSubject.Track, [CloudState.Synced]);
+        var wording = DeletePrompt.For(DeleteReach.Cloud, DeleteSubject.Track, Own(CloudState.Synced));
 
         Assert.Equal("TrackDelete_Cloud", wording.BodyKey);
         Assert.False(wording.LeavesLibrary);
@@ -86,7 +90,7 @@ public class DeletePromptTests
     [Fact]
     public void Deleting_the_cloud_copy_of_a_song_that_is_only_up_there_says_it_is_the_last_one()
     {
-        var wording = DeletePrompt.For(DeleteReach.Cloud, DeleteSubject.Track, [CloudState.CloudOnly]);
+        var wording = DeletePrompt.For(DeleteReach.Cloud, DeleteSubject.Track, Own(CloudState.CloudOnly));
 
         Assert.Equal("TrackDelete_CloudLast", wording.BodyKey);
         Assert.True(wording.LeavesLibrary);
@@ -103,7 +107,7 @@ public class DeletePromptTests
     [InlineData(CloudState.Queued)]
     public void Deleting_everywhere_always_says_everything_goes(CloudState state)
     {
-        var wording = DeletePrompt.For(DeleteReach.Everywhere, DeleteSubject.Album, [state]);
+        var wording = DeletePrompt.For(DeleteReach.Everywhere, DeleteSubject.Album, Own(state));
 
         Assert.Equal("AlbumDelete_Everywhere", wording.BodyKey);
         Assert.True(wording.LeavesLibrary);
@@ -119,7 +123,7 @@ public class DeletePromptTests
     [InlineData(DeleteSubject.Track, "TrackDelete_Local")]
     [InlineData(DeleteSubject.Tracks, "TrackDelete_ManyLocal")]
     public void Each_subject_gets_its_own_sentence(DeleteSubject subject, string key)
-        => Assert.Equal(key, DeletePrompt.For(DeleteReach.Local, subject, [CloudState.Synced]).BodyKey);
+        => Assert.Equal(key, DeletePrompt.For(DeleteReach.Local, subject, Own(CloudState.Synced)).BodyKey);
 
     /// <summary>Every reach and subject pair must give a key, and no two pairs may give the same key. A
     /// missing key is shown in the interface as the key name itself.</summary>
@@ -131,7 +135,7 @@ public class DeletePromptTests
         foreach (var subject in Enum.GetValues<DeleteSubject>())
         foreach (var state in Enum.GetValues<CloudState>())
         {
-            var key = DeletePrompt.For(reach, subject, [state]).BodyKey;
+            var key = DeletePrompt.For(reach, subject, Own(state)).BodyKey;
             Assert.False(string.IsNullOrWhiteSpace(key));
             keys.Add(key);
         }
@@ -148,8 +152,8 @@ public class DeletePromptTests
         foreach (var reach in Enum.GetValues<DeleteReach>())
         foreach (var state in Enum.GetValues<CloudState>())
         {
-            var wording = DeletePrompt.For(reach, DeleteSubject.Track, [state]);
-            var removes = DeletePlan.For(reach, state) == DeleteOutcome.RemoveEntirely;
+            var wording = DeletePrompt.For(reach, DeleteSubject.Track, Own(state));
+            var removes = DeletePlan.For(reach, state, linked: false) == DeleteOutcome.RemoveEntirely;
 
             Assert.Equal(removes, wording.LeavesLibrary);
         }

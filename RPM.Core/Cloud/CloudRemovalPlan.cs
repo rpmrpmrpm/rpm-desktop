@@ -23,6 +23,11 @@ public enum CloudRemoval
     /// <summary>Fetch the file home first, then delete the cloud copy, because the cloud's copy is the
     /// only one.</summary>
     BringHomeThenDelete,
+
+    /// <summary>The file is in the person's linked storage (Dropbox, OneDrive). rpm reads it there and never
+    /// deletes it or fetches it down. Nothing is done and the row is left as it is: the next listing says
+    /// what the storage holds.</summary>
+    LeaveLinked,
 }
 
 /// <summary>Why a track is being taken out, which decides two things the state alone cannot.</summary>
@@ -58,11 +63,17 @@ public static class CloudRemovalPlan
     public static bool IsInTheCloudsHands(CloudState state) =>
         state is CloudState.Queued or CloudState.Uploading or CloudState.Synced or CloudState.CloudOnly;
 
+    /// <param name="linked">Whether the track's file is in the person's linked storage
+    /// (<c>LibraryTrack.IsLinked</c>). Such a track always gives <see cref="CloudRemoval.LeaveLinked"/>.</param>
     /// <param name="heldElsewhere">Whether something else of the user's (a synced playlist) still
     /// plays this track. It only spares the track under <see cref="CloudRemovalIntent.TakeOutOfCloud"/>.</param>
     public static CloudRemoval For(
-        CloudRemovalIntent intent, CloudState state, string? rpmId, bool heldElsewhere = false)
+        CloudRemovalIntent intent, CloudState state, string? rpmId, bool linked, bool heldElsewhere = false)
     {
+        // Checked first: a linked row reads as cloud-only, and every rule below would either delete the
+        // person's own file or download it.
+        if (linked) return CloudRemoval.LeaveLinked;
+
         if (intent == CloudRemovalIntent.DeleteEverywhere)
         {
             // A row that the account holds nothing for is not this action's business: the caller deletes

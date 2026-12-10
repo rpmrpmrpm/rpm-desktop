@@ -150,9 +150,13 @@ internal static class MassEdit
         return folder;
     }
 
-    private static IReadOnlyList<MassEditFieldInput> BuildFields(IReadOnlyList<TrackRow> rows) =>
-        [.. FieldsFor()
-            .Select(f => new MassEditFieldInput(f, FieldValueAggregate.Summarize(rows.Select(f.Get))))];
+    private static IReadOnlyList<MassEditFieldInput> BuildFields(IReadOnlyList<TrackRow> rows)
+    {
+        // One linked track in the selection closes the fields the cloud's edit route does not carry.
+        var anyLinked = rows.Any(r => r.IsLinked);
+        return [.. FieldsFor().Select(f => new MassEditFieldInput(
+            f, FieldValueAggregate.Summarize(rows.Select(f.Get)), Locked: !TagFields.Editable(f.Kind, anyLinked)))];
+    }
 
     // ── library: write into the files' tags and re-file each by the naming template ──
 
@@ -223,6 +227,23 @@ internal static class MassEdit
         MovementNumber = (int)track.MovementNumber,
     };
 
+    /// <summary>A linked row with the edit laid over it, where it is. Only the fields the cloud's edit
+    /// route carries are taken (<see cref="TagFields.EditableForLinked"/>), so a field that is never sent
+    /// is never changed here either. The path is the file's place in the person's storage, which rpm does
+    /// not move, so a linked track is never re-filed by the naming template.</summary>
+    internal static LibraryTrack EditedLinked(LibraryTrack row, TrackInfo track) => row with
+    {
+        Title = track.Title,
+        Artist = track.Artist,
+        AlbumArtist = track.AlbumArtist,
+        Album = track.Album,
+        Genre = track.Genre,
+        Year = track.Year,
+        TrackNumber = track.TrackNumber,
+        DiscNumber = track.DiscNumber,
+        DiscCount = track.DiscCount,
+    };
+
     public static async Task<IReadOnlyList<string>> WriteToLibraryAsync(
         IReadOnlyList<TrackRow> rows, MassEditResult result, Func<TrackRow, TrackInfo>? infoFor = null,
         Func<TrackInfo, TrackInfo>? perTrack = null)
@@ -269,7 +290,8 @@ internal static class MassEdit
                 // From the tags kept in the cloud beside it, not from the row alone: the row holds only the
                 // tags the library is browsed by, and an edit laid over it would write the rest back empty.
                 var mirror = cloud.ToTrackInfo(root);
-                var stored = await Services.Cloud.RemoteTags.ForAsync(cloud, mirror.FilePath);
+                // A linked track has no sidecar: its tags are the row's.
+                var stored = cloud.IsLinked ? null : await Services.Cloud.RemoteTags.ForAsync(cloud, mirror.FilePath);
                 info = OverlayEdits(stored is null ? mirror : KeepMirrorFacts(stored, mirror), result);
                 if (perTrack is not null)
                     info = perTrack(info);
@@ -362,6 +384,17 @@ internal static class MassEdit
             for (int i = 0; i < suggestions.Count; i++)
             {
                 var s = suggestions[i];
+
+                // A linked track: the row takes the edit where it is, and the sync run's catalogue pass
+                // sends it through the edit route (CloudSyncDecision.Linked). Nothing is written at the
+                // provider and no picture folder is made for it. This comes before the kept library's
+                // branch, which takes every field.
+                if (plan[i].Cloud is { IsLinked: true } linkedRow)
+                {
+                    moves.Add((plan[i].OldRelative, EditedLinked(linkedRow, s.Track)));
+                    landed.Add((plan[i].Row, plan[i].Row.FilePath));
+                    continue;
+                }
 
                 // Nothing to move: the bytes are in the cloud. The row takes the edit and the path that
                 // the template gives it. So the record is filed in the library the same way as a local
@@ -595,6 +628,7 @@ internal static class MassEdit
         RpmId = mirror.RpmId ?? tags.RpmId,
         CloudState = mirror.CloudState,
         CloudSelected = mirror.CloudSelected,
+        CloudProvider = mirror.CloudProvider,
         CloudPartialError = mirror.CloudPartialError,
         CloudAttempts = mirror.CloudAttempts,
         IsFavorite = mirror.IsFavorite,

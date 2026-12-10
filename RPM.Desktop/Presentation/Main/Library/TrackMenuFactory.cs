@@ -60,8 +60,9 @@ public enum TrackMenuCommand
 /// entry: "add to" or "remove from". The album menu uses the same wording.</param>
 /// <param name="InLibrary">Whether the song has a row in the library. A file previewed from outside
 /// the library cannot be favourited, because there is no row to store the mark in.</param>
-/// <param name="IsCloudOnly">The song's audio is not on this disk. This is read outside the mode
-/// check, as the album menu does. Downloading a song does not depend on what this machine sends up.</param>
+/// <param name="CanBringHome">The song's audio is not on this disk and can be downloaded. This is read
+/// outside the mode check, as the album menu does. Downloading a song does not depend on what this machine
+/// sends up. A linked track does not count (see <see cref="MenuCloudEntries.CanBringHome"/>).</param>
 public sealed record TrackMenuState(
     bool CloudSelectedMode,
     bool CanAddToCloud,
@@ -69,7 +70,7 @@ public sealed record TrackMenuState(
     bool CanUpload = true,
     bool IsFavorite = false,
     bool InLibrary = true,
-    bool IsCloudOnly = false,
+    bool CanBringHome = false,
 
     /// <summary>This song is on somebody else's computer. Anything that writes to it, or to a row this
     /// library does not have, is left out.</summary>
@@ -224,7 +225,7 @@ public static class TrackMenuFactory
         var cloud = state.Borrowed
             ? MenuCloudEntries.None
             : MenuCloudEntries.For(
-                state.CloudSelectedMode, state.CanAddToCloud, state.IsCloudOnly, state.CanUpload);
+                state.CloudSelectedMode, state.CanAddToCloud, state.CanBringHome, state.CanUpload);
 
         if (cloud.Any)
         {

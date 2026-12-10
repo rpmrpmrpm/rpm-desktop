@@ -709,9 +709,10 @@ public sealed partial class AlbumBand : INotifyPropertyChanged
 /// <param name="HasLocalFiles">At least one of the record's tracks has its bytes on this disk, so there is
 /// a folder to open. False for a record that is only in the cloud, because nothing has been written to the
 /// path it would name.</param>
-/// <param name="IsCloudOnly">The record's bytes are not on this disk. It was offloaded from here, or it
-/// belongs to another of the user's installs and has only ever been in the cloud. It plays either way. This
-/// is what offers to bring it home.</param>
+/// <param name="CanBringHome">Some of the record's bytes are not on this disk and can be downloaded. It was
+/// offloaded from here, or it belongs to another of the user's installs and has only ever been in the cloud.
+/// It plays either way. This is what offers to bring it home. A linked track does not count (see
+/// <see cref="MenuCloudEntries.CanBringHome"/>).</param>
 /// <param name="CanUpload">Whether the cloud has room for what "add to cloud" would send. False greys out
 /// that one entry (see <see cref="MenuCloudEntries"/>). It is read when the menu opens, so the menu follows
 /// a store that fills up, a record that is removed, or a supporter plan that is bought, without any
@@ -729,7 +730,7 @@ public sealed record AlbumMenuState(
     bool HasDiscogsId,
     bool HasLocalFiles,
     RPM.Core.Library.DeleteOffer Delete = default,
-    bool IsCloudOnly = false,
+    bool CanBringHome = false,
     bool CanUpload = true,
     bool Borrowed = false,
     bool CanRecommend = false);

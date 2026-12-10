@@ -13,7 +13,9 @@ namespace RPM.Desktop.Presentation.Dialogs;
 /// <summary>One field's line in the mass edit window. It holds which field it is (see <see
 /// cref="TagFields"/>) and how the selected tracks' values for it combine. When the tracks agree, the
 /// control is one box. When they differ, the control is a list to pick from or type into.</summary>
-public sealed record MassEditFieldInput(TagField Field, FieldValueAggregate Values)
+/// <param name="Locked">The field is shown and cannot be ticked: one of the selected tracks is linked and
+/// the cloud's edit route does not carry the field (see <see cref="TagFields.Editable"/>).</param>
+public sealed record MassEditFieldInput(TagField Field, FieldValueAggregate Values, bool Locked)
 {
     public TagFieldKind Kind => Field.Kind;
 }
@@ -417,6 +419,9 @@ public sealed partial class MassEditDialog : ContentDialog
 
         if (TagFields.Resolve(field.Field.Width) is { } w)
             control.Narrow(w);
+
+        // A locked field's box cannot be ticked, so neither the person nor a lookup can change it.
+        tick.IsEnabled = !field.Locked;
 
         // The control only takes part when its box is ticked, so an untouched field is left alone.
         void Sync(object s, RoutedEventArgs e) => control.IsEnabled = tick.IsChecked == true;

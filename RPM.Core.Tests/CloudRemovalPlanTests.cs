@@ -28,13 +28,13 @@ public class CloudRemovalPlanTests
     public void An_offloaded_track_is_fetched_home_before_its_cloud_copy_goes()
         => Assert.Equal(
             CloudRemoval.BringHomeThenDelete,
-            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, CloudState.CloudOnly, Id));
+            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, CloudState.CloudOnly, Id, linked: false));
 
     [Fact]
     public void A_track_that_is_in_both_places_only_loses_the_cloud_copy()
         => Assert.Equal(
             CloudRemoval.DeleteInCloud,
-            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, CloudState.Synced, Id));
+            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, CloudState.Synced, Id, linked: false));
 
     [Theory]
     [InlineData(CloudState.Queued)]
@@ -44,7 +44,7 @@ public class CloudRemovalPlanTests
     public void A_track_that_never_got_up_there_has_only_a_row_to_clean(CloudState state)
         => Assert.Equal(
             CloudRemoval.ForgetLocally,
-            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, state, Id));
+            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, state, Id, linked: false));
 
     /// <summary>A file whose format cannot carry an id is never stored under one, whatever the row
     /// says, so there is no object to ask the store about.</summary>
@@ -55,10 +55,10 @@ public class CloudRemovalPlanTests
     {
         Assert.Equal(
             CloudRemoval.ForgetLocally,
-            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, CloudState.Synced, rpmId));
+            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, CloudState.Synced, rpmId, linked: false));
         Assert.Equal(
             CloudRemoval.ForgetLocally,
-            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, CloudState.CloudOnly, rpmId));
+            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, CloudState.CloudOnly, rpmId, linked: false));
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ public class CloudRemovalPlanTests
     public void A_track_a_synced_playlist_still_plays_stays_in_the_cloud(CloudState state)
         => Assert.Equal(
             CloudRemoval.UnpinOnly,
-            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, state, Id, heldElsewhere: true));
+            CloudRemovalPlan.For(CloudRemovalIntent.TakeOutOfCloud, state, Id, linked: false, heldElsewhere: true));
 
     /// <summary>
     /// Deleting the record is the exception, on purpose: the local rows are deleted too, so a cloud
@@ -83,14 +83,14 @@ public class CloudRemovalPlanTests
     public void A_playlist_does_not_spare_a_track_from_a_deletion()
         => Assert.Equal(
             CloudRemoval.DeleteInCloud,
-            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, CloudState.Synced, Id, heldElsewhere: true));
+            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, CloudState.Synced, Id, linked: false, heldElsewhere: true));
 
     /// <summary>Downloading a record in order to throw it away is not what "delete this album" means.</summary>
     [Fact]
     public void A_deletion_never_fetches_anything_home_first()
         => Assert.Equal(
             CloudRemoval.DeleteInCloud,
-            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, CloudState.CloudOnly, Id));
+            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, CloudState.CloudOnly, Id, linked: false));
 
     [Theory]
     [InlineData(CloudState.Queued)]
@@ -98,7 +98,7 @@ public class CloudRemovalPlanTests
     public void A_deletion_of_a_track_still_in_the_line_clears_the_line(CloudState state)
         => Assert.Equal(
             CloudRemoval.ForgetLocally,
-            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, state, Id));
+            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, state, Id, linked: false));
 
     [Theory]
     [InlineData(CloudState.Local)]
@@ -106,7 +106,7 @@ public class CloudRemovalPlanTests
     public void A_deletion_leaves_alone_a_track_the_account_holds_nothing_for(CloudState state)
         => Assert.Equal(
             CloudRemoval.Nothing,
-            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, state, Id));
+            CloudRemovalPlan.For(CloudRemovalIntent.DeleteEverywhere, state, Id, linked: false));
 
     /// <summary>
     /// The property that matters more than any single case: the store is only ever asked to delete
@@ -119,10 +119,26 @@ public class CloudRemovalPlanTests
         foreach (var state in Enum.GetValues<CloudState>())
         foreach (var heldElsewhere in new[] { true, false })
         {
-            var plan = CloudRemovalPlan.For(intent, state, Id, heldElsewhere);
+            var plan = CloudRemovalPlan.For(intent, state, Id, linked: false, heldElsewhere);
 
             if (state == CloudState.CloudOnly && plan == CloudRemoval.DeleteInCloud)
                 Assert.Equal(CloudRemovalIntent.DeleteEverywhere, intent);
         }
+    }
+
+    /// <summary>
+    /// A linked track's file is in the person's own storage. rpm never deletes it there and never fetches
+    /// it down, whatever the action, the state or a playlist says, and the row is left for the next
+    /// listing to settle.
+    /// </summary>
+    [Fact]
+    public void A_linked_track_is_never_brought_home_to_delete()
+    {
+        foreach (var intent in Enum.GetValues<CloudRemovalIntent>())
+        foreach (var state in Enum.GetValues<CloudState>())
+        foreach (var heldElsewhere in new[] { true, false })
+            Assert.Equal(
+                CloudRemoval.LeaveLinked,
+                CloudRemovalPlan.For(intent, state, Id, linked: true, heldElsewhere));
     }
 }

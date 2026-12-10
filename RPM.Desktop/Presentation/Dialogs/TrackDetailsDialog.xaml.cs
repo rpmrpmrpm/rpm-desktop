@@ -168,6 +168,7 @@ public sealed partial class TrackDetailsDialog : ContentDialog
         BuildWorkTab();
         BuildSoundTab();
         LyricsBox.Text = _row.Lyrics;
+        LyricsBox.IsEnabled = TagFields.Editable(TagFieldKind.Lyrics, _row.IsLinked);
         AssertEveryFieldPlaced();
 
         BuildTabs();
@@ -852,7 +853,8 @@ public sealed partial class TrackDetailsDialog : ContentDialog
     /// case for a track-level field, or for a file with no siblings to disagree with it.</summary>
     private AlbumMarker? MarkerFor(TagField tag)
     {
-        if (tag.Scope is TagScope.Track || _siblings.Count == 0)
+        // A field that cannot be changed has nothing to write to the rest of the record either.
+        if (tag.Scope is TagScope.Track || _siblings.Count == 0 || !TagFields.Editable(tag.Kind, _row.IsLinked))
             return null;
 
         var values = _siblings.Select(tag.Get).Select(v => v.Trim()).ToList();
@@ -925,6 +927,14 @@ public sealed partial class TrackDetailsDialog : ContentDialog
             input = box;
             read = () => box.Text;
             write = v => box.Text = v;
+        }
+
+        // A linked track's file is in the person's own storage. A field the cloud's edit route does not
+        // carry is shown and cannot be changed, by hand or by a lookup (see TagFields.EditableForLinked).
+        if (!TagFields.Editable(tag.Kind, _row.IsLinked))
+        {
+            input.IsEnabled = false;
+            write = _ => { };
         }
 
         if (TagFields.Resolve(tag.Width) is { } w)

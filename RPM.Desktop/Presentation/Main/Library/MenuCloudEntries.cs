@@ -1,3 +1,5 @@
+using RPM.Core.Library;
+
 namespace RPM.Desktop.Presentation.Main.Library;
 
 /// <summary>Which of the cloud entries a right-click menu shows, and whether the record can be brought
@@ -39,18 +41,25 @@ public static class MenuCloudEntries
     /// track is already going up, and in "none" mode nothing is. So the entry means something only in
     /// selected mode, where picking a record by hand decides what is sent.</param>
     /// <param name="canAdd">Some of the record is not yet in the cloud.</param>
-    /// <param name="isCloudOnly">Its bytes are not on this disk. This is read outside the mode check on
-    /// purpose. Bringing a record home does not depend on what this machine chooses to send up. A second
-    /// install may have no sync mode set at all.</param>
+    /// <param name="canBringHome">Some of its bytes are not on this disk and can be downloaded (see
+    /// <see cref="CanBringHome"/>). This is read outside the mode check on purpose. Bringing a record home
+    /// does not depend on what this machine chooses to send up. A second install may have no sync mode set
+    /// at all.</param>
     /// <param name="canUpload">Whether the store has room. This greys out only "add to cloud". Making
     /// room is what the Delete submenu's "Delete from cloud" is for, so a full store must not disable
     /// that entry. A single "cloud is unavailable" flag would make exactly that mistake.</param>
     public static CloudMenuEntries For(
-        bool selectedMode, bool canAdd, bool isCloudOnly = false, bool canUpload = true)
+        bool selectedMode, bool canAdd, bool canBringHome, bool canUpload = true)
         => new(
-            KeepOnComputer: isCloudOnly,
+            KeepOnComputer: canBringHome,
             AddToCloud: selectedMode && canAdd,
             CanUpload: canUpload);
+
+    /// <summary>Whether any of these rows can be brought down onto this disk: its bytes are only in rpm's
+    /// cloud. A linked track is not one of them. Its file is in the person's Dropbox or OneDrive, and rpm
+    /// plays it from there and does not download it.</summary>
+    public static bool CanBringHome(IEnumerable<LibraryTrack> rows) =>
+        rows.Any(t => t.IsOffloaded && !t.IsLinked);
 
     /// <summary>No cloud entries at all. This is what a record borrowed from somebody else gets. Their
     /// storage is theirs, and "bring it down onto this computer" is not possible for a file this machine

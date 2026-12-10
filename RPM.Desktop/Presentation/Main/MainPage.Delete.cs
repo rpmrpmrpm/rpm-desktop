@@ -107,13 +107,13 @@ public sealed partial class MainPage
         // What this reach does, row by row. A row that the reach does nothing to is left out of the set.
         // It must not be counted in the dialog, and it must not change the wording.
         var plan = tracks
-            .Select(t => (Track: t, Outcome: DeletePlan.For(reach, t.CloudState)))
+            .Select(t => (Track: t, Outcome: DeletePlan.For(reach, t.CloudState, t.IsLinked)))
             .Where(p => p.Outcome != DeleteOutcome.Nothing)
             .ToList();
         if (plan.Count == 0)
             return;
 
-        var wording = DeletePrompt.For(reach, subject, plan.Select(p => p.Track.CloudState));
+        var wording = DeletePrompt.For(reach, subject, plan.Select(p => (p.Track.CloudState, p.Track.IsLinked)));
         var action = Loc.Get(wording.ActionKey);
 
         var answer = await PromptDialog.ShowAsync(

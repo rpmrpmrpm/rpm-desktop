@@ -68,7 +68,7 @@ public static class AlbumMenuFactory
         var cloud = state.Borrowed
             ? MenuCloudEntries.None
             : MenuCloudEntries.For(
-                state.CloudSelectedMode, state.CanAddToCloud, state.IsCloudOnly, state.CanUpload);
+                state.CloudSelectedMode, state.CanAddToCloud, state.CanBringHome, state.CanUpload);
 
         // A record with no files on this computer. Bringing it down is the most useful entry, so it
         // comes first.
