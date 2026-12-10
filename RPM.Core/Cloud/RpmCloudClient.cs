@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 
+using RPM.Core.Cloud.Linked;
 using RPM.Core.Lyrics;
 using RPM.Fingerprint;
 
@@ -174,7 +175,7 @@ public sealed record CloudTrackTags(
 
 public sealed record CloudTrack(
     [property: JsonPropertyName("rpmId")] string RpmId,
-    [property: JsonPropertyName("sha256")] string Sha256,
+    string Sha256,
     [property: JsonPropertyName("relativePath")] string? RelativePath,
     [property: JsonPropertyName("originalSize")] long OriginalSize,
     [property: JsonPropertyName("title")] string? Title,
@@ -198,8 +199,26 @@ public sealed record CloudTrack(
     /// publisher). A machine that holds the file reads the sidecar again when this is newer than the stamp
     /// it last accepted for the row. See <see cref="CloudSyncPlan.SidecarChangedThere"/>.
     /// </summary>
-    [property: JsonPropertyName("sidecarAt")] long SidecarAt = 0)
+    [property: JsonPropertyName("sidecarAt")] long SidecarAt = 0,
+    /// <summary>Where the audio is: <c>blob</c> (rpm's own storage) or <c>linked</c> (the person's
+    /// Dropbox or OneDrive). A row from an API that does not send it is <c>blob</c>.</summary>
+    [property: JsonPropertyName("source")] string Source = "blob",
+    /// <summary>For a linked row, <c>dropbox</c> or <c>onedrive</c>.</summary>
+    [property: JsonPropertyName("provider")] string? Provider = null,
+    /// <summary>For a linked row: <c>available</c>, <c>missing</c> (the file is gone from the provider)
+    /// or <c>needs-signin</c> (the provider refused rpm's sign-in).</summary>
+    [property: JsonPropertyName("state")] string State = "available")
 {
+    /// <summary>The content hash, or empty. A linked row has none until its audio has been read in
+    /// full, and the API sends null for it.</summary>
+    [JsonPropertyName("sha256")]
+    public string Sha256 { get; init; } = Sha256 ?? "";
+
+    /// <summary>The file is in the person's linked storage, not in rpm's. rpm keeps no copy of it:
+    /// it cannot be downloaded, deleted from the cloud or uploaded.</summary>
+    [JsonIgnore]
+    public bool IsLinked => Source == "linked";
+
     /// <summary>Track length, or zero when the row has not been backfilled. The player still learns the
     /// real length after it has parsed the stream. This value lets a track list show the length before
     /// the track is played.</summary>
@@ -975,14 +994,16 @@ public sealed partial class RpmCloudClient(
     /// <param name="shelf">Whose record it is. Somebody else's record is only available where they have
     /// shared it. The grant is checked at the moment the URL is signed, not once at pairing. So a share
     /// that is taken back stops the music at the next track, not at some later time.</param>
-    public async Task<(string Url, int Kilobits)> GetStreamAsync(
+    /// <exception cref="CloudStreamRefusedException">The API said why it gives no address: a linked
+    /// file that is missing, an account no longer linked, or a provider sign-in to do again.</exception>
+    public async Task<CloudStreamLink> GetStreamAsync(
         CloudShelf shelf, string rpmId, int kilobits = AudioLadder.Original,
         CancellationToken ct = default)
     {
-        var said = await SendAsync<UrlResponse>(
-            HttpMethod.Get, $"cloud/stream/{rpmId}?rate={kilobits}{Also(shelf)}", null, ct);
+        var said = await SendCoreAsync<UrlResponse>(
+            HttpMethod.Get, $"cloud/stream/{rpmId}?rate={kilobits}{Also(shelf)}", null, readsRefusal: true, ct);
 
-        return (said.Url, said.Kilobits);
+        return new CloudStreamLink(said.Url, said.Kilobits, said.ExpiresInSeconds);
     }
 
     // ── library sharing: what two computers cannot settle between themselves ──
@@ -2102,7 +2123,7 @@ public sealed partial class RpmCloudClient(
             // library costs. An older API that still limits pages to 500 returns 500.
             var page = await SendAsync<CloudListResponse>(
                 HttpMethod.Get,
-                $"cloud/list?limit=2000{Also(shelf)}" +
+                $"cloud/list?limit=2000&linked=1{Also(shelf)}" +
                 (cursor is null ? "" : $"&cursor={Uri.EscapeDataString(cursor)}"),
                 null, ct);
 
@@ -2176,6 +2197,25 @@ public sealed partial class RpmCloudClient(
 
     /// <summary>Throws <see cref="CloudOfflineException"/> when this response is the app's own gate
     /// refusing the request, and not an answer from the server.</summary>
+    /// <summary>The stream route's reason in a refusal's body, or null for any other body.</summary>
+    private static async Task<string?> StreamRefusalAsync(HttpResponseMessage resp, CancellationToken ct)
+    {
+        try
+        {
+            using var body = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
+            return body.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                   && body.RootElement.TryGetProperty("reason", out var reason)
+                   && reason.GetString() is CloudStreamRefusedException.Missing
+                       or CloudStreamRefusedException.Unlinked or CloudStreamRefusedException.NeedsSignin
+                ? reason.GetString()
+                : null;
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
     private static void ThrowIfRefused(HttpResponseMessage resp)
     {
         if (RPM.Core.Net.OnlineGateHandler.WasRefused(resp))
@@ -2189,8 +2229,14 @@ public sealed partial class RpmCloudClient(
     /// with JsonContent.Create and a shape from <see cref="RpmCloudJson"/>. It is not handed over as an
     /// object. A published build is Native AOT, and an anonymous object has no metadata to serialize
     /// from.</param>
-    private async Task<T> SendAsync<T>(
-        HttpMethod method, string path, HttpContent? payload, CancellationToken ct)
+    private Task<T> SendAsync<T>(HttpMethod method, string path, HttpContent? payload, CancellationToken ct) =>
+        SendCoreAsync<T>(method, path, payload, readsRefusal: false, ct);
+
+    /// <param name="readsRefusal">Reads the <c>reason</c> of a 404 or 409 answer and throws
+    /// <see cref="CloudStreamRefusedException"/> for the stream route's reasons. Only the stream route
+    /// sends them.</param>
+    private async Task<T> SendCoreAsync<T>(
+        HttpMethod method, string path, HttpContent? payload, bool readsRefusal, CancellationToken ct)
     {
         var token = await accessTokenProvider(ct)
             ?? throw new InvalidOperationException("Not signed in.");
@@ -2201,6 +2247,10 @@ public sealed partial class RpmCloudClient(
 
         using var resp = await http.SendAsync(req, ct);
         ThrowIfRefused(resp);
+
+        if (readsRefusal && resp.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Conflict
+            && await StreamRefusalAsync(resp, ct) is { } reason)
+            throw new CloudStreamRefusedException(reason, resp.StatusCode);
 
         if (resp.StatusCode == HttpStatusCode.RequestEntityTooLarge)
         {
@@ -2218,6 +2268,64 @@ public sealed partial class RpmCloudClient(
         return await resp.Content.ReadFromJsonAsync(Answer<T>(), ct)
             ?? throw new InvalidOperationException($"Empty response from {path}.");
     }
+
+    // ── linked storage (Dropbox, OneDrive) ────────────────────────────
+
+    /// <summary>The person's linked storage accounts and what rpm holds from each.</summary>
+    public Task<LinkedSources> ListLinkedAsync(CancellationToken ct) =>
+        SendAsync<LinkedSources>(HttpMethod.Get, "cloud/linked", null, ct);
+
+    /// <summary>The folders in <paramref name="parentId"/>, or in the root of the drive when null.</summary>
+    public async Task<IReadOnlyList<DriveFolder>> LinkedFoldersAsync(string provider, string? parentId, CancellationToken ct) =>
+        (await SendAsync<DriveFoldersBody>(
+            HttpMethod.Get,
+            $"cloud/linked/{Uri.EscapeDataString(provider)}/folders" +
+            (parentId is null ? "" : "?parent=" + Uri.EscapeDataString(parentId)),
+            null, ct)).Folders ?? [];
+
+    /// <summary>Folders that hold music, for the picker to offer first. OneDrive can take ten seconds.</summary>
+    public async Task<IReadOnlyList<DriveFolder>> SuggestLinkedFoldersAsync(string provider, CancellationToken ct) =>
+        (await SendAsync<DriveFoldersBody>(
+            HttpMethod.Get, $"cloud/linked/{Uri.EscapeDataString(provider)}/suggest", null, ct)).Folders ?? [];
+
+    /// <summary>Replaces the folders rpm reads and starts a scan. The tracks of a folder no longer in the
+    /// list are removed from the library by that scan.</summary>
+    public Task SetLinkedFoldersAsync(string provider, IReadOnlyList<LinkedFolder> folders, CancellationToken ct) =>
+        SendAsync<object>(
+            HttpMethod.Put, $"cloud/linked/{Uri.EscapeDataString(provider)}/folders",
+            JsonContent.Create(new LinkedFoldersBody(folders), RpmCloudJson.Default.LinkedFoldersBody), ct);
+
+    /// <summary>How many of the account's tracks are under <paramref name="path"/>.</summary>
+    public async Task<int> LinkedFolderCountAsync(string provider, string path, CancellationToken ct) =>
+        (await SendAsync<FolderCountBody>(
+            HttpMethod.Get,
+            $"cloud/linked/{Uri.EscapeDataString(provider)}/folders/count?path={Uri.EscapeDataString(path)}",
+            null, ct)).Tracks;
+
+    /// <summary>Unlinks the account. Its tracks leave the library; the files stay at the provider.</summary>
+    public Task UnlinkStorageAsync(string provider, CancellationToken ct) =>
+        SendAsync<object>(HttpMethod.Delete, $"cloud/linked/{Uri.EscapeDataString(provider)}", null, ct);
+
+    /// <summary>Saves tag changes to a linked track. Returns the store's stamp for the row.</summary>
+    public async Task<long> PutLinkedEditsAsync(string rpmId, LinkedTrackEdits edits, CancellationToken ct) =>
+        (await SendAsync<StoredAtResponse>(
+            HttpMethod.Put, $"cloud/linked/edits/{Uri.EscapeDataString(rpmId)}",
+            JsonContent.Create(edits, RpmCloudJson.Default.LinkedTrackEdits), ct)).UpdatedAt;
+
+    /// <summary>Sets or takes off a track's favourite mark. The route for a linked track, whose
+    /// favourite <c>catalog/tags</c> does not take. Returns the store's stamp for the row.</summary>
+    public async Task<long> PutTrackMarkAsync(string rpmId, bool favorite, long favoritedAt, CancellationToken ct) =>
+        (await SendAsync<StoredAtResponse>(
+            HttpMethod.Put, $"cloud/track-mark/{Uri.EscapeDataString(rpmId)}",
+            JsonContent.Create(new TrackMarkBody(favorite, favoritedAt), RpmCloudJson.Default.TrackMarkBody), ct)).UpdatedAt;
+
+    private sealed record DriveFoldersBody([property: JsonPropertyName("folders")] IReadOnlyList<DriveFolder>? Folders);
+
+    private sealed record FolderCountBody([property: JsonPropertyName("tracks")] int Tracks);
+
+    private sealed record LinkedFoldersBody(IReadOnlyList<LinkedFolder> Folders);
+
+    private sealed record TrackMarkBody(bool Favorite, long FavoritedAt);
 
     // ── request shapes ────────────────────────────────────────────────
     //
@@ -2461,6 +2569,12 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(CloudPlaylist))]
     [JsonSerializable(typeof(PlaylistPutResponse))]
     [JsonSerializable(typeof(StoredAtResponse))]
+    [JsonSerializable(typeof(LinkedSources))]
+    [JsonSerializable(typeof(DriveFoldersBody))]
+    [JsonSerializable(typeof(FolderCountBody))]
+    [JsonSerializable(typeof(LinkedFoldersBody))]
+    [JsonSerializable(typeof(LinkedTrackEdits))]
+    [JsonSerializable(typeof(TrackMarkBody))]
     private sealed partial class RpmCloudJson : JsonSerializerContext;
 
     // ── wire shapes (mirrors RPM.Lambda.Api/Models/CloudContracts.cs) ──
@@ -2487,7 +2601,9 @@ public sealed partial class RpmCloudClient(
         [property: JsonPropertyName("url")] string Url,
         /// <summary>The rate actually being served, or 0 for the original. This is not always the rate
         /// that was asked for. See the stream endpoint.</summary>
-        [property: JsonPropertyName("kilobits")] int Kilobits = 0);
+        [property: JsonPropertyName("kilobits")] int Kilobits = 0,
+        /// <summary>How long the address may be used, in seconds; 0 when the API does not say.</summary>
+        [property: JsonPropertyName("expiresInSeconds")] int ExpiresInSeconds = 0);
 
     private sealed record CloudListResponse(
         [property: JsonPropertyName("files")] IReadOnlyList<CloudTrack> Files,

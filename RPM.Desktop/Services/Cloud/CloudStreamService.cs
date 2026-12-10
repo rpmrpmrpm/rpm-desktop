@@ -82,7 +82,7 @@ public sealed class CloudStreamService
 
         try
         {
-            var (url, _) = await _cloud.GetStreamAsync(CloudShelf.Own, rpmId, AudioLadder.Original, ct);
+            var url = (await _cloud.GetStreamAsync(CloudShelf.Own, rpmId, AudioLadder.Original, ct)).Url;
 
             lock (_gate)
             {
