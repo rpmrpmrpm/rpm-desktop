@@ -114,40 +114,60 @@ public class CloudSpaceTests
     [Fact]
     public void ShouldRestoreAll_on_unlimited()
         => Assert.True(CloudFullPolicy.ShouldRestoreAll(
-            pausedByFull: true, new CloudSpace(300 * Gb, 0, Unlimited: true), allMusicBytes: 400 * Gb, CloudSyncMode.Selected));
+            pausedByFull: true, new CloudSpace(300 * Gb, 0, Unlimited: true), toUploadBytes: 400 * Gb, CloudSyncMode.Selected));
 
     [Fact]
-    public void ShouldRestoreAll_when_the_library_fits_the_new_ceiling()
-        // A move from 100 GB to 250 GB with a 200 GB library: all of it fits now, so all of it goes up.
+    public void ShouldRestoreAll_when_what_is_left_to_upload_fits_the_free_room()
+        // A move from 100 GB to 250 GB with a 200 GB library, 90 GB of it in the cloud: the 110 GB left fits.
         => Assert.True(CloudFullPolicy.ShouldRestoreAll(
-            pausedByFull: true, new CloudSpace(90 * Gb, 250 * Gb), allMusicBytes: 200 * Gb, CloudSyncMode.Selected));
+            pausedByFull: true, new CloudSpace(90 * Gb, 250 * Gb), toUploadBytes: 110 * Gb, CloudSyncMode.Selected));
 
     [Fact]
-    public void No_restore_when_the_library_still_does_not_fit()
+    public void No_restore_when_what_is_left_does_not_fit()
     {
-        // Room freed by removing a record, or a ceiling raised too little: the whole library would run
-        // into the same limit again.
+        // The ceiling was raised too little: "all my music" would run into the limit again.
         Assert.False(CloudFullPolicy.ShouldRestoreAll(
-            pausedByFull: true, new CloudSpace(90 * Gb, 100 * Gb), allMusicBytes: 120 * Gb, CloudSyncMode.Selected));
+            pausedByFull: true, new CloudSpace(90 * Gb, 100 * Gb), toUploadBytes: 30 * Gb, CloudSyncMode.Selected));
         Assert.False(CloudFullPolicy.ShouldRestoreAll(
-            pausedByFull: true, new CloudSpace(90 * Gb, 250 * Gb), allMusicBytes: 250 * Gb + 1, CloudSyncMode.Selected));
+            pausedByFull: true, new CloudSpace(90 * Gb, 250 * Gb), toUploadBytes: 160 * Gb + 1, CloudSyncMode.Selected));
+    }
+
+    [Fact]
+    public void No_restore_while_the_store_is_full_even_when_this_library_is_small()
+    {
+        // The cloud holds music uploaded from the web app or another computer. This computer's library is
+        // small and all of it is in the cloud, but the store is full: putting "all my music" back would fill
+        // it again at once, drop back to the chosen tracks, and restore again on the next quota answer.
+        Assert.False(CloudFullPolicy.ShouldRestoreAll(
+            pausedByFull: true, new CloudSpace(26 * Gb, 25 * Gb), toUploadBytes: 0, CloudSyncMode.Selected));
+        Assert.False(CloudFullPolicy.ShouldRestoreAll(
+            pausedByFull: true, new CloudSpace(25 * Gb, 25 * Gb), toUploadBytes: 0, CloudSyncMode.Selected));
+    }
+
+    [Fact]
+    public void No_restore_while_the_library_is_not_open_unless_the_room_is_unlimited()
+    {
+        Assert.False(CloudFullPolicy.ShouldRestoreAll(
+            pausedByFull: true, new CloudSpace(1 * Gb, 250 * Gb), toUploadBytes: null, CloudSyncMode.Selected));
+        Assert.True(CloudFullPolicy.ShouldRestoreAll(
+            pausedByFull: true, new CloudSpace(1 * Gb, 0, Unlimited: true), toUploadBytes: null, CloudSyncMode.Selected));
     }
 
     [Fact]
     public void No_restore_when_space_is_unknown()
         => Assert.False(CloudFullPolicy.ShouldRestoreAll(
-            pausedByFull: true, new CloudSpace(0, 0), allMusicBytes: 1 * Gb, CloudSyncMode.Selected));
+            pausedByFull: true, new CloudSpace(0, 0), toUploadBytes: 1 * Gb, CloudSyncMode.Selected));
 
     [Fact]
     public void No_restore_over_a_mode_the_user_chose()
     {
         // The user turned syncing off after the fall-back. More storage does not turn it back on.
         Assert.False(CloudFullPolicy.ShouldRestoreAll(
-            pausedByFull: true, new CloudSpace(0, 0, Unlimited: true), allMusicBytes: 1 * Gb, CloudSyncMode.None));
+            pausedByFull: true, new CloudSpace(0, 0, Unlimited: true), toUploadBytes: 1 * Gb, CloudSyncMode.None));
 
         // And nothing to restore when the fall-back never happened.
         Assert.False(CloudFullPolicy.ShouldRestoreAll(
-            pausedByFull: false, new CloudSpace(0, 0, Unlimited: true), allMusicBytes: 1 * Gb, CloudSyncMode.Selected));
+            pausedByFull: false, new CloudSpace(0, 0, Unlimited: true), toUploadBytes: 1 * Gb, CloudSyncMode.Selected));
     }
 
     // ── how often the user is told ──

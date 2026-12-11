@@ -915,8 +915,8 @@ public sealed partial class CloudSyncService : IDisposable
     }
 
     /// <summary>
-    /// Puts "all my music" back once the whole library fits: on unlimited room, or under a higher ceiling
-    /// that holds every track. See <see cref="CloudFullPolicy.ShouldRestoreAll"/>.
+    /// Puts "all my music" back once it fits: the store is not full, and what it still has to upload fits in
+    /// the free room, or the room is unlimited. See <see cref="CloudFullPolicy.ShouldRestoreAll"/>.
     ///
     /// <para>Only over the mode that the drop left behind. A mode the user has chosen since then is theirs,
     /// so it is not restored over. Tracks the user picked resume on their own once they fit, because that is
@@ -927,8 +927,8 @@ public sealed partial class CloudSyncService : IDisposable
         // Nothing was paused, so there is no library to count.
         if (!_settings.SyncAllPausedByFull) return;
 
-        long? library = _library.IsOpen ? _library.Db.AllMusicBytes() : null;
-        if (!CloudFullPolicy.ShouldRestoreAll(_settings.SyncAllPausedByFull, _status.Space, library, _settings.CloudMode))
+        long? toUpload = _library.IsOpen ? _library.Db.AllMusicBytesToUpload() : null;
+        if (!CloudFullPolicy.ShouldRestoreAll(_settings.SyncAllPausedByFull, _status.Space, toUpload, _settings.CloudMode))
             return;
 
         _log.LogInformation("[Cloud] All music fits in the cloud storage now: putting all music back on");

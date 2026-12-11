@@ -4050,21 +4050,22 @@ public sealed partial class LibraryDatabase : IDisposable
     }
 
     /// <summary>
-    /// Bytes the cloud would hold if "all my music" were on: every track that mode uploads, at the size
-    /// the cloud charges for it. That is the canonical blob where its size is known, and the file size
-    /// where it is not, which is a little more. Linked twins are left out, as <see cref="QueueForUpload"/>
-    /// leaves them out.
+    /// Bytes "all my music" still has to upload: every track that mode uploads and that is not in the cloud
+    /// yet, at the size the cloud charges for it. That is the canonical blob where its size is known, and the
+    /// file size where it is not, which is a little more. Tracks in the cloud are already counted in the
+    /// space used. Linked twins are left out, as <see cref="QueueForUpload"/> leaves them out.
     /// </summary>
-    public long AllMusicBytes()
+    public long AllMusicBytesToUpload()
     {
         using (ReadLock.Take())
         {
             using var cmd = Reader.CreateCommand();
             cmd.CommandText =
-                """
+                $"""
                 SELECT COALESCE(SUM(CASE WHEN canonical_size_bytes > 0 THEN canonical_size_bytes ELSE size_bytes END), 0)
                 FROM tracks
                 WHERE cloud_linked_twin = 0
+                  AND cloud_state NOT IN ({(int)CloudState.Synced}, {(int)CloudState.CloudOnly})
                 """;
             return Convert.ToInt64(cmd.ExecuteScalar());
         }

@@ -196,17 +196,17 @@ public class LibraryDatabaseCloudTests : IDisposable
     }
 
     [Fact]
-    public void All_music_bytes_counts_every_track_at_the_size_the_cloud_charges()
+    public void All_music_bytes_to_upload_counts_every_track_not_in_the_cloud_yet()
     {
         var a = Add("a.mp3");
         Add("b.mp3");
         var c = Add("c.mp3");
         var d = Add("d.mp3");
 
-        // Every track at its file size while nothing is known about its canonical blob.
-        Assert.Equal(20_000_000, _db.AllMusicBytes());
+        // Every track at its file size while nothing is in the cloud.
+        Assert.Equal(20_000_000, _db.AllMusicBytesToUpload());
 
-        // The canonical blob where it is known, whether the track is in the cloud or only on it.
+        // A track in the cloud, or only in the cloud, is already counted in the space used.
         _db.SeedSynced(a.Id, "h1", 4_800_000, 1);
         _db.SeedSynced(c.Id, "h3", 4_900_000, 1);
         _db.MarkOffloaded(c.Id);
@@ -224,8 +224,8 @@ public class LibraryDatabaseCloudTests : IDisposable
             cmd.ExecuteNonQuery();
         }
 
-        // a and c at their canonical size, b at its file size, d not at all.
-        Assert.Equal(4_800_000 + 5_000_000 + 4_900_000, _db.AllMusicBytes());
+        // Only b is left to upload; a and c are in the cloud, and d is never uploaded.
+        Assert.Equal(5_000_000, _db.AllMusicBytesToUpload());
     }
 
     /// <summary>
