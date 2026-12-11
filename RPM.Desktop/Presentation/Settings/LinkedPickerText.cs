@@ -19,6 +19,51 @@ public abstract record TallyState
     public sealed record Counted(FolderTally Tally) : TallyState;
 }
 
+/// <summary>The read of one folder in the folder picker.</summary>
+public abstract record FolderRead
+{
+    private FolderRead() { }
+
+    public sealed record Reading : FolderRead;
+
+    public sealed record Failed : FolderRead;
+
+    public sealed record Done(DriveContents Contents) : FolderRead;
+}
+
+/// <summary>
+/// The reads of the folders in the folder picker, by key. A read is started only through
+/// <see cref="Start"/>, which refuses a folder that is being read or was read: two Try again buttons for one
+/// folder start one read, and a later failure can never replace a good read.
+/// </summary>
+public sealed class FolderReads
+{
+    private readonly Dictionary<string, FolderRead> _reads = [];
+
+    /// <summary>The read of <paramref name="key"/>, or null when it was never started.</summary>
+    public FolderRead? this[string key] => _reads.GetValueOrDefault(key);
+
+    public IEnumerable<FolderRead> All => _reads.Values;
+
+    /// <summary>Marks the read of <paramref name="key"/> as running. False when it is running or done, and
+    /// then the caller does not read.</summary>
+    public bool Start(string key)
+    {
+        if (_reads.GetValueOrDefault(key) is FolderRead.Reading or FolderRead.Done)
+            return false;
+        _reads[key] = new FolderRead.Reading();
+        return true;
+    }
+
+    /// <summary>Keeps the answer of a read that <see cref="Start"/> started.</summary>
+    public void Finish(string key, FolderRead read)
+    {
+        if (read is FolderRead.Reading)
+            throw new ArgumentException("A finished read is done or failed.", nameof(read));
+        _reads[key] = read;
+    }
+}
+
 /// <summary>What the foot of the folder picker says about the ticked folders.</summary>
 public abstract record PickerTotal
 {
@@ -107,14 +152,17 @@ public static class LinkedPickerText
     }
 
     /// <summary>
-    /// The folder the right pane shows: the one the person chose, else the first ticked folder, else the
-    /// first suggested one. Null is the root of the drive. It is worked out each time from what is known, so
-    /// it does not matter which read arrives first.
+    /// The folder the right pane shows: the one the person chose, else the first folder saved for the
+    /// account, else the first suggested one. Null is the root of the drive. It is worked out each time from
+    /// what is known, so it does not matter which read arrives first. It takes the saved folders from the
+    /// account, which do not change while the window is open, and not the ticks: ticking a folder in the pane
+    /// must not move the pane into it.
     /// </summary>
-    public static DriveFolder? Chosen(DriveFolder? picked, IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<DriveFolder>? suggested)
+    public static DriveFolder? Chosen(DriveFolder? picked, LinkedSourceEntry account, IReadOnlyList<DriveFolder>? suggested)
     {
         if (picked is not null) return picked;
-        if (ticked.Count > 0) return new DriveFolder(ticked[0].Id, ticked[0].Path, NameOf(ticked[0].Path));
+        var saved = account.Folders;
+        if (saved.Count > 0) return new DriveFolder(saved[0].Id, saved[0].Path, NameOf(saved[0].Path));
         return suggested is { Count: > 0 } ? suggested[0] : null;
     }
 

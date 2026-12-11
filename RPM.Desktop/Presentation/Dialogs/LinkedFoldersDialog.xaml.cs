@@ -75,7 +75,11 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     private readonly CancellationTokenSource _stop = new();
 
     /// <summary>Each folder read so far, or being read, by its id. The root is under <see cref="Root"/>.</summary>
-    private readonly Dictionary<string, FolderRead> _reads = [];
+    private readonly FolderReads _reads = new();
+
+    /// <summary>A few counts at a time: up to <see cref="LinkedFolderChoice.MaxFolders"/> at once would make
+    /// the provider refuse some of them. The others show as counting until their turn.</summary>
+    private readonly SemaphoreSlim _counting = new(4);
 
     /// <summary>The count of each folder that was ticked. A count is kept when the folder is unticked, so
     /// ticking it again does not count again.</summary>
@@ -231,6 +235,8 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             Scope.Said("linked", $"the suggested {_entry.Provider} folders could not be read: {ex.Message}");
             _suggestFailed = true;
         }
+        if (_stop.IsCancellationRequested)
+            return;
         RenderShortlist();
         Refresh();
     }
@@ -238,13 +244,14 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     private Task ReadRootAsync() => ReadAsync(Root);
 
     /// <summary>
-    /// Reads what is in the folder <paramref name="key"/>, or in the root for <see cref="Root"/>. The read is
-    /// marked as running before the first wait, so a <see cref="Refresh"/> that follows does not start it a
-    /// second time.
+    /// Reads what is in the folder <paramref name="key"/>, or in the root for <see cref="Root"/>, unless it is
+    /// being read or was read (<see cref="FolderReads.Start"/>). The read is marked as running before the first
+    /// wait, so a <see cref="Refresh"/> that follows does not start it a second time.
     /// </summary>
     private async Task ReadAsync(string key)
     {
-        _reads[key] = new FolderRead.Reading();
+        if (!_reads.Start(key))
+            return;
         FolderRead read;
         try
         {
@@ -260,7 +267,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             read = new FolderRead.Failed();
         }
 
-        _reads[key] = read;
+        _reads.Finish(key, read);
         if (read is FolderRead.Done done)
         {
             _openFailed.Remove(key);
@@ -280,7 +287,15 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         TallyState tally;
         try
         {
-            tally = new TallyState.Counted(await _service.TallyAsync(_entry.Provider, folder, _stop.Token));
+            await _counting.WaitAsync(_stop.Token);
+            try
+            {
+                tally = new TallyState.Counted(await _service.TallyAsync(_entry.Provider, folder, _stop.Token));
+            }
+            finally
+            {
+                _counting.Release();
+            }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)
         {
@@ -299,7 +314,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// first time it is asked for.</summary>
     private ImageSource? CoverOf(string key)
     {
-        if (_reads.GetValueOrDefault(key) is not FolderRead.Done { Contents.Cover: { } address })
+        if (_reads[key] is not FolderRead.Done { Contents.Cover: { } address })
             return null;
         if (_covers.TryGetValue(key, out var cover))
             return cover;
@@ -337,7 +352,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         _picked = folder;
         _open.Add(folder.Id);
         _openFailed.Remove(folder.Id);
-        foreach (var read in _reads.Values)
+        foreach (var read in _reads.All)
             if (read is FolderRead.Done done)
                 RevealPicked(done.Contents.Folders);
         Refresh();
@@ -363,8 +378,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         }
         _openFailed.Remove(folder.Id);
         _open.Add(folder.Id);
-        if (_reads.GetValueOrDefault(folder.Id) is null or FolderRead.Failed)
-            _ = ReadAsync(folder.Id);
+        _ = ReadAsync(folder.Id);
         Refresh();
     }
 
@@ -374,7 +388,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     {
         if (_suggestFailed)
             _ = LoadSuggestedAsync();
-        if (_reads.GetValueOrDefault(Root) is FolderRead.Failed)
+        if (_reads[Root] is FolderRead.Failed)
             _ = ReadRootAsync();
         foreach (var id in _openFailed.ToList())
         {
@@ -460,14 +474,19 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// </summary>
     private void Refresh()
     {
+        // An answer that was waiting on the dispatcher when the window closed draws nothing and starts
+        // nothing, such as the moving bar, which would then run with nobody to stop it.
+        if (_stop.IsCancellationRequested)
+            return;
+
         var ticked = _choice.Ticked;
-        var chosen = LinkedPickerText.Chosen(_picked, ticked, _suggested);
+        var chosen = LinkedPickerText.Chosen(_picked, _entry, _suggested);
         _chosenKey = chosen?.Id ?? Root;
 
-        if (!_reads.ContainsKey(_chosenKey))
+        if (_reads[_chosenKey] is null)
             _ = ReadAsync(_chosenKey);
         foreach (var id in _open.ToList())
-            if (!_reads.ContainsKey(id))
+            if (_reads[id] is null)
                 _ = ReadAsync(id);
         foreach (var folder in ticked.ToList())
             if (!_tallies.ContainsKey(folder.Id))
@@ -485,7 +504,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// something to show.</summary>
     private void ShowReads()
     {
-        var rootFailed = _reads.GetValueOrDefault(Root) is FolderRead.Failed;
+        var rootFailed = _reads[Root] is FolderRead.Failed;
         var failedReads = (_suggestFailed ? 1 : 0) + (rootFailed ? 1 : 0) + _openFailed.Count;
         var view = LinkedFoldersView.For(failedReads, _suggestFailed, rootFailed, _suggested, _shortlistRows.Count);
         ReadFailedPanel.Visibility = Shown(view.Failed);
@@ -534,7 +553,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         var seen = new HashSet<string>();
         void Add(string key, int depth)
         {
-            if (_reads.GetValueOrDefault(key) is not FolderRead.Done { Contents: var contents })
+            if (_reads[key] is not FolderRead.Done { Contents: var contents })
                 return;
             foreach (var folder in contents.Folders)
             {
@@ -619,7 +638,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
 
         if (row.Opener is { } opener && row.Arrow is { } arrow)
         {
-            var read = _reads.GetValueOrDefault(id);
+            var read = _reads[id];
             var empty = read is FolderRead.Done { Contents.Folders.Count: 0 };
             var open = _open.Contains(id);
             opener.Opacity = empty ? 0 : 1;
@@ -644,7 +663,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     private void ShowPane(DriveFolder? chosen)
     {
         var key = _chosenKey;
-        var read = _reads.GetValueOrDefault(key);
+        var read = _reads[key];
         var contents = (read as FolderRead.Done)?.Contents;
         var parent = ParentName(chosen);
 
@@ -1231,18 +1250,6 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     private static string PathLabel(string path) => string.Join(" / ", path.Trim('/').Split('/'));
 
     private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>The read of one folder.</summary>
-    private abstract record FolderRead
-    {
-        private FolderRead() { }
-
-        public sealed record Reading : FolderRead;
-
-        public sealed record Failed : FolderRead;
-
-        public sealed record Done(DriveContents Contents) : FolderRead;
-    }
 
     /// <summary>A row with a box for <see cref="Folder"/>, and the parts of it that
     /// <see cref="Paint"/> draws from what is known.</summary>

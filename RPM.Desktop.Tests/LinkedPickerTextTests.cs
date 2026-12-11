@@ -84,18 +84,41 @@ public class LinkedPickerTextTests
         Assert.Equal(Sentence.Of("Unit_GB", Number(1.23, "0.##")), LinkedPickerText.Bytes((long)(1.234 * 1024 * 1024 * 1024)));
     }
 
+    private static LinkedSourceEntry Saved(params LinkedFolder[] folders) =>
+        new("onedrive", "linked", null, false, folders, 0, 0, false, 0, null);
+
+    /// <summary>The fallback is the folders saved when the window opened, not the ticks: ticking a folder in
+    /// the pane must not move the pane into it.</summary>
     [Fact]
-    public void The_right_pane_shows_the_chosen_folder_else_the_first_ticked_else_the_first_suggested_else_the_root()
+    public void The_right_pane_shows_the_chosen_folder_else_the_first_saved_else_the_first_suggested_else_the_root()
     {
         var picked = new DriveFolder("p", "/Photos", "Photos");
         DriveFolder[] suggested = [new("s1", "/Vinyl rips", "Vinyl rips")];
-        LinkedFolder[] ticked = [new("t1", "/Music/OutKast")];
+        var saved = Saved(new LinkedFolder("t1", "/Music/OutKast"));
 
-        Assert.Equal(picked, LinkedPickerText.Chosen(picked, ticked, suggested));
-        Assert.Equal(new DriveFolder("t1", "/Music/OutKast", "OutKast"), LinkedPickerText.Chosen(null, ticked, suggested));
-        Assert.Equal(suggested[0], LinkedPickerText.Chosen(null, [], suggested));
-        Assert.Null(LinkedPickerText.Chosen(null, [], null));
-        Assert.Null(LinkedPickerText.Chosen(null, [], []));
+        Assert.Equal(picked, LinkedPickerText.Chosen(picked, saved, suggested));
+        Assert.Equal(new DriveFolder("t1", "/Music/OutKast", "OutKast"), LinkedPickerText.Chosen(null, saved, suggested));
+        Assert.Equal(suggested[0], LinkedPickerText.Chosen(null, Saved(), suggested));
+        Assert.Null(LinkedPickerText.Chosen(null, Saved(), null));
+        Assert.Null(LinkedPickerText.Chosen(null, Saved(), []));
+    }
+
+    [Fact]
+    public void A_folder_is_read_once_at_a_time_and_a_good_read_is_kept()
+    {
+        var reads = new FolderReads();
+        var contents = new DriveContents([], [], null);
+
+        Assert.True(reads.Start("a"));
+        Assert.IsType<FolderRead.Reading>(reads["a"]);
+        Assert.False(reads.Start("a"));
+
+        reads.Finish("a", new FolderRead.Failed());
+        Assert.True(reads.Start("a"));
+        reads.Finish("a", new FolderRead.Done(contents));
+        Assert.False(reads.Start("a"));
+        Assert.Equal(new FolderRead.Done(contents), reads["a"]);
+        Assert.Null(reads["b"]);
     }
 
     private static DriveContents Contents(int folders, params (string Format, long Size)[] files) => new(
