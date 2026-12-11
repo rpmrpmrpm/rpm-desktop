@@ -344,4 +344,60 @@ public class LinkedMirrorTests : IDisposable
         Assert.Equal(["a", "c"], twins.LinkedIds.Order(StringComparer.Ordinal));
         Assert.Equal(["Artist/Album/01 x.flac", "Loose.flac"], twins.LocalPaths.Order(StringComparer.Ordinal));
     }
+
+    // ── where a linked row is filed ──
+
+    /// <summary>The desktop's wall reads a folder as an album. A folder the person filed can hold tracks of
+    /// many records, so each record is filed in a folder of its own under it.</summary>
+    [Fact]
+    public void Linked_tracks_of_several_records_in_one_folder_are_filed_one_folder_per_record()
+    {
+        _db.MirrorCloudLibrary([
+            Linked("a", "User Tracks/Rosa Parks.mp3", artist: "OutKast", album: "Aquemini"),
+            Linked("b", "User Tracks/Juicy.mp3", artist: "The Notorious B.I.G.", album: "Ready to Die"),
+            Linked("c", "User Tracks/Jump Around.mp3", artist: "", album: ""),
+        ]);
+
+        Assert.Equal(
+            ["User Tracks/Aquemini/Rosa Parks.mp3", "User Tracks/Jump Around.mp3", "User Tracks/Ready to Die/Juicy.mp3"],
+            Shown());
+        Assert.Equal("User Tracks/Aquemini", Row("User Tracks/Aquemini/Rosa Parks.mp3").Folder);
+    }
+
+    [Fact]
+    public void A_linked_row_moves_to_its_record_s_folder_when_it_gets_an_album_and_keeps_its_row()
+    {
+        AdoptAt("a", "User Tracks/Rosa Parks.mp3");
+        var before = Row("User Tracks/Rosa Parks.mp3");
+
+        _db.MirrorCloudLibrary([Linked("a", "User Tracks/Rosa Parks.mp3", artist: "OutKast", album: "Aquemini")]);
+
+        var after = Row("User Tracks/Aquemini/Rosa Parks.mp3");
+        Assert.Equal(before.Id, after.Id);
+        Assert.Equal(["User Tracks/Aquemini/Rosa Parks.mp3"], Shown());
+    }
+
+    /// <summary>A loose track filed under its album's folder can land on the path of a file that is already in a
+    /// folder of that name. One path is one row, so the earlier row keeps it on every pass, and the two do not
+    /// take turns.</summary>
+    [Fact]
+    public void A_loose_linked_track_filed_onto_a_path_already_taken_leaves_the_earlier_row_there()
+    {
+        var inFolder = Linked("early", "User Tracks/Aquemini/Rosa Parks.mp3", artist: "OutKast", album: "Aquemini") with { AddedAt = 100 };
+        var loose = Linked("late", "User Tracks/Rosa Parks.mp3", artist: "OutKast", album: "Aquemini") with { AddedAt = 200 };
+
+        _db.MirrorCloudLibrary([loose, inFolder]);
+        Assert.Equal("early", Row("User Tracks/Aquemini/Rosa Parks.mp3").RpmId);
+
+        _db.MirrorCloudLibrary([inFolder, loose]);
+        Assert.Equal("early", Row("User Tracks/Aquemini/Rosa Parks.mp3").RpmId);
+        Assert.Equal(["User Tracks/Aquemini/Rosa Parks.mp3"], Shown());
+    }
+
+    // A row with no album name, which is filed at the provider's own path.
+    private void AdoptAt(string rpmId, string relativePath)
+    {
+        _db.MirrorCloudLibrary([Linked(rpmId, relativePath, artist: "OutKast", album: "")]);
+        Assert.Equal(1, _db.CountAdopted());
+    }
 }

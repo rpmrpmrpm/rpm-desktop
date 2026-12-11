@@ -35,13 +35,20 @@ namespace RPM.Core.Cloud;
 /// removed, which is the rule the desktop uses when it has only tags
 /// (<see cref="Library.LibraryDatabase.FindAlbumFolder"/>).
 /// </para>
+///
+/// <para>
+/// A linked row (a file in the person's own storage) is placed by <see cref="LinkedPathFor"/> first,
+/// because rpm did not file that folder and it can hold tracks of many records.
+/// </para>
 /// </summary>
 public static class CloudAlbumGrouping
 {
     /// <summary>The album a cloud row belongs to, as a key that rows can be grouped on. Opaque: it is an
     /// identity to compare, not a name to show.</summary>
     public static string KeyFor(CloudTrack track)
-        => KeyFor(track.RelativePath, track.Tags?.AlbumArtist, track.Artist, track.Album);
+        => KeyFor(
+            track.IsLinked ? LinkedPathFor(track.RelativePath, track.Album) : track.RelativePath,
+            track.Tags?.AlbumArtist, track.Artist, track.Album);
 
     /// <inheritdoc cref="KeyFor(CloudTrack)"/>
     public static string KeyFor(string? relativePath, string? albumArtist, string? artist, string? album)
@@ -58,6 +65,49 @@ public static class CloudAlbumGrouping
 
         return $"tags:{Norm(owner)}|{Norm(name)}";
     }
+
+    /// <summary>
+    /// The path a linked row is filed under: its path in the person's storage, with a folder named after
+    /// its album in front of the file name.
+    ///
+    /// <para>
+    /// The folder rule above holds for the library rpm files itself. A folder in the person's Dropbox or
+    /// OneDrive is filed by the person and can hold loose tracks of many records. Each record gets a
+    /// folder of its own under it, so it is its own album on every wall. Nothing is added when the
+    /// folder already has the album's name (Artist/Album filing), or when the track has no album name:
+    /// those tracks stay in the folder, and the folder is their album.
+    /// </para>
+    ///
+    /// <para>
+    /// The album name loses its disc decoration, so the discs of a set are one album. The added name is
+    /// cleaned as every path segment is (<see cref="Import.PathSanitizer.SanitizeSegment"/>). The web
+    /// app has the same rule (<c>linkedPathOf</c>): change both. Null when the row has no path.
+    /// </para>
+    /// </summary>
+    public static string? LinkedPathFor(string? relativePath, string? album)
+    {
+        if (string.IsNullOrWhiteSpace(relativePath))
+            return null;
+
+        var path = relativePath.Trim().Replace('\\', '/').TrimStart('/');
+        if (string.IsNullOrWhiteSpace(album))
+            return path;
+
+        var name = AlbumResolver.NormalizeAlbum(album);
+        var segment = Import.PathSanitizer.SanitizeSegment(name, fallback: "");
+        if (segment.Length == 0)
+            return path;
+
+        var cut = path.LastIndexOf('/');
+        var folder = cut < 0 ? "" : path[..cut];
+        if (Segment(folder, fromEnd: 0) is { } last
+            && (Same(last, album) || Same(last, name) || Same(last, segment)))
+            return path;
+
+        return (folder.Length == 0 ? "" : folder + "/") + segment + "/" + path[(cut + 1)..];
+    }
+
+    private static bool Same(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The library folder a row sits in: everything before the file name, separated by '/'. It is the

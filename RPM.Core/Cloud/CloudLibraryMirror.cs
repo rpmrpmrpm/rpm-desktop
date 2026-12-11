@@ -123,7 +123,8 @@ public static class CloudLibraryMirror
 
     /// <summary>
     /// The library path an adopted row takes: the one the catalogue carries, or a path built from its
-    /// tags when it carries none.
+    /// tags when it carries none. A linked row takes its path with a folder for its album added when its
+    /// folder holds more than its record (<see cref="CloudAlbumGrouping.LinkedPathFor"/>).
     ///
     /// <para>The field is optional on the wire, so a row can have no path. It must still land somewhere
     /// definite, or it would be adopted again under a new name on every pass. Artist/Album/track is the
@@ -134,7 +135,10 @@ public static class CloudLibraryMirror
     {
         ArgumentNullException.ThrowIfNull(track);
 
-        if (Normalize(track.RelativePath) is { Length: > 0 } stored)
+        var placed = track.IsLinked
+            ? CloudAlbumGrouping.LinkedPathFor(track.RelativePath, track.Album)
+            : Normalize(track.RelativePath);
+        if (placed is { Length: > 0 } stored)
             return stored;
 
         var artist = PathSanitizer.SanitizeSegment(
@@ -339,7 +343,9 @@ public static class CloudLibraryMirror
 
         foreach (var track in linked)
         {
-            if (Twin(PathFor(track)) is not { } hit)
+            // The path in the person's storage, not the one the row is filed under here, which can have a
+            // folder for its album added (PathFor). A twin is the same file filed the same way.
+            if (Twin(Normalize(track.RelativePath) ?? PathFor(track)) is not { } hit)
                 continue;
 
             ids.Add(track.RpmId);

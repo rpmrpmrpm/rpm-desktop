@@ -216,4 +216,100 @@ public class CloudAlbumGroupingTests
 
         Assert.Single(AlbumTracklist.ByDisc(tracks, CloudAlbumGrouping.DiscOf, CloudAlbumGrouping.TrackOf));
     }
+
+    // ── linked storage: folders the person filed, not rpm ──
+
+    private static CloudTrack L(string path, string? album, string? artist = "Someone", string? albumArtist = null)
+        => new(
+            RpmId: path,
+            Sha256: "",
+            RelativePath: path,
+            OriginalSize: 1,
+            Title: Path.GetFileNameWithoutExtension(path),
+            Artist: artist,
+            Album: album,
+            AddedAt: 0,
+            Tags: new CloudTrackTags(AlbumArtist: albumArtist),
+            Source: "linked",
+            Provider: "onedrive");
+
+    /// <summary>A folder in the person's own storage can hold loose tracks from many records. Each
+    /// record is its own album there; the tracks with no album name stay together under the folder.</summary>
+    [Fact]
+    public void A_linked_folder_of_loose_tracks_is_one_album_per_record()
+    {
+        var albums = Group([
+            L("User Tracks/Rosa Parks.mp3", "Aquemini", "OutKast"),
+            L("User Tracks/Juicy.mp3", "Ready to Die", "The Notorious B.I.G."),
+            L("User Tracks/Doo Wop (That Thing).mp3", "The Miseducation of Lauryn Hill", "Lauryn Hill"),
+            L("User Tracks/Jump Around.mp3", album: null, artist: null),
+            L("User Tracks/Scenario.mp3", album: "  ", artist: null),
+        ]).Select(g => g.Select(t => t.Title).Order(StringComparer.Ordinal).ToArray()).ToList();
+
+        Assert.Equal(4, albums.Count);
+        Assert.Contains(albums, a => a.SequenceEqual(["Jump Around", "Scenario"]));
+    }
+
+    /// <summary>One album name with a different artist on every track. Loose tracks of it in the folder
+    /// above are filed under the album's own name, which is the folder the others are in.</summary>
+    [Fact]
+    public void A_linked_compilation_is_one_album()
+    {
+        Assert.Single(Group([
+            L("Mixes/Now 22/01 Rhythm Is a Dancer.flac", "Now 22", "Snap!", "Various Artists"),
+            L("Mixes/Now 22/02 Ebeneezer Goode.flac", "Now 22", "The Shamen", "Various Artists"),
+            L("Mixes/03 Sleeping Satellite.flac", "Now 22", "Tasmin Archer"),
+            L("Mixes/04 Would I Lie to You.flac", "Now 22", "Charles & Eddie"),
+        ]));
+    }
+
+    [Fact]
+    public void A_linked_set_with_the_disc_in_its_album_name_is_one_album()
+    {
+        Assert.Single(Group([
+            L("Stuff/1-01 Intro.flac", "Record (Disc 1)"),
+            L("Stuff/2-01 Outro.flac", "Record (Disc 2)"),
+        ]));
+    }
+
+    [Fact]
+    public void A_linked_folder_that_names_its_album_is_one_album_with_its_untagged_tracks()
+    {
+        Assert.Single(Group([
+            L("Music/OutKast/Aquemini/01 Hold On.mp3", "Aquemini"),
+            L("Music/OutKast/Aquemini/02 Return of the G.mp3", "aquemini"),
+            L("Music/OutKast/Aquemini/03 Rosa Parks.mp3", album: null),
+        ]));
+    }
+
+    /// <summary>rpm filed its own library as Artist/Album/track, so there the folder alone is the album,
+    /// whatever the tags say.</summary>
+    [Fact]
+    public void Tracks_of_rpm_s_own_library_still_group_by_folder_alone()
+    {
+        Assert.Single(Group([
+            T("Band/Record/01 One.flac", album: "Record"),
+            T("Band/Record/02 Two.flac", album: "Record (Bonus)"),
+        ]));
+    }
+
+    [Theory]
+    [InlineData("User Tracks/Rosa Parks.mp3", "Aquemini", "User Tracks/Aquemini/Rosa Parks.mp3")]
+    [InlineData("Music/OutKast/Aquemini/03 Rosa Parks.mp3", "Aquemini", "Music/OutKast/Aquemini/03 Rosa Parks.mp3")]
+    [InlineData("Music/OutKast/AQUEMINI/03 Rosa Parks.mp3", "Aquemini", "Music/OutKast/AQUEMINI/03 Rosa Parks.mp3")]
+    [InlineData("User Tracks/Jump Around.mp3", null, "User Tracks/Jump Around.mp3")]
+    [InlineData("User Tracks/Jump Around.mp3", " ", "User Tracks/Jump Around.mp3")]
+    [InlineData("Stuff/2-01 Outro.flac", "Record (Disc 2)", "Stuff/Record/2-01 Outro.flac")]
+    [InlineData("Record (Disc 2)/2-01 Outro.flac", "Record (Disc 2)", "Record (Disc 2)/2-01 Outro.flac")]
+    [InlineData("Live/01 Intro.flac", "Live: 1999", "Live/Live 1999/01 Intro.flac")]
+    [InlineData("Live 1999/01 Intro.flac", "Live: 1999", "Live 1999/01 Intro.flac")]
+    [InlineData("Mixes/01 x.flac", "AC/DC Live", "Mixes/AC DC Live/01 x.flac")]
+    [InlineData("Rosa Parks.mp3", "Aquemini", "Aquemini/Rosa Parks.mp3")]
+    [InlineData("\\Music\\Rosa Parks.mp3", "Aquemini", "Music/Aquemini/Rosa Parks.mp3")]
+    public void A_linked_track_is_filed_in_a_folder_named_after_its_album(string path, string? album, string filed)
+        => Assert.Equal(filed, CloudAlbumGrouping.LinkedPathFor(path, album));
+
+    [Fact]
+    public void A_linked_track_with_no_path_has_no_place()
+        => Assert.Null(CloudAlbumGrouping.LinkedPathFor(null, "Aquemini"));
 }
