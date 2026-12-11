@@ -14035,12 +14035,44 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Folder picker of a linked storage account: text under the title.</comment>
   </data>
   <data name="Linked_Suggested" xml:space="preserve">
-    <value>Suggested</value>
+    <value>Folders with music</value>
     <comment>Folder picker of a linked storage account: heading of the folders that hold music.</comment>
   </data>
   <data name="Linked_AllFolders" xml:space="preserve">
     <value>All folders</value>
     <comment>Folder picker of a linked storage account: heading of the folder tree.</comment>
+  </data>
+  <data name="Linked_FolderCount" xml:space="preserve">
+    <value>{0} folders</value>
+    <comment>Folder picker of a linked storage account: how many folders are ticked, in the total at the bottom, or how many folders a folder holds. {0} is the number.</comment>
+  </data>
+  <data name="Linked_FolderCountOne" xml:space="preserve">
+    <value>1 folder</value>
+    <comment>Folder picker of a linked storage account: Linked_FolderCount for exactly one folder.</comment>
+  </data>
+  <data name="Linked_TrackCountAtLeast" xml:space="preserve">
+    <value>At least {0} tracks</value>
+    <comment>Folder picker of a linked storage account: the total at the bottom when the count of a large folder stopped early. {0} is the number counted so far.</comment>
+  </data>
+  <data name="Linked_Counting" xml:space="preserve">
+    <value>Counting tracks</value>
+    <comment>Folder picker of a linked storage account: the total at the bottom while the tracks of the ticked folders are counted.</comment>
+  </data>
+  <data name="Linked_CountFailed" xml:space="preserve">
+    <value>The tracks could not be counted.</value>
+    <comment>Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted.</comment>
+  </data>
+  <data name="Linked_ReadsAll" xml:space="preserve">
+    <value>No folder ticked. rpm reads all folders.</value>
+    <comment>Folder picker of a linked storage account: the total at the bottom when no folder is ticked.</comment>
+  </data>
+  <data name="Linked_FolderEmpty" xml:space="preserve">
+    <value>No music in this folder.</value>
+    <comment>Folder picker of a linked storage account: the right pane when the chosen folder holds no audio files and no folders.</comment>
+  </data>
+  <data name="Linked_FolderFailed" xml:space="preserve">
+    <value>This folder could not be read.</value>
+    <comment>Folder picker of a linked storage account: the right pane when the chosen folder could not be read. Shown with Linked_Retry.</comment>
   </data>
   <data name="Linked_Looking" xml:space="preserve">
     <value>Looking for folders with music</value>
