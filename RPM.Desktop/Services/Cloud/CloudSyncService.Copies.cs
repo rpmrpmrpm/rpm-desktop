@@ -9,7 +9,8 @@ public sealed partial class CloudSyncService
     /// Lists each row marked for a copy as a copy of the same audio (<see cref="CloudCopies.MakeAsync"/>), and
     /// says what happened: one log line with the counts, and one entry per row in the cloud activity log. A
     /// copy that was not made then shows on the Errors card, and a later copy that was made takes it off,
-    /// in the same way as an upload.
+    /// in the same way as an upload. A source that is gone is only logged: the row keeps playing as it
+    /// did, and there is nothing the person can do about it.
     ///
     /// <para>Run it before the catalogue is read for the metadata pass, so that the pass finds the new
     /// listings and sends each row's own tags to its own listing.</para>
@@ -27,6 +28,11 @@ public sealed partial class CloudSyncService
             Record(result);
 
         var made = Count(CopyOutcome.Made);
+
+        // The rows that were copied have new ids and their own album details.
+        if (made > 0)
+            _library.NotifyChanged();
+
         if (made == results.Count)
             _log.LogInformation("[Cloud] {Made} track(s) listed as copies of audio the store already holds", made);
         else
@@ -40,23 +46,28 @@ public sealed partial class CloudSyncService
 
         void Record(CopyResult result)
         {
-            if (db.FindById(result.TrackId) is not { } row) return;
+            var due = result.Due;
+            if (result.Outcome is CopyOutcome.SourceGone)
+            {
+                _log.LogInformation("[Cloud] {From} is no longer listed, so {To} is not made as its copy", due.From, due.To);
+                return;
+            }
+
+            if (db.FindById(due.TrackId) is not { } row) return;
 
             var (outcome, sentence, fullError) = result.Outcome switch
             {
                 CopyOutcome.Made => (CloudOutcome.Done, (string?)null, (string?)null),
                 CopyOutcome.Full => (CloudOutcome.Failed, Loc.Get("Cloud_StorageFull"),
-                    $"A copy of {result.From} as {result.RpmId} does not fit the account's storage."),
-                CopyOutcome.SourceGone => (CloudOutcome.Failed, Loc.Get("Cloud_FailUnknown"),
-                    $"The store no longer lists {result.From}, the audio to copy as {result.RpmId}."),
+                    $"A copy of {due.From} as {due.To} does not fit the account's storage."),
                 CopyOutcome.Refused => (CloudOutcome.Failed, Loc.Get("Cloud_FailUnknown"),
-                    $"The store refused to list {result.From} again as {result.RpmId}."),
+                    $"The store refused to list {due.From} again as {due.To}."),
                 _ => (CloudOutcome.Failed, Loc.Get("Cloud_FailUnknown"),
                     result.Error is { } error ? CloudFailure.InFull(error) : null),
             };
 
             if (result.Outcome is CopyOutcome.Failed && result.Error is { } thrown)
-                _log.LogWarning(thrown, "[Cloud] Could not list {RpmId} as a copy of {From}", result.RpmId, result.From);
+                _log.LogWarning(thrown, "[Cloud] Could not list {To} as a copy of {From}", due.To, due.From);
 
             // The log is a courtesy. The copy it describes has already happened, or is already marked to
             // be asked again.

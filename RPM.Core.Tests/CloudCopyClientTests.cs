@@ -28,20 +28,25 @@ public class CloudCopyClientTests
         return (new RpmCloudClient(http, http, _ => Task.FromResult<string?>("token")), handler);
     }
 
+    private static readonly CopyListing Listing =
+        new("Enya/And Winter Came/11 - My! My! Time Flies!.m4a", "My! My! Time Flies!", "Enya", "And Winter Came", "Enya", 11);
+
     [Fact]
-    public async Task Copy_sends_the_new_id_and_reads_each_answer()
+    public async Task Copy_sends_the_new_id_and_where_it_is_filed_and_reads_each_answer()
     {
         var (client, handler) = Client(HttpStatusCode.OK, """{"rpmId":"b"}""");
 
-        Assert.Equal(CopyAnswer.Copied, await client.CopyTrackAsync("a", "b", CancellationToken.None));
+        Assert.Equal(CopyAnswer.Copied, await client.CopyTrackAsync("a", "b", Listing, CancellationToken.None));
         var (request, body) = handler.Seen.Single();
         Assert.Equal(HttpMethod.Post, request.Method);
         Assert.Equal("/cloud/track/a/copy", request.RequestUri!.AbsolutePath);
-        Assert.Equal("""{"to":"b"}""", body);
+        Assert.Equal(
+            """{"to":"b","relativePath":"Enya/And Winter Came/11 - My! My! Time Flies!.m4a","title":"My! My! Time Flies!","artist":"Enya","album":"And Winter Came","albumArtist":"Enya","trackNumber":11}""",
+            body);
 
-        Assert.Equal(CopyAnswer.SourceGone, await Client(HttpStatusCode.NotFound).Client.CopyTrackAsync("a", "b", CancellationToken.None));
-        Assert.Equal(CopyAnswer.Refused, await Client(HttpStatusCode.Conflict, """{"reason":"taken"}""").Client.CopyTrackAsync("a", "b", CancellationToken.None));
-        Assert.Equal(CopyAnswer.Full, await Client(HttpStatusCode.RequestEntityTooLarge, """{"usedBytes":10,"quotaBytes":10}""").Client.CopyTrackAsync("a", "b", CancellationToken.None));
+        Assert.Equal(CopyAnswer.SourceGone, await Client(HttpStatusCode.NotFound).Client.CopyTrackAsync("a", "b", Listing, CancellationToken.None));
+        Assert.Equal(CopyAnswer.Refused, await Client(HttpStatusCode.Conflict, """{"reason":"taken"}""").Client.CopyTrackAsync("a", "b", Listing, CancellationToken.None));
+        Assert.Equal(CopyAnswer.Full, await Client(HttpStatusCode.RequestEntityTooLarge, """{"usedBytes":10,"quotaBytes":10}""").Client.CopyTrackAsync("a", "b", Listing, CancellationToken.None));
     }
 
     [Fact]
@@ -49,6 +54,6 @@ public class CloudCopyClientTests
     {
         var (client, _) = Client(HttpStatusCode.InternalServerError);
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => client.CopyTrackAsync("a", "b", CancellationToken.None));
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.CopyTrackAsync("a", "b", Listing, CancellationToken.None));
     }
 }

@@ -5,14 +5,14 @@ namespace RPM.Core.Cloud;
 /// <summary>How one copy ended. See <see cref="CloudCopies.MakeAsync"/>.</summary>
 public enum CopyOutcome
 {
-    /// <summary>The store lists the row's id now. The mark is cleared.</summary>
+    /// <summary>The store lists the copy. The row has its new id (<see cref="LibraryDatabase.CompleteCopy"/>).</summary>
     Made,
 
     /// <summary>The copy does not fit the account's storage. The mark stays, and the step stops.</summary>
     Full,
 
-    /// <summary>The store does not list the source any more. The mark is cleared: the next mirror pass
-    /// looks again for a listing of the same audio.</summary>
+    /// <summary>The store does not list the source any more. The mark is cleared and the row keeps its id:
+    /// there is nothing to copy from.</summary>
     SourceGone,
 
     /// <summary>The store refused the copy (the id is listed with other audio, the source has no sidecar,
@@ -24,26 +24,26 @@ public enum CopyOutcome
 }
 
 /// <summary>One row the step asked about.</summary>
-/// <param name="TrackId">The row.</param>
-/// <param name="RpmId">The id the copy was asked for.</param>
-/// <param name="From">The listing it was copied from.</param>
+/// <param name="Due">The row, its copy and where the copy is filed.</param>
 /// <param name="Error">What was thrown, for <see cref="CopyOutcome.Failed"/>. Null otherwise.</param>
-public sealed record CopyResult(long TrackId, string RpmId, string From, CopyOutcome Outcome, Exception? Error);
+public sealed record CopyResult(CopyDue Due, CopyOutcome Outcome, Exception? Error);
 
 /// <summary>
 /// The sync step that lists each row marked for a copy (<see cref="LibraryDatabase.QueryDueForCopy"/>) as a
-/// copy of the same audio, under the row's own id.
+/// copy of the same audio, under the row's new id, and then gives the row that id.
 ///
-/// <para>The mark is the only record that a row still needs a listing, so it is cleared only when the store
-/// has made one, or when the source is gone and there is nothing to copy from. A refusal, a full account or
-/// a failed request keeps it, and the next pass asks again. An error is never counted as done.</para>
+/// <para>The mark is the only record that a row still needs a listing, so it goes only when the store has
+/// made one (<see cref="LibraryDatabase.CompleteCopy"/>), or when the source is gone and there is nothing to
+/// copy from (<see cref="LibraryDatabase.ClearCopyMark"/>). A refusal, a full account or a failed request
+/// keeps it, and the next pass asks again. Until then the row keeps the shared id, which plays. An error
+/// is never counted as done.</para>
 ///
 /// <para><b>Safe to run twice at once.</b> A copy that the store has made already is answered 200 and not
-/// charged again, so two steps that ask for the same row make one listing. The mark is cleared only while
-/// the row still has the id the copy was made for (<see cref="LibraryDatabase.ClearCopyMark"/>).</para>
+/// charged again, so two steps that ask for the same row make one listing. Each change to the row asks
+/// the mark first, so the second step changes nothing.</para>
 ///
-/// <para>Run it before the catalogue is read for the metadata pass. The new listing starts with the
-/// source's tags, and the metadata pass then sends the row's own tags to it.</para>
+/// <para>Run it before the catalogue is read for the metadata pass. The new listing has the row's place
+/// and names from the start, and the metadata pass sends the rest of the row's tags to it.</para>
 /// </summary>
 public static class CloudCopies
 {
@@ -58,14 +58,14 @@ public static class CloudCopies
         ArgumentNullException.ThrowIfNull(cloud);
 
         var results = new List<CopyResult>();
-        foreach (var (id, rpmId, from) in db.QueryDueForCopy())
+        foreach (var due in db.QueryDueForCopy())
         {
             ct.ThrowIfCancellationRequested();
 
             CopyAnswer answer;
             try
             {
-                answer = await cloud.CopyTrackAsync(from, rpmId, ct).ConfigureAwait(false);
+                answer = await cloud.CopyTrackAsync(due.From, due.To, due.Listing, ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {
@@ -77,7 +77,7 @@ public static class CloudCopies
             }
             catch (Exception ex)
             {
-                results.Add(new CopyResult(id, rpmId, from, CopyOutcome.Failed, ex));
+                results.Add(new CopyResult(due, CopyOutcome.Failed, ex));
                 continue;
             }
 
@@ -88,10 +88,13 @@ public static class CloudCopies
                 CopyAnswer.Full => CopyOutcome.Full,
                 _ => CopyOutcome.Refused,
             };
-            results.Add(new CopyResult(id, rpmId, from, outcome, null));
+            results.Add(new CopyResult(due, outcome, null));
 
-            if (outcome is CopyOutcome.Made or CopyOutcome.SourceGone)
-                db.ClearCopyMark(id, rpmId);
+            // A mark that no longer applies changes nothing here. The next mirror pass clears it.
+            if (outcome == CopyOutcome.Made)
+                db.CompleteCopy(due);
+            else if (outcome == CopyOutcome.SourceGone)
+                db.ClearCopyMark(due);
 
             // The rest would not fit either. Asking would only collect the same refusal once per row.
             if (outcome == CopyOutcome.Full)

@@ -11,8 +11,8 @@ namespace RPM.Core.Library;
 /// <param name="Forgotten">Adopted rows whose track is no longer in the cloud at all.</param>
 /// <param name="Renamed">Cloud-only rows of this library's own that now carry the id the store holds
 /// their audio under. See <c>LibraryDatabase.ResolveUnlistedCloudOnlyLocked</c>.</param>
-/// <param name="Split">Rows of this library's own that shared an rpm id with another row and now have an
-/// id of their own, marked for a copy. See <c>LibraryDatabase.SplitSharedIdsLocked</c>.</param>
+/// <param name="Split">Rows of this library's own that share an rpm id with another row, now marked for a
+/// copy under an id of their own. See <c>LibraryDatabase.SplitSharedIdsLocked</c>.</param>
 /// <param name="SharedLeft">Groups of rows that share an rpm id and were not split: one of them has its
 /// file on this disk, or the catalogue does not list the id. They are reported and left as they are.</param>
 /// <param name="PathsUnread">Split rows whose path is not <c>Artist/Album/NN - Title.ext</c>. They keep
@@ -23,6 +23,14 @@ public readonly record struct CloudMirrorResult(
     /// <summary>The rows this pass changed. The groups left and the paths not read change nothing.</summary>
     public int Total => Adopted + Updated + Forgotten + Renamed + Split;
 }
+
+/// <summary>A row due for a copy. See <see cref="LibraryDatabase.QueryDueForCopy"/>.</summary>
+/// <param name="TrackId">The row.</param>
+/// <param name="From">The listing to copy: the id the row shares with the row that keeps it.</param>
+/// <param name="To">The id the copy is listed under, and the row's id once it is made.</param>
+/// <param name="Listing">Where the copy is filed and its names. The row takes the same ones once the copy
+/// is made (<see cref="LibraryDatabase.CompleteCopy"/>).</param>
+public sealed record CopyDue(long TrackId, string From, string To, CopyListing Listing);
 
 public sealed partial class LibraryDatabase
 {
@@ -190,8 +198,9 @@ public sealed partial class LibraryDatabase
 
             // After the duplicates are gone, so an adopted row cannot be the row that holds the store's
             // id. The listing in the temp table is the whole catalogue, written before any batch ran.
-            // Before the unlisted rows are put right, so that a row given an id of its own here is
-            // already marked, and that rule leaves it alone.
+            // Stale marks go first, so the split sees only the marks that still apply. Before the
+            // unlisted rows are put right, so that rule finds every new mark and leaves its row alone.
+            ClearStaleCopyMarksLocked(tx);
             split = SplitSharedIdsLocked(tx, wanted);
             renamed += ResolveUnlistedCloudOnlyLocked(tx);
 
@@ -569,50 +578,118 @@ public sealed partial class LibraryDatabase
     }
 
     /// <summary>
-    /// The cloud-only rows of this library's own that need a listing of their own, made as a copy of a
-    /// listing with the same audio (<c>POST cloud/track/{From}/copy</c> with the row's id).
+    /// The rows marked for a copy (<see cref="SplitSharedIdsLocked"/>) whose mark still applies, each with
+    /// the listing to ask for: <c>POST cloud/track/{From}/copy</c> under <see cref="CopyDue.To"/>, filed
+    /// where <see cref="CopyDue.Listing"/> says.
     ///
-    /// <para>A row is marked when the catalogue does not list its id and holds its audio only under
-    /// another track's listing (<see cref="ResolveUnlistedCloudOnlyLocked"/>). The mark stays until
-    /// <see cref="ClearCopyMark"/> is called for the id the copy was made for. A refused or failed copy
-    /// leaves it, so the next pass tries again.</para>
+    /// <para>The mark stays until <see cref="CompleteCopy"/> or <see cref="ClearCopyMark"/> is called for
+    /// it. A refused or failed copy leaves it, so the next pass asks again.</para>
     /// </summary>
-    public IReadOnlyList<(long Id, string RpmId, string From)> QueryDueForCopy()
+    public IReadOnlyList<CopyDue> QueryDueForCopy()
     {
-        var due = new List<(long, string, string)>();
+        var due = new List<CopyDue>();
 
         using (ReadLock.Take())
         {
             using var cmd = Reader.CreateCommand();
-            cmd.CommandText =
-                """
-                SELECT id, rpm_id, cloud_copy_from FROM tracks
-                WHERE cloud_copy_from IS NOT NULL AND rpm_id IS NOT NULL
-                ORDER BY id
-                """;
+            cmd.CommandText = $"SELECT * FROM tracks WHERE {CopyMarkApplies} ORDER BY id";
             using var reader = cmd.ExecuteReader();
+            var from = reader.GetOrdinal("cloud_copy_from");
+            var to = reader.GetOrdinal("cloud_copy_to");
             while (reader.Read())
-                due.Add((reader.GetInt64(0), reader.GetString(1), reader.GetString(2)));
+            {
+                var row = ReadTrack(reader);
+                due.Add(new CopyDue(row.Id, reader.GetString(from), reader.GetString(to), SharedIdSplit.ListingFor(row)));
+            }
         }
 
         return due;
     }
 
     /// <summary>
-    /// Clears the copy mark of <paramref name="id"/> once the store lists <paramref name="rpmId"/>, or once
-    /// there is nothing left to copy from. The mark is cleared only while the row still has that id: a
-    /// row given another id in the meantime still needs a listing for the new one.
+    /// The store lists <paramref name="due"/>'s copy: the row takes the new id and the details the copy
+    /// was filed with, and loses the mark. The fields that describe the other release (year, disc,
+    /// release type) are cleared. The favourite and the rating were the shared listing's, and stay with
+    /// the row that keeps it. The edit stamp is raised, so the catalogue pass sends the row's tags to its
+    /// listing and does not take the listing's back.
+    ///
+    /// <para>The playlist entries that name the shared id and the row's path follow the row to its new id.
+    /// The others stay with the row that keeps the shared id. No alias is written: the shared id is
+    /// still a track, the keeper's.</para>
     /// </summary>
-    public void ClearCopyMark(long id, string rpmId)
+    /// <returns>False when the mark no longer applies (the row was downloaded or given another id since it
+    /// was read), and nothing was written.</returns>
+    public bool CompleteCopy(CopyDue due)
     {
-        ArgumentException.ThrowIfNullOrEmpty(rpmId);
+        ArgumentNullException.ThrowIfNull(due);
+
+        using (_gate.Take())
+        {
+            using var tx = _connection.BeginTransaction();
+            var now = DateTime.UtcNow.Ticks;
+
+            using (var update = _connection.CreateCommand())
+            {
+                update.Transaction = tx;
+                update.CommandText =
+                    $"""
+                    UPDATE tracks SET
+                        rpm_id = $to, cloud_copy_from = NULL, cloud_copy_to = NULL, metadata_edited_utc_ticks = $now,
+                        year = 0, disc_number = 0, disc_count = 0, disc_subtitle = NULL, release_type = NULL,
+                        favorite = 0, favorited_utc_ticks = 0, rating = 0, rating_sent = 1,
+                        title = $title, artist = $artist, album_artist = $albumArtist, album = $album,
+                        track_number = $track
+                    WHERE id = $id AND cloud_copy_from = $from AND cloud_copy_to = $to AND {CopyMarkApplies}
+                    """;
+                update.Parameters.AddWithValue("$to", due.To);
+                update.Parameters.AddWithValue("$from", due.From);
+                update.Parameters.AddWithValue("$now", now);
+                update.Parameters.AddWithValue("$title", (object?)due.Listing.Title ?? DBNull.Value);
+                update.Parameters.AddWithValue("$artist", (object?)due.Listing.Artist ?? DBNull.Value);
+                update.Parameters.AddWithValue("$albumArtist", (object?)due.Listing.AlbumArtist ?? DBNull.Value);
+                update.Parameters.AddWithValue("$album", (object?)due.Listing.Album ?? DBNull.Value);
+                update.Parameters.AddWithValue("$track", due.Listing.TrackNumber);
+                update.Parameters.AddWithValue("$id", due.TrackId);
+                if (update.ExecuteNonQuery() == 0)
+                    return false;
+            }
+
+            using (var entries = _connection.CreateCommand())
+            {
+                entries.Transaction = tx;
+                entries.CommandText =
+                    """
+                    UPDATE pl_node SET modified_utc_ticks = $now
+                    WHERE id IN (SELECT playlist_id FROM pl_item
+                                 WHERE rpm_id = $from AND rel_path = $path COLLATE NOCASE);
+                    UPDATE pl_item SET rpm_id = $to
+                    WHERE rpm_id = $from AND rel_path = $path COLLATE NOCASE;
+                    """;
+                entries.Parameters.AddWithValue("$to", due.To);
+                entries.Parameters.AddWithValue("$from", due.From);
+                entries.Parameters.AddWithValue("$path", due.Listing.RelativePath);
+                entries.Parameters.AddWithValue("$now", now);
+                entries.ExecuteNonQuery();
+            }
+
+            tx.Commit();
+            return true;
+        }
+    }
+
+    /// <summary>Takes the mark of <paramref name="due"/> away without a copy: the store no longer lists
+    /// the source, so there is nothing to copy from. The row keeps the id it has.</summary>
+    public void ClearCopyMark(CopyDue due)
+    {
+        ArgumentNullException.ThrowIfNull(due);
 
         using (_gate.Take())
         {
             using var cmd = _connection.CreateCommand();
-            cmd.CommandText = "UPDATE tracks SET cloud_copy_from = NULL WHERE id = $id AND rpm_id = $gid";
-            cmd.Parameters.AddWithValue("$id", id);
-            cmd.Parameters.AddWithValue("$gid", rpmId);
+            cmd.CommandText =
+                "UPDATE tracks SET cloud_copy_from = NULL, cloud_copy_to = NULL WHERE id = $id AND cloud_copy_to = $to";
+            cmd.Parameters.AddWithValue("$id", due.TrackId);
+            cmd.Parameters.AddWithValue("$to", due.To);
             cmd.ExecuteNonQuery();
         }
     }
@@ -965,8 +1042,7 @@ public sealed partial class LibraryDatabase
 
     /// <summary>
     /// Puts right a cloud-only row of this library's own whose id the catalogue does not list, when the
-    /// catalogue holds its audio under another id: the row takes that id when the listing is the same
-    /// track, and is marked for a copy of that listing when it is not.
+    /// catalogue holds the same track under another id: the row takes that id.
     ///
     /// <para>A cloud-only track is played and brought down by asking the store for its id. A row whose id
     /// the store does not hold gets a 404 every time: the player skips it and nothing says why. The
@@ -974,15 +1050,14 @@ public sealed partial class LibraryDatabase
     /// the same recording. When it is also on the same release (<see cref="CloudAdoption.SameRelease"/>)
     /// it is the same track, and its id is the one that works.</para>
     ///
-    /// <para><b>Otherwise the row is marked for a copy.</b> A listing of another release is another
-    /// track: its id would bring that record's tags into this row. A listing that another row of this
-    /// library already holds is that row's track, and two rows with one id would draw the song twice.
-    /// In both cases the row keeps its id, and <c>cloud_copy_from</c> names the listing, so that the
-    /// sync can list the row's id as a copy of the same audio (<see cref="QueryDueForCopy"/>).</para>
+    /// <para><b>Otherwise the row is left as it is.</b> A listing of another release is another track:
+    /// its id would bring that record's tags into this row. A listing that another row of this library
+    /// already holds is that row's track, and two rows with one id would draw the song twice. The row is
+    /// not listed again as a copy either: its id is also what a track deleted on another device looks
+    /// like from here, and a copy would bring that track back and charge for it.</para>
     ///
-    /// <para><b>A marked row is left alone.</b> Its id is not listed until the copy is made, and a pass
-    /// in that time must not give it another id or another source. The mark is the one answer for the
-    /// row until <see cref="ClearCopyMark"/> takes it away.</para>
+    /// <para>A row marked for a copy (<see cref="SplitSharedIdsLocked"/>) is left alone. Its mark is the
+    /// one answer for it until the copy is made or its source is gone.</para>
     ///
     /// <para><b>Cloud-only rows only.</b> A row with its file on this disk is put right by the upload
     /// (<c>CloudSyncService.AdoptCloudIdentityAsync</c>), which also writes the id into the file. Changing
@@ -991,8 +1066,7 @@ public sealed partial class LibraryDatabase
     ///
     /// <para><b>Safe against a listing that is minutes old.</b> The row's own id is missing from the same
     /// listing, so it already names nothing the store holds. The id taken over can only be as wrong as
-    /// the one it replaces. A copy from a listing that has since gone is answered "gone" by the store,
-    /// and the sync clears the mark; the next pass looks again.</para>
+    /// the one it replaces.</para>
     ///
     /// <para>Call it with the write gate held, inside <paramref name="tx"/>, after the listing is written.
     /// The old id becomes an alias and the playlist entries follow it, as in <see cref="SetRpmId"/>.</para>
@@ -1002,10 +1076,8 @@ public sealed partial class LibraryDatabase
     {
         // One answer per row, from its candidates in this order: the copy at the row's own path, then
         // the lowest id, so every pass picks the same one. The first listing that is the same track
-        // and that no other row holds gives the row its id. When there is none, the first listing of
-        // all is the one to copy from.
+        // and that no other row holds gives the row its id. When there is none, the row is left.
         var moves = new List<(long Id, string? Old, string New)>();
-        var marks = new List<(long Id, string From)>();
         using (var find = _connection.CreateCommand())
         {
             find.Transaction = tx;
@@ -1018,7 +1090,7 @@ public sealed partial class LibraryDatabase
                 JOIN temp.cloud_listing c ON c.sha = t.content_hash
                 WHERE t.cloud_adopted = 0
                   AND t.cloud_state = $cloudOnly
-                  AND t.cloud_copy_from IS NULL
+                  AND t.cloud_copy_to IS NULL
                   AND t.content_hash IS NOT NULL AND t.content_hash <> ''
                   AND (t.rpm_id IS NULL
                        OR NOT EXISTS (SELECT 1 FROM temp.cloud_listing own WHERE own.rpm_id = t.rpm_id))
@@ -1029,45 +1101,25 @@ public sealed partial class LibraryDatabase
             using var reader = find.ExecuteReader();
             long current = -1;
             var decided = false;
-            string? copyFrom = null;
-            string? currentRpmId = null;
             while (reader.Read())
             {
                 var id = reader.GetInt64(0);
                 if (id != current)
                 {
-                    Settle();
                     current = id;
                     decided = false;
-                    copyFrom = null;
-                    currentRpmId = reader.IsDBNull(1) ? null : reader.GetString(1);
                 }
 
                 if (decided) continue;
 
-                var listed = reader.GetString(2);
                 var heldByAnother = reader.GetBoolean(3);
                 if (!heldByAnother && ListingPlace(reader, 4).SameReleaseAs(RowPlace(reader, 7)))
                 {
-                    moves.Add((id, currentRpmId, listed));
+                    moves.Add((id, reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetString(2)));
                     decided = true;
-                    continue;
                 }
-
-                copyFrom ??= listed;
-            }
-
-            Settle();
-
-            // A row with no id has nothing a copy could be listed under, so only a row with an id is marked.
-            void Settle()
-            {
-                if (current >= 0 && !decided && copyFrom is not null && currentRpmId is not null)
-                    marks.Add((current, copyFrom));
             }
         }
-
-        MarkForCopyLocked(tx, marks);
 
         if (moves.Count == 0)
             return 0;
@@ -1080,8 +1132,8 @@ public sealed partial class LibraryDatabase
         var newId = update.Parameters.Add("$new", SqliteType.Text);
         var rowId = update.Parameters.Add("$id", SqliteType.Integer);
 
-        // Two rows with the same audio would both pick the same id. The first takes it, the second keeps
-        // its own until a later pass, when the first already holds it and the second is marked for a copy.
+        // Two rows with the same audio would both pick the same id. The first takes it, and the second
+        // keeps its own: on a later pass the first holds the listing, and the second is left.
         var taken = new HashSet<string>(StringComparer.Ordinal);
         var renamed = 0;
         foreach (var (id, old, to) in moves)
@@ -1104,35 +1156,36 @@ public sealed partial class LibraryDatabase
     private readonly record struct SplitCounts(int Split, int Left, int PathsUnread);
 
     /// <summary>
-    /// Gives each row of this library's own that shares an rpm id with another row an id of its own,
-    /// except the row the listing describes, and marks it for a copy of that listing.
+    /// Marks each row of this library's own that shares an rpm id with another row for a copy of that
+    /// listing under a new id, except the row the listing describes.
     ///
     /// <para>An rpm id is one cloud listing with one set of tags, so rows that share it take turns
     /// writing their tags into it, and each takes the other's back. The row the listing describes keeps
-    /// the id (<see cref="SharedIdSplit.Keeper"/>). Each other row gets a new id and
-    /// <c>cloud_copy_from</c> = the shared id, and the sync lists it as a copy of the same audio. Its tags
-    /// hold the other release's details, so the album artist, album, track number and title are read
-    /// back from its path (<see cref="SharedIdSplit.DetailsFromPath"/>), and the fields that describe the
-    /// other release (year, disc, release type) are cleared. A path that does not fit keeps its tags. The
-    /// favourite and the rating were the listing's, and stay with the row that keeps it. The edit stamp
-    /// is raised, so the catalogue pass sends the row's tags to its new listing and does not take the
-    /// copied ones.</para>
+    /// the id (<see cref="SharedIdSplit.Keeper"/>). Each other row gets <c>cloud_copy_from</c> = the
+    /// shared id and <c>cloud_copy_to</c> = a new id, and the sync lists the new id as a copy of the same
+    /// audio (<see cref="QueryDueForCopy"/>).</para>
+    ///
+    /// <para><b>The row keeps the shared id until the copy is made.</b> The store lists only the shared
+    /// id, so it is the id that plays. <see cref="CompleteCopy"/> gives the row its new id and its own
+    /// details once the store lists the copy. A full account or a long time offline leaves the row as it
+    /// was, playing.</para>
     ///
     /// <para><b>Only cloud-only rows.</b> A row with its file on this disk has the id written into the
     /// file, and only the upload can change both. A group with such a row is left whole and counted, not
     /// half split. A group whose id the catalogue does not list has nothing to copy from, and is left
     /// and counted too.</para>
     ///
-    /// <para>The playlist entries that name the shared id and the split row's path follow the row to its
-    /// new id. The others stay with the row that keeps it. No alias is written: the old id is still a
-    /// track, the keeper's.</para>
+    /// <para><b>A marked row is never the keeper.</b> A pass before the copy is made finds the same group
+    /// and chooses the keeper from the rows without a mark, so it marks no row twice and never marks the
+    /// row that keeps the id.</para>
     ///
-    /// <para>Call it with the write gate held, inside <paramref name="tx"/>, after the listing is written.
-    /// A second pass finds no group: each row then has an id of its own.</para>
+    /// <para>Call it with the write gate held, inside <paramref name="tx"/>, after the listing is written
+    /// and after <see cref="ClearStaleCopyMarksLocked"/>.</para>
     /// </summary>
     private SplitCounts SplitSharedIdsLocked(SqliteTransaction tx, IReadOnlyList<CloudTrack> wanted)
     {
         var groups = new Dictionary<string, List<LibraryTrack>>(StringComparer.Ordinal);
+        var marked = new HashSet<long>();
         using (var find = _connection.CreateCommand())
         {
             find.Transaction = tx;
@@ -1147,12 +1200,14 @@ public sealed partial class LibraryDatabase
                 ORDER BY id
                 """;
             using var reader = find.ExecuteReader();
+            var copyTo = reader.GetOrdinal("cloud_copy_to");
             while (reader.Read())
             {
                 var row = ReadTrack(reader);
                 if (!groups.TryGetValue(row.RpmId!, out var group))
                     groups[row.RpmId!] = group = [];
                 group.Add(row);
+                if (!reader.IsDBNull(copyTo)) marked.Add(row.Id);
             }
         }
 
@@ -1163,7 +1218,19 @@ public sealed partial class LibraryDatabase
         foreach (var track in wanted)
             listed.TryAdd(track.RpmId, track);
 
-        var now = DateTime.UtcNow.Ticks;
+        using var mark = _connection.CreateCommand();
+        mark.Transaction = tx;
+        mark.CommandText =
+            """
+            UPDATE tracks SET cloud_copy_from = $shared, cloud_copy_to = $new
+            WHERE id = $id AND rpm_id = $shared AND cloud_adopted = 0 AND cloud_state = $cloudOnly
+              AND cloud_copy_to IS NULL
+            """;
+        mark.Parameters.AddWithValue("$cloudOnly", (int)CloudState.CloudOnly);
+        var shared = mark.Parameters.Add("$shared", SqliteType.Text);
+        var newId = mark.Parameters.Add("$new", SqliteType.Text);
+        var rowId = mark.Parameters.Add("$id", SqliteType.Integer);
+
         int split = 0, left = 0, unread = 0;
         foreach (var (sharedId, group) in groups)
         {
@@ -1173,17 +1240,24 @@ public sealed partial class LibraryDatabase
                 continue;
             }
 
-            var keeper = SharedIdSplit.Keeper(group, listing);
-            foreach (var row in group)
+            var unmarked = group.Where(row => !marked.Contains(row.Id)).ToList();
+            if (unmarked.Count < 2)
+                continue;
+
+            var keeper = SharedIdSplit.Keeper(unmarked, listing);
+            foreach (var row in unmarked)
             {
                 if (row.Id == keeper) continue;
 
-                var details = SharedIdSplit.DetailsFromPath(row.RelativePath);
-                if (!GiveOwnIdLocked(tx, row, sharedId, Guid.NewGuid().ToString("D"), details, now))
+                // The form the store accepts: a GUID with hyphens.
+                shared.Value = sharedId;
+                newId.Value = Guid.NewGuid().ToString("D");
+                rowId.Value = row.Id;
+                if (mark.ExecuteNonQuery() == 0)
                     continue;
 
                 split++;
-                if (details is null) unread++;
+                if (SharedIdSplit.DetailsFromPath(row.RelativePath) is null) unread++;
             }
         }
 
@@ -1193,77 +1267,32 @@ public sealed partial class LibraryDatabase
             row.CloudState == CloudState.CloudOnly && !row.CloudAdopted && !row.IsLinked;
     }
 
-    /// <summary>One row of <see cref="SplitSharedIdsLocked"/>: the new id, the copy mark, the details from
-    /// its path, and its playlist entries. The id is the form the store accepts (a GUID with hyphens).</summary>
-    /// <returns>False when the row changed since it was read, and nothing was written.</returns>
-    private bool GiveOwnIdLocked(
-        SqliteTransaction tx, LibraryTrack row, string sharedId, string newId, PathDetails? details, long now)
+    /// <summary>
+    /// The rows whose copy mark still applies: a cloud-only row of this library's own that still has the
+    /// id it shares (<c>cloud_copy_from</c>), with a new id for its copy (<c>cloud_copy_to</c>). A mark on
+    /// any other row is stale: the row was downloaded, adopted, or given another id since.
+    /// <see cref="QueryDueForCopy"/>, <see cref="CompleteCopy"/> and <see cref="ClearStaleCopyMarksLocked"/>
+    /// all ask this one condition.
+    /// </summary>
+    private static readonly string CopyMarkApplies =
+        $"""
+        cloud_copy_from IS NOT NULL AND cloud_copy_to IS NOT NULL AND cloud_copy_to <> cloud_copy_from
+        AND rpm_id = cloud_copy_from AND cloud_adopted = 0 AND cloud_state = {(int)CloudState.CloudOnly}
+        """;
+
+    /// <summary>Takes away the copy marks that no longer apply (<see cref="CopyMarkApplies"/>), so that the
+    /// sync never asks for a copy that would be refused for ever. Call it with the write gate held,
+    /// inside <paramref name="tx"/>, before <see cref="SplitSharedIdsLocked"/>.</summary>
+    private void ClearStaleCopyMarksLocked(SqliteTransaction tx)
     {
-        using (var update = _connection.CreateCommand())
-        {
-            update.Transaction = tx;
-            update.CommandText =
-                """
-                UPDATE tracks SET
-                    rpm_id = $new, cloud_copy_from = $old, metadata_edited_utc_ticks = $now,
-                    year = 0, disc_number = 0, disc_count = 0, disc_subtitle = NULL, release_type = NULL,
-                    favorite = 0, favorited_utc_ticks = 0, rating = 0, rating_sent = 1,
-                    album_artist = COALESCE($albumArtist, album_artist), album = COALESCE($album, album),
-                    track_number = COALESCE($track, track_number), title = COALESCE($title, title)
-                WHERE id = $id AND rpm_id = $old AND cloud_adopted = 0 AND cloud_state = $cloudOnly
-                """;
-            update.Parameters.AddWithValue("$new", newId);
-            update.Parameters.AddWithValue("$old", sharedId);
-            update.Parameters.AddWithValue("$now", now);
-            update.Parameters.AddWithValue("$albumArtist", (object?)details?.AlbumArtist ?? DBNull.Value);
-            update.Parameters.AddWithValue("$album", (object?)details?.Album ?? DBNull.Value);
-            update.Parameters.AddWithValue("$track", (object?)details?.TrackNumber ?? DBNull.Value);
-            update.Parameters.AddWithValue("$title", (object?)details?.Title ?? DBNull.Value);
-            update.Parameters.AddWithValue("$id", row.Id);
-            update.Parameters.AddWithValue("$cloudOnly", (int)CloudState.CloudOnly);
-            if (update.ExecuteNonQuery() == 0)
-                return false;
-        }
-
-        using (var entries = _connection.CreateCommand())
-        {
-            entries.Transaction = tx;
-            entries.CommandText =
-                """
-                UPDATE pl_node SET modified_utc_ticks = $now
-                WHERE id IN (SELECT playlist_id FROM pl_item
-                             WHERE rpm_id = $old AND rel_path = $path COLLATE NOCASE);
-                UPDATE pl_item SET rpm_id = $new
-                WHERE rpm_id = $old AND rel_path = $path COLLATE NOCASE;
-                """;
-            entries.Parameters.AddWithValue("$new", newId);
-            entries.Parameters.AddWithValue("$old", sharedId);
-            entries.Parameters.AddWithValue("$path", row.RelativePath);
-            entries.Parameters.AddWithValue("$now", now);
-            entries.ExecuteNonQuery();
-        }
-
-        return true;
-    }
-
-    /// <summary>Sets <c>cloud_copy_from</c> on rows that are not marked yet. See
-    /// <see cref="ResolveUnlistedCloudOnlyLocked"/>.</summary>
-    private void MarkForCopyLocked(SqliteTransaction tx, IReadOnlyList<(long Id, string From)> marks)
-    {
-        if (marks.Count == 0) return;
-
         using var cmd = _connection.CreateCommand();
         cmd.Transaction = tx;
-        cmd.CommandText = "UPDATE tracks SET cloud_copy_from = $from WHERE id = $id AND cloud_copy_from IS NULL";
-        var from = cmd.Parameters.Add("$from", SqliteType.Text);
-        var id = cmd.Parameters.Add("$id", SqliteType.Integer);
-
-        foreach (var mark in marks)
-        {
-            from.Value = mark.From;
-            id.Value = mark.Id;
-            cmd.ExecuteNonQuery();
-        }
+        cmd.CommandText =
+            $"""
+            UPDATE tracks SET cloud_copy_from = NULL, cloud_copy_to = NULL
+            WHERE (cloud_copy_from IS NOT NULL OR cloud_copy_to IS NOT NULL) AND NOT ({CopyMarkApplies})
+            """;
+        cmd.ExecuteNonQuery();
     }
 
     /// <summary>What this library has adopted so far, by the id it was adopted under. It is bounded by

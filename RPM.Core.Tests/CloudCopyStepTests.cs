@@ -6,15 +6,14 @@ namespace RPM.Core.Tests;
 
 /// <summary>
 /// The sync step that lists each marked row as a copy of the same audio. The mark is the only record
-/// that the row still needs a listing, so it is cleared only when the store has made one, or when there
-/// is nothing left to copy from. Every other answer keeps it for the next pass.
+/// that the row still needs a listing, so it goes only when the store has made one (and the row takes
+/// the new id), or when there is nothing left to copy from. Every other answer keeps it for the next
+/// pass, and the row keeps the shared id, which plays.
 /// </summary>
 public class CloudCopyStepTests : IDisposable
 {
-    private const string FirstId = "6f896f6a-944c-40bd-9018-6532513fcc99";
-    private const string SecondId = "7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
-    private const string FirstFrom = "cc71ab14-905e-44f0-80ec-51ae9222f3db";
-    private const string SecondFrom = "dd82bc25-a16f-4b51-91fd-62bf0333a4ec";
+    private const string FirstShared = "cc71ab14-905e-44f0-80ec-51ae9222f3db";
+    private const string SecondShared = "dd82bc25-a16f-4b51-91fd-62bf0333a4ec";
 
     private readonly string _root;
     private readonly LibraryDatabase _db;
@@ -55,61 +54,75 @@ public class CloudCopyStepTests : IDisposable
     private static HttpResponseMessage Status(HttpStatusCode status, string body = "{}")
         => new(status) { Content = new StringContent(body) };
 
-    /// <summary>A cloud-only row of this library's own under <paramref name="rpmId"/>, which the catalogue
-    /// does not list, with its audio listed only on another record under <paramref name="from"/>.</summary>
-    private static (LibraryTrack Row, CloudTrack Listing) Pair(LibraryDatabase db, string name, string rpmId, string from)
+    /// <summary>A cloud-only row of this library's own under <paramref name="rpmId"/>, with the tags of
+    /// the compilation the shared listing describes.</summary>
+    private void Own(string path, string name, string rpmId)
     {
-        var path = $"Band/Album/01 - {name}.flac";
-        db.Upsert(new LibraryTrack
+        var slash = path.LastIndexOf('/');
+        _db.Upsert(new LibraryTrack
         {
             RelativePath = path,
-            Folder = "Band/Album",
-            FileName = $"01 - {name}.flac",
+            Folder = path[..slash],
+            FileName = path[(slash + 1)..],
             Extension = ".flac",
             SizeBytes = 1000,
             ModifiedUtcTicks = 1,
             Title = name,
             Artist = "Band",
-            AlbumArtist = "Band",
-            Album = "Album",
-            TrackNumber = 1,
+            AlbumArtist = "Various Artists",
+            Album = "Hits",
+            TrackNumber = 7,
             RpmId = rpmId,
         });
-        var row = db.FindByRelativePath(path)!;
-        db.SetCloudState(row.Id, CloudState.Uploading);
-        Assert.True(db.MarkSynced(row.Id, name + "-sha", 1000, 1));
-        Assert.True(db.MarkOffloaded(row.Id));
-
-        var listing = new CloudTrack(
-            RpmId: from, Sha256: name + "-sha", RelativePath: $"Various Artists/Hits/07 - {name}.flac",
-            OriginalSize: 1000, Title: name, Artist: "Band", Album: "Hits", AddedAt: 1,
-            Tags: new CloudTrackTags(TrackNumber: 7, AlbumArtist: "Various Artists"));
-        return (db.FindByRelativePath(path)!, listing);
+        var row = _db.FindByRelativePath(path)!;
+        _db.SetCloudState(row.Id, CloudState.Uploading);
+        Assert.True(_db.MarkSynced(row.Id, name + "-sha", 1000, 1));
+        Assert.True(_db.MarkOffloaded(row.Id));
     }
 
-    /// <summary>Two marked rows: First from FirstFrom, Second from SecondFrom.</summary>
-    private (LibraryTrack First, LibraryTrack Second) TwoMarked()
+    /// <summary>Two rows that share <paramref name="sharedId"/>: the compilation's, which the listing
+    /// describes, and the album's, which is marked for a copy.</summary>
+    private static string AlbumPath(string name) => $"Band/Album/01 - {name}.flac";
+
+    private CloudTrack Group(string name, string sharedId)
     {
-        var (first, firstListing) = Pair(_db, "First", FirstId, FirstFrom);
-        var (second, secondListing) = Pair(_db, "Second", SecondId, SecondFrom);
-        _db.MirrorCloudLibrary([firstListing, secondListing]);
-        Assert.Equal(2, _db.QueryDueForCopy().Count);
-        return (first, second);
+        Own($"Various Artists/Hits/07 - {name}.flac", name, sharedId);
+        Own(AlbumPath(name), name, sharedId);
+        return new CloudTrack(
+            RpmId: sharedId, Sha256: name + "-sha", RelativePath: $"Various Artists/Hits/07 - {name}.flac",
+            OriginalSize: 1000, Title: name, Artist: "Band", Album: "Hits", AddedAt: 1,
+            Tags: new CloudTrackTags(TrackNumber: 7, AlbumArtist: "Various Artists"));
+    }
+
+    /// <summary>The album rows of First and Second, each marked for a copy.</summary>
+    private (CopyDue First, CopyDue Second) TwoMarked()
+    {
+        _db.MirrorCloudLibrary([Group("First", FirstShared), Group("Second", SecondShared)]);
+        var due = _db.QueryDueForCopy();
+        Assert.Equal(2, due.Count);
+        return (due.Single(d => d.From == FirstShared), due.Single(d => d.From == SecondShared));
     }
 
     [Fact]
-    public async Task Each_marked_row_gets_a_listing_and_loses_its_mark()
+    public async Task Each_marked_row_gets_a_listing_where_it_is_filed_and_then_its_new_id()
     {
         var (first, second) = TwoMarked();
-        var (client, handler) = Client((_, body) => Status(HttpStatusCode.OK, body!.Replace("\"to\"", "\"rpmId\"")));
+        var (client, handler) = Client((_, body) => Status(HttpStatusCode.OK, """{"rpmId":"x"}"""));
 
         var results = await CloudCopies.MakeAsync(_db, client, CancellationToken.None);
 
         Assert.Equal(
-            [($"/cloud/track/{FirstFrom}/copy", $$"""{"to":"{{FirstId}}"}"""), ($"/cloud/track/{SecondFrom}/copy", $$"""{"to":"{{SecondId}}"}""")],
+            [
+                ($"/cloud/track/{FirstShared}/copy",
+                 $$"""{"to":"{{first.To}}","relativePath":"Band/Album/01 - First.flac","title":"First","artist":"Band","album":"Album","albumArtist":"Band","trackNumber":1}"""),
+                ($"/cloud/track/{SecondShared}/copy",
+                 $$"""{"to":"{{second.To}}","relativePath":"Band/Album/01 - Second.flac","title":"Second","artist":"Band","album":"Album","albumArtist":"Band","trackNumber":1}"""),
+            ],
             handler.Seen);
-        Assert.Equal([first.Id, second.Id], results.Where(r => r.Outcome == CopyOutcome.Made).Select(r => r.TrackId));
+        Assert.All(results, r => Assert.Equal(CopyOutcome.Made, r.Outcome));
         Assert.Empty(_db.QueryDueForCopy());
+        var row = _db.FindByRelativePath(AlbumPath("First"))!;
+        Assert.Equal((first.To, "Album", 1u), (row.RpmId, row.Album, row.TrackNumber));
     }
 
     [Fact]
@@ -122,21 +135,23 @@ public class CloudCopyStepTests : IDisposable
 
         Assert.Single(handler.Seen);   // the rest would not fit either
         var result = Assert.Single(results);
-        Assert.Equal((first.Id, CopyOutcome.Full), (result.TrackId, result.Outcome));
+        Assert.Equal((first, CopyOutcome.Full), (result.Due, result.Outcome));
         Assert.Equal(2, _db.QueryDueForCopy().Count);
+        Assert.Equal(FirstShared, _db.FindByRelativePath(AlbumPath("First"))!.RpmId);   // still plays
     }
 
     [Fact]
-    public async Task A_gone_source_clears_the_mark_and_is_reported()
+    public async Task A_gone_source_clears_the_mark_and_the_row_keeps_its_id()
     {
         TwoMarked();
         var (client, _) = Client((_, _) => Status(HttpStatusCode.NotFound));
 
         var results = await CloudCopies.MakeAsync(_db, client, CancellationToken.None);
 
-        Assert.All(results, r => Assert.Equal(CopyOutcome.SourceGone, r.Outcome));
         Assert.Equal(2, results.Count);
+        Assert.All(results, r => Assert.Equal(CopyOutcome.SourceGone, r.Outcome));
         Assert.Empty(_db.QueryDueForCopy());
+        Assert.Equal(FirstShared, _db.FindByRelativePath(AlbumPath("First"))!.RpmId);
     }
 
     [Fact]
@@ -155,17 +170,34 @@ public class CloudCopyStepTests : IDisposable
     public async Task A_network_failure_keeps_the_mark_and_the_step_goes_on()
     {
         var (first, second) = TwoMarked();
-        var (client, _) = Client((request, body) => request.RequestUri!.AbsolutePath.Contains(FirstFrom)
+        var (client, _) = Client((request, _) => request.RequestUri!.AbsolutePath.Contains(FirstShared)
             ? throw new HttpRequestException("connection reset")
             : Status(HttpStatusCode.OK, """{"rpmId":"x"}"""));
 
         var results = await CloudCopies.MakeAsync(_db, client, CancellationToken.None);
 
-        var failed = results.Single(r => r.TrackId == first.Id);
+        var failed = results.Single(r => r.Due == first);
         Assert.Equal(CopyOutcome.Failed, failed.Outcome);
         Assert.IsType<HttpRequestException>(failed.Error);
-        Assert.Equal(CopyOutcome.Made, results.Single(r => r.TrackId == second.Id).Outcome);
-        Assert.Equal((first.Id, FirstId, FirstFrom), Assert.Single(_db.QueryDueForCopy()));
+        Assert.Equal(CopyOutcome.Made, results.Single(r => r.Due == second).Outcome);
+        Assert.Equal(first, Assert.Single(_db.QueryDueForCopy()));
+    }
+
+    /// <summary>The answer to a copy that was made was lost. The next step asks again, the store answers
+    /// 200 for the copy it holds, and the row takes its id then.</summary>
+    [Fact]
+    public async Task A_copy_whose_answer_was_lost_is_completed_by_the_next_step()
+    {
+        var (first, _) = TwoMarked();
+        var lost = Client((_, _) => throw new HttpRequestException("the answer did not come back")).Client;
+        await CloudCopies.MakeAsync(_db, lost, CancellationToken.None);
+        Assert.Equal(FirstShared, _db.FindByRelativePath(AlbumPath("First"))!.RpmId);
+
+        var (client, _) = Client((_, _) => Status(HttpStatusCode.OK, """{"rpmId":"x"}"""));
+        await CloudCopies.MakeAsync(_db, client, CancellationToken.None);
+
+        Assert.Equal(first.To, _db.FindByRelativePath(AlbumPath("First"))!.RpmId);
+        Assert.Empty(_db.QueryDueForCopy());
     }
 
     [Fact]

@@ -2273,18 +2273,24 @@ public sealed partial class RpmCloudClient(
 
     /// <summary>
     /// Lists the track <paramref name="fromRpmId"/> again, under <paramref name="toRpmId"/>, as a
-    /// track of its own on the same stored audio. It is for a row that has no file to upload, such as
-    /// a track that is only in the cloud. Each refusal is its own answer, because the caller keeps or
-    /// drops its plan to copy by it. A server error or a lost connection throws.
+    /// track of its own on the same stored audio, filed where <paramref name="listing"/> says. It is for
+    /// a row that has no file to upload, such as a track that is only in the cloud. Each refusal is its
+    /// own answer, because the caller keeps or drops its plan to copy by it. A server error or a lost
+    /// connection throws.
     /// </summary>
-    public async Task<CopyAnswer> CopyTrackAsync(string fromRpmId, string toRpmId, CancellationToken ct)
+    public async Task<CopyAnswer> CopyTrackAsync(string fromRpmId, string toRpmId, CopyListing listing, CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(listing);
+
         var token = await accessTokenProvider(ct)
             ?? throw new InvalidOperationException("Not signed in.");
 
+        var body = new CopyTrackBody(
+            toRpmId, listing.RelativePath, listing.Title, listing.Artist, listing.Album, listing.AlbumArtist,
+            listing.TrackNumber);
         using var req = new HttpRequestMessage(HttpMethod.Post, $"cloud/track/{Uri.EscapeDataString(fromRpmId)}/copy")
         {
-            Content = JsonContent.Create(new CopyTrackBody(toRpmId), RpmCloudJson.Default.CopyTrackBody),
+            Content = JsonContent.Create(body, RpmCloudJson.Default.CopyTrackBody),
         };
         req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
@@ -2307,7 +2313,14 @@ public sealed partial class RpmCloudClient(
         return CopyAnswer.Copied;
     }
 
-    private sealed record CopyTrackBody([property: JsonPropertyName("to")] string To);
+    private sealed record CopyTrackBody(
+        [property: JsonPropertyName("to")] string To,
+        [property: JsonPropertyName("relativePath")] string RelativePath,
+        [property: JsonPropertyName("title")] string? Title,
+        [property: JsonPropertyName("artist")] string? Artist,
+        [property: JsonPropertyName("album")] string? Album,
+        [property: JsonPropertyName("albumArtist")] string? AlbumArtist,
+        [property: JsonPropertyName("trackNumber")] int TrackNumber);
 
     // ── linked storage (Dropbox, OneDrive) ────────────────────────────
 
@@ -2850,6 +2863,19 @@ public sealed record CloudListPlays(
     [property: JsonPropertyName("plays")] long Plays,
     [property: JsonPropertyName("lastPlayedAt")] long LastPlayedAt,
     [property: JsonPropertyName("updatedAt")] long UpdatedAt);
+
+/// <summary>
+/// Where a copy (<see cref="RpmCloudClient.CopyTrackAsync"/>) is filed and its names. The store lists the
+/// copy with them at once, so no client ever sees the copy at the source's place.
+/// </summary>
+/// <param name="RelativePath">The copy's own path in the library.</param>
+/// <param name="Title">Null when not known: the store then keeps the source's, the same recording.</param>
+/// <param name="Artist">Null when not known, as <paramref name="Title"/>.</param>
+/// <param name="Album">Null when not known, as <paramref name="Title"/>.</param>
+/// <param name="AlbumArtist">Null when not known, as <paramref name="Title"/>.</param>
+/// <param name="TrackNumber">The copy's own number on its release, or zero when not known.</param>
+public sealed record CopyListing(
+    string RelativePath, string? Title, string? Artist, string? Album, string? AlbumArtist, int TrackNumber);
 
 /// <summary>What the cloud answered to <see cref="RpmCloudClient.CopyTrackAsync"/>.</summary>
 public enum CopyAnswer

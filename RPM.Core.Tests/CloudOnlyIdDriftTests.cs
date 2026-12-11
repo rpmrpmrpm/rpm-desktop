@@ -154,91 +154,59 @@ public class CloudOnlyIdDriftTests : IDisposable
     }
 
     private const string GoldPath = "ABBA/Gold/19 - The Day Before You Came.flac";
-    private const string OtherId = "5d1e7c2a-3b4f-4a6e-9c8d-7e6f5a4b3c2d";
-    private const string SameReleaseId = "e2b4c6d8-1a3c-4e5f-8a7b-9c0d1e2f3a4b";
-    private const string LowId = "0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d";
 
     /// <summary>The same master as track 19 of another record.</summary>
     private static CloudTrack OnGold(string rpmId = CloudId) => Cloud(rpmId, Hash, GoldPath, album: "Gold", trackNumber: 19);
 
     /// <summary>The same master on another record is another track. The listing's id would bring that
-    /// record's tags into this row, so the row keeps its own id, the listing is a row of its own, and
-    /// this row is marked to be listed as a copy of that audio.</summary>
+    /// record's tags into this row, so the row keeps its own id, and the listing is a row of its own.</summary>
     [Fact]
-    public void A_cloud_only_row_of_another_release_keeps_its_id_and_is_marked_for_a_copy()
+    public void A_cloud_only_row_of_another_release_keeps_its_id()
     {
-        var row = CloudOnly(Path1, LocalId, Hash);
+        CloudOnly(Path1, LocalId, Hash);
 
         var result = _db.MirrorCloudLibrary([OnGold()]);
 
         Assert.Equal(0, result.Renamed);
         Assert.Equal(1, result.Adopted);
         Assert.Equal(LocalId, _db.FindByRpmId(LocalId)?.RpmId);
-        Assert.Equal((row.Id, LocalId, CloudId), Assert.Single(_db.QueryDueForCopy()));
-    }
-
-    /// <summary>Two rows of this library with the same audio on one record: the one that holds the
-    /// listing's id keeps it, and the other is given a listing of its own, so it can be played.</summary>
-    [Fact]
-    public void A_row_whose_listing_another_row_holds_is_marked_for_a_copy()
-    {
-        var row = CloudOnly(Path1, LocalId, Hash);
-        Synced(GoldPath, CloudId, Hash);
-
-        _db.MirrorCloudLibrary([Cloud(CloudId, Hash, Path1)]);
-
-        Assert.Equal((row.Id, LocalId, CloudId), Assert.Single(_db.QueryDueForCopy()));
-    }
-
-    [Fact]
-    public void A_marked_row_is_due_for_a_copy_until_it_is_cleared()
-    {
-        var row = CloudOnly(Path1, LocalId, Hash);
-        _db.MirrorCloudLibrary([OnGold()]);
-
-        _db.ClearCopyMark(row.Id, LocalId);
-
         Assert.Empty(_db.QueryDueForCopy());
     }
 
-    /// <summary>The copy was made for the id the row had when it was asked. A row that has since been
-    /// given another id needs a listing for that one.</summary>
+    /// <summary>Two rows of this library with the same audio: the one that holds the listing's id keeps
+    /// it, and the other is left as it is.</summary>
     [Fact]
-    public void Clearing_a_mark_after_the_id_changed_leaves_it()
+    public void A_row_whose_listing_another_row_holds_is_left_as_it_is()
     {
-        var row = CloudOnly(Path1, LocalId, Hash);
-        _db.MirrorCloudLibrary([OnGold()]);
-        _db.SetRpmId(row.Id, OtherId);
+        CloudOnly(Path1, LocalId, Hash);
+        Synced(GoldPath, CloudId, Hash);
 
-        _db.ClearCopyMark(row.Id, LocalId);
-
-        Assert.Equal((row.Id, OtherId, CloudId), Assert.Single(_db.QueryDueForCopy()));
-    }
-
-    /// <summary>Between the mark and the copy, the row's id is not listed. A pass in that time must leave
-    /// the row as it is: its next step is the copy.</summary>
-    [Fact]
-    public void A_marked_row_whose_id_is_not_listed_yet_is_not_renamed_or_marked_again()
-    {
-        var row = CloudOnly(Path1, LocalId, Hash);
-        _db.MirrorCloudLibrary([OnGold()]);
-
-        // The audio again on this row's own record at its own path, and on a third record under a
-        // lower id. Either would change the row if it were not marked.
-        var result = _db.MirrorCloudLibrary(
-        [
-            OnGold(),
-            Cloud(SameReleaseId, Hash, Path1),
-            Cloud(LowId, Hash, "ABBA/Hits/01 - The Day Before You Came.flac", album: "Hits", trackNumber: 1),
-        ]);
+        var result = _db.MirrorCloudLibrary([Cloud(CloudId, Hash, Path1)]);
 
         Assert.Equal(0, result.Renamed);
-        Assert.Equal(LocalId, Assert.Single(_db.Query(), t => t.Id == row.Id).RpmId);
-        Assert.Equal((row.Id, LocalId, CloudId), Assert.Single(_db.QueryDueForCopy()));
+        Assert.Equal(LocalId, _db.FindByRpmId(LocalId)?.RpmId);
+        Assert.Empty(_db.QueryDueForCopy());
+    }
+
+    /// <summary>A track deleted on another device leaves this library's row with an id the store does not
+    /// list, while the same audio is still listed as another track. That is not a reason to list the row
+    /// again: it would bring back what the person deleted, and charge for it.</summary>
+    [Fact]
+    public void A_track_deleted_on_another_device_is_not_listed_again()
+    {
+        CloudOnly(Path1, LocalId, Hash);
+        Synced(GoldPath, CloudId, Hash);
+        _db.MirrorCloudLibrary([Cloud(LocalId, Hash, Path1), OnGold()]);
+
+        var result = _db.MirrorCloudLibrary([OnGold()]);   // the copy at Path1 was deleted on the web
+
+        Assert.Equal(0, result.Total);
+        Assert.Equal(LocalId, _db.FindByRelativePath(Path1)?.RpmId);
+        Assert.Empty(_db.QueryDueForCopy());
     }
 
     [Fact]
-    public void The_copy_mark_column_is_added_on_open_without_a_version_step()
+    public void The_copy_mark_columns_are_added_on_open_without_a_version_step()
     {
         var path = MirrorLocation.InFolder(_root).DatabasePath;
         _db.Dispose();
@@ -247,7 +215,7 @@ public class CloudOnlyIdDriftTests : IDisposable
         {
             raw.Open();
             using var cmd = raw.CreateCommand();
-            cmd.CommandText = "ALTER TABLE tracks DROP COLUMN cloud_copy_from; PRAGMA user_version;";
+            cmd.CommandText = "ALTER TABLE tracks DROP COLUMN cloud_copy_from; ALTER TABLE tracks DROP COLUMN cloud_copy_to; PRAGMA user_version;";
             before = Convert.ToInt64(cmd.ExecuteScalar());
         }
 
@@ -256,8 +224,8 @@ public class CloudOnlyIdDriftTests : IDisposable
         using var check = new SqliteConnection($"Data Source={path};Pooling=False");
         check.Open();
         using var columns = check.CreateCommand();
-        columns.CommandText = "SELECT COUNT(*) FROM pragma_table_info('tracks') WHERE name = 'cloud_copy_from'";
-        Assert.Equal(1L, Convert.ToInt64(columns.ExecuteScalar()));
+        columns.CommandText = "SELECT COUNT(*) FROM pragma_table_info('tracks') WHERE name IN ('cloud_copy_from', 'cloud_copy_to')";
+        Assert.Equal(2L, Convert.ToInt64(columns.ExecuteScalar()));
         using var version = check.CreateCommand();
         version.CommandText = "PRAGMA user_version";
         Assert.Equal(before, Convert.ToInt64(version.ExecuteScalar()));

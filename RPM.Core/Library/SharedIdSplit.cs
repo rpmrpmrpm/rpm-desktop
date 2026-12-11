@@ -15,10 +15,10 @@ public sealed record PathDetails(string AlbumArtist, string Album, int TrackNumb
 /// The rules for splitting rows of this library's own that share one rpm id.
 ///
 /// <para>An rpm id is one cloud listing, with one set of tags. Rows that share it are copies of the same
-/// audio on different releases, and each sync sent one row's tags to the listing and the next sync the
-/// other's. The row that the listing describes keeps the id (<see cref="Keeper"/>). Each other row is
-/// given an id of its own and listed as a copy of the same audio. Its tags hold the other release's
-/// details, so its own are read back from its path (<see cref="DetailsFromPath"/>).</para>
+/// audio on different releases, and a sync sends whichever row changed last to that one listing. The
+/// row that the listing describes keeps the id (<see cref="Keeper"/>). Each other row is listed as a copy
+/// of the same audio under an id of its own. Its tags hold the other release's details, so its own are
+/// read back from its path (<see cref="ListingFor"/>).</para>
 /// </summary>
 public static partial class SharedIdSplit
 {
@@ -41,6 +41,34 @@ public static partial class SharedIdSplit
 
         var title = match.Groups[2].Value.Trim();
         return title.Length == 0 ? null : new PathDetails(parts[0].Trim(), parts[1].Trim(), number, title);
+    }
+
+    /// <summary>
+    /// Where the copy for <paramref name="row"/> is filed and its names: the album artist, album, track
+    /// number and title its path names (<see cref="DetailsFromPath"/>), and the row's artist. A path that
+    /// does not fit gives the row's own tags.
+    ///
+    /// <para>A folder or file name is a name without the characters a file system refuses, so "AC/DC" is
+    /// filed as "ACDC". Where the row's tag is that same name once those characters are taken out, the
+    /// tag is kept.</para>
+    /// </summary>
+    public static CopyListing ListingFor(LibraryTrack row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+
+        if (DetailsFromPath(row.RelativePath) is not { } path)
+            return new CopyListing(row.RelativePath, row.Title, row.Artist, row.Album, row.AlbumArtist, (int)row.TrackNumber);
+
+        return new CopyListing(
+            row.RelativePath,
+            TagOr(row.Title, path.Title),
+            row.Artist,
+            TagOr(row.Album, path.Album),
+            TagOr(row.AlbumArtist, path.AlbumArtist),
+            path.TrackNumber);
+
+        static string TagOr(string? tag, string name) =>
+            tag is not null && Plain(tag).Equals(Plain(name), StringComparison.OrdinalIgnoreCase) ? tag : name;
     }
 
     /// <summary>
