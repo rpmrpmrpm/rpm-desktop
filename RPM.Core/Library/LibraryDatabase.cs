@@ -1982,6 +1982,12 @@ public sealed partial class LibraryDatabase : IDisposable
         AddColumnIfMissing("tracks", "cloud_linked_state", "INTEGER NOT NULL DEFAULT 0");
         AddColumnIfMissing("tracks", "cloud_linked_twin", "INTEGER NOT NULL DEFAULT 0");
 
+        // The listing a cloud-only row of this library's own is to be copied from, so that the row has a
+        // listing of its own (see LibraryDatabase.QueryDueForCopy). Added on every open and not behind a
+        // version step, for the same reason as release_type above. An older build ignores it. Null on
+        // every existing row: none is marked.
+        AddColumnIfMissing("tracks", "cloud_copy_from", "TEXT");
+
         // Which listens travel between the listener's devices (see LibraryDatabase.SharedListens). Added on
         // every open and not behind a version step, for the same reason as release_type above. An older build
         // writes a listen with none of these, and that is a listen of this library's own that has not been
