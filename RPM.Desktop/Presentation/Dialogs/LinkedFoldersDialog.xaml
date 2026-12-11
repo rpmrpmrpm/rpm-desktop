@@ -51,37 +51,43 @@
         <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
-      <TextBlock Grid.Row="0" Text="{loc:Str Key=Linked_FoldersIntro}" FontSize="11.5"
-                 Foreground="#8CFFFFFF" TextWrapping="Wrap"/>
+      <StackPanel Grid.Row="0">
+        <!-- A read that failed, said once for all of them. An error is said as an error, never as
+             "no folders found". -->
+        <StackPanel x:Name="ReadFailedPanel" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8"
+                    Visibility="Collapsed">
+          <TextBlock Text="{loc:Str Key=Linked_FoldersFailed}" FontSize="12" Foreground="#FF6B6B"
+                     TextWrapping="Wrap" VerticalAlignment="Center"/>
+          <Button Click="Retry_Click" Style="{StaticResource GlassButtonStyle}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf021;" FontSize="11"
+                        VerticalAlignment="Center"/>
+              <TextBlock Text="{loc:Str Key=Linked_Retry}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <TextBlock Text="{loc:Str Key=Linked_FoldersIntro}" FontSize="11.5"
+                   Foreground="#8CFFFFFF" TextWrapping="Wrap"/>
+      </StackPanel>
 
       <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="6" Padding="0,0,12,0">
-          <TextBlock Text="{loc:Str Key=Linked_Suggested}" FontSize="12.5" FontWeight="SemiBold"/>
+          <TextBlock x:Name="SuggestedHeading" Text="{loc:Str Key=Linked_Suggested}" FontSize="12.5"
+                     FontWeight="SemiBold"/>
           <!-- The ticked folders, then the suggested ones. Filled in code. -->
           <StackPanel x:Name="ShortlistPanel" Spacing="2"/>
           <TextBlock x:Name="ShortlistNote" FontSize="11.5" Foreground="#8CFFFFFF" TextWrapping="Wrap"/>
 
-          <TextBlock Text="{loc:Str Key=Linked_AllFolders}" FontSize="12.5" FontWeight="SemiBold"
-                     Margin="0,12,0,0"/>
+          <TextBlock x:Name="AllFoldersHeading" Text="{loc:Str Key=Linked_AllFolders}" FontSize="12.5"
+                     FontWeight="SemiBold" Margin="0,12,0,0"/>
           <!-- The drive's folders, one level at a time. Filled in code. -->
           <StackPanel x:Name="TreePanel" Spacing="2"/>
         </StackPanel>
       </ScrollViewer>
 
-      <!-- A list that could not be read, or a save that did not go through. -->
-      <StackPanel Grid.Row="2" x:Name="FailurePanel" Orientation="Horizontal" Spacing="12"
-                  Visibility="Collapsed">
-        <TextBlock x:Name="FailureText" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap"
-                   VerticalAlignment="Center"/>
-        <Button x:Name="RetryButton" Click="Retry_Click" Style="{StaticResource GlassButtonStyle}"
-                Visibility="Collapsed">
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf021;" FontSize="11"
-                      VerticalAlignment="Center"/>
-            <TextBlock Text="{loc:Str Key=Linked_Retry}" VerticalAlignment="Center"/>
-          </StackPanel>
-        </Button>
-      </StackPanel>
+      <!-- The folder limit, or a save that did not go through. -->
+      <TextBlock Grid.Row="2" x:Name="NoticeText" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap"
+                 Visibility="Collapsed"/>
     </Grid>
 
     <ctl:ResizableDialogShell.Footer>

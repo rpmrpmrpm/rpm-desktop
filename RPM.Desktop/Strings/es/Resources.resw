@@ -13986,6 +13986,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>{0} no se ha vinculado.</value>
     <comment>Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_NoDrive" xml:space="preserve">
+    <value>Esta cuenta no tiene {0}. Vuelve a vincular y elige otra cuenta.</value>
+    <comment>Cloud settings, Linked storage card: the account signed in to has no drive, for example a Microsoft work or school account without OneDrive. Nothing was linked. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_LinkTimedOut" xml:space="preserve">
     <value>{0} no se ha vinculado porque el navegador no volvió en 3 minutos.</value>
     <comment>Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name.</comment>

@@ -46,6 +46,10 @@ public abstract record LinkOutcome
     /// changed. Linking again with <c>replace</c> replaces it.</summary>
     public sealed record OtherAccount(string LinkedAccount) : LinkOutcome;
 
+    /// <summary>The account signed in to has no drive, such as a Microsoft work or school account without
+    /// OneDrive. Nothing changed.</summary>
+    public sealed record NoDrive : LinkOutcome;
+
     /// <summary>The link took too long between the consent and <c>finish</c>, or was finished already.</summary>
     public sealed record Expired : LinkOutcome;
 
@@ -181,6 +185,8 @@ public sealed partial class LinkedStorageService
                 if (conflict is { Reason: "other-account" })
                     return new LinkOutcome.OtherAccount(
                         conflict.LinkedAccount is { Length: > 0 } other ? other : LinkedProviders.Name(provider));
+                if (conflict is { Reason: "no-drive" })
+                    return new LinkOutcome.NoDrive();
                 break;
 
             case HttpStatusCode.Gone:

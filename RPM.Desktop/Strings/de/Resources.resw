@@ -13986,6 +13986,10 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>{0} wurde nicht verknüpft.</value>
     <comment>Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_NoDrive" xml:space="preserve">
+    <value>Dieses Konto hat kein {0}. Verknüpfe erneut und wähle ein anderes Konto.</value>
+    <comment>Cloud settings, Linked storage card: the account signed in to has no drive, for example a Microsoft work or school account without OneDrive. Nothing was linked. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_LinkTimedOut" xml:space="preserve">
     <value>{0} wurde nicht verknüpft, weil der Browser nicht innerhalb von 3 Minuten zurückkam.</value>
     <comment>Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name.</comment>

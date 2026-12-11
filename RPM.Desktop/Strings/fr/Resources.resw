@@ -13986,6 +13986,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>{0} n'a pas été lié.</value>
     <comment>Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_NoDrive" xml:space="preserve">
+    <value>Ce compte n'a pas de {0}. Liez à nouveau et choisissez un autre compte.</value>
+    <comment>Cloud settings, Linked storage card: the account signed in to has no drive, for example a Microsoft work or school account without OneDrive. Nothing was linked. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_LinkTimedOut" xml:space="preserve">
     <value>{0} n'a pas été lié, car le navigateur n'est pas revenu dans les 3 minutes.</value>
     <comment>Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name.</comment>

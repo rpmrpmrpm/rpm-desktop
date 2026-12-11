@@ -138,6 +138,23 @@ public sealed class LinkedStorageServiceTests : IDisposable
         Assert.Equal(new LinkOutcome.OtherAccount("OneDrive"), outcome);
     }
 
+    /// <summary>The account signed in to has no drive, such as a Microsoft work account without OneDrive.
+    /// Nothing was linked, and the person is told to choose another account.</summary>
+    [Fact]
+    public async Task A_finish_409_no_drive_is_no_drive()
+    {
+        var accounts = new FakeApi();
+        var start = accounts.Answer;
+        accounts.Answer = uri => uri.AbsolutePath.EndsWith("/finish", StringComparison.Ordinal)
+            ? (HttpStatusCode.Conflict, """{"reason":"no-drive","linkedAccount":null}""")
+            : start(uri);
+
+        var outcome = await Service(SignedIn(), new FakeApi(), accounts, new FakeConsent(new StorageReturn.Code("s1", "c1")))
+            .LinkAsync("onedrive", replace: false, default);
+
+        Assert.Equal(new LinkOutcome.NoDrive(), outcome);
+    }
+
     [Fact]
     public async Task A_finish_410_is_expired()
     {

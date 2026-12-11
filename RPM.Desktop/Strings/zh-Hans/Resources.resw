@@ -13986,6 +13986,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>{0} 未关联。</value>
     <comment>Cloud settings, Linked storage card: the provider refused or the link failed. {0} is the provider name.</comment>
   </data>
+  <data name="Linked_NoDrive" xml:space="preserve">
+    <value>此账户没有 {0}。请重新关联并选择其他账户。</value>
+    <comment>Cloud settings, Linked storage card: the account signed in to has no drive, for example a Microsoft work or school account without OneDrive. Nothing was linked. {0} is the provider name.</comment>
+  </data>
   <data name="Linked_LinkTimedOut" xml:space="preserve">
     <value>{0} 未关联，因为浏览器未在 3 分钟内返回。</value>
     <comment>Cloud settings, Linked storage card: desktop on Windows and Linux. {0} is the provider name.</comment>

@@ -184,6 +184,7 @@ public static class LinkedCardText
         LinkOutcome.Linked or LinkOutcome.Cancelled or LinkOutcome.OtherAccount => null,
         LinkOutcome.TimedOut => Sentence.Of("Linked_LinkTimedOut", LinkedProviders.Name(provider)),
         LinkOutcome.Expired => Sentence.Of("Linked_LinkExpired"),
+        LinkOutcome.NoDrive => Sentence.Of("Linked_NoDrive", LinkedProviders.Name(provider)),
         _ => Sentence.Of("Linked_LinkFailed", LinkedProviders.Name(provider)),
     };
 }
@@ -255,4 +256,38 @@ public sealed class LinkedFolderChoice
                 taking.Sum(r => r.Tracks),
                 string.Join(", ", taking.Select(r => r.Folder.Path)));
     }
+}
+
+/// <summary>What the folders window shows under the suggestions heading.</summary>
+public enum SuggestedShown
+{
+    /// <summary>The heading is left out: the suggestions could not be read and no folder is ticked.</summary>
+    Hidden,
+    /// <summary>The list, then a line that says the suggestions are still being read.</summary>
+    Looking,
+    /// <summary>The list, then a line that says the cloud suggests no folder.</summary>
+    None,
+    /// <summary>The list only.</summary>
+    List,
+}
+
+/// <summary>
+/// What the folders window shows about its reads. <paramref name="Failed"/>: the one line at the top that
+/// says a read failed, with Try again for every read that failed. <paramref name="Tree"/>: the whole
+/// drive, left out when its top level could not be read.
+/// </summary>
+public sealed record LinkedFoldersView(bool Failed, SuggestedShown Suggested, bool Tree)
+{
+    /// <param name="suggested">The suggested folders, or null while they are read or when the read
+    /// failed.</param>
+    /// <param name="shortlisted">The folders in the top list: the ticked ones, then the suggested
+    /// ones.</param>
+    public static LinkedFoldersView For(
+        int failedReads, bool suggestFailed, bool rootFailed, IReadOnlyList<DriveFolder>? suggested, int shortlisted) =>
+        new(failedReads > 0,
+            suggestFailed ? shortlisted > 0 ? SuggestedShown.List : SuggestedShown.Hidden
+            : suggested is null ? SuggestedShown.Looking
+            : suggested.Count == 0 ? SuggestedShown.None
+            : SuggestedShown.List,
+            Tree: !rootFailed);
 }

@@ -98,4 +98,23 @@ public class LinkedFolderChoiceTests
             ],
             LinkedFolderChoice.Shortlist([nested, Live], suggested));
     }
+
+    /// <summary>A read that failed is said once, at the top. A section whose read failed and that has
+    /// nothing to show is left out, so the same error is not said twice.</summary>
+    [Fact]
+    public void A_failed_read_is_said_once_and_a_section_with_nothing_to_show_is_left_out()
+    {
+        var jazz = new DriveFolder("id:5", "/Jazz", "Jazz");
+
+        Assert.Equal(new LinkedFoldersView(false, SuggestedShown.Looking, Tree: true),
+            LinkedFoldersView.For(failedReads: 0, suggestFailed: false, rootFailed: false, suggested: null, shortlisted: 0));
+        Assert.Equal(new LinkedFoldersView(true, SuggestedShown.Hidden, Tree: false),
+            LinkedFoldersView.For(failedReads: 2, suggestFailed: true, rootFailed: true, suggested: null, shortlisted: 0));
+        Assert.Equal(new LinkedFoldersView(true, SuggestedShown.List, Tree: true),
+            LinkedFoldersView.For(failedReads: 1, suggestFailed: true, rootFailed: false, suggested: null, shortlisted: 1));
+        Assert.Equal(new LinkedFoldersView(true, SuggestedShown.None, Tree: true),
+            LinkedFoldersView.For(failedReads: 1, suggestFailed: false, rootFailed: false, suggested: [], shortlisted: 0));
+        Assert.Equal(new LinkedFoldersView(false, SuggestedShown.List, Tree: true),
+            LinkedFoldersView.For(failedReads: 0, suggestFailed: false, rootFailed: false, suggested: [jazz], shortlisted: 1));
+    }
 }

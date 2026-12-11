@@ -213,6 +213,7 @@ public class LinkedCardTextTests
         Assert.Equal(Sentence.Of("Linked_LinkExpired"), LinkedCardText.LinkFailure(new LinkOutcome.Expired(), "dropbox"));
         Assert.Equal(Sentence.Of("Linked_LinkFailed", "OneDrive"), LinkedCardText.LinkFailure(new LinkOutcome.Refused(), "onedrive"));
         Assert.Equal(Sentence.Of("Linked_LinkFailed", "OneDrive"), LinkedCardText.LinkFailure(new LinkOutcome.Failed(), "onedrive"));
+        Assert.Equal(Sentence.Of("Linked_NoDrive", "OneDrive"), LinkedCardText.LinkFailure(new LinkOutcome.NoDrive(), "onedrive"));
     }
 
     /// <summary>The keys are handed out here rather than written at a <c>Loc.Get</c> call, so they are
@@ -237,7 +238,7 @@ public class LinkedCardTextTests
         }
         var (title, body) = LinkedCardText.UnlinkPrompt(Entry());
         phrases.AddRange([title, body]);
-        LinkOutcome[] outcomes = [new LinkOutcome.TimedOut(), new LinkOutcome.Expired(), new LinkOutcome.Failed()];
+        LinkOutcome[] outcomes = [new LinkOutcome.TimedOut(), new LinkOutcome.Expired(), new LinkOutcome.Failed(), new LinkOutcome.NoDrive()];
         phrases.AddRange(outcomes.Select(o => LinkedCardText.LinkFailure(o, "dropbox")).OfType<Sentence>());
 
         foreach (var key in phrases.SelectMany(Keys).Distinct())

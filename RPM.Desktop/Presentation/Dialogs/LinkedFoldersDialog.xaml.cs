@@ -22,6 +22,11 @@ namespace RPM.Desktop.Presentation.Dialogs;
 ///
 /// <para>Save sends the whole list. When the change removes tracks from the library, it asks first, with
 /// the number from the cloud.</para>
+///
+/// <para>A read that fails is said once, at the top, with Try again, which runs every failed read again.
+/// A section whose read failed and that has nothing to show is left out (see
+/// <see cref="LinkedFoldersView"/>). The line under the list says only what Save and the folder limit
+/// report.</para>
 /// </summary>
 public sealed partial class LinkedFoldersDialog : ContentDialog
 {
@@ -42,13 +47,15 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// <summary>The boxes of the top list, which is drawn again when the suggestions arrive.</summary>
     private readonly List<(string Id, CheckBox Box)> _shortlistBoxes = [];
 
-    /// <summary>The loads that failed. Retry runs them again.</summary>
+    /// <summary>The loads that failed. Try again runs them again.</summary>
     private readonly List<Func<Task>> _failed = [];
 
     /// <summary>The suggested folders, or null while they load.</summary>
     private IReadOnlyList<DriveFolder>? _suggested;
 
     private bool _suggestFailed;
+
+    private bool _rootFailed;
 
     /// <summary>Set while the boxes of one folder are made to follow a change, so they do not change the
     /// choice again.</summary>
@@ -120,19 +127,37 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             ShortlistPanel.Children.Add(box);
         }
 
-        // An error is said as an error, never as "no folders found".
-        (ShortlistNote.Text, ShortlistNote.Foreground) = (_suggested, _suggestFailed) switch
+        ShowReads();
+    }
+
+    /// <summary>Shows what the reads so far allow: the line at the top when one failed, and each section
+    /// that has something to show.</summary>
+    private void ShowReads()
+    {
+        var view = LinkedFoldersView.For(_failed.Count, _suggestFailed, _rootFailed, _suggested, _shortlistBoxes.Count);
+        ReadFailedPanel.Visibility = Shown(view.Failed);
+
+        var suggested = view.Suggested != SuggestedShown.Hidden;
+        SuggestedHeading.Visibility = Shown(suggested);
+        ShortlistPanel.Visibility = Shown(suggested);
+        ShortlistNote.Text = view.Suggested switch
         {
-            (_, true) => (Loc.Get("Linked_FoldersFailed"), Brush(0xFF, 0xFF, 0x6B, 0x6B)),
-            (null, _) => (Loc.Get("Linked_Looking"), Brush(0x8C, 0xFF, 0xFF, 0xFF)),
-            ({ Count: 0 }, _) => (Loc.Get("Linked_NoSuggestions"), Brush(0x8C, 0xFF, 0xFF, 0xFF)),
-            _ => ("", Brush(0x8C, 0xFF, 0xFF, 0xFF)),
+            SuggestedShown.Looking => Loc.Get("Linked_Looking"),
+            SuggestedShown.None => Loc.Get("Linked_NoSuggestions"),
+            _ => "",
         };
-        ShortlistNote.Visibility = ShortlistNote.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShortlistNote.Visibility = Shown(ShortlistNote.Text.Length > 0);
+
+        AllFoldersHeading.Visibility = Shown(view.Tree);
+        TreePanel.Visibility = Shown(view.Tree);
+
+        static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private async Task LoadRootAsync()
     {
+        _rootFailed = false;
+        ShowReads();
         try
         {
             var folders = await _service.FoldersAsync(_entry.Provider, null, _stop.Token);
@@ -146,6 +171,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         catch (Exception ex)
         {
             Scope.Said("linked", $"the {_entry.Provider} folders could not be read: {ex.Message}");
+            _rootFailed = true;
             Failed(LoadRootAsync);
         }
     }
@@ -260,7 +286,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             {
                 // The box was ticked by the click, so it is unticked again below with the others.
                 ticked = false;
-                ShowFailure(Loc.Format("Linked_FolderLimit", LinkedFolderChoice.MaxFolders), canRetry: false);
+                ShowNotice(Loc.Format("Linked_FolderLimit", LinkedFolderChoice.MaxFolders));
             }
             _following = true;
             try
@@ -281,30 +307,30 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     private void Failed(Func<Task> load)
     {
         _failed.Add(load);
-        ShowFailure(Loc.Get("Linked_FoldersFailed"), canRetry: true);
+        ShowReads();
     }
 
-    private void ShowFailure(string text, bool canRetry)
+    private void ShowNotice(string text)
     {
-        FailureText.Text = text;
-        RetryButton.Visibility = canRetry ? Visibility.Visible : Visibility.Collapsed;
-        FailurePanel.Visibility = Visibility.Visible;
+        NoticeText.Text = text;
+        NoticeText.Visibility = Visibility.Visible;
     }
 
-    private async void Retry_Click(object sender, RoutedEventArgs e)
+    // The loads run side by side, so a slow read of the suggestions does not hold back the tree. Each load
+    // catches its own failures, so this handler does not throw.
+    private void Retry_Click(object sender, RoutedEventArgs e)
     {
-        FailurePanel.Visibility = Visibility.Collapsed;
         var again = _failed.ToList();
         _failed.Clear();
-        // Each load catches its own failures, so this handler does not throw.
+        ShowReads();
         foreach (var load in again)
-            await load();
+            _ = load();
     }
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
         SaveButton.IsEnabled = false;
-        FailurePanel.Visibility = Visibility.Collapsed;
+        NoticeText.Visibility = Visibility.Collapsed;
         try
         {
             var ticked = _choice.Ticked.ToList();
@@ -333,7 +359,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         {
             // A count that could not be read is not zero, so nothing is saved without it.
             Scope.Said("linked", $"the {_entry.Provider} folders could not be saved: {ex.Message}");
-            ShowFailure(Loc.Get("Linked_SaveFailed"), canRetry: false);
+            ShowNotice(Loc.Get("Linked_SaveFailed"));
         }
         finally
         {
