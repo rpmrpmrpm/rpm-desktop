@@ -241,7 +241,13 @@ public sealed partial class CloudSyncService : IDisposable
             {
                 try
                 {
-                    await SyncMetadataAsync(db, catalog, _closing.Token);
+                    // A row given a listing of its own here is not in the catalogue that was read before,
+                    // so the catalogue is read again, and the pass sends the row's own tags to it.
+                    var current = catalog;
+                    if (await MakeListingsForCopiesAsync(db, _closing.Token) > 0)
+                        current = await _cloud.ListAsync(CloudShelf.Own, _closing.Token);
+
+                    await SyncMetadataAsync(db, current, _closing.Token);
                 }
                 catch (OperationCanceledException) when (_closing.IsCancellationRequested)
                 {
@@ -814,6 +820,10 @@ public sealed partial class CloudSyncService : IDisposable
             if (CloudPassCadence.DueOnTheClock(uploadedSomething, _lastCatalogPass, DateTime.UtcNow))
             {
                 _lastCatalogPass = DateTime.UtcNow;
+
+                // Before the catalogue is read: a row given a listing of its own here is in the listing
+                // that the pass below reads, and the pass sends the row's own tags to it.
+                await MakeListingsForCopiesAsync(db, ct);
                 await RefreshCatalogAsync(db, ct);
             }
 
