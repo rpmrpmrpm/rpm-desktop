@@ -2269,6 +2269,46 @@ public sealed partial class RpmCloudClient(
             ?? throw new InvalidOperationException($"Empty response from {path}.");
     }
 
+    // ── copies: one stored audio listed again ──────────────────────────
+
+    /// <summary>
+    /// Lists the track <paramref name="fromRpmId"/> again, under <paramref name="toRpmId"/>, as a
+    /// track of its own on the same stored audio. It is for a row that has no file to upload, such as
+    /// a track that is only in the cloud. Each refusal is its own answer, because the caller keeps or
+    /// drops its plan to copy by it. A server error or a lost connection throws.
+    /// </summary>
+    public async Task<CopyAnswer> CopyTrackAsync(string fromRpmId, string toRpmId, CancellationToken ct)
+    {
+        var token = await accessTokenProvider(ct)
+            ?? throw new InvalidOperationException("Not signed in.");
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, $"cloud/track/{Uri.EscapeDataString(fromRpmId)}/copy")
+        {
+            Content = JsonContent.Create(new CopyTrackBody(toRpmId), RpmCloudJson.Default.CopyTrackBody),
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var resp = await http.SendAsync(req, ct);
+        ThrowIfRefused(resp);
+
+        switch (resp.StatusCode)
+        {
+            case HttpStatusCode.NotFound:
+                return CopyAnswer.SourceGone;
+            case HttpStatusCode.Conflict:
+                return CopyAnswer.Refused;
+            case HttpStatusCode.RequestEntityTooLarge:
+                return CopyAnswer.Full;
+            case HttpStatusCode.Forbidden or HttpStatusCode.BadRequest or HttpStatusCode.PaymentRequired:
+                throw new CloudRejectedException(await resp.Content.ReadAsStringAsync(ct));
+        }
+
+        resp.EnsureSuccessStatusCode();
+        return CopyAnswer.Copied;
+    }
+
+    private sealed record CopyTrackBody([property: JsonPropertyName("to")] string To);
+
     // ── linked storage (Dropbox, OneDrive) ────────────────────────────
 
     /// <summary>The person's linked storage accounts and what rpm holds from each.</summary>
@@ -2575,6 +2615,7 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(LinkedFoldersBody))]
     [JsonSerializable(typeof(LinkedTrackEdits))]
     [JsonSerializable(typeof(TrackMarkBody))]
+    [JsonSerializable(typeof(CopyTrackBody))]
     private sealed partial class RpmCloudJson : JsonSerializerContext;
 
     // ── wire shapes (mirrors RPM.Lambda.Api/Models/CloudContracts.cs) ──
@@ -2809,3 +2850,20 @@ public sealed record CloudListPlays(
     [property: JsonPropertyName("plays")] long Plays,
     [property: JsonPropertyName("lastPlayedAt")] long LastPlayedAt,
     [property: JsonPropertyName("updatedAt")] long UpdatedAt);
+
+/// <summary>What the cloud answered to <see cref="RpmCloudClient.CopyTrackAsync"/>.</summary>
+public enum CopyAnswer
+{
+    /// <summary>The copy is listed, now or by an earlier request.</summary>
+    Copied,
+
+    /// <summary>The account does not list the source track (404).</summary>
+    SourceGone,
+
+    /// <summary>The copy was refused (409): the source is in linked storage, has no sidecar, or the new
+    /// id is listed with other audio.</summary>
+    Refused,
+
+    /// <summary>The copy does not fit the account's storage (413).</summary>
+    Full,
+}
