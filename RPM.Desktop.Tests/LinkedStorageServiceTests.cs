@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
+using RPM.Core.Cloud.Linked;
 using RPM.Core.Cloud;
 using RPM.Desktop.Services.Account;
 using RPM.Desktop.Services.Cloud;
@@ -191,7 +192,21 @@ public sealed class LinkedStorageServiceTests : IDisposable
         Assert.IsType<LinkedCardState.Failed>(await service.ReadAsync(default));
 
         cloud.Answer = _ => (HttpStatusCode.OK, """{"sources":[]}""");
-        Assert.Equal(new LinkedCardState.Ready([]), await service.ReadAsync(default), new ReadyComparer());
+        Assert.Equal(new LinkedCardState.Ready([], LinkAccess.Unknown), await service.ReadAsync(default), new ReadyComparer());
+    }
+
+    [Theory]
+    [InlineData(",\"access\":\"allowed\"", LinkAccess.Allowed)]
+    [InlineData(",\"access\":\"refused\"", LinkAccess.Refused)]
+    [InlineData(",\"access\":\"unknown\"", LinkAccess.Unknown)]
+    [InlineData(",\"access\":\"later\"", LinkAccess.Unknown)]
+    [InlineData("", LinkAccess.Unknown)]
+    public async Task ReadAsync_carries_the_access_of_the_answer(string field, LinkAccess access)
+    {
+        var cloud = new FakeApi { Answer = _ => (HttpStatusCode.OK, $$"""{"sources":[]{{field}}}""") };
+        var service = Service(SignedIn(), cloud, new FakeApi(), new FakeConsent(new StorageReturn.Closed()));
+
+        Assert.Equal(new LinkedCardState.Ready([], access), await service.ReadAsync(default), new ReadyComparer());
     }
 
     [Fact]
@@ -229,12 +244,13 @@ public sealed class LinkedStorageServiceTests : IDisposable
         Assert.IsType<StorageReturn.Refused>(await refused.WaitAsync(TimeSpan.FromSeconds(5)));
     }
 
-    /// <summary>Two ready states are equal when they hold the same sources. A record compares a list by
-    /// reference.</summary>
+    /// <summary>Two ready states are equal when they hold the same sources and the same access. A record
+    /// compares a list by reference.</summary>
     private sealed class ReadyComparer : IEqualityComparer<LinkedCardState>
     {
         public bool Equals(LinkedCardState? x, LinkedCardState? y) =>
-            x is LinkedCardState.Ready a && y is LinkedCardState.Ready b && a.Sources.SequenceEqual(b.Sources);
+            x is LinkedCardState.Ready a && y is LinkedCardState.Ready b && a.Sources.SequenceEqual(b.Sources)
+            && a.Access == b.Access;
 
         public int GetHashCode(LinkedCardState obj) => 0;
     }

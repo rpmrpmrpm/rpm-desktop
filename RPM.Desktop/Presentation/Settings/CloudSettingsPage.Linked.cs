@@ -109,13 +109,10 @@ public sealed partial class CloudSettingsPage
         LinkedNote.Visibility = Visibility.Collapsed;
         LinkedRetryButton.Visibility = Visibility.Collapsed;
 
+        LinkedCard.Visibility = LinkedCardText.ShowsCard(_linkedState) ? Visibility.Visible : Visibility.Collapsed;
+
         switch (_linkedState)
         {
-            case LinkedCardState.SignedOut:
-                LinkedNote.Text = Loc.Get("Linked_SignedOut");
-                LinkedNote.Visibility = Visibility.Visible;
-                break;
-
             case LinkedCardState.Failed:
                 LinkedNote.Text = Loc.Get("Linked_LoadFailed");
                 LinkedNote.Visibility = Visibility.Visible;
@@ -123,9 +120,8 @@ public sealed partial class CloudSettingsPage
                 break;
 
             case LinkedCardState.Ready ready:
-                foreach (var provider in LinkedCardText.Providers)
-                    LinkedRows.Children.Add(LinkedRow(
-                        provider, LinkedCardText.For(LinkedCardText.EntryFor(ready.Sources, provider), provider)));
+                foreach (var (provider, row) in LinkedCardText.Rows(ready.Sources, ready.Access))
+                    LinkedRows.Children.Add(LinkedRow(provider, row));
                 break;
         }
 

@@ -18,6 +18,56 @@ public class LinkedCardTextTests
             TrackCount: tracks, MissingCount: 0, Scanning: scanning, LastScanAt: 1, LastScanResult: lastScan);
 
     [Fact]
+    public void Rows_for_an_allowed_account_list_every_provider()
+    {
+        var sources = new[] { Entry() };
+
+        var rows = LinkedCardText.Rows(sources, LinkAccess.Allowed);
+
+        Assert.Equal(["dropbox", "onedrive", "googledrive"], rows.Select(r => r.Provider));
+        Assert.Equal(LinkedCardText.For(Entry(), "dropbox"), rows[0].Row);
+        Assert.Equal(LinkedCardText.For(null, "onedrive"), rows[1].Row);
+    }
+
+    [Fact]
+    public void Rows_for_an_unknown_answer_list_every_provider()
+        => Assert.Equal(["dropbox", "onedrive", "googledrive"],
+            LinkedCardText.Rows([], LinkAccess.Unknown).Select(r => r.Provider));
+
+    [Theory]
+    [InlineData("linked")]
+    [InlineData("needs-signin")]
+    public void Rows_for_a_refused_account_list_only_providers_with_an_account_and_offer_only_unlink(string state)
+    {
+        var rows = LinkedCardText.Rows([Entry(state: state)], LinkAccess.Refused);
+
+        var (provider, row) = Assert.Single(rows);
+        Assert.Equal("dropbox", provider);
+        Assert.Equal(Sentence.Of("Linked_LinkedAs", "Ann"), row.Status);
+        Assert.Equal((false, false, false, true, false),
+            (row.CanLink, row.CanSignIn, row.CanChooseFolders, row.CanUnlink, row.CanRetry));
+    }
+
+    [Fact]
+    public void Rows_for_a_refused_account_with_nothing_linked_are_empty()
+    {
+        Assert.Empty(LinkedCardText.Rows([], LinkAccess.Refused));
+        Assert.Empty(LinkedCardText.Rows([Entry(state: "removing")], LinkAccess.Refused));
+    }
+
+    [Fact]
+    public void The_card_shows_for_failed_and_for_ready_with_rows_only()
+    {
+        Assert.False(LinkedCardText.ShowsCard(null));
+        Assert.False(LinkedCardText.ShowsCard(new LinkedCardState.SignedOut()));
+        Assert.False(LinkedCardText.ShowsCard(new LinkedCardState.Ready([], LinkAccess.Refused)));
+        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Failed()));
+        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Ready([], LinkAccess.Allowed)));
+        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Ready([], LinkAccess.Unknown)));
+        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Ready([Entry()], LinkAccess.Refused)));
+    }
+
+    [Fact]
     public void Not_linked_shows_link()
     {
         var row = LinkedCardText.For(null, "dropbox");

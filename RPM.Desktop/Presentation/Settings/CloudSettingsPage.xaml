@@ -201,8 +201,9 @@
         </Border>
 
         <!-- Linked storage: Dropbox and OneDrive accounts whose music rpm plays from where it is. One row
-             per provider, made in CloudSettingsPage.Linked.cs from what the cloud lists. -->
-        <Border Style="{StaticResource ContentBorderStyle}" Padding="18">
+             per provider, made in CloudSettingsPage.Linked.cs from what the cloud lists. The server decides
+             who may link, so the card is collapsed until its answer says to show it. -->
+        <Border x:Name="LinkedCard" Style="{StaticResource ContentBorderStyle}" Padding="18" Visibility="Collapsed">
           <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="10">
               <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf0c1;" FontSize="12"

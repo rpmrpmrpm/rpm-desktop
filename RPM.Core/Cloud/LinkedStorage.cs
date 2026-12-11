@@ -5,9 +5,35 @@ namespace RPM.Core.Cloud.Linked;
 // The cloud API, which builds RPM.Core too, has its own types with these names. They live in their own
 // namespace so a server file that uses RPM.Core.Cloud does not see two of each.
 
+/// <summary>Whether the person may link storage and use the linked storage settings, as the server
+/// decides.</summary>
+public enum LinkAccess
+{
+    /// <summary>The server could not ask, or did not say.</summary>
+    Unknown,
+    Allowed,
+
+    /// <summary>The person may not link. Accounts already linked stay, and can be unlinked.</summary>
+    Refused,
+}
+
 /// <summary>The person's linked storage accounts, as <c>GET cloud/linked</c> answers.</summary>
+/// <param name="Access"><c>allowed</c>, <c>refused</c> or <c>unknown</c>. Read it through
+/// <see cref="Permission"/>.</param>
 public sealed record LinkedSources(
-    [property: JsonPropertyName("sources")] IReadOnlyList<LinkedSourceEntry> Sources);
+    [property: JsonPropertyName("sources")] IReadOnlyList<LinkedSourceEntry> Sources,
+    [property: JsonPropertyName("access")] string? Access = null)
+{
+    /// <summary><see cref="Access"/> as a value. A word this app does not know, or no word, is
+    /// <see cref="LinkAccess.Unknown"/>.</summary>
+    [JsonIgnore]
+    public LinkAccess Permission => Access switch
+    {
+        "allowed" => LinkAccess.Allowed,
+        "refused" => LinkAccess.Refused,
+        _ => LinkAccess.Unknown,
+    };
+}
 
 /// <summary>
 /// One linked storage account (Dropbox or OneDrive) and what rpm holds from it.

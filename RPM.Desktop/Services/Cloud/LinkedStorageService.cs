@@ -20,8 +20,9 @@ public abstract record LinkedCardState
     /// <summary>The list could not be read. This is never shown as "Not linked".</summary>
     public sealed record Failed : LinkedCardState;
 
-    /// <summary>The linked accounts. An empty list means nothing is linked.</summary>
-    public sealed record Ready(IReadOnlyList<LinkedSourceEntry> Sources) : LinkedCardState;
+    /// <summary>The linked accounts. An empty list means nothing is linked. <paramref name="Access"/> says
+    /// whether the person may link, as the server decides.</summary>
+    public sealed record Ready(IReadOnlyList<LinkedSourceEntry> Sources, LinkAccess Access) : LinkedCardState;
 }
 
 /// <summary>How an attempt to link an account ended.</summary>
@@ -99,7 +100,7 @@ public sealed partial class LinkedStorageService
         {
             var list = await _cloud.ListLinkedAsync(ct);
             // An answer without the list says nothing about what is linked.
-            return list.Sources is { } sources ? new LinkedCardState.Ready(sources) : new LinkedCardState.Failed();
+            return list.Sources is { } sources ? new LinkedCardState.Ready(sources, list.Permission) : new LinkedCardState.Failed();
         }
         catch (Exception ex) when (!ct.IsCancellationRequested)
         {

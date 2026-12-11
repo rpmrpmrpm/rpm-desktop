@@ -64,6 +64,41 @@ public static class LinkedCardText
     public static LinkedSourceEntry? EntryFor(IReadOnlyList<LinkedSourceEntry> sources, string provider) =>
         sources.Where(s => s.Provider == provider).OrderBy(s => s.State == "removing").FirstOrDefault();
 
+    /// <summary>
+    /// The rows to draw, in order. An account that may link, or whose access is unknown, gets every
+    /// provider. An account that may not link gets only the providers it has linked, with only Unlink, so
+    /// it can still take rpm's access away. An empty list means the card is not shown.
+    /// </summary>
+    public static IReadOnlyList<(string Provider, LinkedRowText Row)> Rows(
+        IReadOnlyList<LinkedSourceEntry> sources, LinkAccess access)
+    {
+        if (access != LinkAccess.Refused)
+            return [.. Providers.Select(p => (p, For(EntryFor(sources, p), p)))];
+
+        return
+        [
+            .. Providers
+                .Select(p => (Provider: p, Entry: EntryFor(sources, p)))
+                .Where(x => x.Entry?.State is "linked" or "needs-signin")
+                .Select(x => (x.Provider, For(x.Entry, x.Provider) with
+                {
+                    CanLink = false, CanSignIn = false, CanChooseFolders = false, CanRetry = false,
+                })),
+        ];
+    }
+
+    /// <summary>
+    /// Whether the card is shown. The server decides who may link, so the card waits for its answer: it is
+    /// hidden before the first answer, when nobody is signed in, and when there are no rows. A list that
+    /// could not be read shows the card, so a person with linked accounts can try again.
+    /// </summary>
+    public static bool ShowsCard(LinkedCardState? state) => state switch
+    {
+        LinkedCardState.Failed => true,
+        LinkedCardState.Ready ready => Rows(ready.Sources, ready.Access).Count > 0,
+        _ => false,
+    };
+
     public static LinkedRowText For(LinkedSourceEntry? entry, string provider)
     {
         var name = LinkedProviders.Name(provider);
