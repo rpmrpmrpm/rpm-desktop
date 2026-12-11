@@ -39,6 +39,12 @@ public sealed partial class CloudSettingsPage
     /// <summary>The last list the cloud gave, or null before the first answer.</summary>
     private LinkedCardState? _linkedState;
 
+    /// <summary>The access the card is drawn with, or null while it is hidden (see
+    /// <see cref="LinkedCardText.ShownWith"/>), and the account it was read for. The page can open again on
+    /// the same instance, so another account starts from null and is never shown a card because the
+    /// account before it was.</summary>
+    private (string? Account, LinkAccess? Access) _linkedShown;
+
     /// <summary>The number of the last read started. See the class summary.</summary>
     private int _linkedReads;
 
@@ -86,11 +92,14 @@ public sealed partial class CloudSettingsPage
     {
         var ticket = ++_linkedReads;
         var stop = _linkedStop.Token;
+        var account = _auth.UserId;
         try
         {
             var state = await _linkedService.ReadAsync(stop);
             if (ticket != _linkedReads || stop.IsCancellationRequested)
                 return;
+            var before = _linkedShown.Account == account ? _linkedShown.Access : null;
+            _linkedShown = (account, LinkedCardText.ShownWith(state, before));
             _linkedState = state;
             RenderLinked();
         }
@@ -109,7 +118,7 @@ public sealed partial class CloudSettingsPage
         LinkedNote.Visibility = Visibility.Collapsed;
         LinkedRetryButton.Visibility = Visibility.Collapsed;
 
-        LinkedCard.Visibility = LinkedCardText.ShowsCard(_linkedState) ? Visibility.Visible : Visibility.Collapsed;
+        LinkedCard.Visibility = _linkedShown.Access is null ? Visibility.Collapsed : Visibility.Visible;
 
         switch (_linkedState)
         {
@@ -119,8 +128,8 @@ public sealed partial class CloudSettingsPage
                 LinkedRetryButton.Visibility = Visibility.Visible;
                 break;
 
-            case LinkedCardState.Ready ready:
-                foreach (var (provider, row) in LinkedCardText.Rows(ready.Sources, ready.Access))
+            case LinkedCardState.Ready ready when _linkedShown.Access is { } access:
+                foreach (var (provider, row) in LinkedCardText.Rows(ready.Sources, access))
                     LinkedRows.Children.Add(LinkedRow(provider, row));
                 break;
         }

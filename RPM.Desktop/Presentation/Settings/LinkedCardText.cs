@@ -65,20 +65,31 @@ public static class LinkedCardText
         sources.Where(s => s.Provider == provider).OrderBy(s => s.State == "removing").FirstOrDefault();
 
     /// <summary>
-    /// The rows to draw, in order. An account that may link, or whose access is unknown, gets every
-    /// provider. An account that may not link gets only the providers it has linked, with only Unlink, so
-    /// it can still take rpm's access away. An empty list means the card is not shown.
+    /// The rows to draw, in order. An account that may link gets every provider. An account that may not
+    /// link gets only the providers it has linked, with only Unlink, so it can still take rpm's access
+    /// away. When the server could not say (<see cref="LinkAccess.Unknown"/>), only the providers the
+    /// account has linked are drawn, with their usual buttons: an account with a link was allowed to make
+    /// it, and an account without one must not see the card. An empty list means the card is not shown.
     /// </summary>
     public static IReadOnlyList<(string Provider, LinkedRowText Row)> Rows(
         IReadOnlyList<LinkedSourceEntry> sources, LinkAccess access)
     {
-        if (access != LinkAccess.Refused)
+        if (access == LinkAccess.Allowed)
             return [.. Providers.Select(p => (p, For(EntryFor(sources, p), p)))];
+
+        var withEntry = Providers.Select(p => (Provider: p, Entry: EntryFor(sources, p)));
+
+        if (access == LinkAccess.Unknown)
+            return
+            [
+                .. withEntry
+                    .Where(x => x.Entry?.State is "linked" or "needs-signin" or "unavailable")
+                    .Select(x => (x.Provider, For(x.Entry, x.Provider))),
+            ];
 
         return
         [
-            .. Providers
-                .Select(p => (Provider: p, Entry: EntryFor(sources, p)))
+            .. withEntry
                 .Where(x => x.Entry?.State is "linked" or "needs-signin")
                 .Select(x => (x.Provider, For(x.Entry, x.Provider) with
                 {
@@ -88,16 +99,30 @@ public static class LinkedCardText
     }
 
     /// <summary>
-    /// Whether the card is shown. The server decides who may link, so the card waits for its answer: it is
-    /// hidden before the first answer, when nobody is signed in, and when there are no rows. A list that
-    /// could not be read shows the card, so a person with linked accounts can try again.
+    /// The access the card is drawn with, or null when the card is hidden. The server decides who may
+    /// link, so the card waits for its answer: it is hidden before the first answer, when nobody is signed
+    /// in, and when there are no rows.
+    /// <para>An answer that could not decide (<see cref="LinkAccess.Unknown"/>) and a list that could not be
+    /// read never show the card to an account that was not shown it. <paramref name="before"/> is the
+    /// access the card was last shown with for the same account, or null. An unknown answer is drawn with
+    /// it, so a short failure on the server does not change the card. A failed list shows the card, with
+    /// Retry, only when it was shown before.</para>
     /// </summary>
-    public static bool ShowsCard(LinkedCardState? state) => state switch
+    public static LinkAccess? ShownWith(LinkedCardState? state, LinkAccess? before)
     {
-        LinkedCardState.Failed => true,
-        LinkedCardState.Ready ready => Rows(ready.Sources, ready.Access).Count > 0,
-        _ => false,
-    };
+        switch (state)
+        {
+            case LinkedCardState.Failed:
+                return before;
+
+            case LinkedCardState.Ready ready:
+                var access = ready.Access == LinkAccess.Unknown ? before ?? LinkAccess.Unknown : ready.Access;
+                return Rows(ready.Sources, access).Count > 0 ? access : null;
+
+            default:
+                return null;
+        }
+    }
 
     public static LinkedRowText For(LinkedSourceEntry? entry, string provider)
     {

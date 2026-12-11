@@ -29,10 +29,20 @@ public class LinkedCardTextTests
         Assert.Equal(LinkedCardText.For(null, "onedrive"), rows[1].Row);
     }
 
-    [Fact]
-    public void Rows_for_an_unknown_answer_list_every_provider()
-        => Assert.Equal(["dropbox", "onedrive", "googledrive"],
-            LinkedCardText.Rows([], LinkAccess.Unknown).Select(r => r.Provider));
+    [Theory]
+    [InlineData("linked")]
+    [InlineData("needs-signin")]
+    [InlineData("unavailable")]
+    public void Rows_for_an_unknown_answer_list_only_the_accounts_already_linked(string state)
+    {
+        var rows = LinkedCardText.Rows(
+            [Entry(state: state), Entry(provider: "onedrive", state: "removing")], LinkAccess.Unknown);
+
+        var (provider, row) = Assert.Single(rows);
+        Assert.Equal("dropbox", provider);
+        Assert.Equal(LinkedCardText.For(Entry(state: state), "dropbox"), row);
+        Assert.Empty(LinkedCardText.Rows([], LinkAccess.Unknown));
+    }
 
     [Theory]
     [InlineData("linked")]
@@ -56,15 +66,36 @@ public class LinkedCardTextTests
     }
 
     [Fact]
-    public void The_card_shows_for_failed_and_for_ready_with_rows_only()
+    public void The_card_is_shown_with_the_answer_when_the_server_decides()
     {
-        Assert.False(LinkedCardText.ShowsCard(null));
-        Assert.False(LinkedCardText.ShowsCard(new LinkedCardState.SignedOut()));
-        Assert.False(LinkedCardText.ShowsCard(new LinkedCardState.Ready([], LinkAccess.Refused)));
-        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Failed()));
-        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Ready([], LinkAccess.Allowed)));
-        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Ready([], LinkAccess.Unknown)));
-        Assert.True(LinkedCardText.ShowsCard(new LinkedCardState.Ready([Entry()], LinkAccess.Refused)));
+        Assert.Null(LinkedCardText.ShownWith(null, LinkAccess.Allowed));
+        Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.SignedOut(), LinkAccess.Allowed));
+        Assert.Equal(LinkAccess.Allowed, LinkedCardText.ShownWith(new LinkedCardState.Ready([], LinkAccess.Allowed), null));
+        Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.Ready([], LinkAccess.Refused), LinkAccess.Allowed));
+        Assert.Equal(LinkAccess.Refused, LinkedCardText.ShownWith(new LinkedCardState.Ready([Entry()], LinkAccess.Refused), null));
+    }
+
+    [Fact]
+    public void A_card_that_was_not_shown_stays_hidden_when_the_server_cannot_answer()
+    {
+        Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.Failed(), null));
+        Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.Ready([], LinkAccess.Unknown), null));
+    }
+
+    [Fact]
+    public void An_unknown_answer_shows_the_accounts_already_linked() =>
+        Assert.Equal(LinkAccess.Unknown,
+            LinkedCardText.ShownWith(new LinkedCardState.Ready([Entry()], LinkAccess.Unknown), null));
+
+    [Fact]
+    public void A_card_that_was_shown_keeps_its_access_when_the_server_cannot_answer()
+    {
+        Assert.Equal(LinkAccess.Allowed, LinkedCardText.ShownWith(new LinkedCardState.Failed(), LinkAccess.Allowed));
+        Assert.Equal(LinkAccess.Allowed,
+            LinkedCardText.ShownWith(new LinkedCardState.Ready([], LinkAccess.Unknown), LinkAccess.Allowed));
+        Assert.Equal(LinkAccess.Refused,
+            LinkedCardText.ShownWith(new LinkedCardState.Ready([Entry()], LinkAccess.Unknown), LinkAccess.Refused));
+        Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.Ready([], LinkAccess.Unknown), LinkAccess.Refused));
     }
 
     [Fact]
