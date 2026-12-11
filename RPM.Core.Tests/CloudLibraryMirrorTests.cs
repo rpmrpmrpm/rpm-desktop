@@ -66,12 +66,12 @@ public class CloudLibraryMirrorTests : IDisposable
 
     /// <summary>Gives a local row the album and album artist a real one would carry: what says two
     /// differently-filed folders are the same record.</summary>
-    private void SetAlbum(string relativePath, string album, string albumArtist)
+    private void SetAlbum(string relativePath, string album, string albumArtist, uint trackNumber = 0)
     {
         var row = _db.Query().First(t =>
             string.Equals(t.RelativePath, relativePath, StringComparison.OrdinalIgnoreCase));
 
-        _db.Upsert(row with { Album = album, AlbumArtist = albumArtist, Artist = albumArtist });
+        _db.Upsert(row with { Album = album, AlbumArtist = albumArtist, Artist = albumArtist, TrackNumber = trackNumber });
     }
 
     [Fact]
@@ -141,16 +141,18 @@ public class CloudLibraryMirrorTests : IDisposable
     [Fact]
     public void ATrackThisMachineHoldsIsNotAdoptedTwice()
     {
-        // Three ways of already having it: the same id, the same canonical audio, the same path,
-        // the last being the same CD ripped on two machines under one naming template.
+        // Three ways of already having it: the same id, the same canonical audio on the same release,
+        // the same path, the last being the same CD ripped on two machines under one naming template.
+        // The audio match is filed in this library's own folder, so the album rule does not decide it.
         _db.Upsert(Local("Band/Record/01 One.flac", rpmId: "gid-1"));
         _db.Upsert(Local("Band/Record/02 Two.flac", rpmId: "other", hash: "gid-2-sha"));
         _db.Upsert(Local("Band/Record/03 Three.flac"));
+        SetAlbum("Band/Record/02 Two.flac", "Record", "Band", trackNumber: 2);
 
         var result = _db.MirrorCloudLibrary(
         [
-            Cloud("gid-1", "Elsewhere/Moved/One.flac"),
-            Cloud("gid-2", "Elsewhere/Moved/Two.flac"),
+            Cloud("gid-1", "Elsewhere/Moved/One.flac", album: "Moved"),
+            Cloud("gid-2", "Band/Record/2 Two (remaster).flac", trackNumber: 2),
             Cloud("gid-3", "Band/Record/03 Three.flac"),
         ]);
 
@@ -204,14 +206,81 @@ public class CloudLibraryMirrorTests : IDisposable
     {
         _db.MirrorCloudLibrary([Cloud("gid-1", "Band/Record/01 One.flac", sha: "sha-1")]);
 
-        // The same audio, ripped here, at a path of its own and under an id of its own: the hash is
-        // what says the two are one recording.
-        _db.Upsert(Local("Band/Record (2019)/01 One.flac", rpmId: "mine-1", hash: "sha-1"));
+        // The same audio on the same release, ripped here, at a path of its own and under an id of its
+        // own: the hash is what says the two are one recording. It is filed in the same folder, so the
+        // album rule does not decide it.
+        _db.Upsert(Local("Band/Record/01 One (remaster).flac", rpmId: "mine-1", hash: "sha-1"));
+        SetAlbum("Band/Record/01 One (remaster).flac", "Record", "Band", trackNumber: 1);
 
         var result = _db.MirrorCloudLibrary([Cloud("gid-1", "Band/Record/01 One.flac", sha: "sha-1")]);
 
         Assert.Equal(1, result.Forgotten);
         Assert.Equal(0, _db.CountAdopted());
+    }
+
+    private const string EnyaHash = "enya-sha";
+
+    /// <summary>The Enya song as this library holds it: track 11 of the album it was released on.</summary>
+    private void EnyaOnTheAlbum()
+    {
+        _db.Upsert(Local("Enya/And Winter Came/11 - My! My! Time Flies!.m4a", rpmId: "mine-11", hash: EnyaHash));
+        SetAlbum("Enya/And Winter Came/11 - My! My! Time Flies!.m4a", "And Winter Came", "Enya", trackNumber: 11);
+    }
+
+    /// <summary>The same master as track 19 of a compilation.</summary>
+    private static CloudTrack EnyaOnTheCompilation() => Cloud(
+        "best-19",
+        "Enya/The Very Best of Enya/19 - My! My! Time Flies!.m4a",
+        title: "My! My! Time Flies!",
+        artist: "Enya",
+        album: "The Very Best of Enya",
+        sha: EnyaHash,
+        trackNumber: 19);
+
+    [Fact]
+    public void TheSameAudioOnAnotherReleaseIsAdoptedAsItsOwnTrack()
+    {
+        EnyaOnTheAlbum();
+
+        var result = _db.MirrorCloudLibrary([EnyaOnTheCompilation()]);
+
+        Assert.Equal(1, result.Adopted);
+        Assert.Equal(2, _db.Count);
+        var copy = Assert.Single(_db.QueryUnderFolder("Enya/The Very Best of Enya"));
+        Assert.Equal("best-19", copy.RpmId);
+        Assert.Equal(19u, copy.TrackNumber);
+    }
+
+    [Fact]
+    public void AnAdoptedCopyOfAnotherReleaseIsKeptBesideTheLocalOne()
+    {
+        _db.MirrorCloudLibrary([EnyaOnTheCompilation()]);
+        EnyaOnTheAlbum();
+
+        var result = _db.MirrorCloudLibrary([EnyaOnTheCompilation()]);
+
+        Assert.Equal(0, result.Forgotten);
+        Assert.Equal(1, _db.CountAdopted());
+        Assert.Equal(2, _db.Count);
+    }
+
+    [Fact]
+    public void AnUntaggedFileIsNotTheSameReleaseAsAListingWithTheSameAudio()
+    {
+        // No album tag: nothing says the file is on the compilation, so the listing is its own track.
+        // A file moved here keeps its id or its path, and those routes still find it.
+        _db.Upsert(Local("Downloads/my my time flies.m4a", hash: EnyaHash));
+        _db.Upsert(Local("Enya/Moved/19 - My! My! Time Flies!.m4a", rpmId: "moved-1"));
+
+        var result = _db.MirrorCloudLibrary(
+        [
+            EnyaOnTheCompilation(),
+            Cloud("moved-1", "Enya/Elsewhere/19 - My! My! Time Flies!.m4a", album: "Elsewhere", artist: "Enya", sha: "moved-sha"),
+        ]);
+
+        Assert.Equal(1, result.Adopted);
+        Assert.Equal("best-19", Assert.Single(_db.QueryUnderFolder("Enya/The Very Best of Enya")).RpmId);
+        Assert.Empty(_db.QueryUnderFolder("Enya/Elsewhere"));
     }
 
     [Fact]

@@ -34,16 +34,17 @@ public class CloudOnlyIdDriftTests : IDisposable
         try { Directory.Delete(_root, recursive: true); } catch { }
     }
 
-    private static CloudTrack Cloud(string rpmId, string sha256, string relativePath) => new(
+    private static CloudTrack Cloud(
+        string rpmId, string sha256, string relativePath, string album = "The Definitive Collection", int trackNumber = 29) => new(
         RpmId: rpmId,
         Sha256: sha256,
         RelativePath: relativePath,
         OriginalSize: 69_094_013,
         Title: "The Day Before You Came",
         Artist: "ABBA",
-        Album: "The Definitive Collection",
+        Album: album,
         AddedAt: 1000,
-        Tags: new CloudTrackTags(DurationSeconds: 347, TrackNumber: 29, AlbumArtist: "ABBA"));
+        Tags: new CloudTrackTags(DurationSeconds: 347, TrackNumber: trackNumber, AlbumArtist: "ABBA"));
 
     /// <summary>A track of this library's own that was uploaded and then had its file removed: synced
     /// under <paramref name="hash"/>, now cloud-only.</summary>
@@ -148,6 +149,21 @@ public class CloudOnlyIdDriftTests : IDisposable
         var result = _db.MirrorCloudLibrary([Cloud(CloudId, Hash, Path1)]);
 
         Assert.Equal(0, result.Renamed);
+        Assert.Equal(LocalId, _db.FindByRpmId(LocalId)?.RpmId);
+    }
+
+    /// <summary>The same master on another record is another track. The listing's id would bring that
+    /// record's tags into this row, so the row keeps its own id, and the listing is a row of its own.</summary>
+    [Fact]
+    public void A_cloud_only_row_of_another_release_keeps_its_id()
+    {
+        CloudOnly(Path1, LocalId, Hash);
+
+        var result = _db.MirrorCloudLibrary(
+            [Cloud(CloudId, Hash, "ABBA/Gold/19 - The Day Before You Came.flac", album: "Gold", trackNumber: 19)]);
+
+        Assert.Equal(0, result.Renamed);
+        Assert.Equal(1, result.Adopted);
         Assert.Equal(LocalId, _db.FindByRpmId(LocalId)?.RpmId);
     }
 }

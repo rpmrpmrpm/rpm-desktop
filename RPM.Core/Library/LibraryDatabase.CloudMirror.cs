@@ -26,16 +26,18 @@ public sealed partial class LibraryDatabase
     /// <para>
     /// <b>What counts as "this machine already has it"</b>, in the order in which the questions are
     /// cheap to ask: the same RPM id (the file itself, moved between installs), the same canonical hash
-    /// (the same audio, uploaded from here), or the same library path (the same rip, filed by the same
-    /// naming template on both machines). If any of the three matches, nothing is adopted. The local
-    /// row is the track, and a second row beside it would draw the album twice.
+    /// on the same release (the same audio, uploaded from here), or the same library path (the same rip,
+    /// filed by the same naming template on both machines). If any of the three matches, nothing is
+    /// adopted. The local row is the track, and a second row beside it would draw the album twice. The
+    /// same audio on another release (an album track and the same master on a compilation) is another
+    /// track, and it is adopted as a row of its own.
     /// </para>
     ///
     /// <para>
     /// This method writes one thing on a local row and nothing else: the rpm id of a cloud-only row
-    /// whose id the catalogue does not list, when the catalogue holds the same audio under another id
-    /// (<see cref="TakeStoreIdsForCloudOnlyLocked"/>). The insert refuses the conflict unless the row it
-    /// lands on is itself adopted.
+    /// whose id the catalogue does not list, when the catalogue holds the same audio on the same release
+    /// under another id (<see cref="TakeStoreIdsForCloudOnlyLocked"/>). The insert refuses the conflict
+    /// unless the row it lands on is itself adopted.
     /// </para>
     /// </summary>
     /// <param name="cloud">The whole catalogue, as <c>/cloud/list</c> returns it. A partial listing
@@ -601,27 +603,39 @@ public sealed partial class LibraryDatabase
                 rpm_id TEXT PRIMARY KEY,
                 sha TEXT,
                 rel_path TEXT COLLATE NOCASE,
-                twin_source INTEGER NOT NULL
+                twin_source INTEGER NOT NULL,
+                release TEXT,
+                track INTEGER NOT NULL,
+                disc INTEGER NOT NULL
             )
             """);
 
         using var cmd = _connection.CreateCommand();
         cmd.CommandText =
             """
-            INSERT OR REPLACE INTO temp.cloud_listing (rpm_id, sha, rel_path, twin_source)
-            VALUES ($id, $sha, $path, $twin)
+            INSERT OR REPLACE INTO temp.cloud_listing (rpm_id, sha, rel_path, twin_source, release, track, disc)
+            VALUES ($id, $sha, $path, $twin, $release, $track, $disc)
             """;
         var id = cmd.Parameters.Add("$id", SqliteType.Text);
         var sha = cmd.Parameters.Add("$sha", SqliteType.Text);
         var path = cmd.Parameters.Add("$path", SqliteType.Text);
         var twin = cmd.Parameters.Add("$twin", SqliteType.Integer);
+        var release = cmd.Parameters.Add("$release", SqliteType.Text);
+        var number = cmd.Parameters.Add("$track", SqliteType.Integer);
+        var disc = cmd.Parameters.Add("$disc", SqliteType.Integer);
 
         foreach (var track in cloud)
         {
+            // The release as the upload reads it, so the mirror and the upload agree on what is one track.
+            var copy = StoredCopy.Of(track);
+
             id.Value = track.RpmId;
             sha.Value = string.IsNullOrWhiteSpace(track.Sha256) ? DBNull.Value : track.Sha256.Trim();
             path.Value = CloudLibraryMirror.PathFor(track);
             twin.Value = IsTwinSource(track) ? 1 : 0;
+            release.Value = copy.Release is { } key ? key : DBNull.Value;
+            number.Value = copy.TrackNumber;
+            disc.Value = copy.DiscNumber;
             cmd.ExecuteNonQuery();
         }
     }
@@ -707,9 +721,9 @@ public sealed partial class LibraryDatabase
         Execute("DROP TABLE temp.linked_twin_path");
     }
 
-    /// <summary>The cloud tracks this machine already holds: by id, by canonical hash, or by the path
-    /// they are filed at. It uses three index joins and not one OR, which SQLite would answer with a
-    /// table scan per row.</summary>
+    /// <summary>The cloud tracks this machine already holds: by id, by canonical hash on the same
+    /// release (<see cref="HeldOnSameReleaseLocked"/>), or by the path they are filed at. It uses three
+    /// index joins and not one OR, which SQLite would answer with a table scan per row.</summary>
     private HashSet<string> KnownLocally()
     {
         var known = new HashSet<string>(StringComparer.Ordinal);
@@ -726,12 +740,7 @@ public sealed partial class LibraryDatabase
             JOIN tracks t ON t.relative_path = c.rel_path
             WHERE t.cloud_adopted = 0
             """);
-        Collect(
-            """
-            SELECT c.rpm_id FROM temp.cloud_listing c
-            JOIN tracks t ON t.content_hash = c.sha
-            WHERE t.cloud_adopted = 0 AND c.sha IS NOT NULL
-            """);
+        known.UnionWith(HeldOnSameReleaseLocked());
 
         return known;
 
@@ -743,6 +752,69 @@ public sealed partial class LibraryDatabase
             while (reader.Read())
                 known.Add(reader.GetString(0));
         }
+    }
+
+    /// <summary>
+    /// The listings whose audio a row of this library's own holds on the same release.
+    ///
+    /// <para>The same audio is not always the same track. One master is on an album and again on a
+    /// compilation, and the canonical hash of the two files is the same. Each copy is a track of its own,
+    /// with its own path, tags and listing. So a hash match counts only when the two are on the same
+    /// release, by the rule the upload uses (<see cref="CloudAdoption.SameRelease"/>). The join finds
+    /// the pairs with the same audio, and the release is compared here, because SQLite cannot compute
+    /// the album key.</para>
+    /// </summary>
+    private HashSet<string> HeldOnSameReleaseLocked()
+    {
+        var held = new HashSet<string>(StringComparer.Ordinal);
+
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText =
+            $"""
+            SELECT c.rpm_id, {ListingPlaceColumns}, {RowPlaceColumns("t")}
+            FROM temp.cloud_listing c
+            JOIN tracks t ON t.content_hash = c.sha
+            WHERE t.cloud_adopted = 0 AND c.sha IS NOT NULL
+            """;
+
+        using var reader = cmd.ExecuteReader();
+        while (reader.Read())
+        {
+            if (ListingPlace(reader, 1).SameReleaseAs(RowPlace(reader, 4)))
+                held.Add(reader.GetString(0));
+        }
+
+        return held;
+    }
+
+    /// <summary>Where a track sits on its record, as <see cref="CloudAdoption.SameRelease"/> compares
+    /// it.</summary>
+    private readonly record struct ReleasePlace(string? Release, int Track, int Disc)
+    {
+        public bool SameReleaseAs(ReleasePlace other) =>
+            CloudAdoption.SameRelease(Release, Track, Disc, other.Release, other.Track, other.Disc);
+    }
+
+    /// <summary>The listing's release, track and disc, in the order <see cref="ListingPlace"/> reads them.</summary>
+    private const string ListingPlaceColumns = "c.release, c.track, c.disc";
+
+    /// <summary>A row's album tags, in the order <see cref="RowPlace"/> reads them.</summary>
+    private static string RowPlaceColumns(string alias) =>
+        $"{alias}.album_artist, {alias}.artist, {alias}.album, {alias}.track_number, {alias}.disc_number";
+
+    private static ReleasePlace ListingPlace(SqliteDataReader reader, int at) => new(
+        reader.IsDBNull(at) ? null : reader.GetString(at),
+        reader.GetInt32(at + 1),
+        reader.GetInt32(at + 2));
+
+    private static ReleasePlace RowPlace(SqliteDataReader reader, int at)
+    {
+        return new ReleasePlace(
+            CloudAdoption.ReleaseOf(Text(at), Text(at + 1), Text(at + 2)),
+            reader.GetInt32(at + 3),
+            reader.GetInt32(at + 4));
+
+        string? Text(int ordinal) => reader.IsDBNull(ordinal) ? null : reader.GetString(ordinal);
     }
 
     /// <summary>
@@ -809,7 +881,9 @@ public sealed partial class LibraryDatabase
     /// <para>The pass refuses to adopt such a track in the first place. But a row adopted before the
     /// local copy existed (the file downloaded, dropped in by hand, or ripped from the same CD) would
     /// otherwise stay beside the real one for ever. It is matched in the same three ways an adoption
-    /// is refused: the id, the audio, the path.</para>
+    /// is refused: the id, the path, and the audio on the same release. The audio is asked of the
+    /// listing and not of the adopted row, so that this rule and the refusal give one answer, and a
+    /// row is never adopted on one pass and dropped on the next.</para>
     /// </summary>
     private int ForgetAdoptedAlsoLocalLocked()
     {
@@ -822,11 +896,10 @@ public sealed partial class LibraryDatabase
                   SELECT 1 FROM tracks AS mine
                   WHERE mine.cloud_adopted = 0
                     AND (mine.rpm_id = tracks.rpm_id
-                         OR mine.relative_path = tracks.relative_path
-                         OR (tracks.content_hash IS NOT NULL AND mine.content_hash = tracks.content_hash))
+                         OR mine.relative_path = tracks.relative_path)
               )
             """;
-        return cmd.ExecuteNonQuery();
+        return cmd.ExecuteNonQuery() + ForgetAdoptedLocked([.. HeldOnSameReleaseLocked()]);
     }
 
     /// <summary>
@@ -836,7 +909,9 @@ public sealed partial class LibraryDatabase
     /// <para>A cloud-only track is played and brought down by asking the store for its id. A row whose id
     /// the store does not hold gets a 404 every time: the player skips it and nothing says why. The
     /// canonical hash is the audio with the tags stripped off, so a catalogue row with the same hash is
-    /// the same recording, and its id is the one that works.</para>
+    /// the same recording. When it is also on the same release (<see cref="CloudAdoption.SameRelease"/>)
+    /// it is the same track, and its id is the one that works. A catalogue row of another release is
+    /// another track: its id would bring that record's tags into this row, so it is not taken.</para>
     ///
     /// <para><b>Cloud-only rows only.</b> A row with its file on this disk is put right by the upload
     /// (<c>CloudSyncService.AdoptCloudIdentityAsync</c>), which also writes the id into the file. Changing
@@ -861,8 +936,8 @@ public sealed partial class LibraryDatabase
         {
             find.Transaction = tx;
             find.CommandText =
-                """
-                SELECT t.id, t.rpm_id, c.rpm_id
+                $"""
+                SELECT t.id, t.rpm_id, c.rpm_id, {ListingPlaceColumns}, {RowPlaceColumns("t")}
                 FROM tracks t
                 JOIN temp.cloud_listing c ON c.sha = t.content_hash
                 WHERE t.cloud_adopted = 0
@@ -881,6 +956,7 @@ public sealed partial class LibraryDatabase
             {
                 var id = reader.GetInt64(0);
                 if (id == last) continue;
+                if (!ListingPlace(reader, 3).SameReleaseAs(RowPlace(reader, 6))) continue;
                 last = id;
                 moves.Add((id, reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetString(2)));
             }

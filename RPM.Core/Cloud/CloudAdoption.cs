@@ -90,6 +90,21 @@ public static class CloudAdoption
             : CloudAlbumGrouping.KeyFor(relativePath: null, albumArtist, artist, album);
 
     /// <summary>
+    /// Whether two copies of the same audio are one track: the same album key (<see cref="ReleaseOf"/>),
+    /// and the same track and disc number where both sides state one. A number of zero is not known, so
+    /// it is not a difference. A side with no album key is never the same release, because then
+    /// nothing shows that the two files are on one record.
+    /// </summary>
+    public static bool SameRelease(string? releaseA, int trackA, int discA, string? releaseB, int trackB, int discB)
+        => releaseA is not null
+           && releaseB is not null
+           && string.Equals(releaseA, releaseB, StringComparison.Ordinal)
+           && Agrees(trackA, trackB)
+           && Agrees(discA, discB);
+
+    private static bool Agrees(int a, int b) => a <= 0 || b <= 0 || a == b;
+
+    /// <summary>
     /// The id to adopt for <paramref name="track"/>: a stored copy of the same audio on the same release,
     /// or null when there is none.
     ///
@@ -112,19 +127,15 @@ public static class CloudAdoption
                 return copy.RpmId;
         }
 
-        if (ReleaseOf(track.AlbumArtist, track.Artist, track.Album) is not { } release)
-            return null;
+        var release = ReleaseOf(track.AlbumArtist, track.Artist, track.Album);
 
         foreach (var copy in copies)
         {
-            if (string.Equals(copy.Release, release, StringComparison.Ordinal)
-                && Agrees(copy.TrackNumber, (int)track.TrackNumber)
-                && Agrees(copy.DiscNumber, (int)track.DiscNumber))
+            if (SameRelease(copy.Release, copy.TrackNumber, copy.DiscNumber,
+                    release, (int)track.TrackNumber, (int)track.DiscNumber))
                 return copy.RpmId;
         }
 
         return null;
-
-        static bool Agrees(int theirs, int mine) => theirs <= 0 || mine <= 0 || theirs == mine;
     }
 }

@@ -168,6 +168,23 @@ public class CloudAdoptionTests
             [Stored(Theirs, "Step II", "Sylvester", 1), Stored(Mine, "Soundtracking Pose", "Various Artists", 23)],
             StepIiOpener(id: Mine)));
 
+    /// <summary>The rule on its own, as the cloud mirror asks it of two rows with the same audio. A side
+    /// with no album is never the same release, not even as another side with no album.</summary>
+    [Fact]
+    public void SameRelease_needs_one_album_and_numbers_that_agree()
+    {
+        var stepIi = CloudAdoption.ReleaseOf("Sylvester", "Sylvester", "Step II");
+        var pose = CloudAdoption.ReleaseOf("Various Artists", null, "Soundtracking Pose");
+
+        Assert.True(CloudAdoption.SameRelease(stepIi, 1, 1, stepIi, 1, 1));
+        Assert.True(CloudAdoption.SameRelease(stepIi, 0, 0, stepIi, 1, 2));
+        Assert.False(CloudAdoption.SameRelease(stepIi, 1, 1, stepIi, 7, 1));
+        Assert.False(CloudAdoption.SameRelease(stepIi, 1, 1, stepIi, 1, 2));
+        Assert.False(CloudAdoption.SameRelease(stepIi, 1, 1, pose, 1, 1));
+        Assert.False(CloudAdoption.SameRelease(stepIi, 1, 1, null, 1, 1));
+        Assert.False(CloudAdoption.SameRelease(null, 1, 1, null, 1, 1));
+    }
+
     [Fact]
     public void An_account_that_holds_none_of_the_audio_offers_nothing()
     {
