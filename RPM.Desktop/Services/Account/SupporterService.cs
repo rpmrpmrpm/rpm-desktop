@@ -333,6 +333,11 @@ public sealed partial class SupporterService
 
     private static string StopBody(StorageStop stop) => $$"""{"stop":"{{StorageStops.WireName(stop)}}"}""";
 
+    /// <summary>The body of a change of stop. <paramref name="up"/> is whether the app showed that the change is
+    /// charged today; the server never charges a change shown as free.</summary>
+    public static string ChangeBody(StorageStop stop, bool up) =>
+        $$"""{"stop":"{{StorageStops.WireName(stop)}}","up":{{(up ? "true" : "false")}}""" + "}";
+
     private async Task<PaymentPage> PaymentPageAsync(string path, string body, CancellationToken ct)
     {
         try
@@ -406,18 +411,19 @@ public sealed partial class SupporterService
     /// <summary>
     /// Moves the account's Stripe subscription to another paid stop, without leaving the app. After a
     /// change the account is read again, so <see cref="Current"/> and every page that follows it show the
-    /// service's stop.
+    /// service's stop. <paramref name="up"/> is whether the app showed that the change is charged today
+    /// (<see cref="SupporterOffer.Action.Change"/>).
     /// </summary>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="stop"/> is Free: stopping is done in
     /// the Stripe portal.</exception>
-    public async Task<StopChange> ChangeStopAsync(StorageStop stop, CancellationToken ct)
+    public async Task<StopChange> ChangeStopAsync(StorageStop stop, bool up, CancellationToken ct)
     {
         if (!StorageStops.IsPaid(stop)) throw new ArgumentOutOfRangeException(nameof(stop), stop, "Free is not paid for.");
 
         StopChange change;
         try
         {
-            change = await PostAsync("supporter/change", StopBody(stop), ct) is { } answer
+            change = await PostAsync("supporter/change", ChangeBody(stop, up), ct) is { } answer
                 ? StopChange.Read(answer.Status, answer.Body)
                 : new StopChange.Failed();
         }

@@ -6604,8 +6604,12 @@
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a move up whose payment was declined.</comment>
   </data>
   <data name="Supporter_ChangeFailed" xml:space="preserve">
-    <value>The change could not be made just now. Nothing changed.</value>
-    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason.</comment>
+    <value>The change could not be completed just now. Try again in a moment.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason. Whether Stripe made it is not known, so it does not say that nothing changed.</comment>
+  </data>
+  <data name="Supporter_ChangeAlready" xml:space="preserve">
+    <value>Your subscription is already set to {0}.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a change to the stop the subscription already renews at, for example after a move down. {0} is the stop's name.</comment>
   </data>
   <data name="Supporter_YourStop" xml:space="preserve">
     <value>Your plan</value>
@@ -6630,6 +6634,10 @@
   <data name="Supporter_PerkStorage" xml:space="preserve">
     <value>Unlimited cloud storage</value>
     <comment>Supporter window: one of the benefits listed on the offer card.</comment>
+  </data>
+  <data name="Supporter_PerkStorageRange" xml:space="preserve">
+    <value>100 GB to unlimited cloud storage</value>
+    <comment>Desktop setup, last step: the storage benefit on the supporter card, next to the lowest amount (Supporter_PriceFrom).</comment>
   </data>
   <data name="Supporter_PerkRecognition" xml:space="preserve">
     <value>Advanced audio recognition</value>

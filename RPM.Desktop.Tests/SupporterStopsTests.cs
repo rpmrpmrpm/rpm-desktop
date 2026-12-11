@@ -1,5 +1,6 @@
 using System.Net;
 using RPM.Core.Cloud;
+using RPM.Desktop.Presentation.Controls;
 using RPM.Desktop.Services.Account;
 
 namespace RPM.Desktop.Tests;
@@ -102,6 +103,28 @@ public class SupporterStopsTests
         // Cancelling is done in the Stripe portal, so Free is not a change of stop.
         Assert.IsType<SupporterOffer.Action.Manage>(SupporterOffer.ActionFor(Paying(StorageStop.Gb250), StorageStop.Gb250));
         Assert.IsType<SupporterOffer.Action.Manage>(SupporterOffer.ActionFor(Paying(StorageStop.Gb250), StorageStop.Free));
+    }
+
+    // ── what a change sends ──
+
+    [Fact]
+    public void A_change_says_whether_the_app_showed_a_charge()
+    {
+        // The server charges only a change the app showed as charged today.
+        Assert.Equal("""{"stop":"gb250","up":false}""", SupporterService.ChangeBody(StorageStop.Gb250, up: false));
+        Assert.Equal("""{"stop":"unlimited","up":true}""", SupporterService.ChangeBody(StorageStop.Unlimited, up: true));
+    }
+
+    // ── the setup's last step ──
+
+    [Fact]
+    public void The_setup_names_the_storage_range_and_not_unlimited()
+    {
+        // The step says "From €5 / $5 a month", and €5 buys 100 GB.
+        Assert.Equal(SupporterPerks.All.Count, SupporterPerks.ForSetup.Count);
+        Assert.DoesNotContain(SupporterPerks.ForSetup, p => p.StringKey == "Supporter_PerkStorage");
+        Assert.Equal("Supporter_PerkStorageRange", SupporterPerks.ForSetup[0].StringKey);
+        Assert.Equal(SupporterPerks.All.Select(p => p.Glyph), SupporterPerks.ForSetup.Select(p => p.Glyph));
     }
 
     // ── the answer to a change ──

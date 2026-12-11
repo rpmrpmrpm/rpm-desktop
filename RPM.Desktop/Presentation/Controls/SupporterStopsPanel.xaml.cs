@@ -55,6 +55,11 @@ public sealed partial class SupporterStopsPanel : UserControl
 
     private void Panel_Loaded(object sender, RoutedEventArgs e)
     {
+        // A page that is kept and shown again can belong to another account by now: place the slider again
+        // from the standing as it is, and drop what was said about an earlier change.
+        _placed = false;
+        _done = null;
+        _problem = null;
         _supporter.Changed += OnSupporterChanged;
         Render();
     }
@@ -148,7 +153,7 @@ public sealed partial class SupporterStopsPanel : UserControl
                     break;
 
                 case SupporterOffer.Action.Change change:
-                    Say(await _supporter.ChangeStopAsync(change.Stop, CancellationToken.None), change.Stop);
+                    Say(await _supporter.ChangeStopAsync(change.Stop, change.Up, CancellationToken.None), change.Stop);
                     break;
 
                 case SupporterOffer.Action.Manage:
@@ -181,6 +186,9 @@ public sealed partial class SupporterStopsPanel : UserControl
                 break;
             case SupporterService.StopChange.Down down:
                 _done = (stop, Loc.Format("Supporter_ChangedDown", down.KeepsUntil.LocalDateTime.ToString("d"), Loc.Get(NameKey(stop))));
+                break;
+            case SupporterService.StopChange.Same:
+                _done = (stop, Loc.Format("Supporter_ChangeAlready", Loc.Get(NameKey(stop))));
                 break;
             case SupporterService.StopChange.Declined:
                 _problem = Loc.Get("Supporter_ChangeDeclined");

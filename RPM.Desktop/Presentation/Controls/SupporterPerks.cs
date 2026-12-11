@@ -42,4 +42,12 @@ public static class SupporterPerks
         new("Supporter_PerkBadge",       "\uf004", Gold: true),   // heart, the supporter mark
         new("Supporter_PerkCommunity",   "\uf0c0"),               // people
     ];
+
+    /// <summary>
+    /// The same eight for the setup's last step. That step shows the lowest amount
+    /// (<c>Supporter_PriceFrom</c>), which buys 100 GB, so the storage perk names the range and not
+    /// Unlimited. The supporter window shows Unlimited only while Unlimited is chosen on its slider.
+    /// </summary>
+    public static readonly IReadOnlyList<SupporterPerk> ForSetup =
+        [.. All.Select(p => p.StringKey == "Supporter_PerkStorage" ? p with { StringKey = "Supporter_PerkStorageRange" } : p)];
 }

@@ -137,8 +137,8 @@ public sealed partial class WizardDoneStep : UserControl
     /// The eight perks, in two columns.
     /// </summary>
     /// <remarks>
-    /// <para>The perks are built in code, not in markup. The list is <see cref="SupporterPerks.All"/>,
-    /// which the supporter window reads too. A copy in markup would be a second list to keep in step.
+    /// <para>The perks are built in code, not in markup. The list is <see cref="SupporterPerks.ForSetup"/>,
+    /// the eight of <see cref="SupporterPerks.All"/>, which the supporter window reads too. A copy in markup would be a second list to keep in step.
     /// That is why the type exists: there is one list.</para>
     ///
     /// <para><b>Down the first column, then the second</b>, which is how a list reads. The declaration
@@ -151,7 +151,7 @@ public sealed partial class WizardDoneStep : UserControl
         PerkGrid.ColumnDefinitions.Clear();
         PerkGrid.RowDefinitions.Clear();
 
-        var perks = SupporterPerks.All;
+        var perks = SupporterPerks.ForSetup;
         int rows = (perks.Count + PerkColumns - 1) / PerkColumns;
 
         for (var c = 0; c < PerkColumns; c++)
