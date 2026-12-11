@@ -926,8 +926,14 @@ public sealed partial class LibraryDatabase
         }
     }
 
+    /// <summary>The listings whose audio a row of this library's own holds on the same release
+    /// (<see cref="ListingsHeldOnSameReleaseLocked"/>).</summary>
+    private HashSet<string> HeldOnSameReleaseLocked() =>
+        ListingsHeldOnSameReleaseLocked("t.cloud_adopted = 0", peerDeviceId: null);
+
     /// <summary>
-    /// The listings whose audio a row of this library's own holds on the same release.
+    /// The listings in <c>temp.cloud_listing</c> whose audio a row that meets <paramref name="rows"/>
+    /// holds on the same release.
     ///
     /// <para>The same audio is not always the same track. One master is on an album and again on a
     /// compilation, and the canonical hash of the two files is the same. Each copy is a track of its own,
@@ -935,8 +941,14 @@ public sealed partial class LibraryDatabase
     /// release, by the rule the upload uses (<see cref="CloudAdoption.SameRelease"/>). The join finds
     /// the pairs with the same audio, and the release is compared here, because SQLite cannot compute
     /// the album key.</para>
+    ///
+    /// <para>The cloud mirror and the peer mirror both ask this, so the two agree on what is one
+    /// track.</para>
     /// </summary>
-    private HashSet<string> HeldOnSameReleaseLocked()
+    /// <param name="rows">A SQL condition on the row alias <c>t</c>. It may name <c>$peer</c>.</param>
+    /// <param name="peerDeviceId">The value bound to <c>$peer</c>, or null when the condition does not
+    /// name it.</param>
+    private HashSet<string> ListingsHeldOnSameReleaseLocked(string rows, string? peerDeviceId)
     {
         var held = new HashSet<string>(StringComparer.Ordinal);
 
@@ -946,8 +958,9 @@ public sealed partial class LibraryDatabase
             SELECT c.rpm_id, {ListingPlaceColumns}, {RowPlaceColumns("t")}
             FROM temp.cloud_listing c
             JOIN tracks t ON t.content_hash = c.sha
-            WHERE t.cloud_adopted = 0 AND c.sha IS NOT NULL
+            WHERE ({rows}) AND c.sha IS NOT NULL
             """;
+        cmd.Parameters.AddWithValue("$peer", (object?)peerDeviceId ?? DBNull.Value);
 
         using var reader = cmd.ExecuteReader();
         while (reader.Read())

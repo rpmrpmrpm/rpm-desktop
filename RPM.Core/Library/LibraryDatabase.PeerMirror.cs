@@ -279,8 +279,10 @@ public sealed partial class LibraryDatabase
     // ── the pass itself ──
 
     /// <summary>
-    /// The listed tracks this library already shows, for any reason: its own file, or a row adopted from
-    /// the cloud. Both mean a second row would draw the record twice.
+    /// The listed tracks this library already shows, for any reason: its own file, a row adopted from
+    /// the cloud, or another computer's row. Each means a second row would draw the track twice. A row
+    /// matches by id, by path, or by the same audio on the same release, as in the cloud mirror. The
+    /// same audio on another release is another track (an album and a compilation), so it is adopted.
     ///
     /// <para>Rows this computer adopted from the same peer are excluded. They are the rows this pass keeps
     /// up to date, not other copies of the track.</para>
@@ -291,7 +293,7 @@ public sealed partial class LibraryDatabase
 
         Collect("t.rpm_id = c.rpm_id");
         Collect("t.relative_path = c.rel_path");
-        Collect("t.content_hash = c.sha AND c.sha IS NOT NULL");
+        known.UnionWith(ListingsHeldOnSameReleaseLocked(NotThisPeers, deviceId));
 
         return known;
 
@@ -302,7 +304,7 @@ public sealed partial class LibraryDatabase
                 $"""
                 SELECT c.rpm_id FROM temp.cloud_listing c
                 JOIN tracks t ON {join}
-                WHERE t.peer_adopted = 0 OR t.peer_device_id IS NOT $peer
+                WHERE {NotThisPeers}
                 """;
             cmd.Parameters.AddWithValue("$peer", deviceId);
             using var reader = cmd.ExecuteReader();
@@ -310,6 +312,10 @@ public sealed partial class LibraryDatabase
                 known.Add(reader.GetString(0));
         }
     }
+
+    /// <summary>The rows that are not this peer's own adopted rows, on the alias <c>t</c>, with the peer
+    /// bound to <c>$peer</c>.</summary>
+    private const string NotThisPeers = "t.peer_adopted = 0 OR t.peer_device_id IS NOT $peer";
 
     /// <summary>
     /// The albums already on this shelf, whatever put them there: this machine's own files, the cloud's
@@ -541,8 +547,15 @@ public sealed partial class LibraryDatabase
         return dropped;
     }
 
-    /// <summary>Drops an adopted row whose track this library also holds by itself. These are the same three
-    /// tests that refuse an adoption in the first place, applied to the copy that arrived later.</summary>
+    /// <summary>
+    /// Drops an adopted row whose track this library also holds by itself: its own file or a row adopted
+    /// from the cloud. These are the three tests that refuse an adoption in the first place (the id, the
+    /// path, and the same audio on the same release), applied to the copy that arrived later.
+    ///
+    /// <para>The audio is asked of the listing and not of the adopted row, as in the cloud mirror, so
+    /// that this rule and the refusal give one answer. Every row this drops, <see cref="KnownToLibrary"/>
+    /// also refuses, so a row is never adopted on one pass and dropped on the next.</para>
+    /// </summary>
     private int ForgetPeerAlsoHereLocked(string deviceId)
     {
         using var cmd = _connection.CreateCommand();
@@ -554,12 +567,12 @@ public sealed partial class LibraryDatabase
                   SELECT 1 FROM tracks AS mine
                   WHERE mine.peer_adopted = 0
                     AND (mine.rpm_id = tracks.rpm_id
-                         OR mine.relative_path = tracks.relative_path
-                         OR (tracks.content_hash IS NOT NULL AND mine.content_hash = tracks.content_hash))
+                         OR mine.relative_path = tracks.relative_path)
               )
             """;
         cmd.Parameters.AddWithValue("$peer", deviceId);
-        return cmd.ExecuteNonQuery();
+        return cmd.ExecuteNonQuery()
+            + ForgetPeerLocked(deviceId, [.. ListingsHeldOnSameReleaseLocked("t.peer_adopted = 0", deviceId)]);
     }
 
     /// <summary>Rows adopted from this computer that its listing no longer mentions. They were deleted

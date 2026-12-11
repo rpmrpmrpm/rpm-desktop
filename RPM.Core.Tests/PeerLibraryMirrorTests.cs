@@ -121,15 +121,71 @@ public class PeerLibraryMirrorTests : IDisposable
         Assert.Single(_db.QueryUnderFolder("Band/Record"));
     }
 
+    /// <summary>A row of this library's own, with the album tags the same-release rule compares.</summary>
+    private static LibraryTrack Tagged(
+        string relativePath, string rpmId, string hash, string artist, string album, uint trackNumber)
+        => Local(relativePath, rpmId, hash) with
+        {
+            Title = "One",
+            Artist = artist,
+            AlbumArtist = artist,
+            Album = album,
+            TrackNumber = trackNumber,
+        };
+
     [Fact]
-    public void The_same_audio_under_another_id_is_not_adopted()
+    public void The_same_audio_on_the_same_record_under_another_id_is_not_adopted()
     {
-        _db.Upsert(Local("Mine/Song.flac", rpmId: "mine-1", hash: "sha-abc"));
+        // The same folder, so the album-level check adopts into this shelf and only the audio rule
+        // can refuse the track.
+        _db.Upsert(Tagged("Band/Record/1-01 One.flac", "mine-1", "sha-abc", "Band", "Record", 1));
 
         var result = _db.MirrorPeerLibrary(Laptop, Listing(
-            Peer("theirs-1", "Band/Record/01 One.flac", hash: "sha-abc")));
+            Peer("theirs-1", "Band/Record/01 One.flac", hash: "sha-abc", trackNumber: 1)));
 
         Assert.Equal(0, result.Adopted);
+        Assert.Equal(0, _db.CountPeerAdopted());
+    }
+
+    [Fact]
+    public void The_same_audio_on_another_record_is_adopted()
+    {
+        // One master on an album here and on a compilation over there: two tracks, as in the cloud.
+        _db.Upsert(Tagged("Band/Record/01 One.flac", "mine-1", "sha-abc", "Band", "Record", 1));
+
+        var result = _db.MirrorPeerLibrary(Laptop, Listing(
+            Peer("theirs-1", "Various/Hits/05 One.flac", artist: "Various", album: "Hits", hash: "sha-abc", trackNumber: 5)));
+
+        Assert.Equal(1, result.Adopted);
+        Assert.Equal(["Band/Record/01 One.flac", "Various/Hits/05 One.flac"],
+            _db.Query().Select(r => r.RelativePath).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void A_borrowed_row_stays_when_the_same_audio_on_another_record_turns_up_here()
+    {
+        var listing = Listing(
+            Peer("theirs-1", "Various/Hits/05 One.flac", artist: "Various", album: "Hits", hash: "sha-abc", trackNumber: 5));
+        Assert.Equal(1, _db.MirrorPeerLibrary(Laptop, listing).Adopted);
+
+        _db.Upsert(Tagged("Band/Record/01 One.flac", "mine-1", "sha-abc", "Band", "Record", 1));
+        var again = _db.MirrorPeerLibrary(Laptop, listing);
+
+        Assert.Equal(0, again.Total);
+        Assert.Equal(1, _db.CountPeerAdopted());
+    }
+
+    [Fact]
+    public void A_borrowed_row_leaves_when_the_same_audio_on_the_same_record_turns_up_here()
+    {
+        var listing = Listing(Peer("theirs-1", "Band/Record/01 One.flac", hash: "sha-abc", trackNumber: 1));
+        Assert.Equal(1, _db.MirrorPeerLibrary(Laptop, listing).Adopted);
+
+        _db.Upsert(Tagged("Band/Record/1-01 One.flac", "mine-1", "sha-abc", "Band", "Record", 1));
+        var again = _db.MirrorPeerLibrary(Laptop, listing);
+
+        Assert.Equal(1, again.Forgotten);
+        Assert.Equal(0, _db.CountPeerAdopted());
     }
 
     [Fact]
