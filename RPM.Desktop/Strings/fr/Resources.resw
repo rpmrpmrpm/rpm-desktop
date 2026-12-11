@@ -6539,6 +6539,90 @@
     <value>15 € / 15 $ par mois.</value>
     <comment>Storage-full window: what supporting rpm costs.</comment>
   </data>
+  <data name="Supporter_StopsTitle" xml:space="preserve">
+    <value>Choisissez votre soutien à rpm</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the heading above the slider.</comment>
+  </data>
+  <data name="Supporter_StopFree" xml:space="preserve">
+    <value>Gratuit</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the first position (€0).</comment>
+  </data>
+  <data name="Supporter_StopGb100" xml:space="preserve">
+    <value>100 Go</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €5 position.</comment>
+  </data>
+  <data name="Supporter_StopGb250" xml:space="preserve">
+    <value>250 Go</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €10 position.</comment>
+  </data>
+  <data name="Supporter_StopUnlimited" xml:space="preserve">
+    <value>Illimité</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €15 position.</comment>
+  </data>
+  <data name="Supporter_StopFreeDetail" xml:space="preserve">
+    <value>25 Go de stockage cloud, gratuits pour chaque compte.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives.</comment>
+  </data>
+  <data name="Supporter_StopGb100Detail" xml:space="preserve">
+    <value>100 Go de stockage cloud et tous les avantages des soutiens. 5 € / 5 $ par mois (0,05 € par Go).</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT.</comment>
+  </data>
+  <data name="Supporter_StopGb250Detail" xml:space="preserve">
+    <value>250 Go de stockage cloud et tous les avantages des soutiens. 10 € / 10 $ par mois (0,04 € par Go).</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT.</comment>
+  </data>
+  <data name="Supporter_StopUnlimitedDetail" xml:space="preserve">
+    <value>Stockage cloud illimité et tous les avantages des soutiens. 15 € / 15 $ par mois.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose.</comment>
+  </data>
+  <data name="Supporter_ChangeTo" xml:space="preserve">
+    <value>Passer à {0}</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): button for a supporter on another stop. {0} is the stop's name, for example 250 GB.</comment>
+  </data>
+  <data name="Supporter_ChangeUpNote" xml:space="preserve">
+    <value>Le changement s'applique tout de suite, et votre carte est débitée aujourd'hui.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is higher than the one paid for.</comment>
+  </data>
+  <data name="Supporter_ChangeDownNote" xml:space="preserve">
+    <value>Vous gardez votre stockage actuel jusqu'à la fin du mois payé.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is lower than the one paid for.</comment>
+  </data>
+  <data name="Supporter_ChangedUp" xml:space="preserve">
+    <value>Vous avez maintenant {0} de stockage cloud. Merci !</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited).</comment>
+  </data>
+  <data name="Supporter_ChangedDown" xml:space="preserve">
+    <value>Vous gardez votre stockage actuel jusqu'au {0}. Ensuite, vous aurez {1}.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move down. {0} is a date, {1} the new stop's name.</comment>
+  </data>
+  <data name="Supporter_ChangeDeclined" xml:space="preserve">
+    <value>Le paiement n'a pas abouti, rien n'a donc changé.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a move up whose payment was declined.</comment>
+  </data>
+  <data name="Supporter_ChangeFailed" xml:space="preserve">
+    <value>Le changement n'a pas pu être effectué pour le moment. Rien n'a changé.</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason.</comment>
+  </data>
+  <data name="Supporter_YourStop" xml:space="preserve">
+    <value>Votre formule</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): label at the position the account pays for now.</comment>
+  </data>
+  <data name="Cloud_SupporterYesStop" xml:space="preserve">
+    <value>Vous êtes un soutien de rpm, avec {0} de stockage cloud. Merci !</value>
+    <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB.</comment>
+  </data>
+  <data name="Cloud_SupporterYesStopUntil" xml:space="preserve">
+    <value>Vous êtes un soutien de rpm jusqu’au {0}, avec {1} de stockage cloud. Merci !</value>
+    <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB.</comment>
+  </data>
+  <data name="CloudFull_BodySupporter" xml:space="preserve">
+    <value>rpm va cesser d'envoyer de la musique supplémentaire. Vous pouvez choisir un montant plus élevé pour plus de stockage cloud.</value>
+    <comment>Storage-full window, for a supporter on the 100 GB or 250 GB stop.</comment>
+  </data>
+  <data name="Rpm_Profile_PlanSupporterDetailStop" xml:space="preserve">
+    <value>{0} de stockage cloud, débits plus élevés, reconnaissance avancée, mode DJ et plus encore.</value>
+    <comment>Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB.</comment>
+  </data>
   <data name="Supporter_PerkStorage" xml:space="preserve">
     <value>Stockage cloud illimité</value>
     <comment>Supporter window: one of the benefits listed on the offer card.</comment>

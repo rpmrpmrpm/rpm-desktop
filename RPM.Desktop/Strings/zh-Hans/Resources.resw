@@ -6539,6 +6539,90 @@
     <value>每月 €15 / $15。</value>
     <comment>Storage-full window: what supporting rpm costs.</comment>
   </data>
+  <data name="Supporter_StopsTitle" xml:space="preserve">
+    <value>选择你对 rpm 的支持方式</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the heading above the slider.</comment>
+  </data>
+  <data name="Supporter_StopFree" xml:space="preserve">
+    <value>免费</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the first position (€0).</comment>
+  </data>
+  <data name="Supporter_StopGb100" xml:space="preserve">
+    <value>100 GB</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €5 position.</comment>
+  </data>
+  <data name="Supporter_StopGb250" xml:space="preserve">
+    <value>250 GB</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €10 position.</comment>
+  </data>
+  <data name="Supporter_StopUnlimited" xml:space="preserve">
+    <value>不限量</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €15 position.</comment>
+  </data>
+  <data name="Supporter_StopFreeDetail" xml:space="preserve">
+    <value>25 GB 云端空间，每个账户免费。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives.</comment>
+  </data>
+  <data name="Supporter_StopGb100Detail" xml:space="preserve">
+    <value>100 GB 云端空间及全部支持者福利。每月 €5 / $5（每 GB €0.05）。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT.</comment>
+  </data>
+  <data name="Supporter_StopGb250Detail" xml:space="preserve">
+    <value>250 GB 云端空间及全部支持者福利。每月 €10 / $10（每 GB €0.04）。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT.</comment>
+  </data>
+  <data name="Supporter_StopUnlimitedDetail" xml:space="preserve">
+    <value>不限量云端空间及全部支持者福利。每月 €15 / $15。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose.</comment>
+  </data>
+  <data name="Supporter_ChangeTo" xml:space="preserve">
+    <value>改为 {0}</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): button for a supporter on another stop. {0} is the stop's name, for example 250 GB.</comment>
+  </data>
+  <data name="Supporter_ChangeUpNote" xml:space="preserve">
+    <value>更改立即生效，今天会从你的卡中扣款。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is higher than the one paid for.</comment>
+  </data>
+  <data name="Supporter_ChangeDownNote" xml:space="preserve">
+    <value>在已付费的月份结束前，你的当前空间保持不变。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is lower than the one paid for.</comment>
+  </data>
+  <data name="Supporter_ChangedUp" xml:space="preserve">
+    <value>你现在拥有 {0} 云端空间。谢谢你！</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited).</comment>
+  </data>
+  <data name="Supporter_ChangedDown" xml:space="preserve">
+    <value>{0} 之前你的当前空间保持不变，之后为 {1}。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move down. {0} is a date, {1} the new stop's name.</comment>
+  </data>
+  <data name="Supporter_ChangeDeclined" xml:space="preserve">
+    <value>付款未成功，因此没有任何更改。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a move up whose payment was declined.</comment>
+  </data>
+  <data name="Supporter_ChangeFailed" xml:space="preserve">
+    <value>暂时无法完成更改。没有任何更改。</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): a change that failed for another reason.</comment>
+  </data>
+  <data name="Supporter_YourStop" xml:space="preserve">
+    <value>你的方案</value>
+    <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): label at the position the account pays for now.</comment>
+  </data>
+  <data name="Cloud_SupporterYesStop" xml:space="preserve">
+    <value>你是支持者，拥有 {0} 云端空间。谢谢你！</value>
+    <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB.</comment>
+  </data>
+  <data name="Cloud_SupporterYesStopUntil" xml:space="preserve">
+    <value>你的支持者身份有效至 {0}，拥有 {1} 云端空间。谢谢你！</value>
+    <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB.</comment>
+  </data>
+  <data name="CloudFull_BodySupporter" xml:space="preserve">
+    <value>rpm 将停止上传新的音乐。你可以选择更高的金额来获得更多云端空间。</value>
+    <comment>Storage-full window, for a supporter on the 100 GB or 250 GB stop.</comment>
+  </data>
+  <data name="Rpm_Profile_PlanSupporterDetailStop" xml:space="preserve">
+    <value>{0} 云端空间、更高码率、高级识别、DJ 模式等更多功能。</value>
+    <comment>Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB.</comment>
+  </data>
   <data name="Supporter_PerkStorage" xml:space="preserve">
     <value>无限云存储</value>
     <comment>Supporter window: one of the benefits listed on the offer card.</comment>
