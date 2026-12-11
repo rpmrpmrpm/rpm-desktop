@@ -316,6 +316,12 @@ public sealed partial class CloudMirrorService : IDisposable
 
         _mirroredRoot = _library.Root;
 
+        // Before the early return: a group left as it is changes nothing, and is still worth saying.
+        if (result.SharedLeft > 0)
+            _log.LogWarning(
+                "[Cloud] {Left} group(s) of tracks share one id and were not split: a file is on this disk, or the catalog does not list the id",
+                result.SharedLeft);
+
         if (result.Total == 0)
             return;
 
@@ -327,6 +333,11 @@ public sealed partial class CloudMirrorService : IDisposable
             _log.LogWarning(
                 "[Cloud] {Renamed} cloud-only track(s) named an id the store does not hold, and now carry the id it holds their audio under",
                 result.Renamed);
+
+        if (result.Split > 0)
+            _log.LogWarning(
+                "[Cloud] {Split} track(s) shared an id with another copy of the same audio and now have an id of their own, to be listed as a copy; {Unread} kept their tags because the path did not name the album",
+                result.Split, result.PathsUnread);
 
         Notify();
     }
