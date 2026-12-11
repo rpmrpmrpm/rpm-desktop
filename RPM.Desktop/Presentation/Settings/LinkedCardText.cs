@@ -91,10 +91,16 @@ public static class LinkedCardText
         [
             .. withEntry
                 .Where(x => x.Entry?.State is "linked" or "needs-signin")
-                .Select(x => (x.Provider, For(x.Entry, x.Provider) with
+                .Select(x =>
                 {
-                    CanLink = false, CanSignIn = false, CanChooseFolders = false, CanRetry = false,
-                })),
+                    var row = For(x.Entry, x.Provider);
+                    return (x.Provider, row with
+                    {
+                        // The account cannot sign in again, so it is not asked to.
+                        Warning = x.Entry!.State == "needs-signin" ? null : row.Warning,
+                        CanLink = false, CanSignIn = false, CanChooseFolders = false, CanRetry = false,
+                    });
+                }),
         ];
     }
 

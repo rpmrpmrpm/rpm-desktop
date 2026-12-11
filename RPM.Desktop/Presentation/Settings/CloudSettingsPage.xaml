@@ -217,8 +217,7 @@
 
             <StackPanel x:Name="LinkedRows" Spacing="16" />
 
-            <!-- Signed out, or the list could not be read. A list that could not be read is never shown
-                 as "Not linked". -->
+            <!-- The list could not be read. A list that could not be read is never shown as "Not linked". -->
             <TextBlock x:Name="LinkedNote" FontSize="12" Foreground="#99FFFFFF"
                        TextWrapping="Wrap" Visibility="Collapsed" />
             <Button x:Name="LinkedRetryButton" Click="OnLinkedRetry"

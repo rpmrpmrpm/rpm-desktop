@@ -59,6 +59,15 @@ public class LinkedCardTextTests
     }
 
     [Fact]
+    public void Rows_for_a_refused_account_do_not_ask_it_to_sign_in_again()
+    {
+        var (_, row) = Assert.Single(LinkedCardText.Rows([Entry(state: "needs-signin")], LinkAccess.Refused));
+
+        Assert.False(row.CanSignIn);
+        Assert.Null(row.Warning);
+    }
+
+    [Fact]
     public void Rows_for_a_refused_account_with_nothing_linked_are_empty()
     {
         Assert.Empty(LinkedCardText.Rows([], LinkAccess.Refused));
