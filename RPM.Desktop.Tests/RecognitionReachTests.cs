@@ -1,3 +1,4 @@
+using RPM.Core.Cloud;
 using RPM.Desktop.Presentation.Main.Models;
 using RPM.Desktop.Services.Account;
 
@@ -11,8 +12,8 @@ namespace RPM.Desktop.Tests;
 /// </summary>
 public class RecognitionReachTests
 {
-    private static SupporterService.Status Supporter => new(true, DateTimeOffset.UtcNow.AddMonths(6), IsTester: false);
-    private static SupporterService.Status NotSupporter => new(false, null, IsTester: false);
+    private static SupporterService.Status Supporter => new(true, DateTimeOffset.UtcNow.AddMonths(6), IsTester: false, Stop: StorageStop.Unlimited, Store: null);
+    private static SupporterService.Status NotSupporter => new(false, null, IsTester: false, Stop: StorageStop.Free, Store: null);
 
     [Fact]
     public void A_supporter_reaches_the_advanced_layer()

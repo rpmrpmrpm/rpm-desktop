@@ -1,3 +1,4 @@
+using RPM.Core.Cloud;
 using RPM.Desktop.Presentation.Setup.Steps;
 using RPM.Desktop.Services.Account;
 
@@ -10,9 +11,9 @@ namespace RPM.Desktop.Tests;
 /// </summary>
 public class WizardSupportAskTests
 {
-    private static SupporterService.Status Free => new(false, null, IsTester: false);
-    private static SupporterService.Status Supporter => new(true, DateTimeOffset.UtcNow.AddMonths(6), IsTester: false);
-    private static SupporterService.Status Tester => new(true, null, IsTester: true);
+    private static SupporterService.Status Free => new(false, null, IsTester: false, Stop: StorageStop.Free, Store: null);
+    private static SupporterService.Status Supporter => new(true, DateTimeOffset.UtcNow.AddMonths(6), IsTester: false, Stop: StorageStop.Unlimited, Store: null);
+    private static SupporterService.Status Tester => new(true, null, IsTester: true, Stop: StorageStop.Free, Store: null);
 
     [Fact]
     public void A_free_account_is_asked()

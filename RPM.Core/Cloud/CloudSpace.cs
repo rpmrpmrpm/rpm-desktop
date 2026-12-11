@@ -74,13 +74,26 @@ public static class CloudFullPolicy
     public static CloudSyncMode WhenFull(CloudSyncMode mode) =>
         mode == CloudSyncMode.All ? CloudSyncMode.Selected : mode;
 
-    /// <summary>Whether the fall-back should be undone, which only happens on unlimited space.</summary>
+    /// <summary>
+    /// Whether the fall-back should be undone: the account has no ceiling now, or the whole library fits
+    /// under the ceiling it has now.
+    ///
+    /// <para>The whole library is compared with the whole ceiling, not with the room that is free. Room
+    /// freed by removing a record is not a way back: "all my music" would run into the same limit again.
+    /// A higher storage stop whose ceiling holds every track is a way back.</para>
+    /// </summary>
     /// <param name="pausedByFull">Whether "all my music" was on when the store filled up.</param>
-    /// <param name="unlimited">Whether the account now has no ceiling.</param>
+    /// <param name="space">The space the store reports now. A space that is not known restores nothing.</param>
+    /// <param name="allMusicBytes">What "all my music" would hold in the cloud (see
+    /// <c>LibraryDatabase.AllMusicBytes</c>), or null when the library is not open. Null restores only on
+    /// unlimited space.</param>
     /// <param name="mode">The mode in force now. Anything the user has chosen since stands, so only
     /// the mode that the fall-back left behind is put back.</param>
-    public static bool ShouldRestoreAll(bool pausedByFull, bool unlimited, CloudSyncMode mode) =>
-        pausedByFull && unlimited && mode == CloudSyncMode.Selected;
+    public static bool ShouldRestoreAll(bool pausedByFull, CloudSpace space, long? allMusicBytes, CloudSyncMode mode) =>
+        pausedByFull
+        && mode == CloudSyncMode.Selected
+        && space.Known
+        && (space.Unlimited || allMusicBytes is { } library && library <= space.QuotaBytes);
 }
 
 /// <summary>

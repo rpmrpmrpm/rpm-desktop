@@ -287,9 +287,10 @@ public sealed partial class RecognizeDialog : ContentDialog
             : Visibility.Collapsed;
     }
 
-    /// <summary>The page where rpm support is bought. It is the same page as the cloud settings page and
-    /// the storage-full window use. See <see cref="SupporterLinks"/>.</summary>
-    private void Support_Click(object sender, RoutedEventArgs e) => _ = SupporterLinks.OpenBecomeSupporterAsync();
+    /// <summary>The supporter window, over this one, where the amount is chosen on the slider. See
+    /// <see cref="SupporterLinks"/>.</summary>
+    private void Support_Click(object sender, RoutedEventArgs e) =>
+        _ = SupporterDialog.ShowAsync(XamlRoot, SupporterDialog.Occasion.Offer());
 
     private async void Start_Click(object sender, RoutedEventArgs e)
     {

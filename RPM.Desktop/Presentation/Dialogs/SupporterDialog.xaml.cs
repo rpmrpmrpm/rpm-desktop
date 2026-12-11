@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using RPM.Core.Cloud;
 using RPM.Desktop.Presentation.Common;
 using RPM.Desktop.Services.Account;
@@ -19,8 +20,12 @@ namespace RPM.Desktop.Presentation.Dialogs;
 ///
 /// <para><b>What differs is the top of it.</b> A store that has filled up shows two numbers, a bar and
 /// a sentence about the sync setting that the app paused. A refused feature shows one sentence naming
-/// what was refused. These two cases need different arguments, so they are not one method with optional
-/// parts. See <see cref="Occasion"/>, which is the only way in.</para> </summary>
+/// what was refused. A "Become a supporter" button elsewhere shows only the offer. These cases need
+/// different arguments, so they are not one method with optional parts. See <see cref="Occasion"/>,
+/// which is the only way in.</para>
+///
+/// <para>The offer is the supporter slider (<see cref="Controls.SupporterStopsPanel"/>), where the amount
+/// is chosen and paid or changed. The window closes when a Stripe page opens in the browser.</para> </summary>
 public sealed partial class SupporterDialog : ContentDialog
 {
     private SupporterDialog()
@@ -47,8 +52,11 @@ public sealed partial class SupporterDialog : ContentDialog
         internal bool SyncAllPaused { get; private init; }
         internal bool OfferNeverAgain { get; private init; }
 
-        /// <summary>The sentence naming what was refused, or null for the storage occasion.</summary>
+        /// <summary>The sentence naming what was refused, or null for the other occasions.</summary>
         internal string? Refusal { get; private init; }
+
+        /// <summary>Whether the window was asked for by a "Become a supporter" button.</summary>
+        internal bool Offered { get; private init; }
 
         /// <summary>The free store is full and the uploader has stopped.</summary>
         /// <param name="space">What the store holds and what it holds at most, for the line at the
@@ -72,6 +80,10 @@ public sealed partial class SupporterDialog : ContentDialog
         /// <param name="body">What was refused, in one sentence. See the <c>Supporters_*</c>
         /// strings.</param>
         public static Occasion Refused(string body) => new() { Refusal = body };
+
+        /// <summary>A "Become a supporter" button was pressed: the setup's last step or the recognition
+        /// window. The window shows the offer and nothing above it, and its title asks the question.</summary>
+        public static Occasion Offer() => new() { Offered = true };
     }
 
     /// <summary> Puts it up over the given tree. </summary>
@@ -86,16 +98,31 @@ public sealed partial class SupporterDialog : ContentDialog
         if (root is null) return false;
 
         var dialog = new SupporterDialog { XamlRoot = root };
+        dialog.Stops.BrowserOpened += dialog.Hide;
+        dialog.Stops.ChosenChanged += stop =>
+            dialog.PerkStorage.Visibility = stop == StorageStop.Unlimited ? Visibility.Visible : Visibility.Collapsed;
+        dialog.Stops.ShownChanged += shown =>
+            dialog.SupportButton.Visibility = shown ? Visibility.Collapsed : Visibility.Visible;
 
-        if (occasion.Refusal is { } refused)
+        if (occasion.Offered)
+        {
+            dialog.Shell.Title = Loc.Get("Cloud_BecomeSupporter");
+        }
+        else if (occasion.Refusal is { } refused)
         {
             dialog.Shell.Title = Loc.Get("Supporters_Title");
             dialog.BodyText.Text = refused;
+            dialog.BodyText.Visibility = Visibility.Visible;
         }
         else
         {
+            // A supporter on 100 GB or 250 GB is asked to choose a higher amount, not to become a supporter.
+            var supporter = App.Services.GetRequiredService<SupporterService>();
             dialog.Shell.Title = Loc.Get("CloudFull_Title");
-            dialog.BodyText.Text = Loc.Get("CloudFull_Body");
+            dialog.BodyText.Text = Loc.Get(supporter.Current is { Stop: StorageStop.Gb100 or StorageStop.Gb250 }
+                ? "CloudFull_BodySupporter"
+                : "CloudFull_Body");
+            dialog.BodyText.Visibility = Visibility.Visible;
 
             dialog.StoragePanel.Visibility = Visibility.Visible;
             dialog.UsageText.Text = Loc.Format("Cloud_UsageFull",
@@ -119,12 +146,12 @@ public sealed partial class SupporterDialog : ContentDialog
 
     private void Later_Click(object sender, RoutedEventArgs e) => Hide();
 
-    /// <summary>The store page where supporting is bought. The window closes when the browser opens.
-    /// The app learns the result in the usual way: the store reports "unlimited" on the next quota
-    /// read, and the supporter state changes on the next <c>auth/me</c> call.</summary>
+    /// <summary>The website's supporter page, while the slider cannot be shown. The window closes when the
+    /// browser opens. The app learns the result in the usual way: the supporter state changes on the next
+    /// <c>auth/me</c> call, and the store reports its new ceiling on the next quota read.</summary>
     private void Support_Click(object sender, RoutedEventArgs e)
     {
-        _ = SupporterLinks.OpenBecomeSupporterAsync();
+        SupporterLinks.OpenWebsite();
         Hide();
     }
 

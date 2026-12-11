@@ -82,7 +82,7 @@
                        Foreground="{StaticResource RpmCyanBrush}" Background="#22FFFFFF"/>
         </StackPanel>
 
-        <TextBlock x:Name="BodyText" FontSize="13"
+        <TextBlock x:Name="BodyText" FontSize="13" Visibility="Collapsed"
                    Foreground="#CCFFFFFF" TextWrapping="Wrap"/>
 
         <!-- What it means for the sync setting. The sentence is different for a user who had "all
@@ -95,21 +95,18 @@
       <Border CornerRadius="10" Padding="16,14"
               Background="#14FFFFFF" BorderBrush="#22FFFFFF" BorderThickness="1">
         <StackPanel Spacing="10">
-          <!-- The price comes first, then what it buys. It is the one number on the card, and it is
-               what the reader wants to know. It is not placed under a heading, so it does not look like
-               a footnote. -->
-          <StackPanel Orientation="Horizontal" Spacing="10">
-            <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf004;" FontSize="13"
-                      Foreground="{StaticResource RpmCyanBrush}" VerticalAlignment="Center"/>
-            <TextBlock Text="{loc:Str Key=Supporter_Price}" FontSize="15" FontWeight="SemiBold"
-                       Foreground="White" VerticalAlignment="Center"/>
-          </StackPanel>
+          <!-- The amount comes first, then what it buys. The slider holds the price of each amount and
+               the button that pays or changes it. It hides itself when the account's standing is not
+               known; the footer then offers the website instead. -->
+          <ctl:SupporterStopsPanel x:Name="Stops"/>
 
           <TextBlock Text="{loc:Str Key=Supporter_OfferTitle}" FontSize="13"
                      Foreground="#CCFFFFFF" TextWrapping="Wrap"/>
 
           <StackPanel Spacing="6">
-            <StackPanel Orientation="Horizontal" Spacing="10">
+            <!-- Shown when Unlimited is chosen. For 100 GB and 250 GB the line under the slider says the
+                 storage. -->
+            <StackPanel x:Name="PerkStorage" Orientation="Horizontal" Spacing="10">
               <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf00c;" FontSize="10"
                         Foreground="{StaticResource RpmCyanBrush}" VerticalAlignment="Center"/>
               <TextBlock Text="{loc:Str Key=Supporter_PerkStorage}" FontSize="12"
@@ -185,7 +182,9 @@
           </StackPanel>
         </Button>
 
-        <ctl:RpmPrimaryButton x:Name="SupportButton" Click="Support_Click" Padding="18,0">
+        <!-- Only while the slider cannot be shown, because the account's standing is not known. It opens
+             the website's supporter page, which leads to the web app and the same slider. -->
+        <ctl:RpmPrimaryButton x:Name="SupportButton" Click="Support_Click" Padding="18,0" Visibility="Collapsed">
           <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
             <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf004;" FontSize="11" VerticalAlignment="Center"/>
             <TextBlock Text="{loc:Str Key=Cloud_BecomeSupporter}" FontWeight="Bold" VerticalAlignment="Center"/>

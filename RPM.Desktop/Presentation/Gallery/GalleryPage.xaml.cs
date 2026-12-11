@@ -1,3 +1,4 @@
+using RPM.Core.Cloud;
 using RPM.Core.Diagnostics;
 using RPM.Core.Library;
 using RPM.Desktop.Presentation.Dialogs;
@@ -304,8 +305,8 @@ public sealed partial class GalleryPage : Page
                     await recognizeModel.SeedAndCheckAllAsync(GalleryDemo.QueueTracks(), "/Demo/Inbox");
                     await RecognizeDialog.ShowAsync(xamlRoot, recognizeModel,
                         SupportStanding.Fixed(tag == "RecognizeBasic"
-                            ? new SupporterService.Status(false, null, IsTester: false)
-                            : new SupporterService.Status(true, DateTimeOffset.UtcNow.AddMonths(8), IsTester: false)),
+                            ? new SupporterService.Status(false, null, IsTester: false, Stop: StorageStop.Free, Store: null)
+                            : new SupporterService.Status(true, DateTimeOffset.UtcNow.AddMonths(8), IsTester: false, Stop: StorageStop.Unlimited, Store: null)),
                         recognizeModel.SelectedQueueRowsSnapshot());
                     break;
 

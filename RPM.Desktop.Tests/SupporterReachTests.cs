@@ -1,3 +1,4 @@
+using RPM.Core.Cloud;
 using RPM.Desktop.Presentation.NowPlaying;
 using RPM.Desktop.Services.Account;
 
@@ -15,9 +16,9 @@ public class SupporterReachTests
 {
     private static readonly DateTimeOffset Now = new(2026, 8, 24, 21, 0, 0, TimeSpan.Zero);
 
-    private static SupporterService.Status Supporter => new(true, Now.AddMonths(6), IsTester: false);
-    private static SupporterService.Status Tester => new(true, null, IsTester: true);
-    private static SupporterService.Status NotSupporter => new(false, null, IsTester: false);
+    private static SupporterService.Status Supporter => new(true, Now.AddMonths(6), IsTester: false, Stop: StorageStop.Unlimited, Store: null);
+    private static SupporterService.Status Tester => new(true, null, IsTester: true, Stop: StorageStop.Free, Store: null);
+    private static SupporterService.Status NotSupporter => new(false, null, IsTester: false, Stop: StorageStop.Free, Store: null);
 
     // ── what the reach allows ──
 

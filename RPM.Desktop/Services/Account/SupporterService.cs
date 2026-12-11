@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using RPM.Core.Cloud;
 using RPM.Core.Net;
 
 namespace RPM.Desktop.Services.Account;
@@ -57,10 +57,14 @@ public sealed partial class SupporterService
     /// for closed beta testers.</param>
     /// <param name="Tester">A closed beta tester who does not pay. False from a server that does not send
     /// the field.</param>
+    /// <param name="StorageStop">The storage stop paid for now: free, gb100, gb250 or unlimited.</param>
+    /// <param name="SupporterStore">apple or google while that store pays the longest, else null.</param>
     private sealed record MeBody(
         [property: JsonPropertyName("grSupporter")] bool Supporter,
         [property: JsonPropertyName("grSupporterUntil")] long SupporterUntil,
-        [property: JsonPropertyName("grTester")] bool Tester = false);
+        [property: JsonPropertyName("grTester")] bool Tester = false,
+        [property: JsonPropertyName("grStorageStop")] string? StorageStop = null,
+        [property: JsonPropertyName("grSupporterStore")] string? SupporterStore = null);
 
     /// <summary>
     /// What is known about the account's support. Null means it could not be read at all (signed out, or
@@ -71,7 +75,27 @@ public sealed partial class SupporterService
     /// closed beta testers have them.</param>
     /// <param name="IsTester">A closed beta tester: the supporter features, 100 GB of cloud storage, no end
     /// date and no supporter's mark. <see cref="SupporterReach"/> and the settings pages read it.</param>
-    public sealed record Status(bool IsSupporter, DateTimeOffset? Until, bool IsTester);
+    /// <param name="Stop">The storage stop paid for now. Free for a tester who does not pay. Null when it is
+    /// not known: a standing remembered from an earlier run has no stop, so nothing that offers a change of
+    /// stop is drawn from it.</param>
+    /// <param name="Store">apple or google when that store pays, else null. A store subscription is changed
+    /// in the store, not here.</param>
+    public sealed record Status(bool IsSupporter, DateTimeOffset? Until, bool IsTester, StorageStop? Stop, string? Store)
+    {
+        /// <summary>Reads the answer of <c>auth/me</c>. A storage stop that is missing or not known throws
+        /// <see cref="FormatException"/>: an account whose stop is not known is not read as a free account.</summary>
+        public static Status FromMe(string json)
+        {
+            var body = System.Text.Json.JsonSerializer.Deserialize(json, SupporterServiceJson.Default.MeBody)
+                ?? throw new FormatException("The account answer is empty.");
+            return new Status(
+                body.Supporter,
+                body.SupporterUntil > 0 ? DateTimeOffset.FromUnixTimeSeconds(body.SupporterUntil) : null,
+                body.Supporter && body.Tester,
+                StorageStops.FromWire(body.StorageStop),
+                body.SupporterStore is "apple" or "google" ? body.SupporterStore : null);
+        }
+    }
 
     /// <summary>The last answer, or null when there has not been one this session. Anything that wants to
     /// draw the standing without waiting for a network call reads this. The cloud settings page draws from
@@ -140,7 +164,8 @@ public sealed partial class SupporterService
     private Status? Pretended =>
 #if DEBUG
         _auth.IsLoggedIn && Pretend is { } pretend
-            ? new Status(pretend, pretend ? DateTimeOffset.UtcNow.AddYears(1) : null, IsTester: false)
+            ? new Status(pretend, pretend ? DateTimeOffset.UtcNow.AddYears(1) : null, IsTester: false,
+                Stop: pretend ? StorageStop.Unlimited : StorageStop.Free, Store: null)
             : null;
 #else
         null;
@@ -172,7 +197,7 @@ public sealed partial class SupporterService
             return fresh;
 
         if (rememberedTester)
-            return new Status(true, null, IsTester: true);
+            return new Status(true, null, IsTester: true, Stop: null, Store: null);
 
         if (rememberedUntilUnix <= 0)
             return null;
@@ -181,7 +206,7 @@ public sealed partial class SupporterService
         // from one nobody has heard of. So a lapsed supporter is refused straight away, and is not let through
         // until the next successful read.
         var ends = DateTimeOffset.FromUnixTimeSeconds(rememberedUntilUnix);
-        return new Status(ends > now, ends, IsTester: false);
+        return new Status(ends > now, ends, IsTester: false, Stop: null, Store: null);
     }
 
     /// <summary>Raised when <see cref="Current"/> changes, so a page that shows it can follow.</summary>
@@ -207,16 +232,12 @@ public sealed partial class SupporterService
             if (!resp.IsSuccessStatusCode)
                 return null;
 
-            var body = await resp.Content.ReadFromJsonAsync(SupporterServiceJson.Default.MeBody, ct);
-            if (body is null) return null;
+            var status = Status.FromMe(await resp.Content.ReadAsStringAsync(ct));
 
             if (!string.Equals(_auth.UserId, asked, StringComparison.Ordinal))
                 return null;
 
-            return Remember(new Status(
-                body.Supporter,
-                body.SupporterUntil > 0 ? DateTimeOffset.FromUnixTimeSeconds(body.SupporterUntil) : null,
-                body.Supporter && body.Tester));
+            return Remember(status);
         }
         catch
         {
@@ -298,33 +319,132 @@ public sealed partial class SupporterService
         }
     }
 
-    /// <summary>A Stripe Checkout for the monthly subscription, or the customer portal when the account
-    /// already pays. The accounts service decides which.</summary>
-    public Task<PaymentPage> CheckoutAsync(CancellationToken ct = default) => PaymentPageAsync("supporter/checkout", ct);
+    /// <summary>A Stripe Checkout for the monthly subscription of a paid storage stop, or the customer
+    /// portal when the account already pays. The accounts service decides which.</summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="stop"/> is Free, which is not paid for.</exception>
+    public Task<PaymentPage> CheckoutAsync(StorageStop stop, CancellationToken ct = default)
+    {
+        if (!StorageStops.IsPaid(stop)) throw new ArgumentOutOfRangeException(nameof(stop), stop, "Free is not paid for.");
+        return PaymentPageAsync("supporter/checkout", StopBody(stop), ct);
+    }
 
     /// <summary>The Stripe customer portal, where a supporter cancels or changes the card.</summary>
-    public Task<PaymentPage> ManageAsync(CancellationToken ct = default) => PaymentPageAsync("supporter/manage", ct);
+    public Task<PaymentPage> ManageAsync(CancellationToken ct = default) => PaymentPageAsync("supporter/manage", "{}", ct);
 
-    private async Task<PaymentPage> PaymentPageAsync(string path, CancellationToken ct)
+    private static string StopBody(StorageStop stop) => $$"""{"stop":"{{StorageStops.WireName(stop)}}"}""";
+
+    private async Task<PaymentPage> PaymentPageAsync(string path, string body, CancellationToken ct)
     {
         try
         {
-            if (await _auth.GetAccessTokenAsync() is not { Length: > 0 } token)
+            if (await PostAsync(path, body, ct) is not { } answer)
                 return new PaymentPage.Failed();
-
-            using var req = new HttpRequestMessage(HttpMethod.Post, path)
-            {
-                Content = new StringContent("{}", System.Text.Encoding.UTF8, "application/json"),
-            };
-            req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
-
-            using var resp = await Http.SendAsync(req, ct);
-            return PaymentPage.Read(resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
+            return PaymentPage.Read(answer.Status, answer.Body);
         }
         catch
         {
             return new PaymentPage.Failed();
         }
+    }
+
+    /// <summary>
+    /// The answer to a change of storage stop. <see cref="Up"/> is paid and applied now. <see cref="Down"/>
+    /// starts when the paid month ends: the stop paid for now lasts until <c>KeepsUntil</c>. A declined card
+    /// and an account with no Stripe subscription are answers of their own, so neither is shown as a failure.
+    /// </summary>
+    public abstract record StopChange
+    {
+        private StopChange() { }
+
+        public sealed record Up(StorageStop Stop) : StopChange;
+        public sealed record Down(StorageStop Stop, DateTimeOffset KeepsUntil) : StopChange;
+
+        /// <summary>The account already pays for the stop.</summary>
+        public sealed record Same : StopChange;
+
+        /// <summary>The card was refused for a move up. Nothing changed.</summary>
+        public sealed record Declined : StopChange;
+
+        /// <summary>The account has no Stripe subscription to change, such as support given by hand.</summary>
+        public sealed record NoSubscription : StopChange;
+
+        public sealed record Failed : StopChange;
+
+        /// <summary>Reads the service's answer. A success that names no paid stop is a failure.</summary>
+        public static StopChange Read(System.Net.HttpStatusCode status, string? body)
+        {
+            if (status == System.Net.HttpStatusCode.PaymentRequired) return new Declined();
+            if (status == System.Net.HttpStatusCode.NotFound) return new NoSubscription();
+            if ((int)status is < 200 or > 299 || string.IsNullOrEmpty(body)) return new Failed();
+
+            try
+            {
+                using var json = System.Text.Json.JsonDocument.Parse(body);
+                var root = json.RootElement;
+                if (root.ValueKind != System.Text.Json.JsonValueKind.Object) return new Failed();
+                if (root.TryGetProperty("same", out var same) && same.ValueKind == System.Text.Json.JsonValueKind.True)
+                    return new Same();
+                if (!root.TryGetProperty("stop", out var wire) || wire.ValueKind != System.Text.Json.JsonValueKind.String
+                    || !root.TryGetProperty("up", out var up))
+                    return new Failed();
+
+                var stop = StorageStops.FromWire(wire.GetString());
+                if (!StorageStops.IsPaid(stop)) return new Failed();
+                if (up.ValueKind == System.Text.Json.JsonValueKind.True) return new Up(stop);
+                return up.ValueKind == System.Text.Json.JsonValueKind.False
+                    && root.TryGetProperty("keepsUntil", out var until) && until.TryGetInt64(out var seconds)
+                        ? new Down(stop, DateTimeOffset.FromUnixTimeSeconds(seconds))
+                        : new Failed();
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or FormatException)
+            {
+                return new Failed();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Moves the account's Stripe subscription to another paid stop, without leaving the app. After a
+    /// change the account is read again, so <see cref="Current"/> and every page that follows it show the
+    /// service's stop.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="stop"/> is Free: stopping is done in
+    /// the Stripe portal.</exception>
+    public async Task<StopChange> ChangeStopAsync(StorageStop stop, CancellationToken ct)
+    {
+        if (!StorageStops.IsPaid(stop)) throw new ArgumentOutOfRangeException(nameof(stop), stop, "Free is not paid for.");
+
+        StopChange change;
+        try
+        {
+            change = await PostAsync("supporter/change", StopBody(stop), ct) is { } answer
+                ? StopChange.Read(answer.Status, answer.Body)
+                : new StopChange.Failed();
+        }
+        catch
+        {
+            return new StopChange.Failed();
+        }
+
+        if (change is StopChange.Up or StopChange.Down)
+            await GetAsync(ct);
+        return change;
+    }
+
+    /// <summary>Posts a JSON body with the account's token. Null when there is no token.</summary>
+    private async Task<(System.Net.HttpStatusCode Status, string Body)?> PostAsync(string path, string body, CancellationToken ct)
+    {
+        if (await _auth.GetAccessTokenAsync() is not { Length: > 0 } token)
+            return null;
+
+        using var req = new HttpRequestMessage(HttpMethod.Post, path)
+        {
+            Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var resp = await Http.SendAsync(req, ct);
+        return (resp.StatusCode, await resp.Content.ReadAsStringAsync(ct));
     }
 
     /// <summary>

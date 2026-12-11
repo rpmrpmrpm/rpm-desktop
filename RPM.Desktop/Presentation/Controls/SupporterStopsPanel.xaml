@@ -1,0 +1,52 @@
+<UserControl x:Class="RPM.Desktop.Presentation.Controls.SupporterStopsPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctl="using:RPM.Desktop.Presentation.Controls"
+             xmlns:loc="using:RPM.Desktop.Strings"
+             Loaded="Panel_Loaded"
+             Unloaded="Panel_Unloaded">
+
+  <!-- The supporter slider: four amounts, from the free 25 GB to Unlimited, the line that says what the
+       chosen amount gives and costs, and one button. What the button does is decided by
+       SupporterOffer.ActionFor. -->
+  <StackPanel Spacing="8">
+    <TextBlock Text="{loc:Str Key=Supporter_StopsTitle}" FontSize="13" Foreground="White" TextWrapping="Wrap"/>
+
+    <!-- The slider's knob is drawn at 0, 1/3, 2/3 and 1 of the track. Six equal columns put a name under
+         each place: the first name at the left edge, the middle two centred on columns 1-2 and 3-4, the
+         last at the right edge. -->
+    <Slider x:Name="StopSlider" Style="{StaticResource SlimSliderStyle}"
+            Minimum="0" Maximum="3" StepFrequency="1" SnapsTo="StepValues"
+            ValueChanged="Stop_ValueChanged"/>
+    <Grid ColumnDefinitions="*,*,*,*,*,*" Margin="0,-4,0,0">
+      <StackPanel x:Name="Name0" Grid.Column="0" HorizontalAlignment="Left" Spacing="1">
+        <TextBlock Text="{loc:Str Key=Supporter_StopFree}" FontSize="11.5" HorizontalAlignment="Left"/>
+        <TextBlock Text="{loc:Str Key=Supporter_YourStop}" FontSize="10" Foreground="#88FFFFFF" HorizontalAlignment="Left" Visibility="Collapsed"/>
+      </StackPanel>
+      <StackPanel x:Name="Name1" Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Center" Spacing="1">
+        <TextBlock Text="{loc:Str Key=Supporter_StopGb100}" FontSize="11.5" HorizontalAlignment="Center"/>
+        <TextBlock Text="{loc:Str Key=Supporter_YourStop}" FontSize="10" Foreground="#88FFFFFF" HorizontalAlignment="Center" Visibility="Collapsed"/>
+      </StackPanel>
+      <StackPanel x:Name="Name2" Grid.Column="3" Grid.ColumnSpan="2" HorizontalAlignment="Center" Spacing="1">
+        <TextBlock Text="{loc:Str Key=Supporter_StopGb250}" FontSize="11.5" HorizontalAlignment="Center"/>
+        <TextBlock Text="{loc:Str Key=Supporter_YourStop}" FontSize="10" Foreground="#88FFFFFF" HorizontalAlignment="Center" Visibility="Collapsed"/>
+      </StackPanel>
+      <StackPanel x:Name="Name3" Grid.Column="5" HorizontalAlignment="Right" Spacing="1">
+        <TextBlock Text="{loc:Str Key=Supporter_StopUnlimited}" FontSize="11.5" HorizontalAlignment="Right"/>
+        <TextBlock Text="{loc:Str Key=Supporter_YourStop}" FontSize="10" Foreground="#88FFFFFF" HorizontalAlignment="Right" Visibility="Collapsed"/>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock x:Name="DetailText" FontSize="12.5" Foreground="#CCFFFFFF" TextWrapping="Wrap"/>
+
+    <ctl:RpmPrimaryButton x:Name="ActionButton" Click="Action_Click" Padding="18,0" HorizontalAlignment="Left">
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
+        <FontIcon x:Name="ActionIcon" Style="{StaticResource FaIcon}" Glyph="&#xf004;" FontSize="11" VerticalAlignment="Center"/>
+        <TextBlock x:Name="ActionText" FontWeight="Bold" VerticalAlignment="Center"/>
+      </StackPanel>
+    </ctl:RpmPrimaryButton>
+
+    <!-- The note under the button: what a change will do, what a change did, or why nothing changed. -->
+    <TextBlock x:Name="NoteText" FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap" Visibility="Collapsed"/>
+  </StackPanel>
+</UserControl>

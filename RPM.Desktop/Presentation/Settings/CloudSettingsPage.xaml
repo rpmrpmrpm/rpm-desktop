@@ -74,16 +74,12 @@
 
             <TextBlock x:Name="SupporterText" FontSize="12" Foreground="#CCFFFFFF" TextWrapping="Wrap" />
 
-            <ctl:RpmPrimaryButton x:Name="SupportButton" Click="OnBecomeSupporter"
-                                  HorizontalAlignment="Left" Visibility="Collapsed">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf004;" FontSize="11"
-                          VerticalAlignment="Center" />
-                <TextBlock Text="{loc:Str Key=Cloud_BecomeSupporter}" VerticalAlignment="Center" />
-              </StackPanel>
-            </ctl:RpmPrimaryButton>
+            <!-- The supporter slider, for an account whose standing is known and that no store pays for.
+                 The control decides this itself. See SupporterStopsPanel. -->
+            <ctl:SupporterStopsPanel x:Name="Stops" MaxWidth="440" HorizontalAlignment="Left" />
 
-            <!-- A paying supporter's way to cancel or change the card: the Stripe customer portal. -->
+            <!-- A store supporter's note on where the subscription is managed. A Stripe supporter
+                 manages it on the slider. -->
             <StackPanel x:Name="ManagePanel" Spacing="6" Visibility="Collapsed">
               <ctl:RpmButton x:Name="ManageButton" Click="OnManageSubscription" HorizontalAlignment="Left">
                 <TextBlock Text="{loc:Str Key=Supporter_Manage}" VerticalAlignment="Center" />

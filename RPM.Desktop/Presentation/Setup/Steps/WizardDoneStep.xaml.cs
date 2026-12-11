@@ -208,12 +208,14 @@ public sealed partial class WizardDoneStep : UserControl
     private static readonly FontFamily FaSolid =
         new("ms-appx:///Assets/Fonts/fa-solid-900.ttf#Font Awesome 5 Pro");
 
-    private void Support_Click(object sender, RoutedEventArgs e)
-    {
-        _ = SupporterLinks.OpenBecomeSupporterAsync();
+    private void Support_Click(object sender, RoutedEventArgs e) => _ = SupportAsync();
 
-        // Then on to the collection. The purchase finishes in a browser, and the app cannot see it happen.
-        // Waiting on this screen for it would wait for something that never reports back.
+    /// <summary>The supporter window, where the amount is chosen on the slider. Then on to the collection,
+    /// however the window closed. A purchase finishes in a browser, and the app cannot see it happen.
+    /// Waiting on this screen for it would wait for something that never reports back.</summary>
+    private async Task SupportAsync()
+    {
+        await Dialogs.SupporterDialog.ShowAsync(XamlRoot, Dialogs.SupporterDialog.Occasion.Offer());
         Finished?.Invoke(this, EventArgs.Empty);
     }
 

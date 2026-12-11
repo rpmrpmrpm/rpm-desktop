@@ -70,7 +70,7 @@
           <TextBlock Text="{loc:Str Key=Wizard_SupportTitle}"
                      FontFamily="{StaticResource RpmDisplayFontBold}"
                      FontSize="22" Foreground="White" VerticalAlignment="Bottom"/>
-          <TextBlock Text="{loc:Str Key=Supporter_Price}" FontSize="14" FontWeight="Bold"
+          <TextBlock Text="{loc:Str Key=Supporter_PriceFrom}" FontSize="14" FontWeight="Bold"
                      Foreground="{StaticResource RpmGoldBrush}"
                      HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
         </Grid>

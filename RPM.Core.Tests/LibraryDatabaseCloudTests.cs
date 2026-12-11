@@ -195,6 +195,39 @@ public class LibraryDatabaseCloudTests : IDisposable
         Assert.Equal(9_700_000, _db.CloudBytesUsed());
     }
 
+    [Fact]
+    public void All_music_bytes_counts_every_track_at_the_size_the_cloud_charges()
+    {
+        var a = Add("a.mp3");
+        Add("b.mp3");
+        var c = Add("c.mp3");
+        var d = Add("d.mp3");
+
+        // Every track at its file size while nothing is known about its canonical blob.
+        Assert.Equal(20_000_000, _db.AllMusicBytes());
+
+        // The canonical blob where it is known, whether the track is in the cloud or only on it.
+        _db.SeedSynced(a.Id, "h1", 4_800_000, 1);
+        _db.SeedSynced(c.Id, "h3", 4_900_000, 1);
+        _db.MarkOffloaded(c.Id);
+
+        // A linked twin is played from the person's own linked storage, so "all music" never uploads it.
+        using (var raw = new SqliteConnection(new SqliteConnectionStringBuilder
+        {
+            DataSource = MirrorLocation.InFolder(_root).DatabasePath, Mode = SqliteOpenMode.ReadWrite, Pooling = false,
+        }.ToString()))
+        {
+            raw.Open();
+            using var cmd = raw.CreateCommand();
+            cmd.CommandText = "UPDATE tracks SET cloud_linked_twin = 1 WHERE id = $id";
+            cmd.Parameters.AddWithValue("$id", d.Id);
+            cmd.ExecuteNonQuery();
+        }
+
+        // a and c at their canonical size, b at its file size, d not at all.
+        Assert.Equal(4_800_000 + 5_000_000 + 4_900_000, _db.AllMusicBytes());
+    }
+
     /// <summary>
     /// The mirror is stored in the user's music folder and is kept across releases. A v2 database
     /// (with no cloud columns) must open in place, keep its rows, and read as Local.

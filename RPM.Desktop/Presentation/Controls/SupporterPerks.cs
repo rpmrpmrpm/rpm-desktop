@@ -18,8 +18,9 @@ public readonly record struct SupporterPerk(string StringKey, string Glyph, bool
 /// label. One control would force one of those layouts on the other. What must not be written twice is the
 /// CONTENT. That is what is here: the same eight, in the same order, named by the same string keys.</para>
 ///
-/// <para>The price is not in this list. It is <c>Supporter_Price</c>, and both surfaces read it directly.
-/// So neither can quote a figure that the other does not.</para>
+/// <para>The price is not in this list. The supporter window shows each amount on its slider
+/// (<c>SupporterStopsPanel</c>), and the setup's last step shows the lowest one
+/// (<c>Supporter_PriceFrom</c>).</para>
 /// </summary>
 public static class SupporterPerks
 {

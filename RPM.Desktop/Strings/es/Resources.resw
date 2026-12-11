@@ -6537,7 +6537,11 @@
   </data>
   <data name="Supporter_Price" xml:space="preserve">
     <value>15 € / 15 $ al mes.</value>
-    <comment>Storage-full window: what supporting rpm costs.</comment>
+    <comment>Android TV first setup: what supporting rpm costs. The App Store and Google Play sell the Unlimited amount only.</comment>
+  </data>
+  <data name="Supporter_PriceFrom" xml:space="preserve">
+    <value>Desde 5 € / 5 $ al mes.</value>
+    <comment>Desktop setup, last step: the lowest supporter amount, beside the supporter heading. Prices include VAT.</comment>
   </data>
   <data name="Supporter_StopsTitle" xml:space="preserve">
     <value>Elige cuánto apoyas a rpm</value>

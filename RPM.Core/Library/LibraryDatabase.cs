@@ -4050,6 +4050,27 @@ public sealed partial class LibraryDatabase : IDisposable
     }
 
     /// <summary>
+    /// Bytes the cloud would hold if "all my music" were on: every track that mode uploads, at the size
+    /// the cloud charges for it. That is the canonical blob where its size is known, and the file size
+    /// where it is not, which is a little more. Linked twins are left out, as <see cref="QueueForUpload"/>
+    /// leaves them out.
+    /// </summary>
+    public long AllMusicBytes()
+    {
+        using (ReadLock.Take())
+        {
+            using var cmd = Reader.CreateCommand();
+            cmd.CommandText =
+                """
+                SELECT COALESCE(SUM(CASE WHEN canonical_size_bytes > 0 THEN canonical_size_bytes ELSE size_bytes END), 0)
+                FROM tracks
+                WHERE cloud_linked_twin = 0
+                """;
+            return Convert.ToInt64(cmd.ExecuteScalar());
+        }
+    }
+
+    /// <summary>
     /// Ids held by more than one row. These are files copied outside the app, which carry the id of
     /// their source. Sync stamps them again so that an id means exactly one file. One grouped index
     /// scan, so it is cheap to ask on every sync.

@@ -1,4 +1,5 @@
 using RPM.Core.Cloud;
+using RPM.Desktop.Presentation.Controls;
 using RPM.Desktop.Presentation.Dialogs;
 using RPM.Desktop.Services;
 using RPM.Desktop.Services.Cloud;
@@ -149,8 +150,13 @@ public sealed partial class CloudSettingsPage : Page
             status = _supporter.Standing;
 #endif
 
+        // The stop paid for comes first, as on the service: a tester who pays has the stop paid for.
         SupporterText.Text = status switch
         {
+            { IsSupporter: true, Stop: (StorageStop.Gb100 or StorageStop.Gb250) and var stop, Until: { } until } =>
+                Loc.Format("Cloud_SupporterYesStopUntil", until.LocalDateTime.ToString("d"), Loc.Get(SupporterStopsPanel.NameKey(stop))),
+            { IsSupporter: true, Stop: (StorageStop.Gb100 or StorageStop.Gb250) and var stop } =>
+                Loc.Format("Cloud_SupporterYesStop", Loc.Get(SupporterStopsPanel.NameKey(stop))),
             { IsTester: true } => Loc.Get("Cloud_SupporterTester"),
             { IsSupporter: true, Until: { } until } =>
                 Loc.Format("Cloud_SupporterYesUntil", until.LocalDateTime.ToString("d")),
@@ -162,28 +168,12 @@ public sealed partial class CloudSettingsPage : Page
         // The badge is not dressed here. It reads the standing itself and follows it. That lets it sit
         // beside a name on any screen without that screen knowing about supporters. See SupporterBadge.
 
-        // Offered only to an account known not to be a supporter.
-        SupportButton.Visibility = status is { IsSupporter: false } ? Visibility.Visible : Visibility.Collapsed;
-
-        // A tester does not pay, so there is nothing to manage. A supporter whose support was given by
-        // hand has no subscription either; the service says so when the button is pressed.
-        ManagePanel.Visibility = status is { IsSupporter: true, IsTester: false } ? Visibility.Visible : Visibility.Collapsed;
-    }
-
-    private void OnBecomeSupporter(object sender, RoutedEventArgs e) => _ = BecomeSupporterAsync();
-
-    private async Task BecomeSupporterAsync()
-    {
-        // Off while the checkout is asked for, so a second click does not open a second one.
-        SupportButton.IsEnabled = false;
-        try
-        {
-            await SupporterLinks.OpenBecomeSupporterAsync();
-        }
-        finally
-        {
-            SupportButton.IsEnabled = true;
-        }
+        // The slider (Stops) shows itself for an account that can pay or change here. This button is for a
+        // supporter it does not cover: a store supporter, whose subscription is managed in the store. A
+        // tester does not pay, so there is nothing to manage.
+        ManagePanel.Visibility = status is { IsSupporter: true, IsTester: false } && !SupporterOffer.ShowsSlider(status)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
     }
 
     private void OnManageSubscription(object sender, RoutedEventArgs e) => _ = ManageSubscriptionAsync();
@@ -194,21 +184,11 @@ public sealed partial class CloudSettingsPage : Page
         ManageNote.Visibility = Visibility.Collapsed;
         try
         {
-            switch (await _supporter.ManageAsync())
-            {
-                case SupporterService.PaymentPage.At page:
-                    SupporterLinks.OpenPage(page);
-                    break;
-                case SupporterService.PaymentPage.InStore inStore:
-                    ShowManageNote(inStore.NoteKey);
-                    break;
-                case SupporterService.PaymentPage.NoPayments:
-                    ShowManageNote("Supporter_NoSubscription");
-                    break;
-                default:
-                    ShowManageNote("Supporter_CheckoutFailed");
-                    break;
-            }
+            var answer = await _supporter.ManageAsync();
+            if (answer is SupporterService.PaymentPage.At page)
+                SupporterLinks.OpenPage(page);
+            else
+                ShowManageNote(SupporterLinks.ManageNoteKey(answer));
         }
         finally
         {
