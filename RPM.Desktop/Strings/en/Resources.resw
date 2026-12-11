@@ -13962,10 +13962,6 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>A chosen folder could not be read. Nothing was removed.</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
-  <data name="Linked_SignedOut" xml:space="preserve">
-    <value>Sign in to rpm to link storage.</value>
-    <comment>Cloud settings, Linked storage card: shown when no one is signed in.</comment>
-  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>Linked storage could not be loaded.</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>

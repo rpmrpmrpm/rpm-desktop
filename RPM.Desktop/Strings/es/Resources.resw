@@ -13962,10 +13962,6 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>No se pudo leer una carpeta elegida. No se ha quitado nada.</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
-  <data name="Linked_SignedOut" xml:space="preserve">
-    <value>Inicia sesión en rpm para vincular un almacenamiento.</value>
-    <comment>Cloud settings, Linked storage card: shown when no one is signed in.</comment>
-  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>No se pudo cargar el almacenamiento vinculado.</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>

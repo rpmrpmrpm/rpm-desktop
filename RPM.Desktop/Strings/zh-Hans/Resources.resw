@@ -13962,10 +13962,6 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>无法读取所选的一个文件夹。没有移除任何内容。</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
-  <data name="Linked_SignedOut" xml:space="preserve">
-    <value>登录 rpm 以关联存储。</value>
-    <comment>Cloud settings, Linked storage card: shown when no one is signed in.</comment>
-  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>无法加载关联的存储。</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>

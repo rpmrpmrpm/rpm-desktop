@@ -13962,10 +13962,6 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Ein ausgewählter Ordner konnte nicht gelesen werden. Es wurde nichts entfernt.</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
-  <data name="Linked_SignedOut" xml:space="preserve">
-    <value>Melde dich bei rpm an, um Speicher zu verknüpfen.</value>
-    <comment>Cloud settings, Linked storage card: shown when no one is signed in.</comment>
-  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>Der verknüpfte Speicher konnte nicht geladen werden.</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>

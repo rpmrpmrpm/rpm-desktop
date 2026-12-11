@@ -13962,10 +13962,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Un dossier choisi n'a pas pu être lu. Rien n'a été retiré.</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
-  <data name="Linked_SignedOut" xml:space="preserve">
-    <value>Connectez-vous à rpm pour lier un stockage.</value>
-    <comment>Cloud settings, Linked storage card: shown when no one is signed in.</comment>
-  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>Le stockage lié n'a pas pu être chargé.</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>
