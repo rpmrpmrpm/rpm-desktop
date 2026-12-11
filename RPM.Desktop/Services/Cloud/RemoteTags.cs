@@ -48,8 +48,7 @@ public static class RemoteTags
             || App.Services.GetService<RpmCloudClient>() is not { } cloud)
             return null;
 
-        var sharing = App.Services.GetService<SharingService>();
-        var id = sharing is null ? row.RpmId : sharing.OwnCloudId(row.RpmId, row.PeerDeviceId);
+        var id = SidecarId(row);
         if (string.IsNullOrWhiteSpace(id))
             return null;
 
@@ -102,8 +101,7 @@ public static class RemoteTags
         if (App.Services.GetService<AuthService>()?.UserId is not { Length: > 0 } user)
             return null;
 
-        var sharing = App.Services.GetService<SharingService>();
-        var id = sharing is null ? row.RpmId : sharing.OwnCloudId(row.RpmId, row.PeerDeviceId);
+        var id = SidecarId(row);
         if (string.IsNullOrWhiteSpace(id))
             return null;
 
@@ -138,6 +136,11 @@ public static class RemoteTags
             return false;
         }
     }
+
+    /// <summary>The id the row's sidecar is kept under in this account's cloud, or null when there is none: a
+    /// linked row, whose file is not in rpm's storage, or a guest's record (see PeerTrust.OwnSidecarId).</summary>
+    private static string? SidecarId(LibraryTrack row) =>
+        App.Services.GetService<SharingService>() is { } sharing ? sharing.OwnSidecarId(row) : row.SidecarRpmId;
 
     private static async Task<TrackInfo?> FetchAsync(RpmCloudClient cloud, string id, string path)
     {

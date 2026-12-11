@@ -279,6 +279,18 @@ public static class PeerTrust
             : rpmId;
     }
 
+    /// <summary>
+    /// The id to read a row's sidecar under in this account's own cloud, or null when there is none to read.
+    /// A linked row has no sidecar, because its file is not in rpm's storage
+    /// (<see cref="Library.LibraryTrack.SidecarRpmId"/>). A guest's record is in their cloud
+    /// (<see cref="OwnCloudId"/>).
+    /// </summary>
+    public static string? OwnSidecarId(IReadOnlyList<TrustedPeer> peers, Library.LibraryTrack row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return OwnCloudId(peers, row.SidecarRpmId, row.PeerDeviceId);
+    }
+
     /// <summary>The peer to suggest dropping when the list is full: the one nobody has seen for longest.
     /// Failing that, the oldest pairing.</summary>
     public static TrustedPeer? Coldest(IReadOnlyList<TrustedPeer> peers)

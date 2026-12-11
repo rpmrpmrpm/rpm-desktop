@@ -1570,6 +1570,13 @@ public sealed partial class SharingService : IDisposable
     }
 
     /// <summary>
+    /// The id to read a row's sidecar of this account's own cloud under, or null where there is none: a
+    /// linked row, or a guest's record. See <see cref="PeerTrust.OwnSidecarId"/>.
+    /// </summary>
+    public string? OwnSidecarId(LibraryTrack row) =>
+        PeerTrust.OwnSidecarId(_book.Peers, row);
+
+    /// <summary>
     /// Whose cloud a record's pictures are in, when it is not this account's: the account of the
     /// person whose computer holds it. Null for the user's own records and for their own computers,
     /// whose cloud is this one.

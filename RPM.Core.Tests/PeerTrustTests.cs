@@ -1,3 +1,4 @@
+using RPM.Core.Library;
 using RPM.Core.Sharing;
 
 namespace RPM.Core.Tests;
@@ -157,5 +158,37 @@ public class PeerTrustTests
         // A peer that is no longer in the book: nothing says the record is somebody else's, and the
         // id is the user's own to ask about.
         Assert.Equal("my-track", PeerTrust.OwnCloudId([], "my-track", "forgotten"));
+    }
+
+    private static LibraryTrack Track(string rpmId, string? provider = null, string? peerDeviceId = null) => new()
+    {
+        RelativePath = "Artist/Album/01 One.flac",
+        Folder = "Artist/Album",
+        FileName = "01 One.flac",
+        Extension = ".flac",
+        RpmId = rpmId,
+        CloudProvider = provider,
+        PeerDeviceId = peerDeviceId,
+    };
+
+    [Fact]
+    public void A_linked_row_has_no_sidecar_to_ask_for()
+    {
+        // The file is in the person's Dropbox, not in rpm's storage, so no sidecar was ever written for it.
+        Assert.Null(PeerTrust.OwnSidecarId([], Track("linked-1", provider: "dropbox")));
+    }
+
+    [Fact]
+    public void An_uploaded_row_is_asked_for_under_its_own_id()
+    {
+        Assert.Equal("up-1", PeerTrust.OwnSidecarId([], Track("up-1")));
+    }
+
+    [Fact]
+    public void A_guests_row_has_no_sidecar_in_this_cloud()
+    {
+        List<TrustedPeer> known = [Peer("theirs", kind: PeerKind.Guest)];
+
+        Assert.Null(PeerTrust.OwnSidecarId(known, Track("their-track", peerDeviceId: "theirs")));
     }
 }

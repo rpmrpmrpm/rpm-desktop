@@ -67,10 +67,10 @@ public static class RemoteSleeve
         var owner = sharing?.CloudOwner(row.PeerDeviceId);
 
         // A track id names a row in the storage of the account that uploaded it. A guest's track id is not
-        // valid here, so use PeerTrust.OwnCloudId instead. Passing a guest's id makes the sidecar fallback
-        // ask for one per borrowed album, and each of those requests returns 404. A linked row has no
-        // sidecar at all (SidecarRpmId is null), so its cover is only the stored one.
-        var cloudId = sharing is null ? row.SidecarRpmId : sharing.OwnCloudId(row.SidecarRpmId, row.PeerDeviceId);
+        // valid here: passing one makes the sidecar fallback ask for one per borrowed album, and each of
+        // those requests returns 404. A linked row has no sidecar at all, so its cover is only the stored
+        // one. PeerTrust.OwnSidecarId gives null for both.
+        var cloudId = sharing is null ? row.SidecarRpmId : sharing.OwnSidecarId(row);
 
         var fromCloud = await App.Services.GetRequiredService<CloudArtService>()
             .CoverAsync(row.AlbumArtist, byArtist, byAlbum, cloudId, ct, owner);
