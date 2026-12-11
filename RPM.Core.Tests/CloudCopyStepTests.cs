@@ -200,6 +200,67 @@ public class CloudCopyStepTests : IDisposable
         Assert.Empty(_db.QueryDueForCopy());
     }
 
+    private List<string> CatalogueRows() =>
+        [.. _db.QueryRowsWithOwnListing(limit: 100).Select(r => r.RelativePath).Order(StringComparer.Ordinal)];
+
+    /// <summary>Until its copy is made, a marked row plays from a listing that describes another row. The
+    /// catalogue pass reads only the rows a listing describes, so the marked row sends its path and tags to
+    /// that listing never, and takes the other row's from it never.</summary>
+    [Fact]
+    public async Task The_catalogue_pass_reads_a_marked_row_only_once_its_copy_is_made()
+    {
+        TwoMarked();
+        _db.Upsert(new LibraryTrack
+        {
+            RelativePath = "Band/Other/01 - Held.flac", Folder = "Band/Other", FileName = "01 - Held.flac",
+            Extension = ".flac", SizeBytes = 1000, ModifiedUtcTicks = 1, Title = "Held",
+            RpmId = "ee93cd36-b2f0-4ac1-a3e1-73c0444b5fb5",
+        });
+        var held = _db.FindByRelativePath("Band/Other/01 - Held.flac")!;
+        _db.SetCloudState(held.Id, CloudState.Uploading);
+        Assert.True(_db.MarkSynced(held.Id, "held-sha", 1000, 1));
+
+        Assert.Equal(
+            ["Band/Other/01 - Held.flac", "Various Artists/Hits/07 - First.flac", "Various Artists/Hits/07 - Second.flac"],
+            CatalogueRows());
+
+        var (client, _) = Client((_, _) => Status(HttpStatusCode.OK, """{"rpmId":"x"}"""));
+        await CloudCopies.MakeAsync(_db, client, CancellationToken.None);
+
+        Assert.Equal(
+            [AlbumPath("First"), AlbumPath("Second"), "Band/Other/01 - Held.flac",
+             "Various Artists/Hits/07 - First.flac", "Various Artists/Hits/07 - Second.flac"],
+            CatalogueRows());
+    }
+
+    /// <summary>A rating imported onto a marked row is the listener's word on that row. It is not sent to
+    /// the shared listing, which is the other row's, and it goes to the copy once the copy is made.</summary>
+    [Fact]
+    public async Task A_rating_imported_onto_a_marked_row_is_sent_to_its_copy()
+    {
+        var (first, _) = TwoMarked();
+        Assert.True(_db.SetImportedRating(first.TrackId, 8));
+
+        Assert.DoesNotContain(_db.RatingsToSend(100), r => r.Id == first.TrackId);
+
+        var (client, _) = Client((_, _) => Status(HttpStatusCode.OK, """{"rpmId":"x"}"""));
+        await CloudCopies.MakeAsync(_db, client, CancellationToken.None);
+
+        Assert.Equal([(first.TrackId, first.To, 8)], _db.RatingsToSend(100));
+    }
+
+    /// <summary>The shared listing's rating is the other row's. A marked row does not take it.</summary>
+    [Fact]
+    public void A_marked_row_does_not_take_the_rating_of_the_listing_it_plays_from()
+    {
+        var (_, second) = TwoMarked();
+
+        Assert.Equal(1, _db.AcceptTrackRatings([(SecondShared, 4)]));
+
+        Assert.Equal(0, _db.FindById(second.TrackId)!.Rating);
+        Assert.Equal(4, _db.FindByRelativePath("Various Artists/Hits/07 - Second.flac")!.Rating);
+    }
+
     [Fact]
     public async Task Nothing_marked_sends_nothing()
     {

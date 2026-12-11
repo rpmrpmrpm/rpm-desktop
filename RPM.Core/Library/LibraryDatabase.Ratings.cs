@@ -36,7 +36,9 @@ public sealed partial class LibraryDatabase
     }
 
     /// <summary>Ratings the cloud does not have yet, on tracks the cloud holds (synced, or only in the
-    /// cloud). A track that is not uploaded yet keeps its rating unsent until it is.</summary>
+    /// cloud). A track that is not uploaded yet keeps its rating unsent until it is. So does a row marked
+    /// for a copy (<see cref="CopyMarkApplies"/>): the listing under its id is another row's, and the
+    /// rating goes to the copy once <see cref="CompleteCopy"/> has made it.</summary>
     public IReadOnlyList<(long Id, string RpmId, int Rating)> RatingsToSend(int limit)
     {
         if (limit <= 0)
@@ -46,9 +48,10 @@ public sealed partial class LibraryDatabase
         {
             using var cmd = Reader.CreateCommand();
             cmd.CommandText =
-                """
+                $"""
                 SELECT id, rpm_id, rating FROM tracks
                 WHERE rating_sent = 0 AND rpm_id IS NOT NULL AND cloud_state IN ($synced, $cloudOnly)
+                  AND COALESCE(({CopyMarkApplies}), 0) = 0
                 ORDER BY id
                 LIMIT $limit
                 """;
@@ -94,7 +97,8 @@ public sealed partial class LibraryDatabase
 
     /// <summary>
     /// Takes ratings from the cloud catalogue. A row with a rating not sent yet keeps its own: that
-    /// value is newer than what the cloud says, and it goes up on the next pass.
+    /// value is newer than what the cloud says, and it goes up on the next pass. A row marked for a copy
+    /// (<see cref="CopyMarkApplies"/>) takes nothing: the listing under its id is another row's.
     /// </summary>
     /// <returns>How many rows changed.</returns>
     public int AcceptTrackRatings(IEnumerable<(string RpmId, int Rating)> ratings)
@@ -108,7 +112,10 @@ public sealed partial class LibraryDatabase
             using var cmd = _connection.CreateCommand();
             cmd.Transaction = tx;
             cmd.CommandText =
-                "UPDATE tracks SET rating = $rating WHERE rpm_id = $id AND rating_sent = 1 AND rating <> $rating";
+                $"""
+                UPDATE tracks SET rating = $rating
+                WHERE rpm_id = $id AND rating_sent = 1 AND rating <> $rating AND COALESCE(({CopyMarkApplies}), 0) = 0
+                """;
             var id = cmd.Parameters.Add("$id", Microsoft.Data.Sqlite.SqliteType.Text);
             var rating = cmd.Parameters.Add("$rating", Microsoft.Data.Sqlite.SqliteType.Integer);
             foreach (var row in ratings)

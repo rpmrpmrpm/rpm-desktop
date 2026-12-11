@@ -607,11 +607,45 @@ public sealed partial class LibraryDatabase
     }
 
     /// <summary>
+    /// The rows that the catalogue row under their rpm id describes: every synced row, and every
+    /// cloud-only row except one marked for a copy (<see cref="CopyMarkApplies"/>). The catalogue pass
+    /// compares these with the store, in both directions.
+    ///
+    /// <para>A marked row plays from the shared listing, but that listing describes the row that keeps
+    /// the id. Compared with it, the marked row would send its own path and tags over the other row's,
+    /// and the other row's would come back on the next pass. So it is left out until
+    /// <see cref="CompleteCopy"/> gives it its own listing.</para>
+    /// </summary>
+    public IReadOnlyList<LibraryTrack> QueryRowsWithOwnListing(int limit)
+    {
+        using (ReadLock.Take())
+        {
+            using var cmd = Reader.CreateCommand();
+            cmd.CommandText =
+                $"""
+                SELECT * FROM tracks
+                WHERE cloud_state IN ($synced, $cloudOnly) AND COALESCE(({CopyMarkApplies}), 0) = 0
+                ORDER BY id LIMIT $limit
+                """;
+            cmd.Parameters.AddWithValue("$synced", (int)CloudState.Synced);
+            cmd.Parameters.AddWithValue("$cloudOnly", (int)CloudState.CloudOnly);
+            cmd.Parameters.AddWithValue("$limit", limit);
+            using var reader = cmd.ExecuteReader();
+            var rows = new List<LibraryTrack>();
+            while (reader.Read())
+                rows.Add(ReadTrack(reader));
+            return rows;
+        }
+    }
+
+    /// <summary>
     /// The store lists <paramref name="due"/>'s copy: the row takes the new id and the details the copy
     /// was filed with, and loses the mark. The fields that describe the other release (year, disc,
     /// release type) are cleared. The favourite and the rating were the shared listing's, and stay with
-    /// the row that keeps it. The edit stamp is raised, so the catalogue pass sends the row's tags to its
-    /// listing and does not take the listing's back.
+    /// the row that keeps it. A rating not sent yet is kept: a marked row does not send or take a rating
+    /// (<see cref="RatingsToSend"/>), so an unsent one was given to this row, and it goes to the copy. The
+    /// edit stamp is raised, so the catalogue pass sends the row's tags to its listing and does not take
+    /// the listing's back.
     ///
     /// <para>The playlist entries that name the shared id and the row's path follow the row to its new id.
     /// The others stay with the row that keeps the shared id. No alias is written: the shared id is
@@ -636,7 +670,7 @@ public sealed partial class LibraryDatabase
                     UPDATE tracks SET
                         rpm_id = $to, cloud_copy_from = NULL, cloud_copy_to = NULL, metadata_edited_utc_ticks = $now,
                         year = 0, disc_number = 0, disc_count = 0, disc_subtitle = NULL, release_type = NULL,
-                        favorite = 0, favorited_utc_ticks = 0, rating = 0, rating_sent = 1,
+                        favorite = 0, favorited_utc_ticks = 0, rating = CASE WHEN rating_sent = 0 THEN rating ELSE 0 END,
                         title = $title, artist = $artist, album_artist = $albumArtist, album = $album,
                         track_number = $track
                     WHERE id = $id AND cloud_copy_from = $from AND cloud_copy_to = $to AND {CopyMarkApplies}
@@ -1271,8 +1305,9 @@ public sealed partial class LibraryDatabase
     /// The rows whose copy mark still applies: a cloud-only row of this library's own that still has the
     /// id it shares (<c>cloud_copy_from</c>), with a new id for its copy (<c>cloud_copy_to</c>). A mark on
     /// any other row is stale: the row was downloaded, adopted, or given another id since.
-    /// <see cref="QueryDueForCopy"/>, <see cref="CompleteCopy"/> and <see cref="ClearStaleCopyMarksLocked"/>
-    /// all ask this one condition.
+    /// <see cref="QueryDueForCopy"/>, <see cref="CompleteCopy"/>, <see cref="ClearStaleCopyMarksLocked"/>,
+    /// <see cref="QueryRowsWithOwnListing"/>, <see cref="RatingsToSend"/> and
+    /// <see cref="AcceptTrackRatings"/> all ask this one condition.
     /// </summary>
     private static readonly string CopyMarkApplies =
         $"""

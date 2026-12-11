@@ -336,7 +336,7 @@ public sealed partial class CloudMirrorService : IDisposable
 
         if (result.Split > 0)
             _log.LogWarning(
-                "[Cloud] {Split} track(s) shared an id with another copy of the same audio and now have an id of their own, to be listed as a copy; {Unread} kept their tags because the path did not name the album",
+                "[Cloud] {Split} track(s) shared an id with another copy of the same audio and are marked to be listed as a copy under an id of their own; {Unread} keep their tags because the path does not name the album",
                 result.Split, result.PathsUnread);
 
         Notify();

@@ -668,14 +668,13 @@ public sealed partial class CloudSyncService
         // Both kinds of row that this library has an opinion about: the tracks it holds, and the tracks it
         // has only in the cloud. The second kind matters, because those can be edited here too. A retitled
         // track, or a re-filed record with no local file, is a correction like any other. The mirror is the
-        // only place it exists until this pass sends it.
-        var offloaded = db.QueryByCloudState(CloudState.CloudOnly, limit: 100_000);
-
+        // only place it exists until this pass sends it. A row waiting for its copy is not read: the
+        // listing under its id describes another row. See QueryRowsWithOwnListing.
+        //
         // Who is right about each track, this library or the store. This is decided per row, in both
         // directions. See CloudSyncPlan for why neither machine's clock is ever compared with the other's,
         // and why the machine in front of the user wins a genuine tie.
-        var mine = new List<LibraryTrack>(db.QueryByCloudState(CloudState.Synced, limit: 100_000));
-        mine.AddRange(offloaded);
+        var mine = db.QueryRowsWithOwnListing(limit: 200_000);
 
         // The record that each of those folders is, so the rows going up carry the pressing the album is
         // linked to. One query for the whole pass, rather than a lookup per track. An album's rows all read
@@ -783,7 +782,9 @@ public sealed partial class CloudSyncService
             .Where(id => !(pushFailed && corrected.Contains(id)))
             .ToHashSet(StringComparer.Ordinal);
         await RefreshCloudOnlySidecarsAsync(
-            db, [.. offloaded.Where(t => t.RpmId is { Length: > 0 } id && due.Contains(id))], readAt, ct);
+            db,
+            [.. mine.Where(t => t.CloudState == CloudState.CloudOnly && t.RpmId is { Length: > 0 } id && due.Contains(id))],
+            readAt, ct);
 
         // And the marks on whole records, which have no catalogue row to ride on. This is the same pass,
         // because it asks the same question about a bigger thing. See CloudSyncService.AlbumMarks.
