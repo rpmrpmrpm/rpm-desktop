@@ -69,6 +69,28 @@ public sealed record DriveFolder(
     [property: JsonPropertyName("path")] string Path,
     [property: JsonPropertyName("name")] string Name);
 
+/// <summary>An audio file in a folder in linked storage, for the folder picker. <paramref name="Number"/>
+/// and <paramref name="Title"/> are read from the file name, not from the tags; <paramref name="Format"/>
+/// is the extension in capitals.</summary>
+public sealed record DriveAudioFile(
+    [property: JsonPropertyName("id")] string Id,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("size")] long Size,
+    [property: JsonPropertyName("format")] string Format,
+    [property: JsonPropertyName("number")] int? Number,
+    [property: JsonPropertyName("title")] string Title);
+
+/// <summary>What is directly in a folder in linked storage: its folders, its audio files, and its cover
+/// as a <c>data:image/</c> address, or null when the folder has no picture.</summary>
+public sealed record DriveContents(
+    IReadOnlyList<DriveFolder> Folders,
+    IReadOnlyList<DriveAudioFile> Files,
+    string? Cover);
+
+/// <summary>The audio files under a folder and their size in bytes. <paramref name="Complete"/> is false
+/// when the server stopped counting before the end, so there are at least that many.</summary>
+public sealed record FolderTally(int Tracks, long Bytes, bool Complete);
+
 /// <summary>
 /// Tag changes to a linked track, for <c>PUT cloud/linked/edits/{rpmId}</c>. These are the only fields
 /// rpm can change on a linked track. Null means "not changed", and is not sent.

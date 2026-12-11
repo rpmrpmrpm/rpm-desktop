@@ -130,23 +130,54 @@ public class LinkedStorageClientTests
     }
 
     [Fact]
-    public async Task Folder_queries_escape_the_path()
+    public async Task Folder_queries_escape_the_id_and_the_path()
     {
         var api = new FakeApi
         {
-            Answer = uri => uri.AbsolutePath.EndsWith("/count", StringComparison.Ordinal)
-                ? (HttpStatusCode.OK, """{"tracks":4}""")
-                : (HttpStatusCode.OK, """{"folders":[{"id":"id:1","path":"/Mü sic/#1","name":"#1"}]}"""),
+            Answer = uri => uri.AbsolutePath switch
+            {
+                var path when path.EndsWith("/count", StringComparison.Ordinal) => (HttpStatusCode.OK, """{"tracks":4}"""),
+                var path when path.EndsWith("/tally", StringComparison.Ordinal) => (HttpStatusCode.OK, """{"tracks":13,"bytes":512,"complete":false}"""),
+                _ => (HttpStatusCode.OK, """
+                    {"folders":[{"id":"id:1","path":"/Mü sic/#1","name":"#1"}],
+                     "files":[{"id":"f","name":"01 - Intro.mp3","size":99,"format":"MP3","number":1,"title":"Intro"},
+                              {"id":"g","name":"x.flac","size":5,"format":"FLAC","number":null,"title":"x"}],
+                     "cover":"data:image/jpeg;base64,AQID"}
+                    """),
+            },
         };
         var client = Client(api);
 
-        var folders = await client.LinkedFoldersAsync("dropbox", "id:a b#c&d?", default);
+        var contents = await client.LinkedContentsAsync("dropbox", "id:a b#c&d?", default);
+        await client.LinkedContentsAsync("dropbox", null, default);
+        var tally = await client.LinkedTallyAsync("onedrive", new LinkedFolder("id:1", "/Mü sic/#1"), default);
         var count = await client.LinkedFolderCountAsync("onedrive", "/Mü sic/#1", default);
 
-        Assert.Equal(new DriveFolder("id:1", "/Mü sic/#1", "#1"), Assert.Single(folders));
+        Assert.Equal(new DriveFolder("id:1", "/Mü sic/#1", "#1"), Assert.Single(contents.Folders));
+        Assert.Equal(
+            [new DriveAudioFile("f", "01 - Intro.mp3", 99, "MP3", 1, "Intro"), new DriveAudioFile("g", "x.flac", 5, "FLAC", null, "x")],
+            contents.Files);
+        Assert.Equal("data:image/jpeg;base64,AQID", contents.Cover);
+        Assert.Equal(new FolderTally(13, 512, Complete: false), tally);
         Assert.Equal(4, count);
-        Assert.Equal("/cloud/linked/dropbox/folders?parent=id%3Aa%20b%23c%26d%3F", api.Asked[0].PathAndQuery);
-        Assert.Equal("/cloud/linked/onedrive/folders/count?path=%2FM%C3%BC%20sic%2F%231", api.Asked[1].PathAndQuery);
+        Assert.Equal("/cloud/linked/dropbox/folders/contents?parent=id%3Aa%20b%23c%26d%3F", api.Asked[0].PathAndQuery);
+        Assert.Equal("/cloud/linked/dropbox/folders/contents", api.Asked[1].PathAndQuery);
+        Assert.Equal("/cloud/linked/onedrive/folders/tally?id=id%3A1&path=%2FM%C3%BC%20sic%2F%231", api.Asked[2].PathAndQuery);
+        Assert.Equal("/cloud/linked/onedrive/folders/count?path=%2FM%C3%BC%20sic%2F%231", api.Asked[3].PathAndQuery);
+    }
+
+    [Fact]
+    public async Task A_folder_answer_without_its_lists_or_numbers_is_an_error_and_a_cover_is_only_a_picture_in_the_answer()
+    {
+        var answer = """{"folders":[]}""";
+        var api = new FakeApi { Answer = _ => (HttpStatusCode.OK, answer) };
+        var client = Client(api);
+
+        await Assert.ThrowsAsync<InvalidDataException>(() => client.LinkedContentsAsync("dropbox", null, default));
+        answer = """{"tracks":3,"complete":true}""";
+        await Assert.ThrowsAsync<InvalidDataException>(() => client.LinkedTallyAsync("dropbox", new LinkedFolder("id:1", "/A"), default));
+        answer = """{"folders":[],"files":[],"cover":"https://elsewhere.example/c.jpg"}""";
+        Assert.Null((await client.LinkedContentsAsync("dropbox", null, default)).Cover);
     }
 
     [Fact]

@@ -1,0 +1,154 @@
+using System.Globalization;
+using RPM.Core.Cloud.Linked;
+
+namespace RPM.Desktop.Presentation.Settings;
+
+/// <summary>The count of one ticked folder, as the folder picker knows it.</summary>
+public abstract record TallyState
+{
+    private TallyState() { }
+
+    /// <summary>The server is counting the folder.</summary>
+    public sealed record Counting : TallyState;
+
+    /// <summary>The count failed. The folder's tracks are not known.</summary>
+    public sealed record Failed : TallyState;
+
+    /// <summary>The folder is counted. A count that stopped early is not complete, and its numbers are the
+    /// least there are.</summary>
+    public sealed record Counted(FolderTally Tally) : TallyState;
+}
+
+/// <summary>What the foot of the folder picker says about the ticked folders.</summary>
+public abstract record PickerTotal
+{
+    private PickerTotal() { }
+
+    /// <summary>Nothing is ticked, so rpm reads every folder.</summary>
+    public sealed record All : PickerTotal;
+
+    /// <summary>A ticked folder is still being counted.</summary>
+    public sealed record Counting(int Folders) : PickerTotal;
+
+    /// <summary>A count failed, so the total is not known.</summary>
+    public sealed record Failed : PickerTotal;
+
+    /// <summary>Every ticked folder is counted. <paramref name="AtLeast"/> is true when a count stopped
+    /// early.</summary>
+    public sealed record Sum(int Tracks, bool AtLeast, int Folders, long Bytes) : PickerTotal;
+}
+
+/// <summary>
+/// What the folder picker of a linked storage account says about the folders it shows: the total of the
+/// ticked folders at the foot, the count on a ticked row, the line under the chosen folder's name, and
+/// which folder the right pane shows. The web app has the same rules (src/linked/picker.ts); change both.
+/// </summary>
+public static class LinkedPickerText
+{
+    /// <summary>
+    /// The total of the ticked folders. A folder inside another ticked folder is counted by that folder, so
+    /// it adds to the number of folders only. One count that failed makes the total unknown: a smaller
+    /// number would look exact and be wrong.
+    /// </summary>
+    public static PickerTotal Total(IReadOnlyList<LinkedFolder> ticked, IReadOnlyDictionary<string, TallyState> tallies)
+    {
+        if (ticked.Count == 0) return new PickerTotal.All();
+        var outer = ticked
+            .Where(folder => !ticked.Any(other => !ReferenceEquals(other, folder) && IsInside(folder.Path, other.Path)))
+            .Select(folder => tallies.GetValueOrDefault(folder.Id))
+            .ToList();
+        if (outer.Any(count => count is TallyState.Failed)) return new PickerTotal.Failed();
+
+        int tracks = 0;
+        long bytes = 0;
+        var atLeast = false;
+        foreach (var count in outer)
+        {
+            if (count is not TallyState.Counted { Tally: var tally }) return new PickerTotal.Counting(ticked.Count);
+            tracks += tally.Tracks;
+            bytes += tally.Bytes;
+            atLeast |= !tally.Complete;
+        }
+        return new PickerTotal.Sum(tracks, atLeast, ticked.Count, bytes);
+    }
+
+    /// <summary>The total in words, one piece per fact, to be joined with a middle dot.</summary>
+    public static IReadOnlyList<Sentence> TotalText(PickerTotal total) => total switch
+    {
+        PickerTotal.All => [Sentence.Of("Linked_ReadsAll")],
+        PickerTotal.Counting counting => [Sentence.Of("Linked_Counting"), Folders(counting.Folders)],
+        PickerTotal.Failed => [Sentence.Of("Linked_CountFailed")],
+        PickerTotal.Sum sum => sum.Bytes > 0
+            ? [Tracks(sum.Tracks, sum.AtLeast), Folders(sum.Folders), Bytes(sum.Bytes)]
+            : [Tracks(sum.Tracks, sum.AtLeast), Folders(sum.Folders)],
+        _ => throw new ArgumentOutOfRangeException(nameof(total)),
+    };
+
+    /// <summary>The count on the row of a ticked folder, or null while it is not known.</summary>
+    public static Sentence? RowCount(TallyState? tally) =>
+        tally is TallyState.Counted { Tally: var counted } ? Tracks(counted.Tracks, !counted.Complete) : null;
+
+    /// <summary>A size in the unit that keeps the number small, as the track lists write it. The unit is a
+    /// string key because French uses octets (Ko, Mo, Go).</summary>
+    public static Sentence Bytes(long bytes) => bytes switch
+    {
+        >= 1024L * 1024 * 1024 => Sentence.Of("Unit_GB", Number(bytes / (1024d * 1024 * 1024), "0.##")),
+        >= 1024 * 1024 => Sentence.Of("Unit_MB", Number(bytes / (1024d * 1024), "0.#")),
+        >= 1024 => Sentence.Of("Unit_KB", Number(bytes / 1024d, "0")),
+        _ => Sentence.Of("Unit_Bytes", Number(bytes, "0")),
+    };
+
+    /// <summary>The last part of a path: <c>OutKast</c> for <c>/Music/OutKast</c>.</summary>
+    public static string NameOf(string path)
+    {
+        var trimmed = path.TrimEnd('/');
+        var name = trimmed[(trimmed.LastIndexOf('/') + 1)..];
+        return name.Length > 0 ? name : path;
+    }
+
+    /// <summary>
+    /// The folder the right pane shows: the one the person chose, else the first ticked folder, else the
+    /// first suggested one. Null is the root of the drive. It is worked out each time from what is known, so
+    /// it does not matter which read arrives first.
+    /// </summary>
+    public static DriveFolder? Chosen(DriveFolder? picked, IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<DriveFolder>? suggested)
+    {
+        if (picked is not null) return picked;
+        if (ticked.Count > 0) return new DriveFolder(ticked[0].Id, ticked[0].Path, NameOf(ticked[0].Path));
+        return suggested is { Count: > 0 } ? suggested[0] : null;
+    }
+
+    /// <summary>
+    /// The line under the chosen folder's name: the folder it is in, how many folders and tracks it holds,
+    /// their formats and their size. Each piece is left out when there is nothing to say. A piece is a
+    /// <see cref="Sentence"/>, or a string that is shown as it is.
+    /// </summary>
+    public static IReadOnlyList<object> Summary(DriveContents contents, string? parentName)
+    {
+        var pieces = new List<object>();
+        if (!string.IsNullOrEmpty(parentName)) pieces.Add(parentName);
+        if (contents.Folders.Count > 0) pieces.Add(Folders(contents.Folders.Count));
+        if (contents.Files.Count > 0)
+        {
+            pieces.Add(Tracks(contents.Files.Count, atLeast: false));
+            pieces.Add(string.Join(", ", contents.Files.Select(f => f.Format).Where(f => f.Length > 0).Distinct()));
+            var bytes = contents.Files.Sum(f => f.Size);
+            if (bytes > 0) pieces.Add(Bytes(bytes));
+        }
+        return pieces;
+    }
+
+    // Whether path is inside the folder at outer. Providers compare paths without regard to case.
+    private static bool IsInside(string path, string outer) =>
+        path.StartsWith(outer.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
+
+    private static Sentence Tracks(int tracks, bool atLeast) =>
+        atLeast ? Sentence.Of("Linked_TrackCountAtLeast", tracks)
+        : tracks == 1 ? Sentence.Of("Linked_TrackCountOne")
+        : Sentence.Of("Linked_TrackCount", tracks);
+
+    private static Sentence Folders(int folders) =>
+        folders == 1 ? Sentence.Of("Linked_FolderCountOne") : Sentence.Of("Linked_FolderCount", folders);
+
+    private static string Number(double value, string format) => value.ToString(format, CultureInfo.CurrentCulture);
+}

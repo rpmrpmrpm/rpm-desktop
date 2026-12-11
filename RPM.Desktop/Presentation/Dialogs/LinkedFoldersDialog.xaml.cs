@@ -160,7 +160,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         ShowReads();
         try
         {
-            var folders = await _service.FoldersAsync(_entry.Provider, null, _stop.Token);
+            var folders = (await _service.ContentsAsync(_entry.Provider, null, _stop.Token)).Folders;
             TreePanel.Children.Clear();
             foreach (var folder in folders)
                 TreePanel.Children.Add(Node(folder));
@@ -212,7 +212,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             opener.IsEnabled = false;
             try
             {
-                var folders = await _service.FoldersAsync(_entry.Provider, folder.Id, _stop.Token);
+                var folders = (await _service.ContentsAsync(_entry.Provider, folder.Id, _stop.Token)).Folders;
                 foreach (var child in folders)
                     children.Children.Add(Node(child));
                 // A folder with no folders in it has nothing to open.

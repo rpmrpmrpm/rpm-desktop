@@ -197,9 +197,14 @@ public sealed partial class LinkedStorageService
         return new LinkOutcome.Failed();
     }
 
-    /// <summary>The folders in <paramref name="parentId"/>, or in the root of the drive when null.</summary>
-    public Task<IReadOnlyList<DriveFolder>> FoldersAsync(string provider, string? parentId, CancellationToken ct) =>
-        _cloud.LinkedFoldersAsync(provider, parentId, ct);
+    /// <summary>What is directly in <paramref name="parentId"/>, or in the root of the drive when null:
+    /// its folders, its audio files and its cover.</summary>
+    public Task<DriveContents> ContentsAsync(string provider, string? parentId, CancellationToken ct) =>
+        _cloud.LinkedContentsAsync(provider, parentId, ct);
+
+    /// <summary>The audio files under <paramref name="folder"/> and their size, counted at the provider.</summary>
+    public Task<FolderTally> TallyAsync(string provider, LinkedFolder folder, CancellationToken ct) =>
+        _cloud.LinkedTallyAsync(provider, folder, ct);
 
     /// <summary>Folders that hold music, for the picker to offer first.</summary>
     public Task<IReadOnlyList<DriveFolder>> SuggestedFoldersAsync(string provider, CancellationToken ct) =>

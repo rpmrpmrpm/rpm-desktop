@@ -2328,13 +2328,41 @@ public sealed partial class RpmCloudClient(
     public Task<LinkedSources> ListLinkedAsync(CancellationToken ct) =>
         SendAsync<LinkedSources>(HttpMethod.Get, "cloud/linked", null, ct);
 
-    /// <summary>The folders in <paramref name="parentId"/>, or in the root of the drive when null.</summary>
-    public async Task<IReadOnlyList<DriveFolder>> LinkedFoldersAsync(string provider, string? parentId, CancellationToken ct) =>
-        (await SendAsync<DriveFoldersBody>(
+    /// <summary>
+    /// What is directly in <paramref name="parentId"/>, or in the root of the drive when null: its folders,
+    /// its audio files and its cover. Throws <see cref="InvalidDataException"/> when the answer has no
+    /// list of folders or of files, because an error is not an empty folder. A cover that is not a picture
+    /// inside the answer is dropped, so the app never fetches an address the server sent.
+    /// </summary>
+    public async Task<DriveContents> LinkedContentsAsync(string provider, string? parentId, CancellationToken ct)
+    {
+        var body = await SendAsync<DriveContentsBody>(
             HttpMethod.Get,
-            $"cloud/linked/{Uri.EscapeDataString(provider)}/folders" +
+            $"cloud/linked/{Uri.EscapeDataString(provider)}/folders/contents" +
             (parentId is null ? "" : "?parent=" + Uri.EscapeDataString(parentId)),
-            null, ct)).Folders ?? [];
+            null, ct);
+        if (body.Folders is null || body.Files is null)
+            throw new InvalidDataException("The folder answer has no list of folders or of files.");
+        var cover = body.Cover is { } c && c.StartsWith("data:image/", StringComparison.Ordinal) ? c : null;
+        return new DriveContents(body.Folders, body.Files, cover);
+    }
+
+    /// <summary>
+    /// The audio files under <paramref name="folder"/> and their size. The server stops after a few
+    /// seconds, and then says the count is not complete. Throws <see cref="InvalidDataException"/> when
+    /// the answer has no numbers.
+    /// </summary>
+    public async Task<FolderTally> LinkedTallyAsync(string provider, LinkedFolder folder, CancellationToken ct)
+    {
+        var body = await SendAsync<FolderTallyBody>(
+            HttpMethod.Get,
+            $"cloud/linked/{Uri.EscapeDataString(provider)}/folders/tally" +
+            $"?id={Uri.EscapeDataString(folder.Id)}&path={Uri.EscapeDataString(folder.Path)}",
+            null, ct);
+        if (body.Tracks is not { } tracks || body.Bytes is not { } bytes)
+            throw new InvalidDataException("The tally answer has no track count or size.");
+        return new FolderTally(tracks, bytes, body.Complete ?? false);
+    }
 
     /// <summary>Folders that hold music, for the picker to offer first. OneDrive can take ten seconds.</summary>
     public async Task<IReadOnlyList<DriveFolder>> SuggestLinkedFoldersAsync(string provider, CancellationToken ct) =>
@@ -2375,6 +2403,16 @@ public sealed partial class RpmCloudClient(
     private sealed record DriveFoldersBody([property: JsonPropertyName("folders")] IReadOnlyList<DriveFolder>? Folders);
 
     private sealed record FolderCountBody([property: JsonPropertyName("tracks")] int Tracks);
+
+    private sealed record DriveContentsBody(
+        [property: JsonPropertyName("folders")] IReadOnlyList<DriveFolder>? Folders,
+        [property: JsonPropertyName("files")] IReadOnlyList<DriveAudioFile>? Files,
+        [property: JsonPropertyName("cover")] string? Cover);
+
+    private sealed record FolderTallyBody(
+        [property: JsonPropertyName("tracks")] int? Tracks,
+        [property: JsonPropertyName("bytes")] long? Bytes,
+        [property: JsonPropertyName("complete")] bool? Complete);
 
     private sealed record LinkedFoldersBody(IReadOnlyList<LinkedFolder> Folders);
 
@@ -2625,6 +2663,8 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(LinkedSources))]
     [JsonSerializable(typeof(DriveFoldersBody))]
     [JsonSerializable(typeof(FolderCountBody))]
+    [JsonSerializable(typeof(DriveContentsBody))]
+    [JsonSerializable(typeof(FolderTallyBody))]
     [JsonSerializable(typeof(LinkedFoldersBody))]
     [JsonSerializable(typeof(LinkedTrackEdits))]
     [JsonSerializable(typeof(TrackMarkBody))]
