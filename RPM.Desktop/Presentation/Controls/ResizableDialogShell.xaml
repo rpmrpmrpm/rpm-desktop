@@ -35,30 +35,46 @@
           <Border CornerRadius="18,18,0,0">
             <Image Source="ms-appx:///Assets/header-vinyl.jpg" Stretch="UniformToFill"/>
           </Border>
+          <!-- A colour laid over the vinyl, such as a storage provider's. Empty in most dialogs. -->
+          <Border x:Name="HeaderTintLayer" CornerRadius="18,18,0,0" IsHitTestVisible="False"/>
           <!-- Watermark: very large and filled. It sits behind the text, in the vinyl's shadow tone, so it
                reads as a tone-on-tone emboss. It is centred on the band, whatever its height. -->
           <FontIcon x:Name="TitleIcon" Style="{StaticResource FaIcon}" FontSize="80" Foreground="#0E141E"
                     HorizontalAlignment="Left" VerticalAlignment="Center" Margin="18,0,0,0"
                     IsHitTestVisible="False" Visibility="Collapsed"/>
-          <!-- The title uses Thiamine, a tall display face. The Viewbox scales it to the full header
-               height, minus a little space, so the tall capitals fill the band and never clip, at any
-               HeaderHeight. The letter spacing is made by hair spaces inserted in the code-behind. -->
-          <Grid HorizontalAlignment="Left" VerticalAlignment="Stretch" Margin="26,17,120,3">
-            <Grid.RowDefinitions>
-              <RowDefinition Height="*"/>
-              <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
-            <Viewbox Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Center" Stretch="Uniform">
-              <!-- Same shade as the rpm logo: white at 0.5 opacity on the shell splash. -->
-              <TextBlock x:Name="TitleText" FontSize="40"
-                         FontFamily="{StaticResource RpmHeaderFont}" Foreground="#80FFFFFF"/>
-            </Viewbox>
-            <TextBlock x:Name="SubtitleText" Grid.Row="1" FontSize="11.5" Margin="0,2,0,0"
-                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                       Foreground="#88FFFFFF" Visibility="Collapsed"/>
+          <!-- The mark, the title and the trailing content stand in three columns, so a long title shrinks
+               before it runs under the trailing content. The mark is a logo in a box of 70 by 60 at the
+               left; without one, the column is empty and the title starts at 26. -->
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <ContentPresenter x:Name="HeaderMarkPresenter" Grid.Column="0" Width="70" Height="60"
+                              Margin="22,0,20,0" VerticalAlignment="Center" Visibility="Collapsed"
+                              IsHitTestVisible="False"/>
+            <!-- The title uses Thiamine, a tall display face. The Viewbox scales it to the full header
+                 height, minus a little space, so the tall capitals fill the band and never clip, at any
+                 HeaderHeight. The letter spacing is made by hair spaces inserted in the code-behind. -->
+            <Grid x:Name="TitleArea" Grid.Column="1" HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                  Margin="26,17,120,3">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <Viewbox Grid.Row="0" HorizontalAlignment="Left" VerticalAlignment="Center" Stretch="Uniform">
+                <!-- Same shade as the rpm logo: white at 0.5 opacity on the shell splash. -->
+                <TextBlock x:Name="TitleText" FontSize="40"
+                           FontFamily="{StaticResource RpmHeaderFont}" Foreground="#80FFFFFF"/>
+              </Viewbox>
+              <TextBlock x:Name="SubtitleText" Grid.Row="1" FontSize="11.5" Margin="0,2,0,0"
+                         TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                         Foreground="#88FFFFFF" Visibility="Collapsed"/>
+            </Grid>
+            <ContentPresenter x:Name="TitleTrailingPresenter" Grid.Column="2" HorizontalAlignment="Right"
+                              VerticalAlignment="Center" Margin="0,0,22,0"/>
           </Grid>
-          <ContentPresenter x:Name="TitleTrailingPresenter" HorizontalAlignment="Right"
-                            VerticalAlignment="Center" Margin="0,0,20,0"/>
         </Grid>
       </Border>
 

@@ -89,7 +89,45 @@ public sealed partial class ResizableDialogShell : UserControl
         }
     }
 
-    public object? TitleTrailing { get => TitleTrailingPresenter.Content; set => TitleTrailingPresenter.Content = value; }
+    /// <summary>Content at the right of the title band, such as an account name. The title then ends
+    /// 16 px before it.</summary>
+    public object? TitleTrailing
+    {
+        get => TitleTrailingPresenter.Content;
+        set
+        {
+            TitleTrailingPresenter.Content = value;
+            PlaceTitle();
+        }
+    }
+
+    /// <summary>A brush laid over the vinyl of the title band, such as a storage provider's colour. Null
+    /// leaves the vinyl as it is.</summary>
+    public Microsoft.UI.Xaml.Media.Brush? HeaderTint
+    {
+        get => HeaderTintLayer.Background;
+        set => HeaderTintLayer.Background = value;
+    }
+
+    /// <summary>A logo at the left of the title band, in a box of 70 by 60. The title starts after it.
+    /// Use it in place of <see cref="TitleGlyph"/>, not with it.</summary>
+    public object? HeaderMark
+    {
+        get => HeaderMarkPresenter.Content;
+        set
+        {
+            HeaderMarkPresenter.Content = value;
+            HeaderMarkPresenter.Visibility = value is null ? Visibility.Collapsed : Visibility.Visible;
+            PlaceTitle();
+        }
+    }
+
+    // The title starts at 26 from the card's edge, or right after the mark. It ends 120 from the edge, or
+    // 16 before the trailing content.
+    private void PlaceTitle() =>
+        TitleArea.Margin = new Thickness(
+            HeaderMarkPresenter.Content is null ? 26 : 0, 17,
+            TitleTrailingPresenter.Content is null ? 120 : 16, 3);
 
     /// <summary>A message across the card, flush under the header and edge to edge. See the BANNER region
     /// in the markup. It is null in every dialog that has nothing to say, and then it costs

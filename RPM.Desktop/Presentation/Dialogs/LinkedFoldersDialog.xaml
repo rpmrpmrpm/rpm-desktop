@@ -38,57 +38,173 @@
           <SolidColorBrush x:Key="ContentDialogSmokeFill" Color="#66000000"/>
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
+
+      <Style x:Key="LinkedPaneHeading" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="CharacterSpacing" Value="60"/>
+        <Setter Property="Foreground" Value="#73FFFFFF"/>
+        <Setter Property="Margin" Value="6"/>
+      </Style>
     </ResourceDictionary>
   </ContentDialog.Resources>
 
-  <!-- The title names the provider, so it is set in code. -->
-  <ctl:ResizableDialogShell x:Name="Shell" TitleGlyph="&#xf07b;" ScrollBody="False">
+  <!-- The title, the band's colour and the account name are the provider's, so they are set in code. -->
+  <ctl:ResizableDialogShell x:Name="Shell" ScrollBody="False">
+
+    <ctl:ResizableDialogShell.HeaderMark>
+      <!-- The provider's logo. The code shows the one for the provider. The shapes are also in the web
+           app (src/design/images/linked); change both. -->
+      <Grid>
+        <Viewbox x:Name="DropboxLogo" Visibility="Collapsed">
+          <Canvas Width="36" Height="32">
+            <Path Canvas.Left="6" Canvas.Top="4" Fill="#FFFFFF"
+                  Data="M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z"/>
+          </Canvas>
+        </Viewbox>
+        <Viewbox x:Name="OneDriveLogo" Visibility="Collapsed">
+          <Canvas Width="70" Height="46">
+            <Path Data="M57 44H15A13 13 0 0 1 13.3 18.1A19 19 0 0 1 49.5 14A14.5 14.5 0 0 1 57 44Z">
+              <Path.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                  <GradientStop Color="#28A8EA" Offset="0"/>
+                  <GradientStop Color="#0F78D4" Offset="1"/>
+                </LinearGradientBrush>
+              </Path.Fill>
+            </Path>
+            <Path Data="M57 44H24L45 25A14.5 14.5 0 0 1 57 44Z" Fill="#0A5FAE" Opacity="0.55"/>
+          </Canvas>
+        </Viewbox>
+        <Viewbox x:Name="GoogleDriveLogo" Visibility="Collapsed">
+          <Canvas Width="99.3" Height="84">
+            <Canvas Canvas.Left="6" Canvas.Top="3">
+              <Path Fill="#0066DA" Data="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z"/>
+              <Path Fill="#00AC47" Data="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z"/>
+              <Path Fill="#EA4335" Data="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z"/>
+              <Path Fill="#00832D" Data="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z"/>
+              <Path Fill="#2684FC" Data="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z"/>
+              <Path Fill="#FFBA00" Data="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z"/>
+            </Canvas>
+          </Canvas>
+        </Viewbox>
+      </Grid>
+    </ctl:ResizableDialogShell.HeaderMark>
+
+    <ctl:ResizableDialogShell.TitleTrailing>
+      <StackPanel MaxWidth="300" Spacing="2">
+        <TextBlock x:Name="AccountText" FontSize="13" FontWeight="SemiBold" Foreground="#F0FFFFFF"
+                   HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+        <TextBlock Text="{loc:Str Key=Linked_FoldersIntro}" FontSize="12" Foreground="#B8FFFFFF"
+                   HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"/>
+      </StackPanel>
+    </ctl:ResizableDialogShell.TitleTrailing>
 
     <Grid RowSpacing="10">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
-        <RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
-      <StackPanel Grid.Row="0">
-        <!-- A read that failed, said once for all of them. An error is said as an error, never as
-             "no folders found". -->
-        <StackPanel x:Name="ReadFailedPanel" Orientation="Horizontal" Spacing="12" Margin="0,0,0,8"
-                    Visibility="Collapsed">
-          <TextBlock Text="{loc:Str Key=Linked_FoldersFailed}" FontSize="12" Foreground="#FF6B6B"
-                     TextWrapping="Wrap" VerticalAlignment="Center"/>
-          <Button Click="Retry_Click" Style="{StaticResource GlassButtonStyle}">
-            <StackPanel Orientation="Horizontal" Spacing="8">
-              <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf021;" FontSize="11"
-                        VerticalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Linked_Retry}" VerticalAlignment="Center"/>
-            </StackPanel>
-          </Button>
-        </StackPanel>
-        <TextBlock Text="{loc:Str Key=Linked_FoldersIntro}" FontSize="11.5"
-                   Foreground="#8CFFFFFF" TextWrapping="Wrap"/>
+      <!-- A read of the suggestions or of the tree that failed, said once for all of them. An error is
+           said as an error, never as "no folders found". The right pane says its own failure. -->
+      <StackPanel x:Name="ReadFailedPanel" Grid.Row="0" Orientation="Horizontal" Spacing="12"
+                  Visibility="Collapsed">
+        <TextBlock Text="{loc:Str Key=Linked_FoldersFailed}" FontSize="12" Foreground="#FF6B6B"
+                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <Button Click="Retry_Click" Style="{StaticResource GlassButtonStyle}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf021;" FontSize="11"
+                      VerticalAlignment="Center"/>
+            <TextBlock Text="{loc:Str Key=Linked_Retry}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
       </StackPanel>
 
-      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-        <StackPanel Spacing="6" Padding="0,0,12,0">
-          <TextBlock x:Name="SuggestedHeading" Text="{loc:Str Key=Linked_Suggested}" FontSize="12.5"
-                     FontWeight="SemiBold"/>
-          <!-- The ticked folders, then the suggested ones. Filled in code. -->
-          <StackPanel x:Name="ShortlistPanel" Spacing="2"/>
-          <TextBlock x:Name="ShortlistNote" FontSize="11.5" Foreground="#8CFFFFFF" TextWrapping="Wrap"/>
+      <Grid Grid.Row="1" ColumnSpacing="14">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="0.95*"/>
+          <ColumnDefinition Width="1.25*"/>
+        </Grid.ColumnDefinitions>
 
-          <TextBlock x:Name="AllFoldersHeading" Text="{loc:Str Key=Linked_AllFolders}" FontSize="12.5"
-                     FontWeight="SemiBold" Margin="0,12,0,0"/>
-          <!-- The drive's folders, one level at a time. Filled in code. -->
-          <StackPanel x:Name="TreePanel" Spacing="2"/>
-        </StackPanel>
-      </ScrollViewer>
+        <!-- The left pane: the folders rpm reads now and the suggested ones, then the whole drive as a
+             tree. Rows are made in code. -->
+        <Border Grid.Column="0" CornerRadius="12" Background="#38000000">
+          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" Padding="8">
+            <StackPanel>
+              <TextBlock x:Name="SuggestedHeading" Style="{StaticResource LinkedPaneHeading}"/>
+              <StackPanel x:Name="ShortlistPanel" Spacing="1"/>
+              <TextBlock x:Name="ShortlistNote" FontSize="12" Foreground="#8CFFFFFF" TextWrapping="Wrap"
+                         Margin="8,4"/>
+              <TextBlock x:Name="AllFoldersHeading" Style="{StaticResource LinkedPaneHeading}"
+                         Margin="6,14,6,6"/>
+              <StackPanel x:Name="TreePanel" Spacing="1"/>
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
 
-      <!-- The folder limit, or a save that did not go through. -->
-      <TextBlock Grid.Row="2" x:Name="NoticeText" FontSize="12" Foreground="#FF6B6B" TextWrapping="Wrap"
-                 Visibility="Collapsed"/>
+        <!-- The right pane: what is directly in the chosen folder. -->
+        <Border Grid.Column="1" CornerRadius="12" Background="#38000000" Padding="8">
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto"/>
+              <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <Border BorderBrush="#1FFFFFFF" BorderThickness="0,0,0,1" Padding="6,6,6,12">
+              <Grid ColumnSpacing="14">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid Width="84" Height="84">
+                  <!-- No picture in the folder: the provider's colours and a folder. -->
+                  <Border x:Name="CoverPlaceholder" CornerRadius="6">
+                    <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf07b;" FontSize="30"
+                              Foreground="#B3FFFFFF"/>
+                  </Border>
+                  <Border x:Name="CoverImage" CornerRadius="6" Visibility="Collapsed">
+                    <Border.RenderTransform>
+                      <ScaleTransform x:Name="CoverScale" CenterX="42" CenterY="42"/>
+                    </Border.RenderTransform>
+                  </Border>
+                </Grid>
+                <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="3">
+                  <TextBlock x:Name="FolderNameText" FontSize="18" FontWeight="Bold" Foreground="#FFFFFF"
+                             TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                  <TextBlock x:Name="FolderFactsText" FontSize="12" Foreground="#B8FFFFFF"
+                             TextTrimming="CharacterEllipsis" MaxLines="1"/>
+                </StackPanel>
+              </Grid>
+            </Border>
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+              <StackPanel x:Name="ContentPanel" Spacing="1" Padding="0,6,0,0"/>
+            </ScrollViewer>
+          </Grid>
+        </Border>
+      </Grid>
     </Grid>
+
+    <!-- The total of the ticked folders, or the folder limit, or a save that did not go through. -->
+    <ctl:ResizableDialogShell.FooterLeading>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBlock x:Name="TotalText" FontSize="12.5" Foreground="#B8FFFFFF" VerticalAlignment="Center"
+                   TextWrapping="Wrap"/>
+        <!-- Moves while the ticked folders are counted. The moving part is made in code. -->
+        <Border x:Name="CountBar" Width="120" Height="4" CornerRadius="2" Background="#1FFFFFFF"
+                VerticalAlignment="Center" Visibility="Collapsed">
+          <Border.Clip>
+            <RectangleGeometry Rect="0,0,120,4"/>
+          </Border.Clip>
+        </Border>
+        <Button x:Name="CountRetryButton" Click="CountRetry_Click" Style="{StaticResource GlassButtonStyle}"
+                Visibility="Collapsed">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf021;" FontSize="11"
+                      VerticalAlignment="Center"/>
+            <TextBlock Text="{loc:Str Key=Linked_Retry}" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+      </StackPanel>
+    </ctl:ResizableDialogShell.FooterLeading>
 
     <ctl:ResizableDialogShell.Footer>
       <StackPanel Orientation="Horizontal" Spacing="10">
