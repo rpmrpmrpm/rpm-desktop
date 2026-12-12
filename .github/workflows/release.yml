@@ -13,7 +13,8 @@ name: "Release: Windows"
 # other change, so one version is one commit on both platforms.
 #
 # A release:
-#   1. git tag rpm-v<X.Y.Z> && git push origin rpm-v<X.Y.Z>  → this workflow.
+#   1. git tag rpm-v<X.Y.Z> && git push origin rpm-v<X.Y.Z>  → this workflow, and release-linux.yml
+#      (the AppImage and the snap) from the same tag.
 #   2. On the Mac, at that commit: scripts/release-mac.sh --arch arm64 --publish, then --arch x64.
 #
 # The secrets are in the "release" environment, so only a run of this workflow on a tag can read

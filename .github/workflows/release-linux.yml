@@ -1,0 +1,220 @@
+name: "Release: Linux"
+
+# The Linux half of an rpm release: publish for linux-x64, pack the AppImage and the snap, and put
+# them out:
+#   - the AppImage on updates.rpmrpmrpm.com, under latest/rpm-x86_64.AppImage, the name the site's
+#     download button (/get/rpm-x86_64.AppImage), AppImageHub and AM link to;
+#   - the snap in the Snap Store (rpm-music-player), on the stable channel.
+# The Linux app has no update channel (UpdateChannel.cs). A new AppImage replaces the file, and snapd
+# updates the snap.
+#
+# The same tag starts this workflow and release.yml (Windows): git push origin rpm-v<X.Y.Z>. The two
+# run side by side, so one that fails can be run again without the other.
+#
+# The runner is Ubuntu 22.04 on purpose. Native AOT links the app against the glibc of the machine
+# that builds it, and the app then needs that glibc or a newer one. Built here it needs glibc 2.35 at
+# most, so it starts on Ubuntu 22.04 and newer. A local build gets the same result from an
+# Ubuntu 22.04 container (scripts/publish-linux.sh).
+#
+# The secrets are in the "release" environment, like those of release.yml. This workflow also needs
+# SNAPCRAFT_STORE_CREDENTIALS there: the output of
+#   snapcraft export-login --snaps=rpm-music-player \
+#     --acls=package_access,package_push,package_update,package_release <file>
+# The AWS role (AWS_RELEASE_ROLE) must be allowed to write rpm-updates/latest/rpm-x86_64.AppImage and
+# rpm-updates/linux/*, besides what release.yml needs.
+
+on:
+  push:
+    tags: ["rpm-v*"]
+  # Started by hand only on a tag: "Use workflow from" must name rpm-v<X.Y.Z>. A run on a branch stops
+  # at Determine version.
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  # The RPM-Updates stack's outputs, as in release.yml.
+  UPDATE_BUCKET: rpm-updates
+  UPDATE_DISTRIBUTION: E2USUCSFUYECH8
+  SNAP_NAME: rpm-music-player
+
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    environment: release
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: rpm-desktop
+
+      # The shared files (strings.json and the generators' data), read by the build from ../rpm.
+      - uses: actions/checkout@v7
+        with:
+          repository: rpmrpmrpm/rpm
+          path: rpm
+          token: ${{ secrets.SIBLING_REPOS_TOKEN || github.token }}
+
+      # The icon fonts. A release without them fails the build (RpmIconFonts in RPM.Desktop.csproj).
+      # The build finds them next to this repo.
+      - uses: actions/checkout@v7
+        with:
+          repository: rpmrpmrpm/rpm-fonts-pro
+          path: rpm-fonts-pro
+          token: ${{ secrets.SIBLING_REPOS_TOKEN }}
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Determine version
+        id: version
+        run: |
+          version="$(python3 -I rpm-desktop/scripts/release_version.py ref "${GITHUB_REF}")"
+          echo "value=${version}" >> "$GITHUB_OUTPUT"
+
+      # The runner has about 20 GB free. The NuGet packages, the publish, the two packages and the
+      # snap's LXD container need more than half of it, so SDKs this build does not use are removed.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      # clang and zlib for Native AOT, ImageMagick for the 512 px icon (linux-common.sh), and Xvfb for
+      # the start test below.
+      - name: Build tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang zlib1g-dev imagemagick xvfb
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_RELEASE_ROLE }}
+          aws-region: eu-west-1
+
+      - name: Read the API key
+        run: |
+          set -o pipefail
+          key="$(aws secretsmanager get-secret-value --secret-id RPM/AppKey --query SecretString --output text \
+            | python3 -I -c 'import json, sys; print(json.load(sys.stdin)["Current"])')"
+          echo "::add-mask::${key}"
+          echo "RPM_APP_KEY=${key}" >> "$GITHUB_ENV"
+
+      - name: Publish
+        working-directory: rpm-desktop
+        env:
+          # The publish runs scripts/fetch-tools.sh, which downloads ffmpeg from this repository's
+          # rpm-ffmpeg release and fpcalc from Chromaprint's, and fails unless both are the binaries
+          # scripts/tool-versions.txt pins by SHA-256 (PublishRpmTools in RPM.Desktop.csproj).
+          GH_TOKEN: ${{ github.token }}
+          DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+          DOTNET_NOLOGO: "1"
+        run: |
+          # The same publish as scripts/publish-linux.sh. RpmUpdates marks an official release.
+          dotnet publish RPM.Desktop/RPM.Desktop.csproj \
+            -c Release -f net10.0-desktop -r linux-x64 --self-contained \
+            -p:RpmUpdates=true \
+            -p:Version=${{ steps.version.outputs.value }} \
+            -p:ApplicationDisplayVersion=${{ steps.version.outputs.value }} \
+            -o "${RUNNER_TEMP}/publish"
+          dotnet build-server shutdown >/dev/null 2>&1 || true
+          if [ ! -x "${RUNNER_TEMP}/publish/rpm" ]; then
+            echo "::error::The publish wrote no rpm. Look for an ILC or linker error above."
+            exit 1
+          fi
+          echo "publish: $(du -sh "${RUNNER_TEMP}/publish" | cut -f1)"
+
+      # The same check as scripts/publish-linux.sh: a binary that needs a newer glibc does not start on
+      # Ubuntu 22.04, and AppImageHub tests on that release.
+      - name: The app needs glibc 2.35 at most
+        run: |
+          newest="$(objdump -T "${RUNNER_TEMP}/publish/rpm" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -1)"
+          echo "rpm needs ${newest}"
+          if [ "$(printf '%s\n' "${newest}" GLIBC_2.35 | sort -V | tail -1)" != GLIBC_2.35 ]; then
+            echo "::error::rpm needs ${newest}, newer than the glibc 2.35 of Ubuntu 22.04."
+            exit 1
+          fi
+
+      - name: Pack the AppImage
+        run: |
+          rpm-desktop/scripts/package-appimage.sh "${RUNNER_TEMP}/publish" \
+            "${{ steps.version.outputs.value }}" "${RUNNER_TEMP}/appimage"
+
+      # The AppImage is unpacked, ffmpeg and fpcalc in it must run, and the app must start and keep
+      # running for 25 seconds on Xvfb, with a new home folder and no network. That is how AppImageHub
+      # tests it, and the app must also start for someone who is offline. timeout ends it with exit
+      # code 124. Any other code means the app stopped by itself.
+      - name: The AppImage starts
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          cd "${RUNNER_TEMP}"
+          ./appimage/rpm-${version}-x86_64.AppImage --appimage-extract >/dev/null
+          squashfs-root/usr/lib/rpm/ffmpeg -version | head -1
+          squashfs-root/usr/lib/rpm/fpcalc -version
+          home="$(mktemp -d)"
+          set +e
+          env -i HOME="${home}" PATH=/usr/bin:/bin LANG=C \
+            xvfb-run -a unshare -rn timeout 25 squashfs-root/AppRun > start.log 2>&1
+          code=$?
+          set -e
+          tail -20 start.log
+          rm -rf squashfs-root "${home}"
+          if [ "${code}" != 124 ]; then
+            echo "::error::The app stopped by itself after less than 25 seconds (exit code ${code})."
+            exit 1
+          fi
+
+      # snapcraft packs in an LXD container (scripts/package-snap.sh). canonical/setup-lxd gives the
+      # runner's user access to LXD through the adm group, which it is in.
+      - uses: canonical/setup-lxd@v1
+
+      - name: Pack the snap
+        run: |
+          sudo snap install snapcraft --classic
+          rpm-desktop/scripts/package-snap.sh "${RUNNER_TEMP}/publish" \
+            "${{ steps.version.outputs.value }}" "${RUNNER_TEMP}/snap"
+          rm -rf "${RUNNER_TEMP}/snap/work"
+
+      # Signed in again: the build above can outlast the first sign-in's hour.
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_RELEASE_ROLE }}
+          aws-region: eu-west-1
+
+      # The symbols first, to the private deploy bucket, under the same prefix as the Windows and Mac
+      # symbols. A release whose symbols could not be stored stops here, before anything is put out.
+      - name: Store the symbols
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          dbg="${RUNNER_TEMP}/appimage/symbols/rpm-${version}-linux-x64.dbg"
+          if [ ! -f "${dbg}" ]; then
+            echo "::error::The publish wrote no rpm.dbg, so native crash reports from this release could not be read."
+            exit 1
+          fi
+          zip -j -q "${RUNNER_TEMP}/rpm-${version}-linux-x64.dbg.zip" "${dbg}"
+          aws s3 cp "${RUNNER_TEMP}/rpm-${version}-linux-x64.dbg.zip" \
+            "s3://fobo-deploy-artifacts/rpm-symbols/${version}/rpm-${version}-linux-x64.dbg.zip" --only-show-errors
+
+      # A copy under its version first, so an earlier release can be put back. Then the name that never
+      # changes, which is what every link reads, and the edge is told to drop its old copy.
+      - name: Upload the AppImage
+        run: |
+          version="${{ steps.version.outputs.value }}"
+          appimage="${RUNNER_TEMP}/appimage/rpm-${version}-x86_64.AppImage"
+          aws s3 cp "${appimage}" "s3://${UPDATE_BUCKET}/linux/rpm-${version}-x86_64.AppImage" \
+            --content-type application/vnd.appimage --only-show-errors
+          aws s3 cp "${appimage}" "s3://${UPDATE_BUCKET}/latest/rpm-x86_64.AppImage" \
+            --content-type application/vnd.appimage --only-show-errors
+          aws cloudfront create-invalidation --distribution-id "${UPDATE_DISTRIBUTION}" \
+            --paths "/latest/rpm-x86_64.AppImage" --query 'Invalidation.Id' --output text
+
+      # The store checks the snap before it is released. snapcraft waits for that and then releases
+      # it to stable.
+      - name: Upload the snap
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          snapcraft upload --release=stable \
+            "${RUNNER_TEMP}/snap/${SNAP_NAME}_${{ steps.version.outputs.value }}_amd64.snap"
