@@ -20,6 +20,8 @@ public sealed record PlaylistFolder(string Name, IReadOnlyList<PlaylistFolder> F
 /// played most, the playlists in their folders, and the years of the music. Everything is counted from what
 /// the reader found; nothing is read again.
 ///
+/// <para><paramref name="LastPlayed"/> and <paramref name="Added"/> count the tracks that have that date.</para>
+///
 /// <para>The web app counts the same way (src/migration/facts.ts); change both.</para>
 /// </summary>
 public sealed record LibraryFacts(
@@ -32,6 +34,8 @@ public sealed record LibraryFacts(
     int Rated,
     int Favourites,
     long Plays,
+    int LastPlayed,
+    int Added,
     int Playlists,
     IReadOnlyList<ArtistTally> TopArtists,
     bool TopByPlays,
@@ -69,7 +73,7 @@ public sealed record LibraryFacts(
         var decades = new SortedDictionary<int, int>();
         double seconds = 0;
         long bytes = 0, plays = 0;
-        int rated = 0, favourites = 0;
+        int rated = 0, favourites = 0, lastPlayed = 0, added = 0;
 
         foreach (var track in tracks)
         {
@@ -80,6 +84,10 @@ public sealed record LibraryFacts(
                 rated++;
             if (track.Favorite)
                 favourites++;
+            if (track.LastPlayed is not null)
+                lastPlayed++;
+            if (track.Added is not null)
+                added++;
 
             var album = Key(track.Album);
             if (album.Length > 0)
@@ -119,6 +127,8 @@ public sealed record LibraryFacts(
             rated,
             favourites,
             plays,
+            lastPlayed,
+            added,
             library.Playlists.Count,
             top,
             byPlays,

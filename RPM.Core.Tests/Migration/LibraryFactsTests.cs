@@ -8,8 +8,9 @@ public class LibraryFactsTests
 {
     private static SourceTrack Track(
         string id, string artist, string album, string file = "/m/a.flac", string albumArtist = "", int year = 0,
-        double seconds = 60, long size = 1000, int rating = 0, bool favourite = false, int plays = 0) =>
-        new(id, new LocalFile(file), "Title " + id, artist, album, albumArtist, 1, 1, year, "", seconds, size, rating, favourite, plays, null, null);
+        double seconds = 60, long size = 1000, int rating = 0, bool favourite = false, int plays = 0,
+        DateTimeOffset? lastPlayed = null, DateTimeOffset? added = null) =>
+        new(id, new LocalFile(file), "Title " + id, artist, album, albumArtist, 1, 1, year, "", seconds, size, rating, favourite, plays, lastPlayed, added);
 
     private static SourcePlaylist List(string name, string[] folder, bool smart = false, params string[] tracks) =>
         new(name, name, folder, smart, tracks, []);
@@ -67,15 +68,17 @@ public class LibraryFactsTests
     {
         var facts = LibraryFacts.Of(Library(
             [
-                Track("1", "A", "x", rating: 8, plays: 3),
-                Track("2", "A", "x", favourite: true, plays: 4),
-                Track("3", "A", "x", rating: 2, favourite: true),
+                Track("1", "A", "x", rating: 8, plays: 3, lastPlayed: DateTimeOffset.UnixEpoch.AddYears(50)),
+                Track("2", "A", "x", favourite: true, plays: 4, added: DateTimeOffset.UnixEpoch.AddYears(40)),
+                Track("3", "A", "x", rating: 2, favourite: true, added: DateTimeOffset.UnixEpoch.AddYears(45)),
             ],
             List("Mix", []), List("Party", ["Parties"])));
 
         Assert.Equal(2, facts.Rated);
         Assert.Equal(2, facts.Favourites);
         Assert.Equal(7, facts.Plays);
+        Assert.Equal(1, facts.LastPlayed);
+        Assert.Equal(2, facts.Added);
         Assert.Equal(2, facts.Playlists);
     }
 

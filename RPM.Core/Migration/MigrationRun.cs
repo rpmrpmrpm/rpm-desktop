@@ -103,8 +103,9 @@ public enum AlbumTrackState
     NotImported,
 }
 
-/// <summary>One track on the album card. <paramref name="Number"/> is 0 when the source gives none.</summary>
-public sealed record AlbumTrackNow(int Number, string Title, AlbumTrackState State);
+/// <summary>One track on the album card. <paramref name="Number"/> is 0 when the source gives none;
+/// <paramref name="Bytes"/> is the size the source gives.</summary>
+public sealed record AlbumTrackNow(int Number, string Title, long Bytes, AlbumTrackState State);
 
 /// <summary>The album being imported, with its tracks in track order. A track with no album has a card of
 /// its own, with the track's title as <paramref name="Title"/>. <paramref name="Year"/> is 0 when no
@@ -1000,7 +1001,7 @@ public sealed class MigrationRun(
                 ArtistOf(first),
                 _tracks.Select(t => t.Year).FirstOrDefault(y => y > 0),
                 [.. _tracks.Select(t => new AlbumTrackNow(
-                    t.TrackNumber, t.Title, t.SourceId == _working ? AlbumTrackState.Working : _states[t.SourceId]))]);
+                    t.TrackNumber, t.Title, t.SizeBytes, t.SourceId == _working ? AlbumTrackState.Working : _states[t.SourceId]))]);
             return _now;
         }
 

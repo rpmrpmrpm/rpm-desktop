@@ -733,6 +733,7 @@ public class MigrationRunTests : IDisposable
         Assert.Equal(("Record", "Band", 1998), (first.Title, first.Artist, first.Year));
         Assert.Equal([(1, "One", AlbumTrackState.Working), (2, "Two", AlbumTrackState.Waiting), (3, "Three", AlbumTrackState.Waiting)],
             first.Tracks.Select(t => (t.Number, t.Title, t.State)));
+        Assert.All(first.Tracks, t => Assert.Equal(16_044, t.Bytes));
         // The track in the middle fails; the album goes on, and the card says which one is not in rpm.
         var last = reports.Last(p => p.Stage == MigrationStage.Tracks).Album!;
         Assert.Equal([AlbumTrackState.Done, AlbumTrackState.NotImported, AlbumTrackState.AlreadyInRpm], last.Tracks.Select(t => t.State));
