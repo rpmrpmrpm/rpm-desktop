@@ -2376,6 +2376,12 @@ public sealed partial class RpmCloudClient(
             HttpMethod.Put, $"cloud/linked/{Uri.EscapeDataString(provider)}/folders",
             JsonContent.Create(new LinkedFoldersBody(folders), RpmCloudJson.Default.LinkedFoldersBody), ct);
 
+    /// <summary>Scans the account's folders now, rather than at the provider's next change or the daily
+    /// scan. The cloud records the ask before it answers, so the list read after this shows the account as
+    /// scanning.</summary>
+    public Task ScanLinkedAsync(string provider, CancellationToken ct) =>
+        SendAsync<object>(HttpMethod.Post, $"cloud/linked/{Uri.EscapeDataString(provider)}/scan", null, ct);
+
     /// <summary>How many of the account's tracks are under <paramref name="path"/>.</summary>
     public async Task<int> LinkedFolderCountAsync(string provider, string path, CancellationToken ct) =>
         (await SendAsync<FolderCountBody>(

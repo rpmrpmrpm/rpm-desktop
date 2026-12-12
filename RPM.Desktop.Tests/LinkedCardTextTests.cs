@@ -54,8 +54,8 @@ public class LinkedCardTextTests
         var (provider, row) = Assert.Single(rows);
         Assert.Equal("dropbox", provider);
         Assert.Equal(Sentence.Of("Linked_LinkedAs", "Ann"), row.Status);
-        Assert.Equal((false, false, false, true, false),
-            (row.CanLink, row.CanSignIn, row.CanChooseFolders, row.CanUnlink, row.CanRetry));
+        Assert.Equal((false, false, false, true, false, false),
+            (row.CanLink, row.CanSignIn, row.CanChooseFolders, row.CanUnlink, row.CanRetry, row.CanRefresh));
     }
 
     [Fact]
@@ -131,6 +131,23 @@ public class LinkedCardTextTests
         Assert.Null(row.Warning);
 
         Assert.Equal(Sentence.Of("Linked_TrackCount", 12), LinkedCardText.For(Entry(), "dropbox").Count);
+    }
+
+    [Fact]
+    public void Linked_with_folders_offers_refresh_while_no_scan_runs()
+    {
+        Assert.True(LinkedCardText.For(Entry(), "dropbox").CanRefresh);
+        Assert.False(LinkedCardText.For(Entry(scanning: true), "dropbox").CanRefresh);
+        Assert.False(LinkedCardText.For(Entry() with { Folders = [] }, "dropbox").CanRefresh);
+    }
+
+    [Fact]
+    public void Refresh_is_offered_only_for_an_account_rpm_can_read()
+    {
+        Assert.False(LinkedCardText.For(Entry(state: "needs-signin"), "dropbox").CanRefresh);
+        Assert.False(LinkedCardText.For(Entry(state: "unavailable"), "dropbox").CanRefresh);
+        Assert.False(LinkedCardText.For(null, "dropbox").CanRefresh);
+        Assert.False(LinkedCardText.For(Entry(provider: "googledrive"), "googledrive").CanRefresh);
     }
 
     [Fact]

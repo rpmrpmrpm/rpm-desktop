@@ -14206,6 +14206,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>Carpetas</value>
     <comment>Cloud settings, Linked storage card: button that opens the folder picker.</comment>
   </data>
+  <data name="Linked_Refresh" xml:space="preserve">
+    <value>Actualizar</value>
+    <comment>Cloud settings, Linked storage card: button that scans the account's chosen folders now, so new, changed and removed files show up.</comment>
+  </data>
   <data name="Linked_Unlink" xml:space="preserve">
     <value>Desvincular</value>
     <comment>Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle.</comment>
@@ -14269,6 +14273,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
   <data name="Linked_UnlinkFailed" xml:space="preserve">
     <value>{0} no se ha desvinculado. Vuelve a intentarlo.</value>
     <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_RefreshFailed" xml:space="preserve">
+    <value>{0} no se ha actualizado. Vuelve a intentarlo.</value>
+    <comment>Cloud settings, Linked storage card: the scan asked for by Refresh could not be started. {0} is the provider name.</comment>
   </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>¿Quitar {0} canciones de tu biblioteca? Los archivos se quedan en {1}.</value>

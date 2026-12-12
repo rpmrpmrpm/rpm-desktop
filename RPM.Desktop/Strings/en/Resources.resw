@@ -14206,6 +14206,10 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>Folders</value>
     <comment>Cloud settings, Linked storage card: button that opens the folder picker.</comment>
   </data>
+  <data name="Linked_Refresh" xml:space="preserve">
+    <value>Refresh</value>
+    <comment>Cloud settings, Linked storage card: button that scans the account's chosen folders now, so new, changed and removed files show up.</comment>
+  </data>
   <data name="Linked_Unlink" xml:space="preserve">
     <value>Unlink</value>
     <comment>Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle.</comment>
@@ -14269,6 +14273,10 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
   <data name="Linked_UnlinkFailed" xml:space="preserve">
     <value>{0} was not unlinked. Try again.</value>
     <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_RefreshFailed" xml:space="preserve">
+    <value>{0} was not refreshed. Try again.</value>
+    <comment>Cloud settings, Linked storage card: the scan asked for by Refresh could not be started. {0} is the provider name.</comment>
   </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>Remove {0} tracks from your library? The files stay in {1}.</value>

@@ -14206,6 +14206,10 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Ordner</value>
     <comment>Cloud settings, Linked storage card: button that opens the folder picker.</comment>
   </data>
+  <data name="Linked_Refresh" xml:space="preserve">
+    <value>Aktualisieren</value>
+    <comment>Cloud settings, Linked storage card: button that scans the account's chosen folders now, so new, changed and removed files show up.</comment>
+  </data>
   <data name="Linked_Unlink" xml:space="preserve">
     <value>Verknüpfung aufheben</value>
     <comment>Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle.</comment>
@@ -14269,6 +14273,10 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
   <data name="Linked_UnlinkFailed" xml:space="preserve">
     <value>Die Verknüpfung mit {0} wurde nicht aufgehoben. Versuche es erneut.</value>
     <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_RefreshFailed" xml:space="preserve">
+    <value>{0} wurde nicht aktualisiert. Versuche es erneut.</value>
+    <comment>Cloud settings, Linked storage card: the scan asked for by Refresh could not be started. {0} is the provider name.</comment>
   </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>{0} Titel aus deiner Mediathek entfernen? Die Dateien bleiben in {1}.</value>

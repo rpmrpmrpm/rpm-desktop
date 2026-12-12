@@ -14206,6 +14206,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Dossiers</value>
     <comment>Cloud settings, Linked storage card: button that opens the folder picker.</comment>
   </data>
+  <data name="Linked_Refresh" xml:space="preserve">
+    <value>Actualiser</value>
+    <comment>Cloud settings, Linked storage card: button that scans the account's chosen folders now, so new, changed and removed files show up.</comment>
+  </data>
   <data name="Linked_Unlink" xml:space="preserve">
     <value>Dissocier</value>
     <comment>Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle.</comment>
@@ -14269,6 +14273,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Linked_UnlinkFailed" xml:space="preserve">
     <value>{0} n'a pas été dissocié. Réessayez.</value>
     <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_RefreshFailed" xml:space="preserve">
+    <value>{0} n'a pas été actualisé. Réessayez.</value>
+    <comment>Cloud settings, Linked storage card: the scan asked for by Refresh could not be started. {0} is the provider name.</comment>
   </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>Retirer {0} titres de votre bibliothèque ? Les fichiers restent dans {1}.</value>

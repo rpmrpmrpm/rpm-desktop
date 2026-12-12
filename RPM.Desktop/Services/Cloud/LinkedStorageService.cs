@@ -214,6 +214,10 @@ public sealed partial class LinkedStorageService
     public Task SaveFoldersAsync(string provider, IReadOnlyList<LinkedFolder> folders, CancellationToken ct) =>
         _cloud.SetLinkedFoldersAsync(provider, folders, ct);
 
+    /// <summary>Scans the account's folders now. The list read after this shows it as scanning.</summary>
+    public Task ScanAsync(string provider, CancellationToken ct) =>
+        _cloud.ScanLinkedAsync(provider, ct);
+
     /// <summary>How many of the account's tracks are under <paramref name="path"/>.</summary>
     public Task<int> CountAsync(string provider, string path, CancellationToken ct) =>
         _cloud.LinkedFolderCountAsync(provider, path, ct);

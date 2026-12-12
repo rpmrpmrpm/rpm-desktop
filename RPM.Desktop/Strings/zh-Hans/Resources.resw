@@ -14206,6 +14206,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>文件夹</value>
     <comment>Cloud settings, Linked storage card: button that opens the folder picker.</comment>
   </data>
+  <data name="Linked_Refresh" xml:space="preserve">
+    <value>刷新</value>
+    <comment>Cloud settings, Linked storage card: button that scans the account's chosen folders now, so new, changed and removed files show up.</comment>
+  </data>
   <data name="Linked_Unlink" xml:space="preserve">
     <value>取消关联</value>
     <comment>Cloud settings, Linked storage card: button that unlinks a provider account, and the confirm button of Linked_UnlinkTitle.</comment>
@@ -14269,6 +14273,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Linked_UnlinkFailed" xml:space="preserve">
     <value>{0} 未取消关联。请重试。</value>
     <comment>Cloud settings, Linked storage card: unlinking failed. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_RefreshFailed" xml:space="preserve">
+    <value>{0} 未刷新。请重试。</value>
+    <comment>Cloud settings, Linked storage card: the scan asked for by Refresh could not be started. {0} is the provider name.</comment>
   </data>
   <data name="Linked_UnlinkBody" xml:space="preserve">
     <value>要从资料库中移除 {0} 首曲目吗？文件仍保留在 {1} 中。</value>

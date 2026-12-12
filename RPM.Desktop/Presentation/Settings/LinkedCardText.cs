@@ -43,9 +43,11 @@ public enum LinkedMark
 /// <param name="Warning">Something the person needs to do or know, or null.</param>
 /// <param name="CanRetry">The account could not be asked about. The card offers to try again, never to
 /// link.</param>
+/// <param name="CanRefresh">The account is read and has folders, and no scan runs. The card offers to scan
+/// its folders now.</param>
 public sealed record LinkedRowText(
     string Name, Sentence Status, Sentence? Count, Sentence? Warning, LinkedMark Mark,
-    bool CanLink, bool CanSignIn, bool CanChooseFolders, bool CanUnlink, bool CanRetry);
+    bool CanLink, bool CanSignIn, bool CanChooseFolders, bool CanUnlink, bool CanRetry, bool CanRefresh);
 
 /// <summary>
 /// The words and buttons of the linked storage card, as data, so they are read and tested without the
@@ -98,7 +100,8 @@ public static class LinkedCardText
                     {
                         // The account cannot sign in again, so it is not asked to.
                         Warning = x.Entry!.State == "needs-signin" ? null : row.Warning,
-                        CanLink = false, CanSignIn = false, CanChooseFolders = false, CanRetry = false,
+                        // A scan is refused to an account that may no longer link, as a link is.
+                        CanLink = false, CanSignIn = false, CanChooseFolders = false, CanRetry = false, CanRefresh = false,
                     });
                 }),
         ];
@@ -136,14 +139,14 @@ public static class LinkedCardText
 
         if (!CanBeLinked(provider))
             return new(name, Sentence.Of("Linked_ComingLater"), null, null, LinkedMark.Off,
-                CanLink: false, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: false);
+                CanLink: false, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: false, CanRefresh: false);
 
         switch (entry?.State)
         {
             // rpm could not ask the accounts service. The tracks are still in the library.
             case "unavailable":
                 return new(name, Sentence.Of("Linked_LoadFailed"), null, null, LinkedMark.Off,
-                    CanLink: false, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: true);
+                    CanLink: false, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: true, CanRefresh: false);
 
             case "linked":
             case "needs-signin":
@@ -156,13 +159,15 @@ public static class LinkedCardText
                     name, Sentence.Of("Linked_LinkedAs", entry.AccountName ?? ""),
                     entry.Scanning ? Sentence.Of("Linked_Scanning", count) : count,
                     warning, warning is null ? LinkedMark.Linked : LinkedMark.Warning,
-                    // The folders are read with the account's sign-in, so they wait until it works again.
-                    CanLink: false, CanSignIn: signIn, CanChooseFolders: !signIn, CanUnlink: true, CanRetry: false);
+                    // The folders are read with the account's sign-in, so they wait until it works again. A scan
+                    // reads only the chosen folders. While one runs, the card already reads the list again.
+                    CanLink: false, CanSignIn: signIn, CanChooseFolders: !signIn, CanUnlink: true, CanRetry: false,
+                    CanRefresh: !signIn && !entry.Scanning && entry.Folders.Count > 0);
 
             // Not linked, or only an old account whose tracks are being removed.
             default:
                 return new(name, Sentence.Of("Linked_NotLinked"), null, null, LinkedMark.Off,
-                    CanLink: true, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: false);
+                    CanLink: true, CanSignIn: false, CanChooseFolders: false, CanUnlink: false, CanRetry: false, CanRefresh: false);
         }
     }
 

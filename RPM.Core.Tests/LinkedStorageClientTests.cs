@@ -249,6 +249,16 @@ public class LinkedStorageClientTests
         Assert.Equal((HttpMethod.Put, $"/cloud/track-mark/{RpmId}"), (method, path));
         Assert.Equal("""{"favorite":true,"favoritedAt":1765400000}""", body);
     }
+
+    [Fact]
+    public async Task Refresh_asks_the_cloud_to_scan_the_account()
+    {
+        var api = new FakeApi { Answer = _ => (HttpStatusCode.Accepted, "") };
+
+        await Client(api).ScanLinkedAsync("onedrive", CancellationToken.None);
+
+        Assert.Equal((HttpMethod.Post, "/cloud/linked/onedrive/scan", (string?)null), Assert.Single(api.Asked));
+    }
 }
 
 /// <summary>What the player says when the cloud refuses a link to a linked track.</summary>

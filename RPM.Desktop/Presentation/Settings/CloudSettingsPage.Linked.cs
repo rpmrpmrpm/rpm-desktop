@@ -12,7 +12,7 @@ using RPM.Desktop.Strings;
 namespace RPM.Desktop.Presentation.Settings;
 
 /// <summary>
-/// The linked storage card: one row per provider, with Link, Sign in, Folders and Unlink.
+/// The linked storage card: one row per provider, with Link, Sign in, Refresh, Folders and Unlink.
 ///
 /// <para>The card is drawn from the last list the cloud gave (<see cref="_linkedState"/>), and every
 /// action ends with a new read. While a scan runs, the list is read again every 5 seconds, so the count
@@ -22,6 +22,10 @@ namespace RPM.Desktop.Presentation.Settings;
 /// an action each start one. Each read takes a number, and only the answer of the last read started is
 /// drawn. An earlier read that answers later is older, so it is dropped. All of this runs on the UI
 /// thread.</para>
+///
+/// <para>Refresh keeps the row's buttons off until the list after the scan is read. That list shows the
+/// account as scanning, because the cloud records the ask before it answers, and a row that is scanning has
+/// no Refresh. So one click asks for one scan.</para>
 ///
 /// <para>An action is not stopped when the page closes. A link may be waiting for the browser, and the
 /// person can switch pages meanwhile. Only the reads stop.</para>
@@ -216,6 +220,8 @@ public sealed partial class CloudSettingsPage
             buttons.Children.Add(LinkedButton(new RpmPrimaryButton(), "Linked_Link", "\uf0c1", busy, () => LinkFlowAsync(provider)));
         if (row.CanSignIn)
             buttons.Children.Add(LinkedButton(new RpmPrimaryButton(), "Linked_SignIn", "\uf2f6", busy, () => LinkFlowAsync(provider)));
+        if (row.CanRefresh)
+            buttons.Children.Add(LinkedButton(GlassButton(), "Linked_Refresh", "\uf021", busy, () => RefreshFlowAsync(provider)));
         if (row.CanChooseFolders)
             buttons.Children.Add(LinkedButton(GlassButton(), "Linked_Folders", "\uf07b", busy, () => ChooseFoldersAsync(provider)));
         if (row.CanUnlink)
@@ -327,6 +333,35 @@ public sealed partial class CloudSettingsPage
             RenderLinked();
         }
         await RefreshLinkedAsync();
+    }
+
+    /// <summary>Scans the folders of <paramref name="provider"/> now. The list is read again in both cases:
+    /// after a scan was asked for it shows "(scanning)", and after a refusal it may show why, such as an
+    /// account that may no longer link.</summary>
+    private async Task RefreshFlowAsync(string provider)
+    {
+        if (!_linkedBusy.Add(provider))
+            return;
+        _linkedFailures.Remove(provider);
+        RenderLinked();
+        try
+        {
+            try
+            {
+                await _linkedService.ScanAsync(provider, CancellationToken.None);
+            }
+            catch (Exception ex)
+            {
+                Scope.Said("linked", $"{provider} could not be refreshed: {ex.Message}");
+                _linkedFailures[provider] = Sentence.Of("Linked_RefreshFailed", LinkedProviders.Name(provider));
+            }
+            await RefreshLinkedAsync();
+        }
+        finally
+        {
+            _linkedBusy.Remove(provider);
+            RenderLinked();
+        }
     }
 
     private async Task UnlinkFlowAsync(string provider)
