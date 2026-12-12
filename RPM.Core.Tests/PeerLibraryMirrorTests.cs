@@ -109,6 +109,42 @@ public class PeerLibraryMirrorTests : IDisposable
         Assert.Equal(1, _db.CountPeerAdopted());
     }
 
+    /// <summary>A row from the other computer is Local, but its file is on that computer, which uploads
+    /// it itself. "All my music" must not queue it here. If it did, the worker would find no file and set
+    /// it back to Local, and the next kick would queue it again, for ever.</summary>
+    [Fact]
+    public void A_track_from_the_other_computer_is_never_queued_for_upload()
+    {
+        _db.MirrorPeerLibrary(Laptop, Listing(Peer("gid-1", "Band/Record/01 One.flac")));
+        _db.Upsert(Local("Mine/Record/01 Own.flac", rpmId: "gid-2"));
+        var peer = Assert.Single(_db.QueryUnderFolder("Band/Record"));
+        _db.SetCloudSelected([peer.Id], selected: true);
+
+        // Only this computer's own track is queued, in either mode.
+        Assert.Equal(1, _db.QueueForUpload(everything: true));
+        Assert.Equal(0, _db.QueueForUpload(everything: false));
+
+        Assert.Equal(CloudState.Local, Assert.Single(_db.QueryUnderFolder("Band/Record")).CloudState);
+        Assert.Equal("gid-2", Assert.Single(_db.QueryDueForUpload(long.MaxValue)).RpmId);
+    }
+
+    /// <summary>A queue that already holds rows from the other computer empties itself at the next kick,
+    /// and the worker is never handed one of them.</summary>
+    [Fact]
+    public void A_track_from_the_other_computer_already_queued_goes_back_to_local()
+    {
+        _db.MirrorPeerLibrary(Laptop, Listing(Peer("gid-1", "Band/Record/01 One.flac")));
+        var peer = Assert.Single(_db.QueryUnderFolder("Band/Record"));
+        _db.SetCloudState(peer.Id, CloudState.Queued);
+
+        Assert.Empty(_db.QueryDueForUpload(long.MaxValue));
+
+        Assert.Equal(0, _db.QueueForUpload(everything: true));
+
+        Assert.Equal(CloudState.Local, Assert.Single(_db.QueryUnderFolder("Band/Record")).CloudState);
+        Assert.Equal(0, _db.CountByCloudState(CloudState.Queued));
+    }
+
     [Fact]
     public void A_track_this_machine_already_holds_is_not_adopted()
     {

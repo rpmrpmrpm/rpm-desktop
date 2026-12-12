@@ -3595,12 +3595,14 @@ public sealed partial class LibraryDatabase : IDisposable
                   AND cloud_next_attempt_utc_ticks <= $now
                   AND cloud_attempts < {CloudRetrySchedule.MaxAttempts}
                   AND cloud_linked_twin = 0
+                  AND peer_adopted = 0
                 ORDER BY cloud_state DESC, id
                 LIMIT $limit
                 """;
             // The attempt ceiling is in the WHERE and not applied afterwards. Error rows sort first,
             // so a page made entirely of tracks that had used up their attempts would read as an empty
             // queue, and the run would stop with every queued track still behind them.
+            // A row from another computer is left out: its file is not on this one. See QueueForUpload.
             cmd.Parameters.AddWithValue("$now", nowUtcTicks);
             cmd.Parameters.AddWithValue("$limit", limit);
             using var reader = cmd.ExecuteReader();
@@ -3766,17 +3768,36 @@ public sealed partial class LibraryDatabase : IDisposable
     /// yet. Returns how many were added. Tracks that are already up, already queued or already
     /// offloaded are left alone. A track that failed keeps its backoff and is not moved to the front
     /// of the queue. A track whose file is also in the person's linked storage (a twin) is never queued.
+    ///
+    /// <para>A row from another of the person's computers (<c>peer_adopted</c>) is never queued either.
+    /// Its file is on that computer, not on this one, and that computer uploads it. Such a row is Local
+    /// by design (see <see cref="MirrorPeerLibrary"/>), so without this rule "all my music" would queue
+    /// every one of them. The worker would find no file and set the row back to Local, and the next kick
+    /// would queue it again, so the run would never end. A peer row that is already queued is put back
+    /// to Local here, so that a queue in that state empties itself.</para>
     /// </summary>
     public int QueueForUpload(bool everything)
     {
         using (_gate.Take())
         {
+            using (var release = _connection.CreateCommand())
+            {
+                release.CommandText =
+                    $"""
+                    UPDATE tracks SET cloud_state = {(int)CloudState.Local}
+                    WHERE cloud_state = {(int)CloudState.Queued}
+                      AND peer_adopted = 1
+                    """;
+                release.ExecuteNonQuery();
+            }
+
             using var cmd = _connection.CreateCommand();
             cmd.CommandText =
                 $"""
                 UPDATE tracks SET cloud_state = {(int)CloudState.Queued}
                 WHERE cloud_state = {(int)CloudState.Local}
                   AND cloud_linked_twin = 0
+                  AND peer_adopted = 0
                   {(everything ? "" : "AND cloud_selected = 1")}
                 """;
             // A twin's file is already in the person's linked storage, so rpm plays it from there and
