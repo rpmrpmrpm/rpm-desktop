@@ -683,6 +683,11 @@ public partial class App : Application
         if (OperatingSystem.IsWindows())
             TrySetWindowIcon(MainWindow);
 
+        // Linux: the same icon, for the native title bar, the task bar and the window switcher. Uno does not
+        // set one on this head, so the window manager would draw its own fallback icon.
+        if (OperatingSystem.IsLinux())
+            RPM.Desktop.Services.Platform.LinuxWindowIcon.Apply(MainWindow);
+
         // Plain Frame navigation. The shell owns the Frame and navigates to
         // MainPage or to the setup wizard once it is loaded, on Opening.Choose's answer; each page
         // builds its own view model from the navigation parameter.
@@ -936,13 +941,6 @@ public partial class App : Application
             RPM.Core.Diagnostics.Scope.Said("boot", "splash closed: the window would not hide");
             Presentation.Startup.SplashWindow.Close();
         }
-
-        // Linux: remove the native title bar ourselves. The watch starts now, so that it usually wins the
-        // race with the window manager's first paint. The presenter call in WindowPlacement only clears the
-        // Motif TITLE bit. KWin treats any non-zero decoration mask as "decorated". See LinuxWindowChrome,
-        // which writes the full zero. The two writes converge, whichever one lands first.
-        if (OperatingSystem.IsLinux())
-            RPM.Desktop.Services.Platform.LinuxWindowChrome.DropTitleBar();
 
         // macOS: extend the content up under the title bar, so that the artwork header runs behind the
         // traffic lights. This happens after a dispatcher tick, because the NSWindow has to exist first.

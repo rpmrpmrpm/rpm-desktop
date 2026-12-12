@@ -152,11 +152,11 @@ public sealed partial class ShellPage : Microsoft.UI.Xaml.Controls.Page
         InitializeComponent();
         Current = this;
 
-        // Windows and Linux show our own frosted close, minimize and maximize buttons. The native
-        // title bar is removed on both (WindowPlacement removes it, through the presenter on Windows
-        // and the X11 Motif hint on Linux). macOS keeps its real traffic lights, so the cluster stays
-        // hidden there.
-        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
+        // Windows shows our own frosted close, minimize and maximize buttons, because WindowPlacement
+        // removes the native title bar there. Linux keeps the native title bar and its buttons (see
+        // WindowPlacement.RestoreLinux), and macOS keeps its real traffic lights, so the cluster stays
+        // hidden on both. Showing it there would give the window two sets of buttons.
+        if (OperatingSystem.IsWindows())
         {
             WinCaptionButtons.Visibility = Visibility.Visible;
             SizeChanged += (_, _) => UpdateMaxGlyph();
@@ -1073,7 +1073,7 @@ public sealed partial class ShellPage : Microsoft.UI.Xaml.Controls.Page
         e.Handled = true;
     }
 
-    // ── frosted window buttons (Windows and Linux) ──
+    // ── frosted window buttons (Windows) ──
 
     private void Caption_Close_Click(object sender, RoutedEventArgs e) => App.AppWindow?.Close();
 
@@ -1691,15 +1691,15 @@ public sealed partial class ShellPage : Microsoft.UI.Xaml.Controls.Page
         // same flag, but that flag is not the only input. See SyncRecordShown.
         SyncRecordShown();
         // On the library page the deck's own hamburger opens this menu, so the edge one is hidden.
-        // On Windows and Linux the frosted window buttons take the top-right corner, so the edge
-        // hamburger is hidden there too, on every page.
+        // On Windows the frosted window buttons take the top-right corner, so the edge hamburger is
+        // hidden there too, on every page.
         //
         // It is also hidden on the wizard. During setup the menu only offers Settings, Help and
         // Sign out, which are three ways to leave a flow whose purpose is to get the user to a
         // collection. The screen for a collection that would not open follows the same rule, because
         // its two buttons are the way out of it.
         HamburgerButton.Visibility =
-            library || OnSetup || OperatingSystem.IsWindows() || OperatingSystem.IsLinux()
+            library || OnSetup || OperatingSystem.IsWindows()
                 ? Visibility.Collapsed
                 : Visibility.Visible;
         PositionHamburger();
@@ -1720,11 +1720,11 @@ public sealed partial class ShellPage : Microsoft.UI.Xaml.Controls.Page
         HamburgerButton.Margin = new Thickness(0, top, inset + gap, 0);
     }
 
-    /// <summary>The frosted caption cluster (minimize, maximize and close, on Windows and Linux) sits in
+    /// <summary>The frosted caption cluster (minimize, maximize and close, on Windows only) sits in
     /// the top-right corner, which is the same corner that the record disc reaches into. So it avoids
     /// the disc like the hamburger does: it is placed just clear of the record's edge, at its own
     /// height. Without a record (no band, or the setup page) the right margin returns to the resting
-    /// gutter. It has no visible effect on macOS, where the cluster is hidden.</summary>
+    /// gutter. It has no visible effect on macOS and Linux, where the cluster is hidden.</summary>
     private void PositionWinCaptionButtons()
     {
         const double top = 11, gutter = 24, gap = 10;

@@ -30,7 +30,7 @@
       <Setter Property="FontSize" Value="12"/>
     </Style>
 
-    <!-- Frosted-glass window buttons (Windows and Linux, where the native title bar is removed). They
+    <!-- Frosted-glass window buttons (Windows only, where the native title bar is removed). They
          sit top-left, where the macOS traffic lights are, above the rpm mark. The glyph is invisible at
          rest and fades in on hover. The button chrome is removed, so only the disc and glyph show.
 
@@ -258,8 +258,8 @@
     <!-- Window buttons: frosted-glass minimize, maximize or restore, and close. On Windows, where the
          native title bar is removed, they sit top-RIGHT in the native Windows corner, in Windows order:
          minimize, maximize, close. The edge hamburger on the welcome window moves aside for them on Windows
-         (see PositionHamburger). They are hidden on macOS (real traffic lights) and on Linux (native chrome
-         for now). They are collapsed by default. The shell shows them on Windows. -->
+         (see PositionHamburger). They are hidden on macOS (real traffic lights) and on Linux (the native
+         title bar stays). They are collapsed by default. The shell shows them on Windows. -->
     <StackPanel x:Name="WinCaptionButtons" Orientation="Horizontal"
                 Spacing="9" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,11,12,0"
                 Visibility="Collapsed">

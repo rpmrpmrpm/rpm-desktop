@@ -199,15 +199,16 @@ internal static class SkinWindow
         if (window.Content is FrameworkElement root)
             RestoreRootBackground(root);
 
-        // The app's ordinary chrome: the title bar stays removed (that is how this app runs, see
-        // App.OnLaunched) and the sizing border comes back. This mirrors the guard in Enter: on macOS
-        // there is nothing to restore, because nothing was removed.
+        // The app's ordinary chrome: the sizing border comes back. On Windows the title bar stays removed
+        // (that is how this app runs there, see WindowPlacement). On Linux the native title bar comes back,
+        // because the app has no caption buttons of its own there. This mirrors the guard in Enter: on
+        // macOS there is nothing to restore, because nothing was removed.
         if (RPM.Desktop.Services.Platform.WindowPresenter.Overlapped(aw) is { } op)
         {
             try { op.IsResizable = true; } catch { }
             try { op.IsMaximizable = true; } catch { }
             if (!OperatingSystem.IsMacOS())
-                try { op.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: false); } catch { }
+                try { op.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: OperatingSystem.IsLinux()); } catch { }
         }
 
         if (_placeLibraryOnLeave)

@@ -15,8 +15,7 @@ namespace RPM.Desktop.Services.Shell;
 /// to if opening small were offered again.</para>
 ///
 /// <para><b>Two mechanisms, on purpose.</b> Windows and Linux both maximise through the presenter. Uno's
-/// X11 backend implements the same presenter state and title-bar hint that the Windows path uses, so one
-/// shape covers both. macOS uses neither. The managed write there is <c>AppWindow.Move</c> or
+/// X11 backend implements the same presenter state that the Windows path uses, so one shape covers both. macOS uses neither. The managed write there is <c>AppWindow.Move</c> or
 /// <c>MoveAndResize</c>, and on Uno-mac that call aborts the whole process (NSWindow.setFrame throws out of
 /// managed code). So macOS uses the mechanism that Cocoa apps have always used: AppKit's own frame
 /// autosave. It saves on every move, and it restores the frame within the screens that exist now. A window
@@ -131,9 +130,12 @@ internal static class WindowPlacement
     }
 
     /// <summary>
-    /// Linux uses the same mechanism as Windows. The native title bar is removed (the X11 backend turns the
-    /// request into a Motif hint). The frosted buttons in ShellPage take the place of the caption buttons.
-    /// The window opens filling the work area.
+    /// Linux maximises through the presenter, like Windows. The window opens filling the work area.
+    ///
+    /// <para>Unlike Windows, Linux keeps the native title bar and its caption buttons. Window managers do
+    /// not treat the Motif decoration hints the same way (KWin, for example, keeps the bar unless every
+    /// decoration bit is zero), so the bar cannot be removed reliably. ShellPage hides its own frosted
+    /// caption buttons on Linux, so that the window does not show two sets.</para>
     ///
     /// <para>If opening at a stored frame is ever brought back, Linux needs more than Windows does. Linux
     /// has no user32 virtual-screen metrics, so a frame can be checked for size but must be trusted for
@@ -149,9 +151,6 @@ internal static class WindowPlacement
                 return;
 
             var presenter = RPM.Desktop.Services.Platform.WindowPresenter.Overlapped(appWindow);
-
-            // Borderless, the same look as Windows: no native title bar and no native caption buttons.
-            presenter?.SetBorderAndTitleBar(hasBorder: true, hasTitleBar: false);
 
             // Fills the work area, whatever was stored. See the class remarks.
             presenter?.Maximize();
