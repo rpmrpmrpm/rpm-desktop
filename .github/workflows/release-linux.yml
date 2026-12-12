@@ -52,7 +52,7 @@ jobs:
   linux:
     runs-on: ubuntu-22.04
     # No environment on a dry run: the release environment only lets rpm-v* tags in.
-    environment: ${{ inputs.dry_run && '' || 'release' }}
+    environment: ${{ !inputs.dry_run && 'release' || '' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
