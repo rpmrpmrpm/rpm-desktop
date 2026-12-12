@@ -5,8 +5,8 @@
 # So the folders named below (app/, linux/) are the ones that script makes.
 #
 # The base is core26, the Ubuntu 26.04 runtime. The app is a Native AOT binary, and it runs only on
-# the C library it was built against or a newer one. So the publish must come from Ubuntu 26.04 or
-# from an older system, never from a newer one.
+# the C library it was built against or a newer one. scripts/publish-linux.sh builds it on Ubuntu
+# 22.04, so it runs here and in the Flatpak and the AppImage too.
 #
 # snapcraft packs it in an LXD container, as root. The GNOME extension needs root: the Makefile of
 # its launcher installs into /snap/command-chain, so --destructive-mode as a normal user fails.
