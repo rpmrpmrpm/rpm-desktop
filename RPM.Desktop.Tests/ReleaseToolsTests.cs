@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
@@ -157,13 +158,18 @@ public sealed class ReleaseToolsTests : IDisposable
     private static string Sha256(string content) =>
         Convert.ToHexStringLower(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content)));
 
-    /// <summary>Walks up from the test binaries to the folder holding RPM.sln.</summary>
-    internal static string RepoRoot()
+    /// <summary>The folder holding RPM.sln. Walks up from the test binaries, and then from this source
+    /// file, because a build with --artifacts-path puts the binaries outside the repo.</summary>
+    internal static string RepoRoot() => Above(AppContext.BaseDirectory) ?? Above(SourceFolder())
+        ?? throw new DirectoryNotFoundException($"RPM.sln was not found above {AppContext.BaseDirectory} or {SourceFolder()}");
+
+    private static string? Above(string start)
     {
-        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        var dir = new DirectoryInfo(start);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "RPM.sln")))
             dir = dir.Parent;
-        Assert.NotNull(dir);
-        return dir!.FullName;
+        return dir?.FullName;
     }
+
+    private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path) ?? "";
 }
