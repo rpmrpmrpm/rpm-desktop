@@ -146,8 +146,9 @@ public sealed partial class MainPage
                 IsFavorite = IsTrackFavorite(track),
             };
 
+        // A file the library does not hold, such as one previewed from elsewhere, is edited in place.
         if (LibraryRowOf(track) is not { } row)
-            return TrackMenuState.None;
+            return TrackMenuState.None with { CanEdit = EditOffer.For(borrowed: false, [track.IsLinked]) };
 
         // The same calculation the album rollup uses. A song counts as in the set when it is chosen, or
         // when it is already in the cloud. That decides whether the song is offered a trip to the cloud
@@ -157,6 +158,7 @@ public sealed partial class MainPage
         return new TrackMenuState(
             CloudSelectedMode: settings.CloudMode == CloudSyncMode.Selected,
             CanAddToCloud: !inSet,
+            CanEdit: EditOffer.For(borrowed: false, [row.IsLinked]),
             // Which of the three Delete entries are live, off this one row.
             Delete: DeleteOffer.For([(row.CloudState, row.IsLinked)], settings.CloudMode == CloudSyncMode.All),
             CanUpload: App.Services.GetRequiredService<CloudSyncService>().CanUpload,

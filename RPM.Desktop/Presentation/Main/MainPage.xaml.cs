@@ -729,11 +729,14 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
         var borrowed = App.Services.GetRequiredService<Services.Library.LibraryService>().IsPeerView;
 
         // What the selection is decides which editors are on the menu. One track is a file. Several tracks
-        // are a change to apply across files. Every track of one record is a record.
+        // are a change to apply across files. Every track of one record is a record. None of the editors
+        // or the three repair actions below is offered for a selection with a track in linked storage (see
+        // EditOffer).
         var rows = LibraryActionRows();
-        CtxLibEditTrack.Visibility = !borrowed && rows.Count == 1 ? Visibility.Visible : Visibility.Collapsed;
-        CtxLibEdit.Visibility = !borrowed && rows.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        CtxLibEditAlbum.Visibility = !borrowed && WholeAlbumSelected(rows) is not null
+        var editable = EditOffer.For(borrowed, rows.Select(r => r.IsLinked));
+        CtxLibEditTrack.Visibility = editable && rows.Count == 1 ? Visibility.Visible : Visibility.Collapsed;
+        CtxLibEdit.Visibility = editable && rows.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        CtxLibEditAlbum.Visibility = editable && WholeAlbumSelected(rows) is not null
             ? Visibility.Visible
             : Visibility.Collapsed;
 
@@ -745,14 +748,15 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
             ? Visibility.Visible
             : Visibility.Collapsed;
 
-        // The three repair actions follow the same rule as the editors: never on a borrowed shelf, because
-        // all three rewrite files that do not belong to this machine.
+        // The three repair actions follow the same rule as the editors (EditOffer): never on a borrowed shelf,
+        // because all three rewrite files that do not belong to this machine, and never for a track in
+        // linked storage.
         //
         // Recognition takes any number of rows from anywhere. It asks each file what it is, one at a time,
         // and a scatter of badly named tracks from nine records is exactly what it is meant for. The cut
         // takes exactly the row under the cursor: it turns one file into many, and "split these nine files"
         // is not an action to offer.
-        var repair = borrowed ? Visibility.Collapsed : Visibility.Visible;
+        var repair = editable ? Visibility.Visible : Visibility.Collapsed;
         CtxLibRepairSeparator.Visibility = repair;
         CtxLibRecognize.Visibility = repair;
 
@@ -761,14 +765,14 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
         // track 3 of another are not two candidates for one row of a pressing's listing. They are two
         // records, and only one of them was looked up. The action is removed from the menu and not greyed
         // out, because a selection that spans folders is a different question and not a partly usable case.
-        CtxLibNameTracks.Visibility = !borrowed && AlbumFolderOf(rows) is not null
+        CtxLibNameTracks.Visibility = editable && AlbumFolderOf(rows) is not null
             ? Visibility.Visible
             : Visibility.Collapsed;
 
         // Offered on a single row, and enabled only if that row looks like a record in one file. This is the
         // same behaviour as the queue's own entry, where an enabled entry for the wrong row would open a
         // window that could only say no.
-        CtxLibSplitAlbum.Visibility = !borrowed && rows.Count == 1 ? Visibility.Visible : Visibility.Collapsed;
+        CtxLibSplitAlbum.Visibility = editable && rows.Count == 1 ? Visibility.Visible : Visibility.Collapsed;
         CtxLibSplitAlbum.IsEnabled = _contextLibraryRow is { } one && LooksLikeAlbumFile(one);
 
         // Delete acts on the same rows as every other entry here: the selection, or the right-clicked row
@@ -779,8 +783,9 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
         // depends on the rows in hand: where their copies are, and whether this machine is set to send a
         // deleted cloud copy straight back up. One builder serves all three surfaces, so a listener who
         // learns the submenu on the wall finds the same one in the table.
-        CtxLibDeleteSeparator.Visibility = repair;
-        CtxLibDelete.Visibility = repair;
+        var delete = borrowed ? Visibility.Collapsed : Visibility.Visible;
+        CtxLibDeleteSeparator.Visibility = delete;
+        CtxLibDelete.Visibility = delete;
         DeleteMenu.Fill(
             CtxLibDelete,
             DeleteOfferFor(rows),

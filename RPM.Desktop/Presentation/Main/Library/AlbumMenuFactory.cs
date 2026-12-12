@@ -54,7 +54,7 @@ public static class AlbumMenuFactory
         string folder, AlbumMenuHooks hooks, FontFamily solid, FontFamily outline, AlbumMenuPlace place)
     {
         var state = hooks.StateProvider?.Invoke(folder)
-                    ?? new AlbumMenuState(false, false, false, false, false);
+                    ?? new AlbumMenuState(false, false, false, false, false, CanEdit: false);
         var menu = new MenuFlyout();
 
         void Invoke(AlbumMenuCommand cmd) => hooks.Invoked?.Invoke(cmd, folder);
@@ -156,8 +156,10 @@ public static class AlbumMenuFactory
 
         // This entry sits next to the album page entry, because both open the record. It uses a pencil
         // icon, not the pen-square icon that every other Edit in the app uses. The review entry below
-        // already uses the pen-square, and two identical icons in one menu look like a bug.
-        menu.Items.Add(Item("AlbumMenu_EditAlbum", "\uf304", () => Invoke(AlbumMenuCommand.EditAlbum)));
+        // already uses the pen-square, and two identical icons in one menu look like a bug. Left out for a
+        // record with a track in linked storage (see EditOffer).
+        if (state.CanEdit)
+            menu.Items.Add(Item("AlbumMenu_EditAlbum", "\uf304", () => Invoke(AlbumMenuCommand.EditAlbum)));
 
         // A regular item, not a toggle. A checkable item makes the menu reserve a gap on the left of
         // every row for a check mark. The heart shows the state instead: filled when favourited, outline

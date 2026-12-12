@@ -815,11 +815,15 @@ public sealed partial class AlbumDetailView : UserControl
         if (library.IsPeerView)
             return [];
 
-        // An unanswered offer gives no rows. A refusal has put the problem screen up over the app.
+        // An unanswered offer gives no rows. A refusal has put the problem screen up over the app. A record
+        // with a track in linked storage gives no rows either: its tags are not edited (see EditOffer), and
+        // the pressing is still linked without the step.
         return library.Read(library.Shelf, "a record's rows for the track step",
                 shelf => shelf.FolderTracks(folder))
             .Match<IReadOnlyList<TrackRow>>(
-                tracks => [.. tracks.Select(t => new TrackRow(t.ToTrackInfo(root)))],
+                tracks => EditOffer.For(borrowed: false, tracks.Select(t => t.IsLinked))
+                    ? [.. tracks.Select(t => new TrackRow(t.ToTrackInfo(root)))]
+                    : [],
                 _ => []);
     }
 

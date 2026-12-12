@@ -720,6 +720,8 @@ public sealed partial class AlbumBand : INotifyPropertyChanged
 /// <param name="Delete">Which of the three Delete entries are enabled and which are greyed out. All three
 /// are always shown (see <see cref="RPM.Core.Library.DeleteOffer"/>). So the submenu shows, by what it
 /// greys out, where this record's copies are.</param>
+/// <param name="CanEdit">Offer Edit album (see <see cref="RPM.Core.Library.EditOffer"/>). False on a borrowed
+/// shelf and for a record with a track in linked storage.</param>
 /// <param name="Borrowed">This record belongs to somebody else's collection, on their computer. Everything
 /// the menu offers that would change it, move it or throw it away is removed, not greyed out. An app should
 /// not offer to delete another person's record.</param>
@@ -729,6 +731,7 @@ public sealed record AlbumMenuState(
     bool IsFavorite,
     bool HasDiscogsId,
     bool HasLocalFiles,
+    bool CanEdit,
     RPM.Core.Library.DeleteOffer Delete = default,
     bool CanBringHome = false,
     bool CanUpload = true,

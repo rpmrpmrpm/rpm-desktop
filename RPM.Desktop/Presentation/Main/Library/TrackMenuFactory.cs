@@ -52,6 +52,8 @@ public enum TrackMenuCommand
 /// <param name="CloudSelectedMode">Whether this machine is in "selected items" mode. In "all" mode the
 /// song is already being uploaded. In "none" mode nothing is. So neither upload entry is offered. The
 /// album menu follows the same rule.</param>
+/// <param name="CanEdit">Offer Edit track (see <see cref="EditOffer"/>). False on a borrowed shelf and for
+/// a song in linked storage.</param>
 /// <param name="CanUpload">Whether the cloud store has room for this song. False greys out "add to
 /// cloud". The Delete submenu is still shown, because deleting a cloud copy is how room is made.</param>
 /// <param name="Delete">Which of the three Delete entries are enabled and which are greyed out. All
@@ -66,6 +68,7 @@ public enum TrackMenuCommand
 public sealed record TrackMenuState(
     bool CloudSelectedMode,
     bool CanAddToCloud,
+    bool CanEdit,
     DeleteOffer Delete = default,
     bool CanUpload = true,
     bool IsFavorite = false,
@@ -82,7 +85,7 @@ public sealed record TrackMenuState(
 {
     /// <summary>The state for a song outside the library. A file previewed from somewhere else has
     /// nothing to offer the cloud.</summary>
-    public static readonly TrackMenuState None = new(false, false, InLibrary: false);
+    public static readonly TrackMenuState None = new(false, false, CanEdit: false, InLibrary: false);
 }
 
 /// <summary>What a view passes to a track's right-click menu. The views do not depend on the library.
@@ -242,9 +245,9 @@ public static class TrackMenuFactory
 
         menu.Items.Add(new MenuFlyoutSeparator());
 
-        // Editing a song rewrites its file. A borrowed file is on another computer, so it cannot be edited
-        // here.
-        if (!state.Borrowed)
+        // Editing a song rewrites its tags. Not offered for a borrowed file or a file in linked storage (see
+        // EditOffer).
+        if (state.CanEdit)
             menu.Items.Add(Item("Review_CtxEditTrack", "\uf044", () => Invoke(TrackMenuCommand.EditTrack)));
 
         menu.Items.Add(Item("AlbumMenu_AlbumPage", "\uf51f", () => Invoke(TrackMenuCommand.ShowAlbum)));

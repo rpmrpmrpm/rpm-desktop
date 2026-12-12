@@ -18,7 +18,7 @@ public sealed partial class MainPage
     private static AlbumMenuState BuildAlbumMenuState(LibraryService library, SettingsService settings, string folder)
     {
         if (!library.IsOpen)
-            return new AlbumMenuState(false, false, false, false, false);
+            return new AlbumMenuState(false, false, false, false, false, CanEdit: false);
 
         // A record on somebody else's shelf. The state is read from THEIR mirror, because that mirror has
         // the album. The record is marked as borrowed, which removes every entry that would change it.
@@ -38,6 +38,7 @@ public sealed partial class MainPage
                 // Their files are on their computer. There is nothing here to open, and the borrowed menu
                 // leaves the entry out instead of greying it out.
                 HasLocalFiles: false,
+                CanEdit: EditOffer.For(borrowed: true, linked: []),
                 Borrowed: true,
                 CanRecommend: LeftPane.FeedRecommend.Available);
         }
@@ -55,6 +56,7 @@ public sealed partial class MainPage
             // the Delete offer. A record whose every track was offloaded still has its old folder path.
             // Opening that path would show an empty window, so the tracks' offload state is checked instead.
             HasLocalFiles: tracks.Any(t => !t.IsOffloaded),
+            CanEdit: EditOffer.For(borrowed: false, tracks.Select(t => t.IsLinked)),
             // Which of the three Delete entries are live. This is read from the record's own rows: where its
             // copies are, and whether this machine is set to put a deleted cloud copy straight back.
             Delete: DeleteOffer.For(
