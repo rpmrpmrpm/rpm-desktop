@@ -273,10 +273,13 @@ public class MigrationRecordTests : IDisposable
     public void Unfinished_migrations_are_listed_until_finished()
     {
         var record = _db.OpenMigration(Library(), MigrationDestination.CloudOnly);
-        record.AddFound(["a"]);
+        record.AddFound(["a", "b", "c"]);
+        record.Note("a", MigrationTrackState.Imported, trackId: 1);
 
         var open = Assert.Single(_db.UnfinishedMigrations());
         Assert.Equal((SourceKind.MusicBee, "lib-1", "MusicBee", MigrationDestination.CloudOnly), (open.Kind, open.LibraryId, open.Name, open.Destination));
+        // How far it got, for the card that offers to continue it.
+        Assert.Equal(new MigrationCounts(3, 1, 0, 0, 2), open.Counts);
 
         record.Finish(Now);
         Assert.Empty(_db.UnfinishedMigrations());

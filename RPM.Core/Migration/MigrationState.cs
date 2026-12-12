@@ -45,8 +45,9 @@ public sealed record MigrationTrackRow(
 /// again).</summary>
 public sealed record MigrationCounts(int Found, int Imported, int AlreadyInRpm, int NotImported, int Waiting);
 
-/// <summary>An import that has not finished, so the app can offer to continue it.</summary>
-public sealed record MigrationSummary(SourceKind Kind, string LibraryId, string Name, MigrationDestination Destination);
+/// <summary>An import that has not finished, so the app can offer to continue it. <paramref name="Counts"/>
+/// says how far it got.</summary>
+public sealed record MigrationSummary(SourceKind Kind, string LibraryId, string Name, MigrationDestination Destination, MigrationCounts Counts);
 
 /// <summary>The <c>Migration_*</c> string keys for why a track was not imported.</summary>
 public static class MigrationReason

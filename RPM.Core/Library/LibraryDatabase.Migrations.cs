@@ -192,15 +192,32 @@ public sealed partial class LibraryDatabase
         using (ReadLock.Take())
         {
             using var cmd = Reader.CreateCommand();
+            // The counts are those of MigrationRecord.Counts; change both.
             cmd.CommandText =
-                "SELECT kind, library_id, name, destination FROM migration WHERE finished_utc_ticks = 0 ORDER BY started_utc_ticks DESC, id DESC";
+                """
+                SELECT m.kind, m.library_id, m.name, m.destination,
+                       COUNT(t.source_id),
+                       COALESCE(SUM(t.state = 2), 0),
+                       COALESCE(SUM(t.state = 3), 0),
+                       COALESCE(SUM(t.state = 4 AND t.attempts >= $max), 0)
+                FROM migration m LEFT JOIN migration_track t ON t.migration_id = m.id
+                WHERE m.finished_utc_ticks = 0
+                GROUP BY m.id
+                ORDER BY m.started_utc_ticks DESC, m.id DESC
+                """;
+            cmd.Parameters.AddWithValue("$max", CloudRetrySchedule.MaxAttempts);
             using var reader = cmd.ExecuteReader();
             var open = new List<MigrationSummary>();
             while (reader.Read())
             {
                 if (!Enum.TryParse<SourceKind>(reader.GetString(0), ignoreCase: true, out var kind))
                     continue;
-                open.Add(new MigrationSummary(kind, reader.GetString(1), reader.GetString(2), (MigrationDestination)reader.GetInt64(3)));
+                var found = reader.GetInt32(4);
+                var imported = reader.GetInt32(5);
+                var already = reader.GetInt32(6);
+                var notImported = reader.GetInt32(7);
+                open.Add(new MigrationSummary(kind, reader.GetString(1), reader.GetString(2), (MigrationDestination)reader.GetInt64(3),
+                    new MigrationCounts(found, imported, already, notImported, found - imported - already - notImported)));
             }
             return open;
         }
@@ -483,6 +500,8 @@ public sealed partial class LibraryDatabase
             }
         }
 
+        /// <summary>How far the import is. <see cref="UnfinishedMigrations"/> counts the same way; change
+        /// both.</summary>
         public MigrationCounts Counts()
         {
             using (_db.ReadLock.Take())
