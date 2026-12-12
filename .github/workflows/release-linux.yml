@@ -27,8 +27,16 @@ on:
   push:
     tags: ["rpm-v*"]
   # Started by hand only on a tag: "Use workflow from" must name rpm-v<X.Y.Z>. A run on a branch stops
-  # at Determine version.
+  # at Determine version, unless it is a dry run.
   workflow_dispatch:
+    inputs:
+      dry_run:
+        description: >-
+          Build, pack and test on any branch, and upload nothing. The build is version 0.0.0 and not a
+          release build (no official key, no AWS), because only a release tag may use the release
+          environment. The AppImage and the snap are kept on the run for three days.
+        type: boolean
+        default: false
 
 permissions:
   id-token: write
@@ -43,7 +51,8 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-22.04
-    environment: release
+    # No environment on a dry run: the release environment only lets rpm-v* tags in.
+    environment: ${{ inputs.dry_run && '' || 'release' }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v7
@@ -72,6 +81,10 @@ jobs:
       - name: Determine version
         id: version
         run: |
+          if [ "${{ inputs.dry_run }}" = true ]; then
+            echo "value=0.0.0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           version="$(python3 -I rpm-desktop/scripts/release_version.py ref "${GITHUB_REF}")"
           echo "value=${version}" >> "$GITHUB_OUTPUT"
 
@@ -90,11 +103,13 @@ jobs:
           sudo apt-get install -y -q clang zlib1g-dev imagemagick xvfb
 
       - uses: aws-actions/configure-aws-credentials@v6
+        if: ${{ !inputs.dry_run }}
         with:
           role-to-assume: ${{ secrets.AWS_RELEASE_ROLE }}
           aws-region: eu-west-1
 
       - name: Read the API key
+        if: ${{ !inputs.dry_run }}
         run: |
           set -o pipefail
           key="$(aws secretsmanager get-secret-value --secret-id RPM/AppKey --query SecretString --output text \
@@ -112,10 +127,11 @@ jobs:
           DOTNET_CLI_TELEMETRY_OPTOUT: "1"
           DOTNET_NOLOGO: "1"
         run: |
-          # The same publish as scripts/publish-linux.sh. RpmUpdates marks an official release.
+          # The same publish as scripts/publish-linux.sh. RpmUpdates marks an official release, which
+          # needs the official key. A dry run has no key, so it is an ordinary build.
           dotnet publish RPM.Desktop/RPM.Desktop.csproj \
             -c Release -f net10.0-desktop -r linux-x64 --self-contained \
-            -p:RpmUpdates=true \
+            -p:RpmUpdates=${{ !inputs.dry_run }} \
             -p:Version=${{ steps.version.outputs.value }} \
             -p:ApplicationDisplayVersion=${{ steps.version.outputs.value }} \
             -o "${RUNNER_TEMP}/publish"
@@ -177,8 +193,20 @@ jobs:
             "${{ steps.version.outputs.value }}" "${RUNNER_TEMP}/snap"
           rm -rf "${RUNNER_TEMP}/snap/work"
 
+      # A dry run keeps both packages on the run, to try them out. Nothing below runs.
+      - uses: actions/upload-artifact@v7
+        if: ${{ inputs.dry_run }}
+        with:
+          name: rpm-linux-dry-run
+          path: |
+            ${{ runner.temp }}/appimage/*.AppImage
+            ${{ runner.temp }}/snap/*.snap
+          retention-days: 3
+          compression-level: 0
+
       # Signed in again: the build above can outlast the first sign-in's hour.
       - uses: aws-actions/configure-aws-credentials@v6
+        if: ${{ !inputs.dry_run }}
         with:
           role-to-assume: ${{ secrets.AWS_RELEASE_ROLE }}
           aws-region: eu-west-1
@@ -186,6 +214,7 @@ jobs:
       # The symbols first, to the private deploy bucket, under the same prefix as the Windows and Mac
       # symbols. A release whose symbols could not be stored stops here, before anything is put out.
       - name: Store the symbols
+        if: ${{ !inputs.dry_run }}
         run: |
           version="${{ steps.version.outputs.value }}"
           dbg="${RUNNER_TEMP}/appimage/symbols/rpm-${version}-linux-x64.dbg"
@@ -200,6 +229,7 @@ jobs:
       # A copy under its version first, so an earlier release can be put back. Then the name that never
       # changes, which is what every link reads, and the edge is told to drop its old copy.
       - name: Upload the AppImage
+        if: ${{ !inputs.dry_run }}
         run: |
           version="${{ steps.version.outputs.value }}"
           appimage="${RUNNER_TEMP}/appimage/rpm-${version}-x86_64.AppImage"
@@ -213,6 +243,7 @@ jobs:
       # The store checks the snap before it is released. snapcraft waits for that and then releases
       # it to stable.
       - name: Upload the snap
+        if: ${{ !inputs.dry_run }}
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
         run: |
