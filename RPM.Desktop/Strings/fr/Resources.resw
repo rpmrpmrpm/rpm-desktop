@@ -5947,6 +5947,22 @@
     <value>rpm recherche les autres ordinateurs de votre réseau pour partager des bibliothèques, ainsi que les enceintes Google Cast pour la lecture.</value>
     <comment>macOS, under the system's question about the local network. Written into the Mac bundle by scripts/infoplist_strings.py (Info.plist and InfoPlist.strings), not read by the app.</comment>
   </data>
+  <data name="Linux_GenericName" xml:space="preserve">
+    <value>Lecteur de musique</value>
+    <comment>Linux, the kind of app, shown under or beside the name "rpm" in the app menu (GenericName in the .desktop file). Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
+  <data name="Linux_Summary" xml:space="preserve">
+    <value>Un lecteur pour votre propre musique</value>
+    <comment>Linux, one line about the app: the tooltip in the app menu (Comment in the .desktop file) and the summary in the Snap Store, Flathub and software centres (AppStream). At most 35 characters is best, no full stop. Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
+  <data name="Linux_Description" xml:space="preserve">
+    <value>rpm lit la musique qui vous appartient : les fichiers de cet ordinateur, d'un autre de vos ordinateurs ou d'un NAS, et votre bibliothèque rpm dans le cloud. Il présente votre collection comme des disques sur un mur d'albums, trouve les informations, les pochettes et les paroles de vos albums, et garde votre bibliothèque à jour avec les apps rpm de votre téléphone et de votre téléviseur.</value>
+    <comment>Linux, the paragraph that describes the app in the Snap Store, Flathub and software centres (AppStream description). Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
+  <data name="Linux_Keywords" xml:space="preserve">
+    <value>musique;lecteur;audio;album;collection;bibliothèque;</value>
+    <comment>Linux, search words for the app menu (Keywords in the .desktop file): words separated by ';', with a ';' at the end. Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
   <data name="Wikipedia_Licence" xml:space="preserve">
     <value>CC BY-SA 4.0</value>
     <comment>Small link under a Wikipedia text (track info pane, album, artist and genre pages, the phone's album and artist sheets): the licence the text is shared under. Opens the licence. A licence name, the same in every language.</comment>

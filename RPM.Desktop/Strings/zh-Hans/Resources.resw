@@ -5947,6 +5947,22 @@
     <value>rpm 会在你的网络中查找其他电脑以便共享音乐库，并查找可用于播放的 Google Cast 音箱。</value>
     <comment>macOS, under the system's question about the local network. Written into the Mac bundle by scripts/infoplist_strings.py (Info.plist and InfoPlist.strings), not read by the app.</comment>
   </data>
+  <data name="Linux_GenericName" xml:space="preserve">
+    <value>音乐播放器</value>
+    <comment>Linux, the kind of app, shown under or beside the name "rpm" in the app menu (GenericName in the .desktop file). Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
+  <data name="Linux_Summary" xml:space="preserve">
+    <value>为你自己的音乐打造的音乐播放器</value>
+    <comment>Linux, one line about the app: the tooltip in the app menu (Comment in the .desktop file) and the summary in the Snap Store, Flathub and software centres (AppStream). At most 35 characters is best, no full stop. Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
+  <data name="Linux_Description" xml:space="preserve">
+    <value>rpm 播放属于你的音乐：这台电脑上的文件、你其他电脑或 NAS 上的文件，以及你的 rpm 云音乐库。它把你的收藏以唱片的形式展示在专辑墙上，为你的专辑查找信息、封面和歌词，并让你的音乐库与手机和电视上的 rpm 应用保持同步。</value>
+    <comment>Linux, the paragraph that describes the app in the Snap Store, Flathub and software centres (AppStream description). Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
+  <data name="Linux_Keywords" xml:space="preserve">
+    <value>音乐;播放器;音频;专辑;收藏;音乐库;</value>
+    <comment>Linux, search words for the app menu (Keywords in the .desktop file): words separated by ';', with a ';' at the end. Written by scripts/gen_linux_desktop.py, not read by the app.</comment>
+  </data>
   <data name="Wikipedia_Licence" xml:space="preserve">
     <value>CC BY-SA 4.0</value>
     <comment>Small link under a Wikipedia text (track info pane, album, artist and genre pages, the phone's album and artist sheets): the licence the text is shared under. Opens the licence. A licence name, the same in every language.</comment>
