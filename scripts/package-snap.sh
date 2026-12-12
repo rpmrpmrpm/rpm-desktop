@@ -46,6 +46,10 @@ stage_linux_files "${PUBLISH}" "${VERSION}" "${WORK}" "${OUT}"
 echo "[2/3] packing the snap (snapcraft, in an LXD container)..."
 SNAP_FILE="${OUT}/rpm-music-player_${VERSION}_amd64.snap"
 rm -f "${SNAP_FILE}"
+# snapcraft keeps its copy of the files from the last pack in its container, and copies again only
+# the files whose modification time changed. A file with a new mode or the same time would keep its
+# old copy, so the container is removed first and every pack starts clean.
+(cd "${WORK}" && snapcraft clean --use-lxd)
 # snapcraft writes the snap only inside the folder it packs, so it goes there first.
 (cd "${WORK}" && snapcraft pack --use-lxd --output "$(basename "${SNAP_FILE}")")
 mv "${WORK}/$(basename "${SNAP_FILE}")" "${SNAP_FILE}"
