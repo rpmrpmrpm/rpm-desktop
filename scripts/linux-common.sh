@@ -51,6 +51,14 @@ stage_linux_files() {
     fi
     find "${work}/app" -name '*.pdb' -delete
 
+    # The files keep the modes they have in their NuGet packages, such as 744 or 764, and a build
+    # in the container can give them others again. The package is installed for other users, so
+    # every file gets the usual modes: 755 for folders and programs, 644 for the rest.
+    find "${work}/app" -type d -exec chmod 755 {} +
+    find "${work}/app" -type f -exec chmod 644 {} +
+    find "${work}/app" -type f \( -name rpm -o -name ffmpeg -o -name fpcalc -o -name '*.so' \) \
+        -exec chmod 755 {} +
+
     cp "${LINUX_DIR}/${APP_ID}.desktop" "${work}/linux/"
     echo "${version}" > "${work}/linux/version"
 
