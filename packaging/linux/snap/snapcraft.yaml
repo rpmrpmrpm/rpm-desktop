@@ -1,0 +1,75 @@
+# The rpm snap (rpm-music-player in the Snap Store).
+#
+# This file does not build the app. scripts/package-snap.sh takes a finished linux-x64 publish,
+# copies it and the files beside this one into a folder of their own, and runs snapcraft there.
+# So the folders named below (app/, linux/) are the ones that script makes.
+#
+# The base is core26, the Ubuntu 26.04 runtime. The app is a Native AOT binary, and it runs only on
+# the C library it was built against or a newer one. So the publish must come from Ubuntu 26.04 or
+# from an older system, never from a newer one.
+#
+# snapcraft packs it in an LXD container, as root. The GNOME extension needs root: the Makefile of
+# its launcher installs into /snap/command-chain, so --destructive-mode as a normal user fails.
+#
+# The name, summary and description come from the AppStream metainfo (adopt-info and parse-info),
+# which scripts/gen_linux_desktop.py in the rpm repo writes from strings.json.
+
+name: rpm-music-player
+base: core26
+adopt-info: desktop
+grade: stable
+confinement: strict
+license: MPL-2.0
+contact: https://github.com/rpmrpmrpm/rpm-desktop/issues
+issues: https://github.com/rpmrpmrpm/rpm-desktop/issues
+source-code: https://github.com/rpmrpmrpm/rpm-desktop
+website: https://rpmrpmrpm.com
+
+platforms:
+  amd64:
+
+apps:
+  rpm-music-player:
+    command: opt/rpm/rpm
+    # The GNOME extension gives the app the desktop libraries, the themes, the fonts and the
+    # graphics drivers of the host, through the gnome and gpu content snaps. Those also hold the
+    # libraries the app opens by name at run time, which ldd does not show: ICU (gnome-core26) and
+    # X11, OpenGL and Vulkan (mesa-2604).
+    extensions: [gnome]
+    common-id: com.rpmrpmrpm.rpm
+    desktop: usr/share/applications/com.rpmrpmrpm.rpm.desktop
+    plugs:
+      # The music library: under the home folder, or on a USB disk or another mounted drive.
+      - home
+      - removable-media
+      # The rpm cloud, the music services, and the other computers and Google Cast speakers on the
+      # local network. network-bind lets the app share its library and receive the sign-in reply.
+      - network
+      - network-bind
+      - audio-playback
+      # Recording vinyl and other sources through the audio input.
+      - audio-record
+      # Reading audio CDs.
+      - optical-drive
+
+parts:
+  app:
+    plugin: dump
+    source: app/
+    organize:
+      "*": opt/rpm/
+
+  desktop:
+    plugin: dump
+    source: linux/
+    organize:
+      com.rpmrpmrpm.rpm.desktop: usr/share/applications/com.rpmrpmrpm.rpm.desktop
+      com.rpmrpmrpm.rpm.metainfo.xml: usr/share/metainfo/com.rpmrpmrpm.rpm.metainfo.xml
+      com.rpmrpmrpm.rpm.png: usr/share/icons/hicolor/512x512/apps/com.rpmrpmrpm.rpm.png
+    parse-info: [usr/share/metainfo/com.rpmrpmrpm.rpm.metainfo.xml]
+    override-pull: |
+      craftctl default
+      craftctl set version="$(cat "$CRAFT_PART_SRC/version")"
+    # version is read above and is not part of the snap.
+    prime:
+      - -version
