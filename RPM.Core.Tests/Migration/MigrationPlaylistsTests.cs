@@ -201,7 +201,7 @@ public class MigrationPlaylistsTests : IDisposable
         record.Note("c", MigrationTrackState.AlreadyInRpm, reason: MigrationReason.LowerQualityInRpm, detail: "/m/c.flac");
         var skipped = library with { Skipped = [new SourceSkip("Radio", SkipReason.NotAFile)] };
 
-        var report = MigrationReports.Build(skipped, record, []);
+        var report = MigrationReports.Build(skipped, record, [], []);
 
         Assert.Equal("MusicBee", report.SourceName);
         Assert.Equal(new MigrationCounts(5, 2, 1, 2, 0), report.Counts);
@@ -209,5 +209,17 @@ public class MigrationPlaylistsTests : IDisposable
             report.NotImported.Select(n => (n.What, n.ReasonKey, n.Detail)));
         Assert.Equal(["/m/c.flac"], report.LowerQualityInRpm);
         Assert.Equal("Radio", Assert.Single(report.Skipped).What);
+    }
+
+    [Fact]
+    public void Report_counts_what_came_along_over_the_tracks_in_rpm_and_keeps_the_albums_that_arrived()
+    {
+        var (library, record) = Imported(SourceKind.MusicBee, [], "x");
+        LandedAlbum[] arrived = [new("Record", "Band", "Band/Record")];
+
+        var report = MigrationReports.Build(library, record, [], arrived);
+
+        Assert.Equal(3, report.CameAlong.Tracks);
+        Assert.Equal(arrived, report.Arrived);
     }
 }

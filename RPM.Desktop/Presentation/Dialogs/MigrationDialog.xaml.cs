@@ -705,7 +705,7 @@ public sealed partial class MigrationDialog : ContentDialog
             Bar.Value = p.BytesTotal > 0 ? (double)p.BytesDone / p.BytesTotal : p.Total > 0 ? (double)done / p.Total : 0;
             ProgressTracks.Text = Loc.Format("Migration_ProgressTracks", Count(done), Count(p.Total), Size(p.BytesDone), Size(p.BytesTotal));
             ProgressCounts.Text = Loc.Format("Migration_ProgressCounts", Count(p.Counts.Imported), Count(p.Counts.AlreadyInRpm), Count(p.Counts.NotImported));
-            ProgressAlbum.Text = p.CurrentAlbum is { Length: > 0 } album ? Loc.Format("Migration_ProgressAlbum", album) : "";
+            ProgressAlbum.Text = p.Album is { } album ? Loc.Format("Migration_ProgressAlbum", album.Title) : "";
             // An estimate only means something while the import runs.
             ProgressTimeLeft.Text = !_service.IsRunning ? "" : p.TimeLeft switch
             {

@@ -715,6 +715,122 @@ public class MigrationRunTests : IDisposable
         Assert.Empty(_db.Query());
     }
 
+    // ── what the progress shows ──
+
+    [Fact]
+    public async Task The_album_card_lists_the_album_in_track_order_with_each_track_where_it_is()
+    {
+        Existing("Three", "Record");
+        var library = Library(SourceKind.MusicBee,
+            Local("s3", "Record", "Three", 3, seed: 3) with { Year = 1998 },
+            Local("s1", "Record", "One", 1, seed: 1) with { Year = 1998 },
+            Local("s2", "Record", "Two", 2, write: false) with { Year = 1998 });
+        var reports = new List<MigrationProgress>();
+
+        await Run(library, MigrationDestination.ThisComputer).RunAsync(new SyncProgress(reports.Add), CancellationToken.None);
+
+        var first = reports.First(p => p.Album is not null).Album!;
+        Assert.Equal(("Record", "Band", 1998), (first.Title, first.Artist, first.Year));
+        Assert.Equal([(1, "One", AlbumTrackState.Working), (2, "Two", AlbumTrackState.Waiting), (3, "Three", AlbumTrackState.Waiting)],
+            first.Tracks.Select(t => (t.Number, t.Title, t.State)));
+        // The track in the middle fails; the album goes on, and the card says which one is not in rpm.
+        var last = reports.Last(p => p.Stage == MigrationStage.Tracks).Album!;
+        Assert.Equal([AlbumTrackState.Done, AlbumTrackState.NotImported, AlbumTrackState.AlreadyInRpm], last.Tracks.Select(t => t.State));
+    }
+
+    [Fact]
+    public async Task A_track_without_an_album_has_a_card_of_its_own()
+    {
+        var library = Library(SourceKind.MusicBee, Local("s1", "", "One", 1, seed: 1), Local("s2", "", "Two", 2, seed: 2));
+        var reports = new List<MigrationProgress>();
+
+        await Run(library, MigrationDestination.ThisComputer).RunAsync(new SyncProgress(reports.Add), CancellationToken.None);
+
+        var cards = reports.Where(p => p.Album is not null).Select(p => p.Album!).ToList();
+        Assert.All(cards, card => Assert.Single(card.Tracks));
+        Assert.Equal(["One", "Two"], cards.Select(c => c.Title).Distinct());
+    }
+
+    [Fact]
+    public async Task A_cloud_only_track_that_waits_for_the_upload_is_done_on_the_card_and_has_landed()
+    {
+        var server = new FakeServer();
+        var library = Library(SourceKind.Jellyfin, Remote("j1", "Record", "One"));
+        server.Add(library.Tracks[0]);
+        var reports = new List<MigrationProgress>();
+        using var uploads = new FakeUploader(_db, _root, delay: TimeSpan.FromMilliseconds(200));
+
+        await Run(library, MigrationDestination.CloudOnly, server).RunAsync(new SyncProgress(reports.Add), CancellationToken.None);
+
+        // The first report after the download, while the file still waits for the cloud.
+        var waiting = reports.First(p => p.Album?.Tracks[0].State == AlbumTrackState.Done);
+        Assert.Equal(0, waiting.Counts.Imported);
+        Assert.Equal("Record", Assert.Single(waiting.Landed).Title);
+    }
+
+    [Fact]
+    public async Task Albums_that_land_are_listed_newest_first_with_their_folder()
+    {
+        var library = Library(SourceKind.MusicBee,
+            Local("a1", "First", "One", seed: 1), Local("b1", "Second", "Two", seed: 2),
+            Local("c1", "Gone", "Three", write: false), Local("d1", "", "Loose", seed: 4));
+        var reports = new List<MigrationProgress>();
+
+        await Run(library, MigrationDestination.ThisComputer).RunAsync(new SyncProgress(reports.Add), CancellationToken.None);
+
+        var landed = reports[^1].Landed;
+        // An album with nothing in rpm has not landed, and a track without an album is on no album.
+        Assert.Equal(["Second", "First"], landed.Select(a => a.Title));
+        Assert.Equal("Band", landed[0].Artist);
+        Assert.Equal(Row("Two").Folder, landed[0].Folder);
+    }
+
+    [Fact]
+    public async Task A_continued_run_starts_with_the_albums_already_in_rpm()
+    {
+        var library = Library(SourceKind.MusicBee,
+            Local("a1", "First", "One", seed: 1), Local("b1", "Second", "Two", seed: 2), Local("c1", "Third", "Three", seed: 3));
+        using var stop = new CancellationTokenSource();
+        var stopper = new SyncProgress(p => { if (p.Counts.Imported >= 1) stop.Cancel(); });
+        await Run(library, MigrationDestination.ThisComputer).RunAsync(stopper, stop.Token);
+        var reports = new List<MigrationProgress>();
+
+        await Run(library, MigrationDestination.ThisComputer).RunAsync(new SyncProgress(reports.Add), CancellationToken.None);
+
+        Assert.Equal(["First"], reports[0].Landed.Select(a => a.Title));
+        Assert.Equal(["Third", "Second", "First"], reports[^1].Landed.Select(a => a.Title));
+    }
+
+    [Fact]
+    public async Task An_album_whose_only_track_the_cloud_refuses_leaves_the_landed_albums()
+    {
+        var server = new FakeServer();
+        var library = Library(SourceKind.Jellyfin, Remote("j1", "Record", "One"), Remote("k1", "Other", "Two"));
+        foreach (var t in library.Tracks) server.Add(t);
+        using var uploads = new FakeUploader(_db, _root, delay: TimeSpan.FromMilliseconds(5), refuse: true);
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        var reports = new List<MigrationProgress>();
+
+        await Run(library, MigrationDestination.CloudOnly, server).RunAsync(new SyncProgress(reports.Add), limit.Token);
+
+        Assert.Contains(reports, p => p.Landed.Any(a => a.Title == "Record"));
+        Assert.Empty(reports[^1].Landed);
+    }
+
+    [Fact]
+    public async Task At_most_48_albums_are_listed()
+    {
+        var library = Library(SourceKind.MusicBee, [.. Enumerable.Range(0, 50).Select(i => Local($"s{i}", $"Album {i}", "One", seed: i))]);
+        var reports = new List<MigrationProgress>();
+
+        var run = Run(library, MigrationDestination.ThisComputer);
+        await run.RunAsync(new SyncProgress(reports.Add), CancellationToken.None);
+
+        Assert.Equal(48, reports[^1].Landed.Count);
+        Assert.Equal("Album 49", reports[^1].Landed[0].Title);
+        Assert.Equal(reports[^1].Landed, run.Landed);
+    }
+
     // ── fakes ──
 
     private sealed class SyncProgress(Action<MigrationProgress> report) : IProgress<MigrationProgress>

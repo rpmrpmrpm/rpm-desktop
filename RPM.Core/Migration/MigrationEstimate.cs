@@ -73,8 +73,7 @@ public static class AlbumBatch
         var byKey = new Dictionary<string, List<SourceTrack>>(StringComparer.Ordinal);
         foreach (var track in tracks)
         {
-            var artist = string.IsNullOrWhiteSpace(track.AlbumArtist) ? track.Artist : track.AlbumArtist;
-            var key = $"{artist.Trim().ToLowerInvariant()}\u0001{track.Album.Trim().ToLowerInvariant()}";
+            var key = Key(track);
             if (!byKey.TryGetValue(key, out var album))
             {
                 byKey[key] = album = [];
@@ -83,5 +82,14 @@ public static class AlbumBatch
             album.Add(track);
         }
         return order;
+    }
+
+    /// <summary>The album a track is on: the album artist (the artist when there is none) and the album,
+    /// trimmed and in lower case. Tracks with no album are batched by their artist.</summary>
+    public static string Key(SourceTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        var artist = string.IsNullOrWhiteSpace(track.AlbumArtist) ? track.Artist : track.AlbumArtist;
+        return $"{artist.Trim().ToLowerInvariant()}\u0001{track.Album.Trim().ToLowerInvariant()}";
     }
 }

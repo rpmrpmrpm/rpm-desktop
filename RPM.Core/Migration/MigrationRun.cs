@@ -81,10 +81,39 @@ public enum MigrationStage
     Waiting,
 }
 
-/// <summary>What the progress view shows. <paramref name="TimeLeft"/> is null until a few albums are
-/// done.</summary>
+/// <summary>What the progress view shows. <paramref name="Album"/> is the album being imported, null
+/// before the first one and while the playlists are added. <paramref name="Landed"/> is the albums with a
+/// track in rpm from this import, newest first, at most <see cref="MigrationRun.LandedShown"/>.
+/// <paramref name="TimeLeft"/> is null until a few albums are done.</summary>
 public sealed record MigrationProgress(
-    MigrationStage Stage, MigrationCounts Counts, int Total, long BytesDone, long BytesTotal, string? CurrentAlbum, TimeSpan? TimeLeft);
+    MigrationStage Stage, MigrationCounts Counts, int Total, long BytesDone, long BytesTotal,
+    AlbumNow? Album, IReadOnlyList<LandedAlbum> Landed, TimeSpan? TimeLeft);
+
+/// <summary>Where one track of the album being imported is.</summary>
+public enum AlbumTrackState
+{
+    Waiting,
+    Working,
+
+    /// <summary>In rpm now (for a cloud-only import: in the library and waiting for the upload).</summary>
+    Done,
+    AlreadyInRpm,
+
+    /// <summary>Not imported this time. A track that can be tried again is tried later in the run.</summary>
+    NotImported,
+}
+
+/// <summary>One track on the album card. <paramref name="Number"/> is 0 when the source gives none.</summary>
+public sealed record AlbumTrackNow(int Number, string Title, AlbumTrackState State);
+
+/// <summary>The album being imported, with its tracks in track order. A track with no album has a card of
+/// its own, with the track's title as <paramref name="Title"/>. <paramref name="Year"/> is 0 when no
+/// track has one.</summary>
+public sealed record AlbumNow(string Title, string Artist, int Year, IReadOnlyList<AlbumTrackNow> Tracks);
+
+/// <summary>An album with a track in rpm from this import. <paramref name="Folder"/> is the library folder
+/// of one of its tracks, relative to the library root, which the cover is read from.</summary>
+public sealed record LandedAlbum(string Title, string Artist, string Folder);
 
 /// <summary>
 /// Imports the tracks of another app's library, one album at a time.
@@ -160,7 +189,21 @@ public sealed class MigrationRun(
     private long _lastNotice;
     private bool _changedSinceNotice;
     private readonly List<(DateTime At, long Bytes)> _albumTimes = [];
-    private string? _currentAlbum;
+    private AlbumCard? _card;
+
+    /// <summary>The most albums <see cref="Landed"/> lists.</summary>
+    public const int LandedShown = 48;
+
+    /// <summary>The albums with a track in rpm from this import, newest first, at most
+    /// <see cref="LandedShown"/>. It starts with the albums an earlier run of the same import brought in,
+    /// so a run that continues does not look as if nothing arrived. The list is replaced, never changed,
+    /// so a view may keep it.</summary>
+    public IReadOnlyList<LandedAlbum> Landed { get; private set; } = [];
+
+    // The album key of every album that has landed, and the newest of them with their keys, oldest first.
+    private readonly HashSet<string> _landedKeys = new(StringComparer.Ordinal);
+    private readonly List<(string Key, LandedAlbum Album)> _landed = [];
+    private Dictionary<string, IReadOnlyList<SourceTrack>> _albumsByKey = [];
 
     public async Task<RunEnd> RunAsync(IProgress<MigrationProgress> progress, CancellationToken ct)
     {
@@ -203,6 +246,7 @@ public sealed class MigrationRun(
         RefreshPlays();
         _index = LibraryIndex.Build(db);
         var albums = AlbumBatch.Group(library.Tracks);
+        LandFromRecord(albums);
 
         try
         {
@@ -263,8 +307,7 @@ public sealed class MigrationRun(
                         }
                     }
 
-                    _currentAlbum = string.IsNullOrWhiteSpace(work[0].Album) ? work[0].Title : work[0].Album;
-                    var stopped = await AlbumAsync(work, progress, ct);
+                    var stopped = await AlbumAsync(album, work, progress, ct);
                     LibraryTouched();
                     if (stopped is { } end)
                         return Stop(end, progress);
@@ -326,6 +369,7 @@ public sealed class MigrationRun(
     /// An import to this computer leaves them here, as any playlist made in rpm.</summary>
     private void AddPlaylists(IProgress<MigrationProgress> progress)
     {
+        _card = null;
         Report(progress, MigrationStage.Playlists);
         Playlists = MigrationPlaylists.Apply(db, library, record, SourceLabel);
         _changedSinceNotice = true;   // the playlist panel hears of them with the run's last notice
@@ -340,20 +384,32 @@ public sealed class MigrationRun(
 
     // ── one album ──
 
-    private async Task<RunEnd?> AlbumAsync(IReadOnlyList<SourceTrack> work, IProgress<MigrationProgress> progress, CancellationToken ct)
+    /// <summary>Imports the tracks in <paramref name="work"/>, which are the tracks of
+    /// <paramref name="album"/> that are due, in the order of the album card.</summary>
+    private async Task<RunEnd?> AlbumAsync(
+        IReadOnlyList<SourceTrack> album, IReadOnlyList<SourceTrack> work, IProgress<MigrationProgress> progress, CancellationToken ct)
     {
         var plays = new List<LibraryDatabase.TrackPlayRow>();
         var added = new List<(string RpmId, long AddedAtUnix)>();
+        // Tracks with no album are batched by artist; each of them has a card of its own.
+        var named = !Blank(album[0].Album);
+        var card = named ? new AlbumCard(album, record) : null;
+        var due = work.Select(t => t.SourceId).ToHashSet(StringComparer.Ordinal);
         try
         {
-            foreach (var track in work)
+            foreach (var track in AlbumCard.InTrackOrder(album).Where(t => due.Contains(t.SourceId)))
             {
+                _card = card ?? new AlbumCard([track], record);
                 // A server that gives no answer is waited for, and the same track tried again. It costs
                 // the track no attempt: the network being down says nothing about the file.
                 for (var waits = 0; ; waits++)
                 {
                     ct.ThrowIfCancellationRequested();
+                    _card.Working = track.SourceId;
+                    Report(progress, MigrationStage.Tracks);
                     var step = await TrackAsync(track, plays, added, ct);
+                    if (!step.Again)
+                        _card.Working = null;
                     Settle(track.SourceId);
                     Report(progress, MigrationStage.Tracks);
                     if (step.End is not null)
@@ -827,7 +883,135 @@ public sealed class MigrationRun(
     }
 
     private void Report(IProgress<MigrationProgress> progress, MigrationStage stage) =>
-        progress.Report(new MigrationProgress(stage, _counts, _counts.Found, _doneBytes, _totalBytes, _currentAlbum, TimeLeft(_totalBytes - _doneBytes)));
+        progress.Report(new MigrationProgress(
+            stage, _counts, _counts.Found, _doneBytes, _totalBytes, _card?.Now(), Landed, TimeLeft(_totalBytes - _doneBytes)));
+
+    // ── the albums that landed ──
+
+    /// <summary>A row in one of these states has a library row: the track is in rpm.</summary>
+    private static bool InRpm(MigrationTrackState state) =>
+        state is MigrationTrackState.Downloaded or MigrationTrackState.Imported or MigrationTrackState.AlreadyInRpm;
+
+    /// <summary>The album's key, or null for a track with no album, which is on no album.</summary>
+    private static string? AlbumKey(SourceTrack track) => Blank(track.Album) ? null : AlbumBatch.Key(track);
+
+    private static string ArtistOf(SourceTrack track) => (Blank(track.AlbumArtist) ? track.Artist : track.AlbumArtist).Trim();
+
+    /// <summary>The albums an earlier run of this import brought in, in the order of the library. Only the
+    /// newest, which are shown, are looked up in the library.</summary>
+    private void LandFromRecord(IReadOnlyList<IReadOnlyList<SourceTrack>> albums)
+    {
+        _albumsByKey = albums
+            .Where(a => AlbumKey(a[0]) is not null)
+            .ToDictionary(a => AlbumKey(a[0])!, a => a, StringComparer.Ordinal);
+
+        var inRpm = new Dictionary<string, long>(record.TrackIds(), StringComparer.Ordinal);
+        foreach (var row in record.Rows(MigrationTrackState.Downloaded))
+            if (row.TrackId is { } id)
+                inRpm[row.SourceId] = id;
+
+        var found = new List<(string Key, SourceTrack Track, long TrackId)>();
+        foreach (var album in albums)
+        {
+            if (AlbumKey(album[0]) is not { } key || album.FirstOrDefault(t => inRpm.ContainsKey(t.SourceId)) is not { } track)
+                continue;
+            _landedKeys.Add(key);
+            found.Add((key, track, inRpm[track.SourceId]));
+        }
+        foreach (var (key, track, trackId) in found.TakeLast(LandedShown))
+            if (db.FindById(trackId) is { } row)
+                _landed.Add((key, new LandedAlbum(track.Album.Trim(), ArtistOf(track), row.Folder)));
+        PublishLanded();
+    }
+
+    /// <summary>The track's album has landed, unless it had already.</summary>
+    private void Land(SourceTrack track, long trackId)
+    {
+        if (AlbumKey(track) is not { } key || _landedKeys.Contains(key) || db.FindById(trackId) is not { } row)
+            return;
+        _landedKeys.Add(key);
+        _landed.Add((key, new LandedAlbum(track.Album.Trim(), ArtistOf(track), row.Folder)));
+        if (_landed.Count > LandedShown)
+            _landed.RemoveAt(0);
+        PublishLanded();
+    }
+
+    /// <summary>A track of a landed album is not in rpm after all (its upload was refused, or it was removed):
+    /// the album leaves the list when none of its tracks is in rpm.</summary>
+    private void Unland(SourceTrack track)
+    {
+        if (AlbumKey(track) is not { } key || !_landedKeys.Contains(key)
+            || _albumsByKey.TryGetValue(key, out var album) && album.Any(t => record.Track(t.SourceId) is { } row && InRpm(row.State)))
+            return;
+        _landedKeys.Remove(key);
+        _landed.RemoveAll(l => l.Key == key);
+        PublishLanded();
+    }
+
+    /// <summary>A new list each time, so a view that keeps the last one never sees it change.</summary>
+    private void PublishLanded() => Landed = [.. Enumerable.Reverse(_landed).Select(l => l.Album)];
+
+    /// <summary>The album being imported, and where each of its tracks is. The states are read from the
+    /// record when the album starts, then one track at a time as the run changes it, so a report does not
+    /// read the whole album again. The card made for a report is kept until something on it changes.</summary>
+    private sealed class AlbumCard
+    {
+        private readonly Dictionary<string, AlbumTrackState> _states = new(StringComparer.Ordinal);
+        private readonly IReadOnlyList<SourceTrack> _tracks;
+        private string? _working;
+        private AlbumNow? _now;
+
+        public AlbumCard(IReadOnlyList<SourceTrack> album, LibraryDatabase.MigrationRecord record)
+        {
+            _tracks = InTrackOrder(album);
+            foreach (var track in _tracks)
+                _states[track.SourceId] = record.Track(track.SourceId) is { } row ? StateOf(row.State) : AlbumTrackState.Waiting;
+        }
+
+        /// <summary>By disc, then by track number. Tracks with the same numbers keep the source's order.</summary>
+        public static IReadOnlyList<SourceTrack> InTrackOrder(IReadOnlyList<SourceTrack> album) =>
+            [.. album.OrderBy(t => t.DiscNumber).ThenBy(t => t.TrackNumber)];
+
+        /// <summary>The track the run is working on, or null between tracks.</summary>
+        public string? Working
+        {
+            set
+            {
+                _working = value;
+                _now = null;
+            }
+        }
+
+        public void Note(MigrationTrackRow row)
+        {
+            if (!_states.ContainsKey(row.SourceId))
+                return;
+            _states[row.SourceId] = StateOf(row.State);
+            _now = null;
+        }
+
+        public AlbumNow Now()
+        {
+            if (_now is not null)
+                return _now;
+            var first = _tracks[0];
+            _now = new AlbumNow(
+                Blank(first.Album) ? first.Title.Trim() : first.Album.Trim(),
+                ArtistOf(first),
+                _tracks.Select(t => t.Year).FirstOrDefault(y => y > 0),
+                [.. _tracks.Select(t => new AlbumTrackNow(
+                    t.TrackNumber, t.Title, t.SourceId == _working ? AlbumTrackState.Working : _states[t.SourceId]))]);
+            return _now;
+        }
+
+        private static AlbumTrackState StateOf(MigrationTrackState state) => state switch
+        {
+            MigrationTrackState.Found => AlbumTrackState.Waiting,
+            MigrationTrackState.Downloaded or MigrationTrackState.Imported => AlbumTrackState.Done,
+            MigrationTrackState.AlreadyInRpm => AlbumTrackState.AlreadyInRpm,
+            _ => AlbumTrackState.NotImported,
+        };
+    }
 
     private static bool IsThrough(MigrationTrackRow row) =>
         row.State is MigrationTrackState.Imported or MigrationTrackState.AlreadyInRpm
@@ -844,10 +1028,22 @@ public sealed class MigrationRun(
                     _doneBytes += track.SizeBytes;
     }
 
-    /// <summary>Adds a track to the bytes done once its row says it is through.</summary>
+    /// <summary>Brings the album card, the landed albums, the counts and the bytes done up to date with one
+    /// track's row in the record. Called after every change the run makes to a track's row.</summary>
     private void Settle(string sourceId)
     {
-        if (_through.Contains(sourceId) || record.Track(sourceId) is not { } row || !IsThrough(row))
+        if (record.Track(sourceId) is not { } row)
+            return;
+        _card?.Note(row);
+        if (_bySource.TryGetValue(sourceId, out var source))
+        {
+            if (row is { TrackId: { } trackId } && InRpm(row.State))
+                Land(source, trackId);
+            else if (row.State == MigrationTrackState.NotImported)
+                Unland(source);
+        }
+
+        if (_through.Contains(sourceId) || !IsThrough(row))
             return;
         _through.Add(sourceId);
         if (_bySource.TryGetValue(sourceId, out var track))

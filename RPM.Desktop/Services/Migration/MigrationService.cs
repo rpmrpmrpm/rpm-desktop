@@ -401,7 +401,7 @@ public sealed partial class MigrationService : IDisposable
 
             try
             {
-                LastReport = MigrationReports.Build(library, record, run.Playlists);
+                LastReport = MigrationReports.Build(library, record, run.Playlists, run.Landed);
                 if (end == RunEnd.Finished)
                     _secrets.Value.Delete(SecretName(library.Kind, record.LibraryKey));
                 // The live iBroadcast session stays while the report lists tracks that "Try again" can import.
