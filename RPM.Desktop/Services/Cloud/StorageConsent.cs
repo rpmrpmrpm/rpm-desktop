@@ -22,7 +22,7 @@ public interface IStorageConsent : IDisposable
 
 /// <summary>The consent sheet for this computer: the system sheet on macOS, the browser and a loopback port
 /// on Windows and Linux, as for social sign-in.</summary>
-public static class StorageConsent
+public static partial class StorageConsent
 {
     /// <summary>How long the browser has to come back on Windows and Linux, as for social sign-in.</summary>
     public static readonly TimeSpan BrowserLimit = TimeSpan.FromMinutes(3);
@@ -32,7 +32,7 @@ public static class StorageConsent
 
     /// <summary>ASWebAuthenticationSession. It closes itself when the accounts service sends the browser to
     /// <c>rpm://storage?…</c>. It must be started on the UI thread.</summary>
-    private sealed class MacSheet : IStorageConsent
+    private sealed partial class MacSheet : IStorageConsent
     {
         public string NativeScheme => MacWebAuth.CallbackScheme;
         public int? Port => null;
@@ -47,7 +47,7 @@ public static class StorageConsent
 
     /// <summary>The person's browser, coming back to a port on <c>127.0.0.1</c>. A browser tab cannot be
     /// seen closing, so a link that is not finished ends after <see cref="BrowserLimit"/>.</summary>
-    private sealed class Loopback : IStorageConsent
+    private sealed partial class Loopback : IStorageConsent
     {
         private readonly LoopbackCallback _listener = LoopbackCallback.Open();
 
