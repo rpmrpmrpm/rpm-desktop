@@ -13066,10 +13066,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Importer depuis une autre app</value>
     <comment>Title of the window that imports a library from another music app.</comment>
   </data>
-  <data name="Migration_ChooseKicker" xml:space="preserve">
-    <value>Où se trouve votre musique ?</value>
-    <comment>Import from another app: heading above the list of apps.</comment>
-  </data>
   <data name="Migration_SourceMusicBee" xml:space="preserve">
     <value>MusicBee</value>
     <comment>Import from another app: the MusicBee choice. A product name.</comment>
@@ -13093,10 +13089,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Migration_SourceIBroadcast" xml:space="preserve">
     <value>iBroadcast</value>
     <comment>Import from another app: the iBroadcast choice. A product name.</comment>
-  </data>
-  <data name="Migration_HintOnline" xml:space="preserve">
-    <value>Se connecte à votre compte</value>
-    <comment>Import from another app: the line under an online service's choice (iBroadcast).</comment>
   </data>
   <data name="Migration_IBroadcastSignIn" xml:space="preserve">
     <value>Se connecter à iBroadcast</value>
@@ -13137,14 +13129,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Migration_SourcePlaylistFiles" xml:space="preserve">
     <value>Fichiers de playlist</value>
     <comment>Import from another app: the choice for .m3u/.pls playlist files. Also the name shown for this source in the report.</comment>
-  </data>
-  <data name="Migration_HintFile" xml:space="preserve">
-    <value>Utilise le fichier de bibliothèque qu'elle enregistre</value>
-    <comment>Import from another app: line under MusicBee and iTunes.</comment>
-  </data>
-  <data name="Migration_HintServer" xml:space="preserve">
-    <value>Se connecte à votre serveur</value>
-    <comment>Import from another app: line under Jellyfin, Plex and Navidrome.</comment>
   </data>
   <data name="Migration_HintPlaylistFiles" xml:space="preserve">
     <value>.m3u, .m3u8 et .pls de tout lecteur</value>
@@ -13266,18 +13250,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Le navigateur ne peut pas ouvrir les chemins du fichier de bibliothèque. Choisissez le dossier qui contient la musique, et rpm y trouve chaque titre.</value>
     <comment>Import from another app, web app only: why the music folder is needed.</comment>
   </data>
-  <data name="Migration_Reading" xml:space="preserve">
-    <value>Lecture de la bibliothèque ({0} titres trouvés)</value>
-    <comment>Import from another app: shown while the source library is read. {0} is a number.</comment>
-  </data>
-  <data name="Migration_SummaryKicker" xml:space="preserve">
-    <value>Ce qui a été trouvé</value>
-    <comment>Import from another app: heading of the summary.</comment>
-  </data>
-  <data name="Migration_SummaryTracks" xml:space="preserve">
-    <value>{0} titres ({1})</value>
-    <comment>Import from another app: summary line. {0} is a number, {1} a size such as 212 GB.</comment>
-  </data>
   <data name="Migration_SummaryPlaylists" xml:space="preserve">
     <value>{0} playlists</value>
     <comment>Import from another app: summary line. {0} is a number.</comment>
@@ -13390,18 +13362,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>En attente de la connexion</value>
     <comment>Import from another app: progress stage while the media server or the cloud gives no answer. The import tries again by itself.</comment>
   </data>
-  <data name="Migration_ProgressTracks" xml:space="preserve">
-    <value>{0} sur {1} titres, {2} sur {3}</value>
-    <comment>Import from another app: progress line. {0} and {1} are numbers, {2} and {3} sizes such as 14.2 GB.</comment>
-  </data>
-  <data name="Migration_ProgressCounts" xml:space="preserve">
-    <value>Importés : {0}. Déjà dans rpm : {1}. Non importés : {2}.</value>
-    <comment>Import from another app: progress counts. Numbers.</comment>
-  </data>
-  <data name="Migration_ProgressAlbum" xml:space="preserve">
-    <value>En cours : {0}</value>
-    <comment>Import from another app: the album being imported. {0} is an album name.</comment>
-  </data>
   <data name="Migration_ProgressTimeLeft" xml:space="preserve">
     <value>Environ {0} restant</value>
     <comment>Import from another app: estimate. {0} is a duration such as 2 h 10 min.</comment>
@@ -13458,14 +13418,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Fermer</value>
     <comment>Import from another app: button.</comment>
   </data>
-  <data name="Migration_ReportTitle" xml:space="preserve">
-    <value>Import depuis {0} terminé</value>
-    <comment>Import from another app: heading of the report. {0} is the source.</comment>
-  </data>
-  <data name="Migration_ReportCounts" xml:space="preserve">
-    <value>{0} titres. {1} importés, {2} déjà dans rpm, {3} non importés.</value>
-    <comment>Import from another app: report line. Numbers.</comment>
-  </data>
   <data name="Migration_ReportNotImported" xml:space="preserve">
     <value>Non importés</value>
     <comment>Import from another app: heading of the list of tracks that were not imported.</comment>
@@ -13477,10 +13429,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Migration_ReportLowerQualityHint" xml:space="preserve">
     <value>rpm avait déjà ces morceaux dans un format avec perte. Les fichiers sans perte sont listés pour que vous puissiez les importer vous-même.</value>
     <comment>Import from another app: explanation under the lower quality list.</comment>
-  </data>
-  <data name="Migration_ReportPlaylists" xml:space="preserve">
-    <value>{0} playlists ajoutées</value>
-    <comment>Import from another app: report line. {0} is a number.</comment>
   </data>
   <data name="Migration_ReportPlaylistUnmatched" xml:space="preserve">
     <value>{0} : {1} éléments introuvables</value>
@@ -13542,17 +13490,221 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Pas de la musique (podcast, livre audio ou vidéo)</value>
     <comment>Import from another app: why an item of the source was not imported.</comment>
   </data>
-  <data name="Migration_SummaryTracksOne" xml:space="preserve">
-    <value>1 titre ({0})</value>
-    <comment>Import from another app: summary line for one track. {0} is a size.</comment>
-  </data>
   <data name="Migration_SummaryPlaylistsOne" xml:space="preserve">
     <value>1 playlist</value>
     <comment>Import from another app: summary line for one playlist.</comment>
   </data>
-  <data name="Migration_ReportPlaylistsOne" xml:space="preserve">
-    <value>1 playlist ajoutée</value>
-    <comment>Import from another app: report line for one playlist.</comment>
+  <data name="Migration_NothingChanged" xml:space="preserve">
+    <value>Rien n'est modifié ni supprimé dans l'autre app</value>
+    <comment>Import from another app: line under the title on the list of apps.</comment>
+  </data>
+  <data name="Migration_GroupFile" xml:space="preserve">
+    <value>Fichier de bibliothèque sur cet ordinateur</value>
+    <comment>Import from another app: heading over MusicBee, iTunes and playlist files on the list of apps.</comment>
+  </data>
+  <data name="Migration_GroupServer" xml:space="preserve">
+    <value>Votre serveur multimédia</value>
+    <comment>Import from another app: heading over Jellyfin, Plex and Navidrome on the list of apps.</comment>
+  </data>
+  <data name="Migration_GroupOnline" xml:space="preserve">
+    <value>En ligne</value>
+    <comment>Import from another app: heading over iBroadcast on the list of apps.</comment>
+  </data>
+  <data name="Migration_CarriesLibraryFile" xml:space="preserve">
+    <value>Notes, favoris, lectures, playlists dans leurs dossiers</value>
+    <comment>Import from another app: what is imported from MusicBee and iTunes, under their names on the list of apps.</comment>
+  </data>
+  <data name="Migration_CarriesJellyfin" xml:space="preserve">
+    <value>Favoris, lectures, playlists</value>
+    <comment>Import from another app: what is imported from Jellyfin, under its name on the list of apps.</comment>
+  </data>
+  <data name="Migration_CarriesPlex" xml:space="preserve">
+    <value>Notes, lectures, playlists</value>
+    <comment>Import from another app: what is imported from Plex, under its name on the list of apps.</comment>
+  </data>
+  <data name="Migration_CarriesNavidrome" xml:space="preserve">
+    <value>Notes, favoris, lectures, playlists</value>
+    <comment>Import from another app: what is imported from Navidrome, under its name on the list of apps.</comment>
+  </data>
+  <data name="Migration_CarriesIBroadcast" xml:space="preserve">
+    <value>Favoris, lectures, playlists, tags</value>
+    <comment>Import from another app: what is imported from iBroadcast, under its name on the list of apps.</comment>
+  </data>
+  <data name="Migration_WhoLibraryFile" xml:space="preserve">
+    <value>Fichier de bibliothèque</value>
+    <comment>Import from another app: top right of the window, above the name of the library file.</comment>
+  </data>
+  <data name="Migration_WhoServer" xml:space="preserve">
+    <value>Serveur {0}</value>
+    <comment>Import from another app: top right of the window, under the server's name. {0} is Jellyfin, Plex or Navidrome.</comment>
+  </data>
+  <data name="Migration_WhoYourLibrary" xml:space="preserve">
+    <value>Votre bibliothèque</value>
+    <comment>Import from another app: top right of the window when importing from iBroadcast.</comment>
+  </data>
+  <data name="Migration_WhoPlaylistFiles" xml:space="preserve">
+    <value>{0} fichiers de playlist</value>
+    <comment>Import from another app: top right of the window when importing playlist files. {0} is a number above 1.</comment>
+  </data>
+  <data name="Migration_WhoPlaylistFilesOne" xml:space="preserve">
+    <value>1 fichier de playlist</value>
+    <comment>Import from another app: top right of the window when importing one playlist file.</comment>
+  </data>
+  <data name="Migration_TracksFound" xml:space="preserve">
+    <value>Titres trouvés</value>
+    <comment>Import from another app: label under the number of tracks found while the library is read.</comment>
+  </data>
+  <data name="Migration_StatTracks" xml:space="preserve">
+    <value>Titres</value>
+    <comment>Import from another app: label under the number of tracks on the summary.</comment>
+  </data>
+  <data name="Migration_StatAlbums" xml:space="preserve">
+    <value>Albums</value>
+    <comment>Import from another app: label under the number of albums on the summary.</comment>
+  </data>
+  <data name="Migration_StatArtists" xml:space="preserve">
+    <value>Artistes</value>
+    <comment>Import from another app: label under the number of artists on the summary.</comment>
+  </data>
+  <data name="Migration_StatHours" xml:space="preserve">
+    <value>Heures</value>
+    <comment>Import from another app: label under the playing time in hours on the summary.</comment>
+  </data>
+  <data name="Migration_StatMinutes" xml:space="preserve">
+    <value>Minutes</value>
+    <comment>Import from another app: label under the playing time in minutes on the summary, for less than an hour of music.</comment>
+  </data>
+  <data name="Migration_AlsoImported" xml:space="preserve">
+    <value>Également importés</value>
+    <comment>Import from another app: heading of the card that lists the ratings, plays and other details imported with the tracks.</comment>
+  </data>
+  <data name="Migration_StatRatings" xml:space="preserve">
+    <value>Notes</value>
+    <comment>Import from another app: label under the number of rated tracks.</comment>
+  </data>
+  <data name="Migration_StatFavourites" xml:space="preserve">
+    <value>Favoris</value>
+    <comment>Import from another app: label under the number of favourite tracks.</comment>
+  </data>
+  <data name="Migration_StatPlays" xml:space="preserve">
+    <value>Lectures</value>
+    <comment>Import from another app: label under the total number of plays.</comment>
+  </data>
+  <data name="Migration_StatLastPlayed" xml:space="preserve">
+    <value>Dates de dernière lecture</value>
+    <comment>Import from another app: label under the number of tracks with a date last played.</comment>
+  </data>
+  <data name="Migration_StatPlaylists" xml:space="preserve">
+    <value>Playlists</value>
+    <comment>Import from another app: label under the number of playlists, and heading of the playlists card.</comment>
+  </data>
+  <data name="Migration_StatAdded" xml:space="preserve">
+    <value>Dates d'ajout</value>
+    <comment>Import from another app: label under the number of tracks with a date added.</comment>
+  </data>
+  <data name="Migration_StatPlaylistsAdded" xml:space="preserve">
+    <value>Playlists ajoutées</value>
+    <comment>Import from another app: label under the number of playlists added, on the report.</comment>
+  </data>
+  <data name="Migration_MostPlayed" xml:space="preserve">
+    <value>Les plus écoutés</value>
+    <comment>Import from another app: heading over the five most played artists.</comment>
+  </data>
+  <data name="Migration_MostTracks" xml:space="preserve">
+    <value>Le plus de titres</value>
+    <comment>Import from another app: heading over the five artists with the most tracks, for a library without plays.</comment>
+  </data>
+  <data name="Migration_Smart" xml:space="preserve">
+    <value>Intelligente</value>
+    <comment>Import from another app: small label after the name of a smart playlist.</comment>
+  </data>
+  <data name="Migration_SmartNote" xml:space="preserve">
+    <value>Une playlist intelligente est importée comme une simple liste des titres qu'elle contient maintenant.</value>
+    <comment>Import from another app: note under the playlists when one of them is smart.</comment>
+  </data>
+  <data name="Migration_ByDecade" xml:space="preserve">
+    <value>Par décennie</value>
+    <comment>Import from another app: heading of the chart of tracks by decade.</comment>
+  </data>
+  <data name="Migration_Decade" xml:space="preserve">
+    <value>années {0}</value>
+    <comment>Import from another app: label under a column of the decade chart. {0} is the last two digits of the decade's first year, such as 90.</comment>
+  </data>
+  <data name="Migration_Now" xml:space="preserve">
+    <value>En cours</value>
+    <comment>Import from another app: heading of the card with the album being imported.</comment>
+  </data>
+  <data name="Migration_ArtistAndYear" xml:space="preserve">
+    <value>{0} · {1}</value>
+    <comment>Import from another app: under the album being imported. {0} is the album artist, {1} the year.</comment>
+  </data>
+  <data name="Migration_TracksOf" xml:space="preserve">
+    <value>{0} titres sur {1}</value>
+    <comment>Import from another app: progress of an import or of one album. Numbers.</comment>
+  </data>
+  <data name="Migration_InRpmNow" xml:space="preserve">
+    <value>Maintenant dans rpm</value>
+    <comment>Import from another app: heading of the covers of the albums imported so far.</comment>
+  </data>
+  <data name="Migration_SizeOf" xml:space="preserve">
+    <value>{0} sur {1}</value>
+    <comment>Import from another app: size imported so far. {0} and {1} are sizes, such as 54 GB.</comment>
+  </data>
+  <data name="Migration_CountImported" xml:space="preserve">
+    <value>Importés : {0}</value>
+    <comment>Import from another app: count of tracks imported. {0} is a number.</comment>
+  </data>
+  <data name="Migration_CountAlready" xml:space="preserve">
+    <value>Déjà dans rpm : {0}</value>
+    <comment>Import from another app: count of tracks rpm had already. {0} is a number.</comment>
+  </data>
+  <data name="Migration_CountNotImported" xml:space="preserve">
+    <value>Non importés : {0}</value>
+    <comment>Import from another app: count of tracks not imported. {0} is a number.</comment>
+  </data>
+  <data name="Migration_HideNote" xml:space="preserve">
+    <value>Vous pouvez masquer cette fenêtre. L'import continue.</value>
+    <comment>Import from another app: next to the Hide button while importing.</comment>
+  </data>
+  <data name="Migration_ReportInRpm" xml:space="preserve">
+    <value>{0} titres sont dans rpm</value>
+    <comment>Import from another app: heading of the report. {0} is a number above 1.</comment>
+  </data>
+  <data name="Migration_ReportInRpmOne" xml:space="preserve">
+    <value>1 titre est dans rpm</value>
+    <comment>Import from another app: heading of the report when one track is in rpm.</comment>
+  </data>
+  <data name="Migration_MoreAlbums" xml:space="preserve">
+    <value>Et {0} autres albums</value>
+    <comment>Import from another app: after the covers on the report. {0} is a number above 1.</comment>
+  </data>
+  <data name="Migration_MoreAlbumsOne" xml:space="preserve">
+    <value>Et 1 autre album</value>
+    <comment>Import from another app: after the covers on the report, when one more album arrived.</comment>
+  </data>
+  <data name="Migration_TrackCount" xml:space="preserve">
+    <value>{0} titres</value>
+    <comment>Import from another app: count after a heading of the report. {0} is a number above 1.</comment>
+  </data>
+  <data name="Migration_TrackCountOne" xml:space="preserve">
+    <value>1 titre</value>
+    <comment>Import from another app: count after a heading of the report, for one track.</comment>
+  </data>
+  <data name="Migration_PlaylistNotes" xml:space="preserve">
+    <value>Remarques sur les playlists</value>
+    <comment>Import from another app: heading of the report's part about playlists with entries that were not found, or smart playlists.</comment>
+  </data>
+  <data name="Migration_ItemCount" xml:space="preserve">
+    <value>{0} éléments</value>
+    <comment>Import from another app: count after a heading of the report. {0} is a number above 1.</comment>
+  </data>
+  <data name="Migration_ItemCountOne" xml:space="preserve">
+    <value>1 élément</value>
+    <comment>Import from another app: count after a heading of the report, for one item.</comment>
+  </data>
+  <data name="Migration_TrackAlready" xml:space="preserve">
+    <value>Déjà dans rpm</value>
+    <comment>Import from another app: label on a track of the album being imported that rpm had already.</comment>
   </data>
   <data name="Nas_Location" xml:space="preserve">
     <value>{0} (NAS)</value>
