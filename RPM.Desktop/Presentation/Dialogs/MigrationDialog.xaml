@@ -14,6 +14,7 @@
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="ms-appx:///Themes/RpmAccentControls.xaml"/>
         <ResourceDictionary Source="ms-appx:///Themes/DenseForm.xaml"/>
+        <ResourceDictionary Source="ms-appx:///Themes/BrandMarks.xaml"/>
       </ResourceDictionary.MergedDictionaries>
       <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Default">
@@ -42,40 +43,86 @@
         </ResourceDictionary>
       </ResourceDictionary.ThemeDictionaries>
 
-      <!-- A source tile: the same muted glass square as the Add music window's. -->
-      <Style x:Key="AppTileStyle" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource GlassButtonBaseFillBrush}"/>
-        <Setter Property="BorderBrush" Value="#22FFFFFF"/>
-        <Setter Property="BorderThickness" Value="1"/>
+      <!-- A source tile: the logo, the name and what the app carries, on muted glass. The hover is the
+           glass buttons' own neutral layer. -->
+      <Style x:Key="AppTileStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonBaseStyle}">
+        <Setter Property="Background" Value="#0DFFFFFF"/>
+        <Setter Property="BorderBrush" Value="#1AFFFFFF"/>
         <Setter Property="CornerRadius" Value="10"/>
-        <Setter Property="Padding" Value="8,8"/>
-        <Setter Property="Height" Value="104"/>
+        <Setter Property="Padding" Value="12"/>
+        <Setter Property="Height" Value="Auto"/>
+        <Setter Property="MinHeight" Value="68"/>
         <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="HorizontalAlignment" Value="Stretch"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Foreground" Value="#F2FFFFFF"/>
+      </Style>
+      <!-- A dark well inside the body, such as the "Also imported" or "Now" card. -->
+      <Style x:Key="CardStyle" TargetType="Border">
+        <Setter Property="CornerRadius" Value="12"/>
+        <Setter Property="BorderBrush" Value="#0FFFFFFF"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="Background" Value="#38000000"/>
+        <Setter Property="Padding" Value="14,12"/>
+      </Style>
+      <Style x:Key="KickerStyle" TargetType="TextBlock" BasedOn="{StaticResource DenseGroupHeaderStyle}">
+        <Setter Property="Margin" Value="0,0,0,8"/>
       </Style>
       <Style x:Key="LineStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13"/>
+        <Setter Property="Foreground" Value="#F0FFFFFF"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+      </Style>
+      <Style x:Key="SoftLineStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="12.5"/>
-        <Setter Property="Foreground" Value="#DDFFFFFF"/>
+        <Setter Property="Foreground" Value="#B8FFFFFF"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
       </Style>
       <Style x:Key="QuietLineStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="11.5"/>
-        <Setter Property="Foreground" Value="#99FFFFFF"/>
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="#73FFFFFF"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+      </Style>
+      <Style x:Key="WarnLineStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="#FF8B96"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+      </Style>
+      <Style x:Key="FieldLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="12"/>
+        <Setter Property="Foreground" Value="#B8FFFFFF"/>
+        <Setter Property="Margin" Value="0,4,0,-4"/>
       </Style>
       <!-- One line per row in the report's lists, as in a text list: the default row is about 40 high. -->
       <Style x:Key="ReportRowStyle" TargetType="ListViewItem">
         <Setter Property="MinHeight" Value="0"/>
-        <Setter Property="Padding" Value="0,1"/>
+        <Setter Property="Padding" Value="20,2,0,2"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
       </Style>
-      <Style x:Key="WarnLineStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="12"/>
-        <Setter Property="Foreground" Value="#FFB2B2"/>
-        <Setter Property="TextWrapping" Value="Wrap"/>
+      <!-- A section of the report that opens and closes: a flat row with an arrow, the name, and the count
+           at the right. -->
+      <Style x:Key="SectionButtonStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonBaseStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="6"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="HorizontalAlignment" Value="Stretch"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      </Style>
+      <!-- One option of the "Where to" switch. The chosen one gets the app's accent in the code. -->
+      <Style x:Key="SegmentStyle" TargetType="Button" BasedOn="{StaticResource GlassButtonBaseStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="CornerRadius" Value="4"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Padding" Value="14,0"/>
+        <Setter Property="FontSize" Value="12.5"/>
+        <Setter Property="FontWeight" Value="Normal"/>
       </Style>
     </ResourceDictionary>
   </ContentDialog.Resources>
@@ -85,111 +132,194 @@
                             TitleGlyph="&#xf0ec;"
                             ScrollBody="True">
 
+    <!-- Who the window is about: the library file or the server, in two lines at the right of the band. -->
+    <ctl:ResizableDialogShell.TitleTrailing>
+      <StackPanel MaxWidth="300" Spacing="2">
+        <TextBlock x:Name="WhoText" FontSize="13" FontWeight="SemiBold" Foreground="#F0FFFFFF"
+                   HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+        <TextBlock x:Name="WhoSoftText" FontSize="12" Foreground="#B8FFFFFF"
+                   HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxLines="1"/>
+      </StackPanel>
+    </ctl:ResizableDialogShell.TitleTrailing>
+
     <ctl:ResizableDialogShell.FooterLeading>
-      <Button x:Name="BackButton" Click="Back_Click" Style="{StaticResource GlassButtonStyle}" Padding="16,0"
-              Visibility="Collapsed" Content="{loc:Str Key=Migration_Back}"/>
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <Button x:Name="BackButton" Click="Back_Click" Style="{StaticResource GlassButtonStyle}"
+                Visibility="Collapsed" Content="{loc:Str Key=Migration_Back}"/>
+        <TextBlock x:Name="HideNote" Text="{loc:Str Key=Migration_HideNote}" Style="{StaticResource QuietLineStyle}"
+                   VerticalAlignment="Center" Visibility="Collapsed"/>
+      </StackPanel>
     </ctl:ResizableDialogShell.FooterLeading>
 
     <ctl:ResizableDialogShell.Footer>
       <StackPanel Orientation="Horizontal" Spacing="10">
-        <Button x:Name="CloseButton" Click="Close_Click" Style="{StaticResource GlassButtonStyle}" Padding="18,0"
+        <Button x:Name="CloseButton" Click="Close_Click" Style="{StaticResource GlassButtonStyle}"
                 Content="{loc:Str Key=Migration_Close}"/>
-        <Button x:Name="HideButton" Click="Hide_Click" Style="{StaticResource GlassButtonStyle}" Padding="18,0"
+        <Button x:Name="HideButton" Click="Hide_Click" Style="{StaticResource GlassButtonStyle}"
                 Visibility="Collapsed" Content="{loc:Str Key=Migration_Hide}"/>
-        <Button x:Name="PauseButton" Click="Pause_Click" Style="{StaticResource GlassButtonStyle}" Padding="18,0"
+        <Button x:Name="PauseButton" Click="Pause_Click" Style="{StaticResource GlassButtonStyle}"
                 Visibility="Collapsed" Content="{loc:Str Key=Migration_Pause}"/>
-        <Button x:Name="RetryButton" Click="Retry_Click" Style="{StaticResource GlassButtonStyle}" Padding="18,0"
+        <Button x:Name="RetryButton" Click="Retry_Click" Style="{StaticResource GlassButtonStyle}"
                 Visibility="Collapsed" Content="{loc:Str Key=Migration_TryAgain}"/>
-        <Button x:Name="StartOverButton" Click="StartOver_Click" Style="{StaticResource GlassButtonStyle}" Padding="18,0"
+        <Button x:Name="StartOverButton" Click="StartOver_Click" Style="{StaticResource GlassButtonStyle}"
                 Visibility="Collapsed" Content="{loc:Str Key=Migration_StartOver}"
                 ToolTipService.ToolTip="{loc:Str Key=Migration_StartOverHint}"/>
-        <ctl:RpmPrimaryButton x:Name="PrimaryButton" Click="Primary_Click" Padding="18,0" Visibility="Collapsed">
+        <ctl:RpmPrimaryButton x:Name="PrimaryButton" Click="Primary_Click" Visibility="Collapsed">
           <TextBlock x:Name="PrimaryText" VerticalAlignment="Center"/>
         </ctl:RpmPrimaryButton>
       </StackPanel>
     </ctl:ResizableDialogShell.Footer>
 
-    <Grid>
+    <Grid Padding="0,4,0,4">
 
-      <!-- 1. Which app the music is in now. -->
-      <StackPanel x:Name="AppsFace" Spacing="10">
-        <TextBlock Text="{loc:Str Key=Migration_ChooseKicker}" Style="{StaticResource DenseGroupHeaderStyle}"/>
-        <Border Height="1" Background="{StaticResource DenseRuleBrush}"/>
-        <StackPanel x:Name="ContinuePanel" Spacing="6"/>
-        <Grid ColumnSpacing="10" RowSpacing="10">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="*"/>
-          </Grid.ColumnDefinitions>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-          </Grid.RowDefinitions>
-          <!-- Rows: library files, media servers, online services. -->
-          <Button Grid.Row="0" Grid.Column="0" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="MusicBee">
-            <StackPanel>
-              <TextBlock FontFamily="{StaticResource RpmBrandsFont}" Text="&#xE001;" FontSize="19" Foreground="#99FFFFFF" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_SourceMusicBee}" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_HintFile}" FontSize="10.5" Foreground="#88FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button Grid.Row="0" Grid.Column="1" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="ITunes">
-            <StackPanel>
-              <TextBlock FontFamily="{StaticResource RpmBrandsFont}" Text="&#xE002;" FontSize="19" Foreground="#99FFFFFF" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_SourceITunes}" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_HintFile}" FontSize="10.5" Foreground="#88FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button Grid.Row="0" Grid.Column="2" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="PlaylistFiles">
-            <StackPanel>
-              <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf0cb;" FontSize="19" Foreground="#99FFFFFF"/>
-              <TextBlock Text="{loc:Str Key=Migration_SourcePlaylistFiles}" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_HintPlaylistFiles}" FontSize="10.5" Foreground="#88FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button Grid.Row="1" Grid.Column="0" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="Jellyfin">
-            <StackPanel>
-              <TextBlock FontFamily="{StaticResource RpmBrandsFont}" Text="&#xE003;" FontSize="19" Foreground="#99FFFFFF" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_SourceJellyfin}" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_HintServer}" FontSize="10.5" Foreground="#88FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button Grid.Row="1" Grid.Column="1" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="Plex">
-            <StackPanel>
-              <TextBlock FontFamily="{StaticResource RpmBrandsFont}" Text="&#xE004;" FontSize="19" Foreground="#99FFFFFF" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_SourcePlex}" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_HintServer}" FontSize="10.5" Foreground="#88FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button Grid.Row="1" Grid.Column="2" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="Navidrome">
-            <StackPanel>
-              <TextBlock FontFamily="{StaticResource RpmBrandsFont}" Text="&#xE005;" FontSize="19" Foreground="#99FFFFFF" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_SourceNavidrome}" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_HintServer}" FontSize="10.5" Foreground="#88FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
-            </StackPanel>
-          </Button>
-          <Button Grid.Row="2" Grid.Column="0" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="IBroadcast">
-            <StackPanel>
-              <TextBlock FontFamily="{StaticResource RpmBrandsFont}" Text="&#xE006;" FontSize="19" Foreground="#99FFFFFF" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_SourceIBroadcast}" FontSize="12.5" FontWeight="SemiBold" Margin="0,8,0,0" HorizontalAlignment="Center"/>
-              <TextBlock Text="{loc:Str Key=Migration_HintOnline}" FontSize="10.5" Foreground="#88FFFFFF" TextWrapping="Wrap" TextAlignment="Center" Margin="0,2,0,0"/>
-            </StackPanel>
-          </Button>
-        </Grid>
+      <!-- 1. Which app the music is in now: imports that did not finish, then the apps in three groups. -->
+      <StackPanel x:Name="AppsFace" Spacing="14">
+        <StackPanel x:Name="ContinuePanel" Spacing="8"/>
+
+        <StackPanel>
+          <TextBlock x:Name="GroupFileKicker" Style="{StaticResource KickerStyle}"/>
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="MusicBee">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ContentPresenter Width="44" Height="44" Content="" ContentTemplate="{StaticResource BrandMarkMusicBee}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Str Key=Migration_SourceMusicBee}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{loc:Str Key=Migration_CarriesLibraryFile}" FontSize="11" Foreground="#73FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+            <Button Grid.Column="1" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="ITunes">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ContentPresenter Width="44" Height="44" Content="" ContentTemplate="{StaticResource BrandMarkITunes}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Str Key=Migration_SourceITunes}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{loc:Str Key=Migration_CarriesLibraryFile}" FontSize="11" Foreground="#73FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="PlaylistFiles">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <!-- Playlist files have no app, so their mark is the list icon on the accent. The same
+                     mark is made in the code for the header (PlaylistMark). -->
+                <Border Width="44" Height="44" CornerRadius="10">
+                  <Border.Background>
+                    <LinearGradientBrush StartPoint="0.3,0" EndPoint="0.7,1">
+                      <GradientStop Color="#FFE6A259" Offset="0"/>
+                      <GradientStop Color="#FFB86A24" Offset="1"/>
+                    </LinearGradientBrush>
+                  </Border.Background>
+                  <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf15c;" FontSize="20" Foreground="#FFF6E8"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Str Key=Migration_SourcePlaylistFiles}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{loc:Str Key=Migration_HintPlaylistFiles}" FontSize="11" Foreground="#73FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel>
+          <TextBlock x:Name="GroupServerKicker" Style="{StaticResource KickerStyle}"/>
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="Jellyfin">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ContentPresenter Width="44" Height="44" Content="" ContentTemplate="{StaticResource BrandMarkJellyfin}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Str Key=Migration_SourceJellyfin}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{loc:Str Key=Migration_CarriesJellyfin}" FontSize="11" Foreground="#73FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+            <Button Grid.Column="1" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="Plex">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ContentPresenter Width="44" Height="44" Content="" ContentTemplate="{StaticResource BrandMarkPlex}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Str Key=Migration_SourcePlex}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{loc:Str Key=Migration_CarriesPlex}" FontSize="11" Foreground="#73FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+            <Button Grid.Column="2" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="Navidrome">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ContentPresenter Width="44" Height="44" Content="" ContentTemplate="{StaticResource BrandMarkNavidrome}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Str Key=Migration_SourceNavidrome}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{loc:Str Key=Migration_CarriesNavidrome}" FontSize="11" Foreground="#73FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel>
+          <TextBlock x:Name="GroupOnlineKicker" Style="{StaticResource KickerStyle}"/>
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="0" Style="{StaticResource AppTileStyle}" Click="App_Click" Tag="IBroadcast">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="44"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ContentPresenter Width="44" Height="44" Content="" ContentTemplate="{StaticResource BrandMarkIBroadcast}"/>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{loc:Str Key=Migration_SourceIBroadcast}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                  <TextBlock Text="{loc:Str Key=Migration_CarriesIBroadcast}" FontSize="11" Foreground="#73FFFFFF" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+          </Grid>
+        </StackPanel>
       </StackPanel>
 
-      <!-- 2. Connect: a file, playlist files, or a server sign-in. -->
-      <StackPanel x:Name="ConnectFace" Spacing="10" Visibility="Collapsed">
-        <TextBlock x:Name="ConnectKicker" Style="{StaticResource DenseGroupHeaderStyle}"/>
-        <Border Height="1" Background="{StaticResource DenseRuleBrush}"/>
+      <!-- 2. Connect: a file, playlist files, or a server sign-in. The band above shows the app. -->
+      <StackPanel x:Name="ConnectFace" Spacing="10" Visibility="Collapsed" MaxWidth="560" HorizontalAlignment="Left">
 
-        <StackPanel x:Name="FilePanel" Spacing="10" Visibility="Collapsed">
+        <StackPanel x:Name="FilePanel" Spacing="12" Visibility="Collapsed">
           <TextBlock x:Name="FileHow" Style="{StaticResource LineStyle}"/>
           <StackPanel Orientation="Horizontal" Spacing="10">
-            <Button x:Name="ChooseFileButton" Click="ChooseFile_Click" Style="{StaticResource GlassButtonStyle}" Padding="16,0"/>
-            <TextBlock x:Name="ChosenText" Style="{StaticResource QuietLineStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="420"/>
+            <Button x:Name="ChooseFileButton" Click="ChooseFile_Click" Style="{StaticResource GlassButtonStyle}"/>
+            <TextBlock x:Name="ChosenText" Style="{StaticResource SoftLineStyle}" VerticalAlignment="Center"
+                       TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" MaxWidth="380"/>
           </StackPanel>
         </StackPanel>
 
@@ -205,131 +335,307 @@
             <StackPanel x:Name="FoundPanel" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center"
                         Visibility="Collapsed" Opacity="0"/>
           </Grid>
-          <TextBlock Text="{loc:Str Key=Migration_ServerAddress}" Style="{StaticResource QuietLineStyle}"/>
+          <TextBlock Text="{loc:Str Key=Migration_ServerAddress}" Style="{StaticResource FieldLabelStyle}"/>
           <TextBox x:Name="AddressBox" HeaderTemplate="{x:Null}"/>
-          <TextBlock Text="{loc:Str Key=Migration_UserName}" Style="{StaticResource QuietLineStyle}"/>
+          <TextBlock Text="{loc:Str Key=Migration_UserName}" Style="{StaticResource FieldLabelStyle}"/>
           <TextBox x:Name="UserBox" HeaderTemplate="{x:Null}"/>
-          <TextBlock Text="{loc:Str Key=Migration_Password}" Style="{StaticResource QuietLineStyle}"/>
+          <TextBlock Text="{loc:Str Key=Migration_Password}" Style="{StaticResource FieldLabelStyle}"/>
           <PasswordBox x:Name="PasswordBox"/>
-          <Button x:Name="QuickConnectButton" Click="QuickConnect_Click" Style="{StaticResource GlassButtonStyle}" Padding="16,0"
+          <Button x:Name="QuickConnectButton" Click="QuickConnect_Click" Style="{StaticResource GlassButtonStyle}" Margin="0,6,0,0"
                   Content="{loc:Str Key=Migration_QuickConnect}" Visibility="Collapsed"/>
         </StackPanel>
 
         <StackPanel x:Name="PlexPanel" Spacing="10" Visibility="Collapsed">
-          <Button x:Name="PlexSignInButton" Click="PlexSignIn_Click" Style="{StaticResource GlassButtonStyle}" Padding="16,0"
+          <Button x:Name="PlexSignInButton" Click="PlexSignIn_Click" Style="{StaticResource GlassButtonStyle}"
                   Content="{loc:Str Key=Migration_PlexSignIn}"/>
-          <TextBlock Text="{loc:Str Key=Migration_PlexServer}" Style="{StaticResource QuietLineStyle}" x:Name="PlexServerLabel" Visibility="Collapsed"/>
+          <TextBlock Text="{loc:Str Key=Migration_PlexServer}" Style="{StaticResource FieldLabelStyle}" x:Name="PlexServerLabel" Visibility="Collapsed"/>
           <ComboBox x:Name="PlexServerBox" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
         </StackPanel>
 
         <StackPanel x:Name="IBroadcastPanel" Spacing="10" Visibility="Collapsed">
-          <Button x:Name="IBroadcastSignInButton" Click="IBroadcastSignIn_Click" Style="{StaticResource GlassButtonStyle}" Padding="16,0"
+          <Button x:Name="IBroadcastSignInButton" Click="IBroadcastSignIn_Click" Style="{StaticResource GlassButtonStyle}"
                   Content="{loc:Str Key=Migration_IBroadcastSignIn}"/>
         </StackPanel>
 
-        <TextBlock x:Name="ConnectNote" Style="{StaticResource QuietLineStyle}" Visibility="Collapsed"/>
+        <TextBlock x:Name="ConnectNote" Style="{StaticResource SoftLineStyle}" Visibility="Collapsed"/>
         <TextBlock x:Name="ConnectError" Style="{StaticResource WarnLineStyle}" Visibility="Collapsed"/>
       </StackPanel>
 
-      <!-- 3. Reading the library. -->
-      <StackPanel x:Name="ReadingFace" Spacing="12" Visibility="Collapsed" VerticalAlignment="Center">
-        <ProgressBar IsIndeterminate="True" HorizontalAlignment="Stretch"/>
-        <TextBlock x:Name="ReadingText" Style="{StaticResource LineStyle}" HorizontalAlignment="Center"/>
+      <!-- 3. Reading the library, or signing in: the app's logo on a turning record, and the count so far. -->
+      <StackPanel x:Name="ReadingFace" Spacing="6" Visibility="Collapsed" HorizontalAlignment="Center" Padding="0,24,0,8">
+        <Grid Width="104" Height="104" HorizontalAlignment="Center">
+          <ctl:RecordSpinner x:Name="ReadingSpinner" Width="104" Height="104" Spinning="False"/>
+          <ContentPresenter x:Name="ReadingMark" Width="56" Height="56"/>
+        </Grid>
+        <TextBlock x:Name="FoundCount" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+        <TextBlock x:Name="ReadingCaption" Style="{StaticResource QuietLineStyle}" HorizontalAlignment="Center"/>
       </StackPanel>
 
-      <!-- 4. What was found, where it goes, and that nothing in the other app changes. -->
-      <StackPanel x:Name="SummaryFace" Spacing="8" Visibility="Collapsed">
-        <TextBlock Text="{loc:Str Key=Migration_SummaryKicker}" Style="{StaticResource DenseGroupHeaderStyle}"/>
-        <Border Height="1" Background="{StaticResource DenseRuleBrush}"/>
+      <!-- 4. What was found: the size, what comes along, the playlists and the years; then where it goes
+           and that nothing in the other app changes. Only what this library carries is shown. -->
+      <StackPanel x:Name="SummaryFace" Spacing="12" Visibility="Collapsed">
         <TextBlock x:Name="UnfinishedText" Style="{StaticResource WarnLineStyle}" Visibility="Collapsed"/>
-        <TextBlock x:Name="SummaryTracks" Style="{StaticResource LineStyle}" FontSize="14"/>
-        <TextBlock x:Name="SummaryPlaylists" Style="{StaticResource LineStyle}"/>
-        <TextBlock x:Name="SummaryAlready" Style="{StaticResource LineStyle}"/>
-        <TextBlock x:Name="SummarySkipped" Style="{StaticResource QuietLineStyle}"/>
-        <TextBlock x:Name="SummaryOthers" Style="{StaticResource QuietLineStyle}" Visibility="Collapsed"/>
-        <TextBlock x:Name="SummaryIBroadcastFree" Style="{StaticResource WarnLineStyle}" Visibility="Collapsed"
-                   Text="{loc:Str Key=Migration_IBroadcastFree}"/>
-        <TextBlock x:Name="SummaryIBroadcastNotCarried" Style="{StaticResource QuietLineStyle}" Visibility="Collapsed"
-                   Text="{loc:Str Key=Migration_IBroadcastNotCarried}"/>
 
-        <StackPanel x:Name="WherePanel" Spacing="6" Margin="0,8,0,0" Visibility="Collapsed">
-          <TextBlock Text="{loc:Str Key=Migration_WhereKicker}" Style="{StaticResource DenseGroupHeaderStyle}"/>
-          <Border Height="1" Background="{StaticResource DenseRuleBrush}"/>
-          <RadioButton x:Name="ToComputer" GroupName="Where" IsChecked="True" Checked="Where_Changed">
-            <StackPanel>
-              <TextBlock Text="{loc:Str Key=Migration_ToThisComputer}" FontSize="12.5"/>
-              <TextBlock Text="{loc:Str Key=Migration_ToThisComputerHint}" Style="{StaticResource QuietLineStyle}"/>
-            </StackPanel>
-          </RadioButton>
-          <RadioButton x:Name="ToCloud" GroupName="Where" Checked="Where_Changed">
-            <StackPanel>
-              <TextBlock Text="{loc:Str Key=Migration_ToCloud}" FontSize="12.5"/>
-              <TextBlock x:Name="ToCloudHint" Text="{loc:Str Key=Migration_ToCloudHint}" Style="{StaticResource QuietLineStyle}"/>
-            </StackPanel>
-          </RadioButton>
+        <Border x:Name="HeroCard" Style="{StaticResource CardStyle}" Padding="4,14">
+          <Grid x:Name="HeroGrid"/>
+        </Border>
+
+        <Grid ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Spacing="12">
+            <Border x:Name="AlongCard" Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock x:Name="AlongKicker" Style="{StaticResource KickerStyle}"/>
+                <Grid x:Name="AlongGrid" ColumnSpacing="12" RowSpacing="6">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                </Grid>
+              </StackPanel>
+            </Border>
+            <Border x:Name="ArtistsCard" Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock x:Name="ArtistsKicker" Style="{StaticResource KickerStyle}"/>
+                <StackPanel x:Name="ArtistsPanel"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+          <StackPanel Grid.Column="1" Spacing="12">
+            <Border x:Name="PlaylistsCard" Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock x:Name="PlaylistsKicker" Style="{StaticResource KickerStyle}"/>
+                <StackPanel x:Name="PlaylistsPanel"/>
+                <TextBlock x:Name="PlaylistsMore" Style="{StaticResource QuietLineStyle}" Margin="6,6,0,0" Visibility="Collapsed"/>
+                <TextBlock x:Name="SmartNote" Text="{loc:Str Key=Migration_SmartNote}" Style="{StaticResource QuietLineStyle}"
+                           Margin="0,6,0,0" Visibility="Collapsed"/>
+              </StackPanel>
+            </Border>
+            <Border x:Name="DecadesCard" Style="{StaticResource CardStyle}">
+              <StackPanel>
+                <TextBlock x:Name="DecadesKicker" Style="{StaticResource KickerStyle}"/>
+                <Grid x:Name="DecadesGrid" Height="86" ColumnSpacing="8"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+
+        <Border x:Name="SpaceCard" Style="{StaticResource CardStyle}">
+          <StackPanel Spacing="10">
+            <Grid ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="SummaryAlready" Style="{StaticResource LineStyle}" FontSize="12.5"/>
+              <TextBlock x:Name="SpaceText" Grid.Column="1" Style="{StaticResource QuietLineStyle}" TextAlignment="Right"/>
+            </Grid>
+            <Grid x:Name="WherePanel" ColumnSpacing="12" Visibility="Collapsed">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{loc:Str Key=Migration_WhereKicker}" Style="{StaticResource QuietLineStyle}" VerticalAlignment="Center"/>
+              <Border Grid.Column="1" Padding="2" CornerRadius="6" Background="#4D000000" BorderBrush="#1FFFFFFF" BorderThickness="1">
+                <StackPanel Orientation="Horizontal">
+                  <Button x:Name="ToComputer" Click="Where_Click" Style="{StaticResource SegmentStyle}"
+                          Content="{loc:Str Key=Migration_ToThisComputer}"/>
+                  <Button x:Name="ToCloud" Click="Where_Click" Style="{StaticResource SegmentStyle}"
+                          Content="{loc:Str Key=Migration_ToCloud}"/>
+                </StackPanel>
+              </Border>
+              <TextBlock x:Name="WhereHint" Grid.Column="2" Style="{StaticResource QuietLineStyle}" FontSize="11" VerticalAlignment="Center"/>
+            </Grid>
+          </StackPanel>
+        </Border>
+
+        <StackPanel Spacing="4">
+          <TextBlock x:Name="SummarySkipped" Style="{StaticResource QuietLineStyle}"/>
+          <TextBlock x:Name="SummaryOthers" Style="{StaticResource QuietLineStyle}" Visibility="Collapsed"/>
+          <TextBlock x:Name="SummaryIBroadcastFree" Style="{StaticResource WarnLineStyle}" Visibility="Collapsed"
+                     Text="{loc:Str Key=Migration_IBroadcastFree}"/>
+          <TextBlock x:Name="SummaryIBroadcastNotCarried" Style="{StaticResource QuietLineStyle}" Visibility="Collapsed"
+                     Text="{loc:Str Key=Migration_IBroadcastNotCarried}"/>
         </StackPanel>
 
-        <TextBlock x:Name="SpaceText" Style="{StaticResource QuietLineStyle}" Margin="0,6,0,0"/>
-        <TextBlock x:Name="SummaryKeeps" Style="{StaticResource LineStyle}" Margin="0,6,0,0"/>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Border Width="18" Height="18" CornerRadius="9" Background="#1FFFFFFF" VerticalAlignment="Top">
+            <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf00c;" FontSize="9" Foreground="#4CD964"/>
+          </Border>
+          <TextBlock x:Name="SummaryKeeps" Style="{StaticResource SoftLineStyle}" MaxWidth="760"/>
+        </StackPanel>
       </StackPanel>
 
-      <!-- 5. Progress. -->
-      <StackPanel x:Name="ProgressFace" Spacing="8" Visibility="Collapsed">
-        <TextBlock x:Name="StageText" Style="{StaticResource DenseGroupHeaderStyle}"/>
-        <Border Height="1" Background="{StaticResource DenseRuleBrush}"/>
-        <ProgressBar x:Name="Bar" Minimum="0" Maximum="1" Value="0" HorizontalAlignment="Stretch" Margin="0,4,0,0"/>
-        <TextBlock x:Name="ProgressTracks" Style="{StaticResource LineStyle}" FontSize="14"/>
-        <TextBlock x:Name="ProgressCounts" Style="{StaticResource LineStyle}"/>
-        <TextBlock x:Name="ProgressAlbum" Style="{StaticResource QuietLineStyle}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-        <TextBlock x:Name="ProgressTimeLeft" Style="{StaticResource QuietLineStyle}"/>
+      <!-- 5. Progress: the steps, the album being imported, the albums that are in rpm, and the counts. -->
+      <StackPanel x:Name="ProgressFace" Spacing="12" Visibility="Collapsed">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Border x:Name="StepTracks" CornerRadius="6" Padding="12,4" Background="#0FFFFFFF">
+            <TextBlock Text="{loc:Str Key=Migration_StageTracks}" FontSize="12"/>
+          </Border>
+          <Border x:Name="StepPlaylists" CornerRadius="6" Padding="12,4" Background="#0FFFFFFF">
+            <TextBlock Text="{loc:Str Key=Migration_StagePlaylists}" FontSize="12"/>
+          </Border>
+          <Border x:Name="StepFinishing" CornerRadius="6" Padding="12,4" Background="#0FFFFFFF">
+            <TextBlock Text="{loc:Str Key=Migration_StageFinishing}" FontSize="12"/>
+          </Border>
+          <TextBlock x:Name="StageNote" Style="{StaticResource QuietLineStyle}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+        </StackPanel>
+
+        <Grid Height="316" ColumnSpacing="12">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+
+          <Border Style="{StaticResource CardStyle}">
+            <StackPanel>
+              <TextBlock x:Name="NowKicker" Style="{StaticResource KickerStyle}"/>
+              <StackPanel x:Name="NowContent">
+                <Grid ColumnSpacing="12" Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="96"/>
+                    <ColumnDefinition Width="*"/>
+                  </Grid.ColumnDefinitions>
+                  <Border x:Name="NowCover" Width="96" Height="96" CornerRadius="6" Background="#14FFFFFF">
+                    <Image x:Name="NowCoverImage" Stretch="UniformToFill"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="2">
+                    <TextBlock x:Name="NowTitle" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="NowArtist" Style="{StaticResource SoftLineStyle}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="NowTracks" Style="{StaticResource QuietLineStyle}"/>
+                  </StackPanel>
+                </Grid>
+                <StackPanel x:Name="NowTrackRows"/>
+              </StackPanel>
+              <TextBlock x:Name="NowStage" Style="{StaticResource SoftLineStyle}" Visibility="Collapsed"/>
+            </StackPanel>
+          </Border>
+
+          <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <TextBlock x:Name="WallKicker" Style="{StaticResource KickerStyle}"/>
+              <!-- The covers are laid out in the code to fill this space with squares (LayWall). -->
+              <Grid x:Name="WallHost" Grid.Row="1" SizeChanged="Wall_SizeChanged">
+                <Grid x:Name="WallGrid" VerticalAlignment="Top" HorizontalAlignment="Left" ColumnSpacing="7" RowSpacing="7"/>
+              </Grid>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <Grid x:Name="RunBar" Height="4" CornerRadius="2" Background="#26FFFFFF" Margin="0,2,0,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="RunBarDone" Width="0*"/>
+            <ColumnDefinition x:Name="RunBarLeft" Width="1*"/>
+          </Grid.ColumnDefinitions>
+          <Border CornerRadius="2" Background="#CCFFFFFF"/>
+        </Grid>
+
+        <Grid ColumnSpacing="14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock x:Name="ProgressTracks" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          <TextBlock x:Name="ProgressSize" Grid.Column="1" Style="{StaticResource SoftLineStyle}" VerticalAlignment="Center"/>
+          <TextBlock x:Name="ProgressTimeLeft" Grid.Column="2" Style="{StaticResource SoftLineStyle}" VerticalAlignment="Center"/>
+          <StackPanel x:Name="CountPills" Grid.Column="3" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right"/>
+        </Grid>
+
         <TextBlock x:Name="ProgressStopped" Style="{StaticResource WarnLineStyle}" Visibility="Collapsed"/>
-        <TextBlock x:Name="ProgressKeeps" Style="{StaticResource QuietLineStyle}" Margin="0,6,0,0"/>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <Border Width="18" Height="18" CornerRadius="9" Background="#1FFFFFFF" VerticalAlignment="Top">
+            <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf00c;" FontSize="9" Foreground="#4CD964"/>
+          </Border>
+          <TextBlock x:Name="ProgressKeeps" Style="{StaticResource SoftLineStyle}" MaxWidth="760"/>
+        </StackPanel>
       </StackPanel>
 
-      <!-- 6. The report. -->
-      <StackPanel x:Name="ReportFace" Spacing="8" Visibility="Collapsed">
-        <TextBlock x:Name="ReportTitle" Style="{StaticResource DenseGroupHeaderStyle}"/>
-        <Border Height="1" Background="{StaticResource DenseRuleBrush}"/>
-        <TextBlock x:Name="ReportCounts" Style="{StaticResource LineStyle}" FontSize="14"/>
-        <TextBlock x:Name="ReportPlaylists" Style="{StaticResource LineStyle}"/>
-        <!-- A ListView, so a library with thousands of playlists does not build thousands of elements. -->
-        <ListView x:Name="ReportPlaylistNotes" ItemContainerStyle="{StaticResource ReportRowStyle}" MaxHeight="140" SelectionMode="None" IsItemClickEnabled="False">
-          <ListView.ItemTemplate>
-            <DataTemplate>
-              <TextBlock Text="{Binding}" FontSize="11.5" Foreground="#AAFFFFFF" TextTrimming="CharacterEllipsis"/>
-            </DataTemplate>
-          </ListView.ItemTemplate>
-        </ListView>
+      <!-- 6. The report: how many tracks are in rpm, what came along, the albums that arrived, and the
+           lists of what needs a look, each in a section that opens. -->
+      <StackPanel x:Name="ReportFace" Spacing="12" Visibility="Collapsed">
+        <StackPanel Orientation="Horizontal" Spacing="16" Padding="0,6,0,2">
+          <ContentPresenter x:Name="ReportMark" Width="52" Height="52" VerticalAlignment="Center"/>
+          <Polyline Points="0,1 70,1" Stroke="#73FFFFFF" StrokeThickness="2" StrokeDashArray="3,2.5" VerticalAlignment="Center"/>
+          <!-- A record, where the tracks are now. -->
+          <Grid Width="52" Height="52" VerticalAlignment="Center">
+            <Ellipse Fill="#FF111111"/>
+            <Ellipse Width="44" Height="44" Stroke="#FF262626" StrokeThickness="1"/>
+            <Ellipse Width="36" Height="36" Stroke="#FF262626" StrokeThickness="1"/>
+            <Ellipse Width="28" Height="28" Stroke="#FF262626" StrokeThickness="1"/>
+            <Ellipse Width="18" Height="18" Fill="#FFE9E4DA"/>
+            <Ellipse Width="3" Height="3" Fill="#FF111111"/>
+          </Grid>
+          <StackPanel VerticalAlignment="Center" Margin="8,0,0,0">
+            <TextBlock x:Name="ReportTitle" FontSize="26" FontWeight="SemiBold"/>
+            <TextBlock x:Name="ReportCounts" Style="{StaticResource SoftLineStyle}" Margin="0,2,0,0"/>
+          </StackPanel>
+        </StackPanel>
 
-        <StackPanel x:Name="NotImportedPanel" Spacing="4" Margin="0,6,0,0" Visibility="Collapsed">
-          <TextBlock Text="{loc:Str Key=Migration_ReportNotImported}" Style="{StaticResource DenseGroupHeaderStyle}"/>
+        <Grid x:Name="CameGrid" ColumnSpacing="8"/>
+
+        <StackPanel x:Name="MosaicPanel" Spacing="6">
+          <Grid x:Name="MosaicHost" SizeChanged="Mosaic_SizeChanged">
+            <Grid x:Name="MosaicGrid" HorizontalAlignment="Left" ColumnSpacing="4" RowSpacing="4"/>
+          </Grid>
+          <TextBlock x:Name="MoreAlbums" Style="{StaticResource SoftLineStyle}" HorizontalAlignment="Right"/>
+        </StackPanel>
+
+        <StackPanel x:Name="NotImportedPanel" Visibility="Collapsed" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+          <Button x:Name="NotImportedHead" Style="{StaticResource SectionButtonStyle}" Click="Section_Click" Tag="NotImportedList"/>
           <ListView x:Name="NotImportedList" ItemContainerStyle="{StaticResource ReportRowStyle}" MaxHeight="200" SelectionMode="None" IsItemClickEnabled="False">
             <ListView.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding}" FontSize="11.5" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding}" FontSize="12" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
               </DataTemplate>
             </ListView.ItemTemplate>
           </ListView>
         </StackPanel>
 
-        <StackPanel x:Name="LowerQualityPanel" Spacing="4" Margin="0,6,0,0" Visibility="Collapsed">
-          <TextBlock Text="{loc:Str Key=Migration_ReportLowerQuality}" Style="{StaticResource DenseGroupHeaderStyle}"/>
-          <TextBlock Text="{loc:Str Key=Migration_ReportLowerQualityHint}" Style="{StaticResource QuietLineStyle}"/>
-          <ListView x:Name="LowerQualityList" ItemContainerStyle="{StaticResource ReportRowStyle}" MaxHeight="160" SelectionMode="None">
+        <StackPanel x:Name="LowerQualityPanel" Visibility="Collapsed" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+          <Button x:Name="LowerQualityHead" Style="{StaticResource SectionButtonStyle}" Click="Section_Click" Tag="LowerQualityBody"/>
+          <StackPanel x:Name="LowerQualityBody" Spacing="4" Visibility="Collapsed">
+            <TextBlock Text="{loc:Str Key=Migration_ReportLowerQualityHint}" Style="{StaticResource QuietLineStyle}" Margin="20,0,0,0"/>
+            <ListView x:Name="LowerQualityList" ItemContainerStyle="{StaticResource ReportRowStyle}" MaxHeight="160" SelectionMode="None">
+              <ListView.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding}" FontSize="12" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
+                </DataTemplate>
+              </ListView.ItemTemplate>
+            </ListView>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- A ListView, so a library with thousands of playlists does not build thousands of elements. -->
+        <StackPanel x:Name="PlaylistNotesPanel" Visibility="Collapsed" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+          <Button x:Name="PlaylistNotesHead" Style="{StaticResource SectionButtonStyle}" Click="Section_Click" Tag="PlaylistNotesList"/>
+          <ListView x:Name="PlaylistNotesList" ItemContainerStyle="{StaticResource ReportRowStyle}" MaxHeight="140" SelectionMode="None"
+                    IsItemClickEnabled="False" Visibility="Collapsed">
             <ListView.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding}" FontSize="11.5" Foreground="#CCFFFFFF" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding}" FontSize="12" Foreground="#AAFFFFFF" TextTrimming="CharacterEllipsis"/>
               </DataTemplate>
             </ListView.ItemTemplate>
           </ListView>
         </StackPanel>
 
-        <StackPanel x:Name="SkippedPanel" Spacing="4" Margin="0,6,0,0" Visibility="Collapsed">
-          <TextBlock Text="{loc:Str Key=Migration_ReportSkipped}" Style="{StaticResource DenseGroupHeaderStyle}"/>
-          <ListView x:Name="SkippedList" ItemContainerStyle="{StaticResource ReportRowStyle}" MaxHeight="140" SelectionMode="None">
+        <StackPanel x:Name="SkippedPanel" Visibility="Collapsed" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0">
+          <Button x:Name="SkippedHead" Style="{StaticResource SectionButtonStyle}" Click="Section_Click" Tag="SkippedList"/>
+          <ListView x:Name="SkippedList" ItemContainerStyle="{StaticResource ReportRowStyle}" MaxHeight="140" SelectionMode="None"
+                    Visibility="Collapsed">
             <ListView.ItemTemplate>
               <DataTemplate>
-                <TextBlock Text="{Binding}" FontSize="11.5" Foreground="#AAFFFFFF" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding}" FontSize="12" Foreground="#AAFFFFFF" TextTrimming="CharacterEllipsis"/>
               </DataTemplate>
             </ListView.ItemTemplate>
           </ListView>
