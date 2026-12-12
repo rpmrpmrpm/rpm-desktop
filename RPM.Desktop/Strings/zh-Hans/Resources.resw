@@ -544,7 +544,7 @@
     <value>{0} 首失败</value>
   </data>
   <data name="Cloud_Heading" xml:space="preserve">
-    <value>云存储</value>
+    <value>rpm 云存储</value>
   </data>
   <data name="Cloud_Intro" xml:space="preserve">
     <value>把你的音乐安全地存进 rpm 云端，同时保留在这台电脑上。除非你另有安排，文件都会原地不动。</value>
@@ -568,11 +568,11 @@
     <value>仅同步你选择的曲目。</value>
   </data>
   <data name="Cloud_OnlyInCloud" xml:space="preserve">
-    <value>仅存于云端的音乐</value>
+    <value>仅存于 rpm 云端的音乐</value>
     <comment>Cloud settings, heading of the card that says what is not on this computer.</comment>
   </data>
   <data name="Cloud_OnlyInCloudHint" xml:space="preserve">
-    <value>rpm 从不删除你的文件。如果你为了腾出空间删掉音乐，云端副本仍会保留，你随时可以从右键菜单重新下载。</value>
+    <value>rpm 从不删除你的文件。如果你为了腾出空间删掉音乐，rpm 云端副本仍会保留，你随时可以从右键菜单重新下载。</value>
     <comment>Cloud settings, under Cloud_OnlyInCloud.</comment>
   </data>
   <data name="Cloud_Pending" xml:space="preserve">
@@ -585,10 +585,10 @@
     <value>登录</value>
   </data>
   <data name="Cloud_SignInNeeded" xml:space="preserve">
-    <value>登录你的 rpm 账户即可使用云存储。</value>
+    <value>登录你的 rpm 账户即可使用 rpm 云存储。</value>
   </data>
   <data name="Cloud_UpToDate" xml:space="preserve">
-    <value>全部已同步到云端。</value>
+    <value>全部已同步到 rpm 云端。</value>
   </data>
   <data name="Cloud_Uploading" xml:space="preserve">
     <value>正在上传 {0}</value>
@@ -1610,7 +1610,7 @@
     <value>选择图片</value>
   </data>
   <data name="Settings_Cloud" xml:space="preserve">
-    <value>云端</value>
+    <value>rpm 云端</value>
   </data>
   <data name="Settings_Library" xml:space="preserve">
     <value>音乐收藏</value>
@@ -1985,7 +1985,7 @@
     <value>艺人</value>
   </data>
   <data name="AlbumMenu_AddToCloud" xml:space="preserve">
-    <value>添加到云端</value>
+    <value>添加到 rpm 云端</value>
     <comment>Album context-menu item: upload the whole album to the cloud.</comment>
   </data>
   <data name="Delete_Menu" xml:space="preserve">
@@ -2001,7 +2001,7 @@
     <comment>Delete submenu entry, dialog title and confirm button: move the files on this computer to the Trash and leave the cloud copy alone.</comment>
   </data>
   <data name="Delete_Cloud" xml:space="preserve">
-    <value>从云端删除</value>
+    <value>从 rpm 云端删除</value>
     <comment>Delete submenu entry, dialog title and confirm button: delete the cloud copy and leave the files on this computer alone.</comment>
   </data>
   <data name="Delete_Everywhere" xml:space="preserve">
@@ -2009,63 +2009,63 @@
     <comment>Delete submenu entry, dialog title and confirm button: move the local files to the Trash and delete the cloud copy.</comment>
   </data>
   <data name="AlbumDelete_Local" xml:space="preserve">
-    <value>将“{0}”的本地文件移到废纸篓？云端副本会保留，因此该专辑仍在你的收藏中，并可从云端播放。</value>
+    <value>将“{0}”的本地文件移到废纸篓？rpm 云端副本会保留，因此该专辑仍在你的收藏中，并可从 rpm 云端播放。</value>
     <comment>Delete-album confirmation for "Delete local files" when the album is also in the cloud. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_LocalLast" xml:space="preserve">
-    <value>将“{0}”移到废纸篓？该专辑不在云端，因此会从你的收藏中移除。你可以从废纸篓恢复。</value>
+    <value>将“{0}”移到废纸篓？该专辑不在 rpm 云端，因此会从你的收藏中移除。你可以从废纸篓恢复。</value>
     <comment>Delete-album confirmation for "Delete local files" when the album has no cloud copy, so it leaves the library. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_Cloud" xml:space="preserve">
-    <value>删除“{0}”的云端副本？此电脑上的文件会保留。该专辑将从登录此账户的所有设备的云端移除。</value>
+    <value>删除“{0}”的 rpm 云端副本？此电脑上的文件会保留。该专辑将从登录此账户的所有设备的 rpm 云端移除。</value>
     <comment>Delete-album confirmation for "Delete from cloud" when the files are also on this computer. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_CloudLast" xml:space="preserve">
-    <value>“{0}”仅存在于云端。删除云端副本会将该专辑从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。</value>
+    <value>“{0}”仅存在于 rpm 云端。删除 rpm 云端副本会将该专辑从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。</value>
     <comment>Delete-album confirmation for "Delete from cloud" when the cloud copy is the only one, so the album leaves the library. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_Everywhere" xml:space="preserve">
-    <value>在所有位置删除“{0}”？本地文件会移到废纸篓，云端副本会从登录此账户的所有设备中删除。</value>
+    <value>在所有位置删除“{0}”？本地文件会移到废纸篓，rpm 云端副本会从登录此账户的所有设备中删除。</value>
     <comment>Delete-album confirmation for "Delete everywhere". {0} is the album name.</comment>
   </data>
   <data name="TrackDelete_Local" xml:space="preserve">
-    <value>将“{0}”的本地文件移到废纸篓？云端副本会保留，因此该曲目仍在你的收藏中，并可从云端播放。</value>
+    <value>将“{0}”的本地文件移到废纸篓？rpm 云端副本会保留，因此该曲目仍在你的收藏中，并可从 rpm 云端播放。</value>
     <comment>Delete-track confirmation for "Delete local files" when the track is also in the cloud. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_LocalLast" xml:space="preserve">
-    <value>将“{0}”移到废纸篓？该曲目不在云端，因此会从你的收藏中移除。你可以从废纸篓恢复。</value>
+    <value>将“{0}”移到废纸篓？该曲目不在 rpm 云端，因此会从你的收藏中移除。你可以从废纸篓恢复。</value>
     <comment>Delete-track confirmation for "Delete local files" when the track has no cloud copy, so it leaves the library. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_Cloud" xml:space="preserve">
-    <value>删除“{0}”的云端副本？此电脑上的文件会保留。该曲目将从登录此账户的所有设备的云端移除。</value>
+    <value>删除“{0}”的 rpm 云端副本？此电脑上的文件会保留。该曲目将从登录此账户的所有设备的 rpm 云端移除。</value>
     <comment>Delete-track confirmation for "Delete from cloud" when the file is also on this computer. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_CloudLast" xml:space="preserve">
-    <value>“{0}”仅存在于云端。删除云端副本会将该曲目从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。</value>
+    <value>“{0}”仅存在于 rpm 云端。删除 rpm 云端副本会将该曲目从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。</value>
     <comment>Delete-track confirmation for "Delete from cloud" when the cloud copy is the only one, so the track leaves the library. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_Everywhere" xml:space="preserve">
-    <value>在所有位置删除“{0}”？本地文件会移到废纸篓，云端副本会从登录此账户的所有设备中删除。</value>
+    <value>在所有位置删除“{0}”？本地文件会移到废纸篓，rpm 云端副本会从登录此账户的所有设备中删除。</value>
     <comment>Delete-track confirmation for "Delete everywhere". {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_ManyLocal" xml:space="preserve">
-    <value>将 {0} 首曲目的本地文件移到废纸篓？云端副本会保留，因此它们仍在你的收藏中，并可从云端播放。</value>
+    <value>将 {0} 首曲目的本地文件移到废纸篓？rpm 云端副本会保留，因此它们仍在你的收藏中，并可从 rpm 云端播放。</value>
     <comment>Delete-track confirmation for "Delete local files" on a selection that is entirely in the cloud. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyLocalLast" xml:space="preserve">
-    <value>将 {0} 首曲目移到废纸篓？不在云端的曲目会从你的收藏中移除。你可以从废纸篓恢复。</value>
+    <value>将 {0} 首曲目移到废纸篓？不在 rpm 云端的曲目会从你的收藏中移除。你可以从废纸篓恢复。</value>
     <comment>Delete-track confirmation for "Delete local files" on a selection where at least one track has no cloud copy. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyCloud" xml:space="preserve">
-    <value>删除 {0} 首曲目的云端副本？此电脑上的文件会保留。它们将从登录此账户的所有设备的云端移除。</value>
+    <value>删除 {0} 首曲目的 rpm 云端副本？此电脑上的文件会保留。它们将从登录此账户的所有设备的 rpm 云端移除。</value>
     <comment>Delete-track confirmation for "Delete from cloud" on a selection whose files are all on this computer. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyCloudLast" xml:space="preserve">
-    <value>删除 {0} 首曲目的云端副本？仅存在于云端的曲目会从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。</value>
+    <value>删除 {0} 首曲目的 rpm 云端副本？仅存在于 rpm 云端的曲目会从你的收藏以及登录此账户的所有设备中移除。此操作无法撤销。</value>
     <comment>Delete-track confirmation for "Delete from cloud" on a selection where at least one track is only in the cloud. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyEverywhere" xml:space="preserve">
-    <value>在所有位置删除 {0} 首曲目？本地文件会移到废纸篓，云端副本会从登录此账户的所有设备中删除。</value>
+    <value>在所有位置删除 {0} 首曲目？本地文件会移到废纸篓，rpm 云端副本会从登录此账户的所有设备中删除。</value>
     <comment>Delete-track confirmation for "Delete everywhere" on a selection. {0} is the number of tracks.</comment>
   </data>
   <data name="AlbumMenu_AddToPlaylist" xml:space="preserve">
@@ -2349,19 +2349,19 @@
     <comment>Playlist tree context menu: remove a song or nested playlist from its playlist.</comment>
   </data>
   <data name="Playlists_AddToCloud" xml:space="preserve">
-    <value>添加到云端</value>
+    <value>添加到 rpm 云端</value>
     <comment>Playlist tree context menu: upload the playlist and every track it plays to the cloud.</comment>
   </data>
   <data name="Playlists_RemoveFromCloud" xml:space="preserve">
-    <value>从云端移除</value>
+    <value>从 rpm 云端移除</value>
     <comment>Playlist tree context menu: remove the playlist from the cloud, and the tracks that were only there for it.</comment>
   </data>
   <data name="Playlists_AddManyToCloud" xml:space="preserve">
-    <value>将 {0} 个播放列表添加到云端</value>
+    <value>将 {0} 个播放列表添加到 rpm 云端</value>
     <comment>Playlist tree context menu when several playlists are selected: upload those playlists and every track they play to the cloud. {0} is the number of selected playlists that are not in the cloud yet (2 or more).</comment>
   </data>
   <data name="Playlists_RemoveManyFromCloud" xml:space="preserve">
-    <value>从云端移除 {0} 个播放列表</value>
+    <value>从 rpm 云端移除 {0} 个播放列表</value>
     <comment>Playlist tree context menu when several playlists are selected: remove those playlists from the cloud, and the tracks that were only there for them. {0} is the number of selected playlists that are in the cloud (2 or more).</comment>
   </data>
   <data name="Playlists_Play" xml:space="preserve">
@@ -3165,7 +3165,7 @@
     <comment>Tooltip on the heart button in a radio station row.</comment>
   </data>
   <data name="Rpm_SignIn_Subtitle" xml:space="preserve">
-    <value>你的音乐收藏，从云端播放。登录后即可收听。</value>
+    <value>你的音乐收藏，从 rpm 云端播放。登录后即可收听。</value>
     <comment>Subtitle on the iPhone sign-in gate.</comment>
   </data>
   <data name="Rpm_Tab_Radio" xml:space="preserve">
@@ -4464,7 +4464,7 @@
     <comment>Profile tab (iPhone), Account card: the red key beside Sign out, one third of the row wide, that opens the delete-account confirmation. One word, because the key is too narrow for Account_Delete. Read aloud as Account_Delete.</comment>
   </data>
   <data name="Rpm_Profile_Storage" xml:space="preserve">
-    <value>云端存储</value>
+    <value>rpm 云端存储</value>
   </data>
   <data name="Rpm_Profile_StorageTracks" xml:space="preserve">
     <value>{0} 首曲目</value>
@@ -4481,7 +4481,7 @@
     <comment>Settings, Profile page: the standing of an account that does not support rpm.</comment>
   </data>
   <data name="Rpm_Profile_PlanFreeDetail" xml:space="preserve">
-    <value>25 GB 云存储空间，全部功能，无时间限制。</value>
+    <value>25 GB rpm 云存储空间，全部功能，无时间限制。</value>
     <comment>Settings, Profile page: what an account gets without supporting rpm.</comment>
   </data>
   <data name="Rpm_Profile_PlanFreeAppeal" xml:space="preserve">
@@ -4492,7 +4492,7 @@
     <value>支持者</value>
   </data>
   <data name="Rpm_Profile_PlanSupporterDetail" xml:space="preserve">
-    <value>无限云存储、更高码率、高级识别、DJ 模式等更多功能。</value>
+    <value>无限 rpm 云存储、更高码率、高级识别、DJ 模式等更多功能。</value>
     <comment>Settings, Profile page: what supporting rpm gets you.</comment>
   </data>
   <data name="Rpm_Profile_PlanSupporterThanks" xml:space="preserve">
@@ -4504,7 +4504,7 @@
     <comment>Settings, Profile page: the standing of an account marked as a closed beta tester.</comment>
   </data>
   <data name="Rpm_Profile_PlanTesterDetail" xml:space="preserve">
-    <value>支持者功能和 100 GB 云存储。</value>
+    <value>支持者功能和 100 GB rpm 云存储。</value>
     <comment>Settings, Profile page: what a closed beta tester gets.</comment>
   </data>
   <data name="Rpm_Profile_PlanTesterThanks" xml:space="preserve">
@@ -4607,7 +4607,7 @@
     <value>模板：{0}</value>
   </data>
   <data name="CloudChip_Title" xml:space="preserve">
-    <value>云端</value>
+    <value>rpm 云端</value>
   </data>
   <data name="CloudChip_CountUpload" xml:space="preserve">
     <value>已上传 {0} / {1} 首</value>
@@ -4626,11 +4626,11 @@
     <comment>Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Download of one track ({1} is 1).</comment>
   </data>
   <data name="CloudChip_CountRemove" xml:space="preserve">
-    <value>已从云端移除 {0} / {1} 首</value>
+    <value>已从 rpm 云端移除 {0} / {1} 首</value>
     <comment>Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal from the cloud.</comment>
   </data>
   <data name="CloudChip_CountRemoveOne" xml:space="preserve">
-    <value>已从云端移除 {0} / {1} 首</value>
+    <value>已从 rpm 云端移除 {0} / {1} 首</value>
     <comment>Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal of one track ({1} is 1).</comment>
   </data>
   <data name="CloudChip_CountDone" xml:space="preserve">
@@ -4646,7 +4646,7 @@
     <comment>Cloud chip flyout, count line after the user pauses a run. {0} is the count, for example "12 of 200 tracks uploaded".</comment>
   </data>
   <data name="CloudChip_FailedCount" xml:space="preserve">
-    <value>{0} 首失败。打开云端设置查看原因。</value>
+    <value>{0} 首失败。打开 rpm 云端设置查看原因。</value>
     <comment>Cloud chip flyout, red link under the bar, shown only when tracks failed. {0} is how many. Opens the error list in cloud settings.</comment>
   </data>
   <data name="CloudChip_InProgress" xml:space="preserve">
@@ -4699,7 +4699,7 @@
     <comment>Tooltip on the cloud chip's Resume button.</comment>
   </data>
   <data name="Cloud_History" xml:space="preserve">
-    <value>最近的云端活动</value>
+    <value>最近的 rpm 云端活动</value>
   </data>
   <data name="Cloud_HistoryHint" xml:space="preserve">
     <value>最近 {0} 天内上传、移除和下载的全部内容。</value>
@@ -4738,7 +4738,7 @@
     <value>正在检查需要上传的内容。</value>
   </data>
   <data name="CloudChip_SummaryPreparingRemove" xml:space="preserve">
-    <value>正在从云端移除音乐。</value>
+    <value>正在从 rpm 云端移除音乐。</value>
   </data>
   <data name="CloudChip_SummaryPreparingRestore" xml:space="preserve">
     <value>正在下载你的音乐。</value>
@@ -4747,10 +4747,10 @@
     <value>个人资料</value>
   </data>
   <data name="Profile_SignedOut" xml:space="preserve">
-    <value>你还没有登录。有了帐户，就能使用云端存储、目录和你的方案。</value>
+    <value>你还没有登录。有了帐户，就能使用 rpm 云端存储、目录和你的方案。</value>
   </data>
   <data name="Profile_SignOutDetail" xml:space="preserve">
-    <value>退出登录会停止云同步。别担心，这台电脑上的音乐原封不动。</value>
+    <value>退出登录会停止 rpm 云同步。别担心，这台电脑上的音乐原封不动。</value>
   </data>
   <data name="Account_Delete" xml:space="preserve">
     <value>删除账户</value>
@@ -4761,7 +4761,7 @@
     <comment>Title of the delete-account confirmation.</comment>
   </data>
   <data name="Account_DeleteBody" xml:space="preserve">
-    <value>这会删除你的 rpm 账户、个人资料以及云端音乐库中的所有内容：已上传的音乐、封面和播放列表。你的评论和留言会保留，显示为“已删除的用户”。此操作无法撤销。</value>
+    <value>这会删除你的 rpm 账户、个人资料以及 rpm 云端音乐库中的所有内容：已上传的音乐、封面和播放列表。你的评论和留言会保留，显示为“已删除的用户”。此操作无法撤销。</value>
     <comment>Body of the delete-account confirmation, on both heads.</comment>
   </data>
   <data name="Account_DeleteKeepsFiles" xml:space="preserve">
@@ -4769,11 +4769,11 @@
     <comment>Second line of the delete-account confirmation on the desktop.</comment>
   </data>
   <data name="Account_DeleteCloudOnlyOne" xml:space="preserve">
-    <value>有 1 首曲目仅存在于云端，将会丢失。</value>
+    <value>有 1 首曲目仅存在于 rpm 云端，将会丢失。</value>
     <comment>Desktop delete-account confirmation, when exactly one track on this computer exists only in the cloud (offloaded).</comment>
   </data>
   <data name="Account_DeleteCloudOnly" xml:space="preserve">
-    <value>有 {0} 首曲目仅存在于云端，将会丢失。</value>
+    <value>有 {0} 首曲目仅存在于 rpm 云端，将会丢失。</value>
     <comment>Desktop delete-account confirmation, when more than one track on this computer exists only in the cloud. {0} is the count.</comment>
   </data>
   <data name="Account_DeleteTypeEmail" xml:space="preserve">
@@ -4797,7 +4797,7 @@
     <comment>Title of the note shown after the account was deleted.</comment>
   </data>
   <data name="Account_DeletedBody" xml:space="preserve">
-    <value>你的帐户已删除，你也已退出登录。云端音乐库会在两小时内移除。当然，你仍然可以不登录继续使用 rpm。</value>
+    <value>你的帐户已删除，你也已退出登录。rpm 云端音乐库会在两小时内移除。当然，你仍然可以不登录继续使用 rpm。</value>
     <comment>Body of the note shown after the account was deleted, on both heads.</comment>
   </data>
   <data name="Community_DeletedUser" xml:space="preserve">
@@ -4930,7 +4930,7 @@
     <comment>Feedback window, area list. Covers cover art, track details and the catalogues.</comment>
   </data>
   <data name="Feedback_AreaCloud" xml:space="preserve">
-    <value>云端</value>
+    <value>rpm 云端</value>
     <comment>Feedback window, area list.</comment>
   </data>
   <data name="Feedback_AreaRadio" xml:space="preserve">
@@ -5472,7 +5472,7 @@
     <value>大小</value>
   </data>
   <data name="Review_ColCloud" xml:space="preserve">
-    <value>云端</value>
+    <value>rpm 云端</value>
   </data>
   <data name="Review_ColFolder" xml:space="preserve">
     <value>文件夹</value>
@@ -5493,7 +5493,7 @@
     <value>已同步</value>
   </data>
   <data name="Cloud_StateCloudOnly" xml:space="preserve">
-    <value>仅云端</value>
+    <value>仅 rpm 云端</value>
   </data>
   <data name="Cloud_StateError" xml:space="preserve">
     <value>失败</value>
@@ -6036,7 +6036,7 @@
     <comment>Cloud settings: title of the card listing what the cloud failed to do.</comment>
   </data>
   <data name="Cloud_ErrorsHint" xml:space="preserve">
-    <value>云端没能完成的操作及原因。给我们发一份报告，我们会看看是怎么回事。</value>
+    <value>rpm 云端没能完成的操作及原因。给我们发一份报告，我们会看看是怎么回事。</value>
     <comment>Cloud settings: hint under the errors card title.</comment>
   </data>
   <data name="Cloud_ErrorsEmpty" xml:space="preserve">
@@ -6083,13 +6083,13 @@
     <value>取回你的文件？</value>
   </data>
   <data name="Cloud_BringBackBody" xml:space="preserve">
-    <value>这台电脑上少了 {0} 首曲目，但它们还安全地保存在云端。下载需要 {1}，这块磁盘还有 {2} 可用。只会找回在这台电脑上删除的曲目，不包括你在其他电脑上删除的。</value>
+    <value>这台电脑上少了 {0} 首曲目，但它们还安全地保存在 rpm 云端。下载需要 {1}，这块磁盘还有 {2} 可用。只会找回在这台电脑上删除的曲目，不包括你在其他电脑上删除的。</value>
   </data>
   <data name="Cloud_BringBackConfirm" xml:space="preserve">
     <value>下载</value>
   </data>
   <data name="Cloud_BringBackLeave" xml:space="preserve">
-    <value>保留在云端</value>
+    <value>保留在 rpm 云端</value>
   </data>
   <data name="Cloud_BringBackNoSpace" xml:space="preserve">
     <value>这块磁盘空间不够：需要 {0}，可用 {1}。</value>
@@ -6098,7 +6098,7 @@
     <value>{1} 首中有 {0} 首无法下载。</value>
   </data>
   <data name="Cloud_OffloadState" xml:space="preserve">
-    <value>有 {0} 首曲目只存放在云端，为这台电脑省下了 {1}。</value>
+    <value>有 {0} 首曲目只存放在 rpm 云端，为这台电脑省下了 {1}。</value>
   </data>
   <data name="Cloud_OffloadStateNone" xml:space="preserve">
     <value>这台电脑没有缺少任何曲目。</value>
@@ -6108,13 +6108,13 @@
     <value>全部取回</value>
   </data>
   <data name="Cloud_TrackNotInCloud" xml:space="preserve">
-    <value>云端并无此曲目：已重新加入上传队列</value>
+    <value>rpm 云端并无此曲目：已重新加入上传队列</value>
   </data>
   <data name="Cloud_ManyTracksMissing" xml:space="preserve">
-    <value>云端表示未持有这些曲目。未做任何更改。请确认已登录正确的账户。</value>
+    <value>rpm 云端表示未持有这些曲目。未做任何更改。请确认已登录正确的账户。</value>
   </data>
   <data name="CloudChip_StageVerifying" xml:space="preserve">
-    <value>正在检查云端副本</value>
+    <value>正在检查 rpm 云端副本</value>
   </data>
   <data name="CloudChip_StageFailedOffload" xml:space="preserve">
     <value>保留在这台电脑上</value>
@@ -6130,7 +6130,7 @@
     <comment>Log book verb: the cloud copy was kept, the file on this computer was deleted.</comment>
   </data>
   <data name="Cloud_OffloadElsewhere" xml:space="preserve">
-    <value>有 {0} 首曲目从未在这台电脑上出现过。它们由你的其他电脑上传，直接从云端播放。</value>
+    <value>有 {0} 首曲目从未在这台电脑上出现过。它们由你的其他电脑上传，直接从 rpm 云端播放。</value>
   </data>
   <data name="Queue_ImportingMove" xml:space="preserve">
     <value>正在将所选文件移动到你的收藏</value>
@@ -6364,7 +6364,7 @@
     <comment>Tooltip of the same button while the composition is already drawn in, so the next press spreads it out again.</comment>
   </data>
   <data name="Cloud_StorageFull" xml:space="preserve">
-    <value>云存储空间已满。在腾出空间之前不会再上传任何内容。</value>
+    <value>rpm 云存储空间已满。在腾出空间之前不会再上传任何内容。</value>
     <comment>Cloud settings status line: the upload queue has stopped because the account is at its storage limit.</comment>
   </data>
   <data name="Settings_Normalize" xml:space="preserve">
@@ -6524,11 +6524,11 @@
     <comment>The line under the greeting above. Lower case on purpose, as the app's own name is. Keep the ♡.</comment>
   </data>
   <data name="CloudFull_Title" xml:space="preserve">
-    <value>云存储空间已满</value>
+    <value>rpm 云存储空间已满</value>
     <comment>Title of the window shown when the free cloud storage has run out.</comment>
   </data>
   <data name="CloudFull_Body" xml:space="preserve">
-    <value>rpm 将停止上传新的音乐。你可以考虑成为支持者，解锁无限云存储。</value>
+    <value>rpm 将停止上传新的音乐。你可以考虑成为支持者，解锁无限 rpm 云存储。</value>
     <comment>Storage-full window: the opening line, under the usage bar.</comment>
   </data>
   <data name="Supporter_OfferTitle" xml:space="preserve">
@@ -6564,19 +6564,19 @@
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €15 position.</comment>
   </data>
   <data name="Supporter_StopFreeDetail" xml:space="preserve">
-    <value>25 GB 云端空间，每个账户免费。</value>
+    <value>25 GB rpm 云端空间，每个账户免费。</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives.</comment>
   </data>
   <data name="Supporter_StopGb100Detail" xml:space="preserve">
-    <value>100 GB 云端空间及全部支持者福利。每月 €5 / $5（每 GB €0.05）。</value>
+    <value>100 GB rpm 云端空间及全部支持者福利。每月 €5 / $5（每 GB €0.05）。</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT.</comment>
   </data>
   <data name="Supporter_StopGb250Detail" xml:space="preserve">
-    <value>250 GB 云端空间及全部支持者福利。每月 €10 / $10（每 GB €0.04）。</value>
+    <value>250 GB rpm 云端空间及全部支持者福利。每月 €10 / $10（每 GB €0.04）。</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT.</comment>
   </data>
   <data name="Supporter_StopUnlimitedDetail" xml:space="preserve">
-    <value>不限量云端空间及全部支持者福利。每月 €15 / $15。</value>
+    <value>不限量 rpm 云端空间及全部支持者福利。每月 €15 / $15。</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose.</comment>
   </data>
   <data name="Supporter_ChangeTo" xml:space="preserve">
@@ -6592,7 +6592,7 @@
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is lower than the one paid for.</comment>
   </data>
   <data name="Supporter_ChangedUp" xml:space="preserve">
-    <value>你现在拥有 {0} 云端空间。谢谢你！</value>
+    <value>你现在拥有 {0} rpm 云端空间。谢谢你！</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited).</comment>
   </data>
   <data name="Supporter_ChangedDown" xml:space="preserve">
@@ -6616,27 +6616,27 @@
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): label at the position the account pays for now.</comment>
   </data>
   <data name="Cloud_SupporterYesStop" xml:space="preserve">
-    <value>你是支持者，拥有 {0} 云端空间。谢谢你！</value>
+    <value>你是支持者，拥有 {0} rpm 云端空间。谢谢你！</value>
     <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB.</comment>
   </data>
   <data name="Cloud_SupporterYesStopUntil" xml:space="preserve">
-    <value>你的支持者身份有效至 {0}，拥有 {1} 云端空间。谢谢你！</value>
+    <value>你的支持者身份有效至 {0}，拥有 {1} rpm 云端空间。谢谢你！</value>
     <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB.</comment>
   </data>
   <data name="CloudFull_BodySupporter" xml:space="preserve">
-    <value>rpm 将停止上传新的音乐。你可以选择更高的金额来获得更多云端空间。</value>
+    <value>rpm 将停止上传新的音乐。你可以选择更高的金额来获得更多 rpm 云端空间。</value>
     <comment>Storage-full window, for a supporter on the 100 GB or 250 GB stop.</comment>
   </data>
   <data name="Rpm_Profile_PlanSupporterDetailStop" xml:space="preserve">
-    <value>{0} 云端空间、更高码率、高级识别、DJ 模式等更多功能。</value>
+    <value>{0} rpm 云端空间、更高码率、高级识别、DJ 模式等更多功能。</value>
     <comment>Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB.</comment>
   </data>
   <data name="Supporter_PerkStorage" xml:space="preserve">
-    <value>无限云存储</value>
+    <value>无限 rpm 云存储</value>
     <comment>Supporter window: one of the benefits listed on the offer card.</comment>
   </data>
   <data name="Supporter_PerkStorageRange" xml:space="preserve">
-    <value>100 GB 至无限云存储</value>
+    <value>100 GB 至无限 rpm 云存储</value>
     <comment>Desktop setup, last step: the storage benefit on the supporter card, next to the lowest amount (Supporter_PriceFrom).</comment>
   </data>
   <data name="Supporter_PerkRecognition" xml:space="preserve">
@@ -6780,7 +6780,7 @@
     <comment>Cloud settings: the warning shown while the account is almost full.</comment>
   </data>
   <data name="Cloud_SyncAllPaused" xml:space="preserve">
-    <value>你的云端空间满了，所以 rpm 改为只同步你选中的音乐。</value>
+    <value>你的 rpm 云端空间满了，所以 rpm 改为只同步你选中的音乐。</value>
     <comment>Cloud settings: shown while the sync mode is the one the full store dropped it to.</comment>
   </data>
   <data name="Cloud_SupporterHeading" xml:space="preserve">
@@ -6788,19 +6788,19 @@
     <comment>Cloud settings: title of the card showing whether the account supports rpm.</comment>
   </data>
   <data name="Cloud_SupporterFree" xml:space="preserve">
-    <value>免费账户，含 25 GB 云存储。</value>
+    <value>免费账户，含 25 GB rpm 云存储。</value>
     <comment>Cloud settings: the standing of an account that is not a supporter.</comment>
   </data>
   <data name="Cloud_SupporterYes" xml:space="preserve">
-    <value>你是支持者，云端空间不限量。谢谢你！</value>
+    <value>你是支持者，rpm 云端空间不限量。谢谢你！</value>
     <comment>Cloud settings: the standing of a supporter.</comment>
   </data>
   <data name="Cloud_SupporterYesUntil" xml:space="preserve">
-    <value>你的支持者身份有效至 {0}，云端空间不限量。谢谢你！</value>
+    <value>你的支持者身份有效至 {0}，rpm 云端空间不限量。谢谢你！</value>
     <comment>Cloud settings: a supporter whose support has an end date.</comment>
   </data>
   <data name="Cloud_SupporterTester" xml:space="preserve">
-    <value>你是封闭测试成员，可以使用支持者功能和 100 GB 云端空间。谢谢你的帮忙！</value>
+    <value>你是封闭测试成员，可以使用支持者功能和 100 GB rpm 云端空间。谢谢你的帮忙！</value>
     <comment>Cloud settings: the standing of an account marked as a closed beta tester.</comment>
   </data>
   <data name="Cloud_SupporterUnknown" xml:space="preserve">
@@ -8490,7 +8490,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Title of the window shown when a DJ set is asked for and no track can be analysed: this computer cannot run the model and the cloud cannot be reached.</comment>
   </data>
   <data name="Dj_UnavailableBody" xml:space="preserve">
-    <value>DJ 模型当前不可用，因此无法混音这些曲目。这台电脑无法运行该模型，也无法连接到云端。曲目仍在队列中，可正常播放。</value>
+    <value>DJ 模型当前不可用，因此无法混音这些曲目。这台电脑无法运行该模型，也无法连接到 rpm 云端。曲目仍在队列中，可正常播放。</value>
     <comment>Body of the window shown when a DJ set is asked for and no track can be analysed: no model on this machine and no cloud.</comment>
   </data>
   <data name="Common_Ok" xml:space="preserve">
@@ -8694,11 +8694,11 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Sharing chip and library settings: the other computer runs a newer version than this one. {0} is its name.</comment>
   </data>
   <data name="Share_PlaybackLost" xml:space="preserve">
-    <value>无法从此音乐收藏播放。无法连接到网络或云端。</value>
+    <value>无法从此音乐收藏播放。无法连接到网络或 rpm 云端。</value>
     <comment>Library band, red: playback stopped because neither the computer sharing the track nor the cloud could be reached.</comment>
   </data>
   <data name="Share_PeerAway" xml:space="preserve">
-    <value>{0} 不在同一网络中。仅云端专辑和播放列表可用。</value>
+    <value>{0} 不在同一网络中。仅 rpm 云端专辑和播放列表可用。</value>
     <comment>Library band: the computer whose shared library is on screen is not on this network.</comment>
   </data>
   <data name="Net_Offline" xml:space="preserve">
@@ -9618,7 +9618,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Phone: name of a shared library whose owner has no profile name.</comment>
   </data>
   <data name="Rpm_Share_CloudOnly" xml:space="preserve">
-    <value>仅云端曲目</value>
+    <value>仅 rpm 云端曲目</value>
     <comment>Phone: what a shared library holds on a phone, shown under its name in the picker.</comment>
   </data>
   <data name="Rpm_Share_SharedBy" xml:space="preserve">
@@ -9634,7 +9634,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Phone profile: label on the shared library that the library tab is showing.</comment>
   </data>
   <data name="Rpm_Share_EmptyShelf" xml:space="preserve">
-    <value>此音乐库云端暂无曲目。</value>
+    <value>此音乐库 rpm 云端暂无曲目。</value>
     <comment>Phone: empty state of the library tab while a shared library is open. Only the owner's cloud tracks reach a phone.</comment>
   </data>
   <data name="Rpm_Share_NotServed" xml:space="preserve">
@@ -9666,7 +9666,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Empty state of the iPhone speaker sheet: covers both the network and the permission.</comment>
   </data>
   <data name="Rpm_Playlists_EmptyHere" xml:space="preserve">
-    <value>这里还没有播放列表。在电脑的 rpm 中选一个同步到云端。</value>
+    <value>这里还没有播放列表。在电脑的 rpm 中选一个同步到 rpm 云端。</value>
     <comment>Empty state of the iPhone Playlists tab.</comment>
   </data>
   <data name="Rpm_Playlists_CreateFailed" xml:space="preserve">
@@ -9690,7 +9690,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>iPhone: title of the confirmation before a playlist is deleted. {0} is the playlist's name.</comment>
   </data>
   <data name="Rpm_PlaylistDelete_Body" xml:space="preserve">
-    <value>播放列表将从云端移除。歌曲仍保留在你的收藏中，已有此播放列表的电脑会保留它的副本。</value>
+    <value>播放列表将从 rpm 云端移除。歌曲仍保留在你的收藏中，已有此播放列表的电脑会保留它的副本。</value>
     <comment>iPhone: text of the confirmation before a playlist is deleted.</comment>
   </data>
   <data name="Rpm_Playlists_RenameFailed" xml:space="preserve">
@@ -10666,7 +10666,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>About screen: what LibVLCSharp is used for.</comment>
   </data>
   <data name="Credits_Ffmpeg_Use" xml:space="preserve">
-    <value>解码你播放的每一个文件，并编码上传到云端的内容。</value>
+    <value>解码你播放的每一个文件，并编码上传到 rpm 云端的内容。</value>
     <comment>About screen: what FFmpeg is used for.</comment>
   </data>
   <data name="Credits_Lame_Use" xml:space="preserve">
@@ -11130,15 +11130,15 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Setup wizard step 2, under the Music collection heading, above the destination grid.</comment>
   </data>
   <data name="QueueDup_InCloud" xml:space="preserve">
-    <value>已在你的云端，但此电脑上没有文件。导入后文件就会在本机。</value>
+    <value>已在你的 rpm 云端，但此电脑上没有文件。导入后文件就会在本机。</value>
     <comment>Tooltip on the cloud mark in the import queue.</comment>
   </data>
   <data name="Queue_StatusInCloud" xml:space="preserve">
-    <value>{0} 首已在你的云端</value>
+    <value>{0} 首已在你的 rpm 云端</value>
     <comment>Setup wizard step 2 and the import pane: files the collection lists as cloud records.</comment>
   </data>
   <data name="Queue_StatusInCloudOne" xml:space="preserve">
-    <value>1 首已在你的云端</value>
+    <value>1 首已在你的 rpm 云端</value>
     <comment>Setup wizard step 2 and the import pane: files the collection lists as cloud records.</comment>
   </data>
   <data name="Wizard_GoImport" xml:space="preserve">
@@ -11246,7 +11246,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Settings button that puts every coachmark back.</comment>
   </data>
   <data name="Coach_SignIn" xml:space="preserve">
-    <value>把音乐随身带走！登录 rpm 即可使用云端：收藏就在你的手机上，随时随地都能播放。</value>
+    <value>把音乐随身带走！登录 rpm 即可使用 rpm 云端：收藏就在你的手机上，随时随地都能播放。</value>
     <comment>First-run hint pointing at the menu, shown only while signed out.</comment>
   </data>
   <data name="Settings_Hints" xml:space="preserve">
@@ -11306,7 +11306,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Destructive button that removes downloaded albums from the iPhone.</comment>
   </data>
   <data name="Rpm_Download_RemoveQuestion" xml:space="preserve">
-    <value>要从 iPhone 移除这张专辑吗？它仍会保留在你的云端音乐库中。</value>
+    <value>要从 iPhone 移除这张专辑吗？它仍会保留在你的 rpm 云端音乐库中。</value>
     <comment>Title of the dialog that removes one downloaded album from the iPhone.</comment>
   </data>
   <data name="Rpm_Download_StopPlaylistQuestion" xml:space="preserve">
@@ -11314,11 +11314,11 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>iPhone: title of the dialog that stops a playlist download.</comment>
   </data>
   <data name="Rpm_Download_RemovePlaylistQuestion" xml:space="preserve">
-    <value>要从 iPhone 中移除此播放列表吗？它仍保留在你的云端资料库中。</value>
+    <value>要从 iPhone 中移除此播放列表吗？它仍保留在你的 rpm 云端资料库中。</value>
     <comment>iPhone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone.</comment>
   </data>
   <data name="Rpm_Download_RemoveSongQuestion" xml:space="preserve">
-    <value>要从 iPhone 移除这首歌曲吗？它仍会保留在你的云端音乐库中。</value>
+    <value>要从 iPhone 移除这首歌曲吗？它仍会保留在你的 rpm 云端音乐库中。</value>
     <comment>iPhone: title of the dialog on the downloads list that removes one song downloaded on its own.</comment>
   </data>
   <data name="Rpm_Downloads_SummaryOnePlaylist" xml:space="preserve">
@@ -11342,23 +11342,23 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>iPhone and Android phone downloads, when playlists or songs downloaded on their own are among them: how many downloads in all, then the space they use, e.g. '14 downloads (3.2 GB)'. {0} = count, {1} = size.</comment>
   </data>
   <data name="Rpm_Downloads_RemoveMixedQuestion" xml:space="preserve">
-    <value>要从 iPhone 中移除 {0} 项下载吗？它们仍保留在你的云端资料库中。</value>
+    <value>要从 iPhone 中移除 {0} 项下载吗？它们仍保留在你的 rpm 云端资料库中。</value>
     <comment>iPhone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many.</comment>
   </data>
   <data name="Phone_Download_RemoveQuestion" xml:space="preserve">
-    <value>要从手机移除这张专辑吗？它仍会保留在你的云端音乐库中。</value>
+    <value>要从手机移除这张专辑吗？它仍会保留在你的 rpm 云端音乐库中。</value>
     <comment>Android phone: title of the dialog that removes one downloaded album from the phone. Rpm_Download_RemoveQuestion says iPhone.</comment>
   </data>
   <data name="Phone_Download_RemovePlaylistQuestion" xml:space="preserve">
-    <value>要从手机移除此播放列表吗？它仍保留在你的云端资料库中。</value>
+    <value>要从手机移除此播放列表吗？它仍保留在你的 rpm 云端资料库中。</value>
     <comment>Android phone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone. Rpm_Download_RemovePlaylistQuestion says iPhone.</comment>
   </data>
   <data name="Phone_Download_RemoveSongQuestion" xml:space="preserve">
-    <value>要从手机移除这首歌曲吗？它仍会保留在你的云端音乐库中。</value>
+    <value>要从手机移除这首歌曲吗？它仍会保留在你的 rpm 云端音乐库中。</value>
     <comment>Android phone: title of the dialog on the downloads list that removes one song downloaded on its own. Rpm_Download_RemoveSongQuestion says iPhone.</comment>
   </data>
   <data name="Phone_Downloads_RemoveMixedQuestion" xml:space="preserve">
-    <value>要从手机移除 {0} 项下载吗？它们仍保留在你的云端资料库中。</value>
+    <value>要从手机移除 {0} 项下载吗？它们仍保留在你的 rpm 云端资料库中。</value>
     <comment>Android phone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many. Rpm_Downloads_RemoveMixedQuestion says iPhone.</comment>
   </data>
   <data name="Rpm_Downloads_Title" xml:space="preserve">
@@ -11406,11 +11406,11 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Button on the iPhone downloads list that removes the selected albums. {0} is how many are selected.</comment>
   </data>
   <data name="Rpm_Downloads_RemoveQuestion" xml:space="preserve">
-    <value>要从 iPhone 移除 {0} 张专辑吗？它们仍会保留在你的云端音乐库中。</value>
+    <value>要从 iPhone 移除 {0} 张专辑吗？它们仍会保留在你的 rpm 云端音乐库中。</value>
     <comment>Title of the dialog that removes several downloaded albums from the iPhone.</comment>
   </data>
   <data name="Phone_Downloads_RemoveQuestion" xml:space="preserve">
-    <value>要从手机移除 {0} 张专辑吗？它们仍会保留在你的云端音乐库中。</value>
+    <value>要从手机移除 {0} 张专辑吗？它们仍会保留在你的 rpm 云端音乐库中。</value>
     <comment>Android phone: title of the dialog that removes several downloaded albums from the phone. {0} is how many. Rpm_Downloads_RemoveQuestion says iPhone.</comment>
   </data>
   <data name="Rpm_Downloads_Empty" xml:space="preserve">
@@ -11482,15 +11482,15 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Cloud settings status line. {0} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cloud_TracksNotRemoved" xml:space="preserve">
-    <value>{1} 首中有 {0} 首无法从云端移除。{2}</value>
+    <value>{1} 首中有 {0} 首无法从 rpm 云端移除。{2}</value>
     <comment>Cloud settings status line after removing an album, playlist or folder from the cloud. {2} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cloud_PlaylistNotRemoved" xml:space="preserve">
-    <value>无法从云端移除该播放列表。{0}</value>
+    <value>无法从 rpm 云端移除该播放列表。{0}</value>
     <comment>Cloud settings status line. {0} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cloud_PlaylistNotStored" xml:space="preserve">
-    <value>无法将播放列表“{0}”保存到云端。{1}</value>
+    <value>无法将播放列表“{0}”保存到 rpm 云端。{1}</value>
     <comment>Cloud settings status line. {0} is the playlist name, {1} the reason (one of the Fault_ sentences).</comment>
   </data>
   <data name="Cast_Disconnected" xml:space="preserve">
@@ -11602,7 +11602,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Library settings, sharing section. {0} is the other computer's name. Its shelf here stops updating.</comment>
   </data>
   <data name="Sharing_CloudFailed" xml:space="preserve">
-    <value>无法共享云端副本。{0}</value>
+    <value>无法共享 rpm 云端副本。{0}</value>
     <comment>Library settings, sharing section. {0} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cast_ThisComputer" xml:space="preserve">
@@ -12218,7 +12218,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>iPhone: a change to a playlist was refused because it is another account's.</comment>
   </data>
   <data name="Rpm_PlaylistWrite_Gone" xml:space="preserve">
-    <value>该播放列表已不在云端。</value>
+    <value>该播放列表已不在 rpm 云端。</value>
     <comment>iPhone: a change to a playlist failed because the playlist was deleted elsewhere.</comment>
   </data>
   <data name="Rpm_PlaylistWrite_Generated" xml:space="preserve">
@@ -12230,7 +12230,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>iPhone: a playlist change was refused twice in a row because another device kept changing it.</comment>
   </data>
   <data name="Rpm_PlaylistWrite_Unseen" xml:space="preserve">
-    <value>此播放列表的部分曲目尚未上传到云端，因此无法保存其顺序。</value>
+    <value>此播放列表的部分曲目尚未上传到 rpm 云端，因此无法保存其顺序。</value>
     <comment>iPhone: reordering a playlist was refused because some of its tracks are not uploaded yet.</comment>
   </data>
   <data name="Rpm_Error_SessionExpired" xml:space="preserve">
@@ -12238,7 +12238,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>iPhone: any request refused because the sign-in is no longer valid.</comment>
   </data>
   <data name="Rpm_Error_StorageFull" xml:space="preserve">
-    <value>你的云存储空间已满。</value>
+    <value>你的 rpm 云存储空间已满。</value>
     <comment>iPhone: a request refused because the account's cloud storage is full.</comment>
   </data>
   <data name="Rpm_Error_ShareUnavailable" xml:space="preserve">
@@ -12730,7 +12730,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>The beta welcome, second point: reporting back.</comment>
   </data>
   <data name="Beta_WelcomeGet" xml:space="preserve">
-    <value>作为感谢，你将获得带 100 GB 云空间的 iPhone 版 rpm，以及所有支持者福利。Android TV 版 rpm 即将完成，你会第一个拿到！</value>
+    <value>作为感谢，你将获得带 100 GB rpm 云空间的 iPhone 版 rpm，以及所有支持者福利。Android TV 版 rpm 即将完成，你会第一个拿到！</value>
     <comment>The beta welcome, third point: what testers get.</comment>
   </data>
   <data name="Coach_ImportSources" xml:space="preserve">
@@ -12754,7 +12754,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Setup wizard step 2 heading.</comment>
   </data>
   <data name="Wizard_AccountBody" xml:space="preserve">
-    <value>把音乐随身带走！有了 rpm 账户，你的收藏就在手机上，随时随地都能播放。云端功能仅限有账户的用户使用，其他一切无需账户也能用，所以你随时可以稍后再登录。</value>
+    <value>把音乐随身带走！有了 rpm 账户，你的收藏就在手机上，随时随地都能播放。rpm 云端功能仅限有账户的用户使用，其他一切无需账户也能用，所以你随时可以稍后再登录。</value>
     <comment>Setup wizard step 2, line under the heading: the cloud needs an account, nothing else does.</comment>
   </data>
   <data name="Wizard_AccountSignedIn" xml:space="preserve">
@@ -12894,7 +12894,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Web app library pane, when the account has no tracks yet.</comment>
   </data>
   <data name="Web_ImportCannotStore" xml:space="preserve">
-    <value>此文件类型无法存储到云端。</value>
+    <value>此文件类型无法存储到 rpm 云端。</value>
     <comment>Web app import queue, on a file in a format the store cannot hold.</comment>
   </data>
   <data name="Web_ImportStagePreparing" xml:space="preserve">
@@ -12987,7 +12987,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>macOS 12 至 14 的 Intel Mac</value>
   </data>
   <data name="Web_DeleteAsk" xml:space="preserve">
-    <value>要从云端音乐库删除“{0}”吗？此操作无法撤销。</value>
+    <value>要从 rpm 云端音乐库删除“{0}”吗？此操作无法撤销。</value>
   </data>
   <data name="Web_ImportAlbumFileTip" xml:space="preserve">
     <value>这看起来是整张专辑的单个文件。桌面版可以将其拆分为曲目。</value>
@@ -13014,7 +13014,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Web app, track metadata from a release: shown while the filled-in tags are saved.</comment>
   </data>
   <data name="Web_ArtHint" xml:space="preserve">
-    <value>图片会作为专辑封面保存在你的云端，并在下载曲目时加入文件。</value>
+    <value>图片会作为专辑封面保存在你的 rpm 云端，并在下载曲目时加入文件。</value>
     <comment>Web app, track details, Artwork tab: where a picture chosen here is saved.</comment>
   </data>
   <data name="Web_PlaylistFolderHint" xml:space="preserve">
@@ -13311,7 +13311,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Import from another app: line under 'This computer'.</comment>
   </data>
   <data name="Migration_ToCloud" xml:space="preserve">
-    <value>仅云端</value>
+    <value>仅 rpm 云端</value>
     <comment>Import from another app: destination choice.</comment>
   </data>
   <data name="Migration_ToCloudHint" xml:space="preserve">
@@ -13327,15 +13327,15 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Import from another app: shown instead of the Start button when the disk is too small. {0} and {1} are sizes.</comment>
   </data>
   <data name="Migration_SpaceCloud" xml:space="preserve">
-    <value>约需 {0}。你的云存储可用 {1}。</value>
+    <value>约需 {0}。你的 rpm 云存储可用 {1}。</value>
     <comment>Import from another app: space line for a cloud import. {0} and {1} are sizes.</comment>
   </data>
   <data name="Migration_SpaceCloudShort" xml:space="preserve">
-    <value>约需 {0}，你的云存储可用 {1}。专辑会一直导入到空间用完为止。</value>
+    <value>约需 {0}，你的 rpm 云存储可用 {1}。专辑会一直导入到空间用完为止。</value>
     <comment>Import from another app: space line when the cloud storage is too small. {0} and {1} are sizes.</comment>
   </data>
   <data name="Migration_CloudSignInNeeded" xml:space="preserve">
-    <value>登录你的 rpm 帐户才能导入到云端。</value>
+    <value>登录你的 rpm 帐户才能导入到 rpm 云端。</value>
     <comment>Import from another app: shown under 'Cloud only' when not signed in.</comment>
   </data>
   <data name="Migration_Start" xml:space="preserve">
@@ -13395,11 +13395,11 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Import from another app: why the import stopped.</comment>
   </data>
   <data name="Migration_StoppedCloudFull" xml:space="preserve">
-    <value>已停止：你的云存储已满。</value>
+    <value>已停止：你的 rpm 云存储已满。</value>
     <comment>Import from another app: why the import stopped.</comment>
   </data>
   <data name="Migration_StoppedCloudOff" xml:space="preserve">
-    <value>已停止：你已退出登录，或云存储已关闭。</value>
+    <value>已停止：你已退出登录，或 rpm 云存储已关闭。</value>
     <comment>Import from another app: why a cloud-only import stopped.</comment>
   </data>
   <data name="Migration_StoppedError" xml:space="preserve">

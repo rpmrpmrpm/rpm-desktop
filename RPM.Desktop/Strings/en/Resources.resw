@@ -544,10 +544,10 @@
     <value>{0} failed</value>
   </data>
   <data name="Cloud_Heading" xml:space="preserve">
-    <value>Cloud storage</value>
+    <value>rpm cloud storage</value>
   </data>
   <data name="Cloud_Intro" xml:space="preserve">
-    <value>Keep your music safe in the rpm cloud, as well as on this computer. Your files stay right where they are unless you say otherwise.</value>
+    <value>Keep your music safe in rpm cloud, as well as on this computer. Your files stay right where they are unless you say otherwise.</value>
   </data>
   <data name="Cloud_ModeAll" xml:space="preserve">
     <value>Sync all music</value>
@@ -568,11 +568,11 @@
     <value>Only the tracks you pick.</value>
   </data>
   <data name="Cloud_OnlyInCloud" xml:space="preserve">
-    <value>Music that is only in the cloud</value>
+    <value>Music that is only in rpm cloud</value>
     <comment>Cloud settings, heading of the card that says what is not on this computer.</comment>
   </data>
   <data name="Cloud_OnlyInCloudHint" xml:space="preserve">
-    <value>rpm never removes your files. If you delete music to free up space, the cloud copy stays, and you can download it again any time from the right-click menu.</value>
+    <value>rpm never removes your files. If you delete music to free up space, the copy in rpm cloud stays, and you can download it again any time from the right-click menu.</value>
     <comment>Cloud settings, under Cloud_OnlyInCloud.</comment>
   </data>
   <data name="Cloud_Pending" xml:space="preserve">
@@ -585,10 +585,10 @@
     <value>Sign in</value>
   </data>
   <data name="Cloud_SignInNeeded" xml:space="preserve">
-    <value>Sign in to your rpm account to use cloud storage.</value>
+    <value>Sign in to your rpm account to use rpm cloud.</value>
   </data>
   <data name="Cloud_UpToDate" xml:space="preserve">
-    <value>Everything is in the cloud.</value>
+    <value>Everything is in rpm cloud.</value>
   </data>
   <data name="Cloud_Uploading" xml:space="preserve">
     <value>Uploading {0}</value>
@@ -1610,7 +1610,7 @@
     <value>Choose image</value>
   </data>
   <data name="Settings_Cloud" xml:space="preserve">
-    <value>Cloud</value>
+    <value>rpm cloud</value>
   </data>
   <data name="Settings_Library" xml:space="preserve">
     <value>Collection</value>
@@ -1985,7 +1985,7 @@
     <value>Artist</value>
   </data>
   <data name="AlbumMenu_AddToCloud" xml:space="preserve">
-    <value>Add to cloud</value>
+    <value>Add to rpm cloud</value>
     <comment>Album context-menu item: upload the whole album to the cloud.</comment>
   </data>
   <data name="Delete_Menu" xml:space="preserve">
@@ -2001,7 +2001,7 @@
     <comment>Delete submenu entry, dialog title and confirm button: move the files on this computer to the Trash and leave the cloud copy alone.</comment>
   </data>
   <data name="Delete_Cloud" xml:space="preserve">
-    <value>Delete from cloud</value>
+    <value>Delete from rpm cloud</value>
     <comment>Delete submenu entry, dialog title and confirm button: delete the cloud copy and leave the files on this computer alone.</comment>
   </data>
   <data name="Delete_Everywhere" xml:space="preserve">
@@ -2009,63 +2009,63 @@
     <comment>Delete submenu entry, dialog title and confirm button: move the local files to the Trash and delete the cloud copy.</comment>
   </data>
   <data name="AlbumDelete_Local" xml:space="preserve">
-    <value>Move the local files of "{0}" to the Trash? The cloud copy stays, so the album stays in your collection and plays from the cloud.</value>
+    <value>Move the local files of "{0}" to the Trash? The copy in rpm cloud stays, so the album stays in your collection and plays from rpm cloud.</value>
     <comment>Delete-album confirmation for "Delete local files" when the album is also in the cloud. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_LocalLast" xml:space="preserve">
-    <value>Move "{0}" to the Trash? It is not in the cloud, so the album is removed from your collection. You can restore it from the Trash.</value>
+    <value>Move "{0}" to the Trash? It is not in rpm cloud, so the album is removed from your collection. You can restore it from the Trash.</value>
     <comment>Delete-album confirmation for "Delete local files" when the album has no cloud copy, so it leaves the library. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_Cloud" xml:space="preserve">
-    <value>Delete the cloud copy of "{0}"? The files on this computer stay. The album is removed from the cloud on every device signed in to this account.</value>
+    <value>Delete the copy of "{0}" in rpm cloud? The files on this computer stay. The album is removed from rpm cloud on every device signed in to this account.</value>
     <comment>Delete-album confirmation for "Delete from cloud" when the files are also on this computer. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_CloudLast" xml:space="preserve">
-    <value>"{0}" is only in the cloud. Deleting the cloud copy removes the album from your collection and from every device signed in to this account. This cannot be undone.</value>
+    <value>"{0}" is only in rpm cloud. Deleting it from rpm cloud removes the album from your collection and from every device signed in to this account. This cannot be undone.</value>
     <comment>Delete-album confirmation for "Delete from cloud" when the cloud copy is the only one, so the album leaves the library. {0} is the album name.</comment>
   </data>
   <data name="AlbumDelete_Everywhere" xml:space="preserve">
-    <value>Delete "{0}" everywhere? The local files go to the Trash and the cloud copy is deleted from every device signed in to this account.</value>
+    <value>Delete "{0}" everywhere? The local files go to the Trash and the copy in rpm cloud is deleted from every device signed in to this account.</value>
     <comment>Delete-album confirmation for "Delete everywhere". {0} is the album name.</comment>
   </data>
   <data name="TrackDelete_Local" xml:space="preserve">
-    <value>Move the local file of "{0}" to the Trash? The cloud copy stays, so the track stays in your collection and plays from the cloud.</value>
+    <value>Move the local file of "{0}" to the Trash? The copy in rpm cloud stays, so the track stays in your collection and plays from rpm cloud.</value>
     <comment>Delete-track confirmation for "Delete local files" when the track is also in the cloud. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_LocalLast" xml:space="preserve">
-    <value>Move "{0}" to the Trash? It is not in the cloud, so the track is removed from your collection. You can restore it from the Trash.</value>
+    <value>Move "{0}" to the Trash? It is not in rpm cloud, so the track is removed from your collection. You can restore it from the Trash.</value>
     <comment>Delete-track confirmation for "Delete local files" when the track has no cloud copy, so it leaves the library. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_Cloud" xml:space="preserve">
-    <value>Delete the cloud copy of "{0}"? The file on this computer stays. The track is removed from the cloud on every device signed in to this account.</value>
+    <value>Delete the copy of "{0}" in rpm cloud? The file on this computer stays. The track is removed from rpm cloud on every device signed in to this account.</value>
     <comment>Delete-track confirmation for "Delete from cloud" when the file is also on this computer. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_CloudLast" xml:space="preserve">
-    <value>"{0}" is only in the cloud. Deleting the cloud copy removes the track from your collection and from every device signed in to this account. This cannot be undone.</value>
+    <value>"{0}" is only in rpm cloud. Deleting it from rpm cloud removes the track from your collection and from every device signed in to this account. This cannot be undone.</value>
     <comment>Delete-track confirmation for "Delete from cloud" when the cloud copy is the only one, so the track leaves the library. {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_Everywhere" xml:space="preserve">
-    <value>Delete "{0}" everywhere? The local file goes to the Trash and the cloud copy is deleted from every device signed in to this account.</value>
+    <value>Delete "{0}" everywhere? The local file goes to the Trash and the copy in rpm cloud is deleted from every device signed in to this account.</value>
     <comment>Delete-track confirmation for "Delete everywhere". {0} is the track title.</comment>
   </data>
   <data name="TrackDelete_ManyLocal" xml:space="preserve">
-    <value>Move the local files of {0} tracks to the Trash? Their cloud copies stay, so they stay in your collection and play from the cloud.</value>
+    <value>Move the local files of {0} tracks to the Trash? Their copies in rpm cloud stay, so they stay in your collection and play from rpm cloud.</value>
     <comment>Delete-track confirmation for "Delete local files" on a selection that is entirely in the cloud. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyLocalLast" xml:space="preserve">
-    <value>Move {0} tracks to the Trash? Tracks that are not in the cloud are removed from your collection. You can restore them from the Trash.</value>
+    <value>Move {0} tracks to the Trash? Tracks that are not in rpm cloud are removed from your collection. You can restore them from the Trash.</value>
     <comment>Delete-track confirmation for "Delete local files" on a selection where at least one track has no cloud copy. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyCloud" xml:space="preserve">
-    <value>Delete the cloud copies of {0} tracks? The files on this computer stay. They are removed from the cloud on every device signed in to this account.</value>
+    <value>Delete the copies of {0} tracks in rpm cloud? The files on this computer stay. They are removed from rpm cloud on every device signed in to this account.</value>
     <comment>Delete-track confirmation for "Delete from cloud" on a selection whose files are all on this computer. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyCloudLast" xml:space="preserve">
-    <value>Delete the cloud copies of {0} tracks? Tracks that are only in the cloud are removed from your collection and from every device signed in to this account. This cannot be undone.</value>
+    <value>Delete the copies of {0} tracks in rpm cloud? Tracks that are only in rpm cloud are removed from your collection and from every device signed in to this account. This cannot be undone.</value>
     <comment>Delete-track confirmation for "Delete from cloud" on a selection where at least one track is only in the cloud. {0} is the number of tracks.</comment>
   </data>
   <data name="TrackDelete_ManyEverywhere" xml:space="preserve">
-    <value>Delete {0} tracks everywhere? The local files go to the Trash and the cloud copies are deleted from every device signed in to this account.</value>
+    <value>Delete {0} tracks everywhere? The local files go to the Trash and the copies in rpm cloud are deleted from every device signed in to this account.</value>
     <comment>Delete-track confirmation for "Delete everywhere" on a selection. {0} is the number of tracks.</comment>
   </data>
   <data name="AlbumMenu_AddToPlaylist" xml:space="preserve">
@@ -2349,19 +2349,19 @@
     <comment>Playlist tree context menu: remove a song or nested playlist from its playlist.</comment>
   </data>
   <data name="Playlists_AddToCloud" xml:space="preserve">
-    <value>Add to cloud</value>
+    <value>Add to rpm cloud</value>
     <comment>Playlist tree context menu: upload the playlist and every track it plays to the cloud.</comment>
   </data>
   <data name="Playlists_RemoveFromCloud" xml:space="preserve">
-    <value>Remove from cloud</value>
+    <value>Remove from rpm cloud</value>
     <comment>Playlist tree context menu: remove the playlist from the cloud, and the tracks that were only there for it.</comment>
   </data>
   <data name="Playlists_AddManyToCloud" xml:space="preserve">
-    <value>Add {0} playlists to cloud</value>
+    <value>Add {0} playlists to rpm cloud</value>
     <comment>Playlist tree context menu when several playlists are selected: upload those playlists and every track they play to the cloud. {0} is the number of selected playlists that are not in the cloud yet (2 or more).</comment>
   </data>
   <data name="Playlists_RemoveManyFromCloud" xml:space="preserve">
-    <value>Remove {0} playlists from cloud</value>
+    <value>Remove {0} playlists from rpm cloud</value>
     <comment>Playlist tree context menu when several playlists are selected: remove those playlists from the cloud, and the tracks that were only there for them. {0} is the number of selected playlists that are in the cloud (2 or more).</comment>
   </data>
   <data name="Playlists_Play" xml:space="preserve">
@@ -3165,7 +3165,7 @@
     <comment>Tooltip on the heart button in a radio station row.</comment>
   </data>
   <data name="Rpm_SignIn_Subtitle" xml:space="preserve">
-    <value>Your music collection, streamed from the cloud. Sign in to play it.</value>
+    <value>Your music collection, streamed from rpm cloud. Sign in to play it.</value>
     <comment>Subtitle on the iPhone sign-in gate.</comment>
   </data>
   <data name="Rpm_Tab_Radio" xml:space="preserve">
@@ -4464,7 +4464,7 @@
     <comment>Profile tab (iPhone), Account card: the red key beside Sign out, one third of the row wide, that opens the delete-account confirmation. One word, because the key is too narrow for Account_Delete. Read aloud as Account_Delete.</comment>
   </data>
   <data name="Rpm_Profile_Storage" xml:space="preserve">
-    <value>Cloud storage</value>
+    <value>rpm cloud storage</value>
   </data>
   <data name="Rpm_Profile_StorageTracks" xml:space="preserve">
     <value>{0} tracks</value>
@@ -4481,7 +4481,7 @@
     <comment>Settings, Profile page: the standing of an account that does not support rpm.</comment>
   </data>
   <data name="Rpm_Profile_PlanFreeDetail" xml:space="preserve">
-    <value>25 GB of cloud storage, every feature, no time limit.</value>
+    <value>25 GB of rpm cloud storage, every feature, no time limit.</value>
     <comment>Settings, Profile page: what an account gets without supporting rpm.</comment>
   </data>
   <data name="Rpm_Profile_PlanFreeAppeal" xml:space="preserve">
@@ -4492,7 +4492,7 @@
     <value>Supporter</value>
   </data>
   <data name="Rpm_Profile_PlanSupporterDetail" xml:space="preserve">
-    <value>Unlimited cloud storage, higher bitrates, advanced recognition, DJ mode and more.</value>
+    <value>Unlimited rpm cloud storage, higher bitrates, advanced recognition, DJ mode and more.</value>
     <comment>Settings, Profile page: what supporting rpm gets you.</comment>
   </data>
   <data name="Rpm_Profile_PlanSupporterThanks" xml:space="preserve">
@@ -4504,7 +4504,7 @@
     <comment>Settings, Profile page: the standing of an account marked as a closed beta tester.</comment>
   </data>
   <data name="Rpm_Profile_PlanTesterDetail" xml:space="preserve">
-    <value>Supporter features and 100 GB of cloud storage.</value>
+    <value>Supporter features and 100 GB of rpm cloud storage.</value>
     <comment>Settings, Profile page: what a closed beta tester gets.</comment>
   </data>
   <data name="Rpm_Profile_PlanTesterThanks" xml:space="preserve">
@@ -4607,7 +4607,7 @@
     <value>Template: {0}</value>
   </data>
   <data name="CloudChip_Title" xml:space="preserve">
-    <value>Cloud</value>
+    <value>rpm cloud</value>
   </data>
   <data name="CloudChip_CountUpload" xml:space="preserve">
     <value>{0} of {1} tracks uploaded</value>
@@ -4626,11 +4626,11 @@
     <comment>Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Download of one track ({1} is 1).</comment>
   </data>
   <data name="CloudChip_CountRemove" xml:space="preserve">
-    <value>{0} of {1} tracks removed from the cloud</value>
+    <value>{0} of {1} tracks removed from rpm cloud</value>
     <comment>Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal from the cloud.</comment>
   </data>
   <data name="CloudChip_CountRemoveOne" xml:space="preserve">
-    <value>{0} of {1} track removed from the cloud</value>
+    <value>{0} of {1} track removed from rpm cloud</value>
     <comment>Cloud chip flyout, line above the bar for the whole run: tracks that went through, out of the total. Removal of one track ({1} is 1).</comment>
   </data>
   <data name="CloudChip_CountDone" xml:space="preserve">
@@ -4646,7 +4646,7 @@
     <comment>Cloud chip flyout, count line after the user pauses a run. {0} is the count, for example "12 of 200 tracks uploaded".</comment>
   </data>
   <data name="CloudChip_FailedCount" xml:space="preserve">
-    <value>{0} failed. Open cloud settings to see why.</value>
+    <value>{0} failed. Open rpm cloud settings to see why.</value>
     <comment>Cloud chip flyout, red link under the bar, shown only when tracks failed. {0} is how many. Opens the error list in cloud settings.</comment>
   </data>
   <data name="CloudChip_InProgress" xml:space="preserve">
@@ -4699,7 +4699,7 @@
     <comment>Tooltip on the cloud chip's Resume button.</comment>
   </data>
   <data name="Cloud_History" xml:space="preserve">
-    <value>Recent cloud activity</value>
+    <value>Recent rpm cloud activity</value>
   </data>
   <data name="Cloud_HistoryHint" xml:space="preserve">
     <value>Everything uploaded, removed and downloaded in the last {0} days.</value>
@@ -4738,7 +4738,7 @@
     <value>Checking what needs to be uploaded.</value>
   </data>
   <data name="CloudChip_SummaryPreparingRemove" xml:space="preserve">
-    <value>Taking music out of the cloud.</value>
+    <value>Taking music out of rpm cloud.</value>
   </data>
   <data name="CloudChip_SummaryPreparingRestore" xml:space="preserve">
     <value>Downloading your music.</value>
@@ -4747,10 +4747,10 @@
     <value>Profile</value>
   </data>
   <data name="Profile_SignedOut" xml:space="preserve">
-    <value>You’re not signed in. With an account, you get cloud storage, the catalogues and your plan.</value>
+    <value>You’re not signed in. With an account, you get rpm cloud storage, the catalogues and your plan.</value>
   </data>
   <data name="Profile_SignOutDetail" xml:space="preserve">
-    <value>Signing out stops the cloud sync. Don’t worry, the music on this computer stays exactly where it is.</value>
+    <value>Signing out stops syncing with rpm cloud. Don’t worry, the music on this computer stays exactly where it is.</value>
   </data>
   <data name="Account_Delete" xml:space="preserve">
     <value>Delete account</value>
@@ -4761,7 +4761,7 @@
     <comment>Title of the delete-account confirmation.</comment>
   </data>
   <data name="Account_DeleteBody" xml:space="preserve">
-    <value>This deletes your rpm account, your profile and everything in your cloud library: uploaded music, cover art and playlists. Your reviews and comments stay, shown as Deleted user. This cannot be undone.</value>
+    <value>This deletes your rpm account, your profile and everything in your rpm cloud library: uploaded music, cover art and playlists. Your reviews and comments stay, shown as Deleted user. This cannot be undone.</value>
     <comment>Body of the delete-account confirmation, on both heads.</comment>
   </data>
   <data name="Account_DeleteKeepsFiles" xml:space="preserve">
@@ -4769,11 +4769,11 @@
     <comment>Second line of the delete-account confirmation on the desktop.</comment>
   </data>
   <data name="Account_DeleteCloudOnlyOne" xml:space="preserve">
-    <value>1 track is only in the cloud and will be lost.</value>
+    <value>1 track is only in rpm cloud and will be lost.</value>
     <comment>Desktop delete-account confirmation, when exactly one track on this computer exists only in the cloud (offloaded).</comment>
   </data>
   <data name="Account_DeleteCloudOnly" xml:space="preserve">
-    <value>{0} tracks are only in the cloud and will be lost.</value>
+    <value>{0} tracks are only in rpm cloud and will be lost.</value>
     <comment>Desktop delete-account confirmation, when more than one track on this computer exists only in the cloud. {0} is the count.</comment>
   </data>
   <data name="Account_DeleteTypeEmail" xml:space="preserve">
@@ -4797,7 +4797,7 @@
     <comment>Title of the note shown after the account was deleted.</comment>
   </data>
   <data name="Account_DeletedBody" xml:space="preserve">
-    <value>Your account is deleted and you’re signed out. Your cloud library is removed within two hours. You can of course keep using rpm without an account.</value>
+    <value>Your account is deleted and you’re signed out. Your rpm cloud library is removed within two hours. You can of course keep using rpm without an account.</value>
     <comment>Body of the note shown after the account was deleted, on both heads.</comment>
   </data>
   <data name="Community_DeletedUser" xml:space="preserve">
@@ -4930,7 +4930,7 @@
     <comment>Feedback window, area list. Covers cover art, track details and the catalogues.</comment>
   </data>
   <data name="Feedback_AreaCloud" xml:space="preserve">
-    <value>Cloud</value>
+    <value>rpm cloud</value>
     <comment>Feedback window, area list.</comment>
   </data>
   <data name="Feedback_AreaRadio" xml:space="preserve">
@@ -5472,7 +5472,7 @@
     <value>Size</value>
   </data>
   <data name="Review_ColCloud" xml:space="preserve">
-    <value>Cloud</value>
+    <value>rpm cloud</value>
   </data>
   <data name="Review_ColFolder" xml:space="preserve">
     <value>Folder</value>
@@ -5493,7 +5493,7 @@
     <value>Synced</value>
   </data>
   <data name="Cloud_StateCloudOnly" xml:space="preserve">
-    <value>Cloud only</value>
+    <value>rpm cloud only</value>
   </data>
   <data name="Cloud_StateError" xml:space="preserve">
     <value>Failed</value>
@@ -6036,7 +6036,7 @@
     <comment>Cloud settings: title of the card listing what the cloud failed to do.</comment>
   </data>
   <data name="Cloud_ErrorsHint" xml:space="preserve">
-    <value>What the cloud couldn’t do, and why. Send us a report and we’ll take a look.</value>
+    <value>What rpm cloud couldn’t do, and why. Send us a report and we’ll take a look.</value>
     <comment>Cloud settings: hint under the errors card title.</comment>
   </data>
   <data name="Cloud_ErrorsEmpty" xml:space="preserve">
@@ -6083,13 +6083,13 @@
     <value>Bring your files back?</value>
   </data>
   <data name="Cloud_BringBackBody" xml:space="preserve">
-    <value>{0} tracks are missing from this computer but still safe in the cloud. Downloading them takes {1}, and this disk has {2} free. Only tracks removed on this computer come back, not ones you removed on your other machines.</value>
+    <value>{0} tracks are missing from this computer but still safe in rpm cloud. Downloading them takes {1}, and this disk has {2} free. Only tracks removed on this computer come back, not ones you removed on your other machines.</value>
   </data>
   <data name="Cloud_BringBackConfirm" xml:space="preserve">
     <value>Download them</value>
   </data>
   <data name="Cloud_BringBackLeave" xml:space="preserve">
-    <value>Leave them in the cloud</value>
+    <value>Leave them in rpm cloud</value>
   </data>
   <data name="Cloud_BringBackNoSpace" xml:space="preserve">
     <value>There’s not enough room on this disk: you need {0}, and {1} is free.</value>
@@ -6098,7 +6098,7 @@
     <value>{0} of {1} tracks could not be downloaded.</value>
   </data>
   <data name="Cloud_OffloadState" xml:space="preserve">
-    <value>{0} tracks live only in the cloud, which saves {1} on this computer.</value>
+    <value>{0} tracks live only in rpm cloud, which saves {1} on this computer.</value>
   </data>
   <data name="Cloud_OffloadStateNone" xml:space="preserve">
     <value>No tracks are missing from this computer.</value>
@@ -6108,13 +6108,13 @@
     <value>Bring them all back</value>
   </data>
   <data name="Cloud_TrackNotInCloud" xml:space="preserve">
-    <value>Not in the cloud after all: back in the upload queue</value>
+    <value>Not in rpm cloud after all: back in the upload queue</value>
   </data>
   <data name="Cloud_ManyTracksMissing" xml:space="preserve">
-    <value>The cloud says it holds none of these tracks. Nothing has been changed. Check you are signed in to the right account.</value>
+    <value>rpm cloud says it holds none of these tracks. Nothing has been changed. Check you are signed in to the right account.</value>
   </data>
   <data name="CloudChip_StageVerifying" xml:space="preserve">
-    <value>Checking the cloud copy</value>
+    <value>Checking the copy in rpm cloud</value>
   </data>
   <data name="CloudChip_StageFailedOffload" xml:space="preserve">
     <value>Kept on this computer</value>
@@ -6130,7 +6130,7 @@
     <comment>Log book verb: the cloud copy was kept, the file on this computer was deleted.</comment>
   </data>
   <data name="Cloud_OffloadElsewhere" xml:space="preserve">
-    <value>{0} tracks have never been on this computer. Your other computers uploaded them, and they stream straight from the cloud.</value>
+    <value>{0} tracks have never been on this computer. Your other computers uploaded them, and they stream straight from rpm cloud.</value>
   </data>
   <data name="Queue_ImportingMove" xml:space="preserve">
     <value>Moving selected files to your collection</value>
@@ -6364,7 +6364,7 @@
     <comment>Tooltip of the same button while the composition is already drawn in, so the next press spreads it out again.</comment>
   </data>
   <data name="Cloud_StorageFull" xml:space="preserve">
-    <value>Cloud storage is full. Nothing more will be uploaded until you free some space.</value>
+    <value>rpm cloud storage is full. Nothing more will be uploaded until you free some space.</value>
     <comment>Cloud settings status line: the upload queue has stopped because the account is at its storage limit.</comment>
   </data>
   <data name="Settings_Normalize" xml:space="preserve">
@@ -6524,11 +6524,11 @@
     <comment>The line under the greeting above. Lower case on purpose, as the app's own name is. Keep the ♡.</comment>
   </data>
   <data name="CloudFull_Title" xml:space="preserve">
-    <value>Cloud storage is full</value>
+    <value>rpm cloud storage is full</value>
     <comment>Title of the window shown when the free cloud storage has run out.</comment>
   </data>
   <data name="CloudFull_Body" xml:space="preserve">
-    <value>rpm will stop uploading additional music. Please consider becoming a supporter to unlock unlimited cloud storage.</value>
+    <value>rpm will stop uploading additional music. Please consider becoming a supporter to unlock unlimited rpm cloud storage.</value>
     <comment>Storage-full window: the opening line, under the usage bar.</comment>
   </data>
   <data name="Supporter_OfferTitle" xml:space="preserve">
@@ -6564,19 +6564,19 @@
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): the name under the €15 position.</comment>
   </data>
   <data name="Supporter_StopFreeDetail" xml:space="preserve">
-    <value>25 GB of cloud storage, free for every account.</value>
+    <value>25 GB of rpm cloud storage, free for every account.</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €0 position gives.</comment>
   </data>
   <data name="Supporter_StopGb100Detail" xml:space="preserve">
-    <value>100 GB of cloud storage and every supporter extra. €5 / $5 a month (€0.05 per GB).</value>
+    <value>100 GB of rpm cloud storage and every supporter extra. €5 / $5 a month (€0.05 per GB).</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €5 position gives and costs. Prices include VAT.</comment>
   </data>
   <data name="Supporter_StopGb250Detail" xml:space="preserve">
-    <value>250 GB of cloud storage and every supporter extra. €10 / $10 a month (€0.04 per GB).</value>
+    <value>250 GB of rpm cloud storage and every supporter extra. €10 / $10 a month (€0.04 per GB).</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €10 position gives and costs. Prices include VAT.</comment>
   </data>
   <data name="Supporter_StopUnlimitedDetail" xml:space="preserve">
-    <value>Unlimited cloud storage and every supporter extra. €15 / $15 a month.</value>
+    <value>Unlimited rpm cloud storage and every supporter extra. €15 / $15 a month.</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): what the €15 position gives and costs. No price per GB here, on purpose.</comment>
   </data>
   <data name="Supporter_ChangeTo" xml:space="preserve">
@@ -6592,7 +6592,7 @@
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): note under the button when the chosen stop is lower than the one paid for.</comment>
   </data>
   <data name="Supporter_ChangedUp" xml:space="preserve">
-    <value>You now have {0} of cloud storage. Thank you!</value>
+    <value>You now have {0} of rpm cloud storage. Thank you!</value>
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): after a move up. {0} is the stop's name (100 GB, 250 GB or Unlimited).</comment>
   </data>
   <data name="Supporter_ChangedDown" xml:space="preserve">
@@ -6616,27 +6616,27 @@
     <comment>Supporter slider (web Settings, desktop supporter window and Cloud settings): label at the position the account pays for now.</comment>
   </data>
   <data name="Cloud_SupporterYesStop" xml:space="preserve">
-    <value>You’re a supporter with {0} of cloud storage. Thank you!</value>
+    <value>You’re a supporter with {0} of rpm cloud storage. Thank you!</value>
     <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop. {0} is 100 GB or 250 GB.</comment>
   </data>
   <data name="Cloud_SupporterYesStopUntil" xml:space="preserve">
-    <value>You’re a supporter until {0}, with {1} of cloud storage. Thank you!</value>
+    <value>You’re a supporter until {0}, with {1} of rpm cloud storage. Thank you!</value>
     <comment>Cloud settings: the standing of a supporter on the 100 GB or 250 GB stop whose support ends. {0} is a date, {1} is 100 GB or 250 GB.</comment>
   </data>
   <data name="CloudFull_BodySupporter" xml:space="preserve">
-    <value>rpm will stop uploading additional music. You can choose a higher amount for more cloud storage.</value>
+    <value>rpm will stop uploading additional music. You can choose a higher amount for more rpm cloud storage.</value>
     <comment>Storage-full window, for a supporter on the 100 GB or 250 GB stop.</comment>
   </data>
   <data name="Rpm_Profile_PlanSupporterDetailStop" xml:space="preserve">
-    <value>{0} of cloud storage, higher bitrates, advanced recognition, DJ mode and more.</value>
+    <value>{0} of rpm cloud storage, higher bitrates, advanced recognition, DJ mode and more.</value>
     <comment>Web Settings, supporter card: what a supporter on the 100 GB or 250 GB stop has. {0} is 100 GB or 250 GB.</comment>
   </data>
   <data name="Supporter_PerkStorage" xml:space="preserve">
-    <value>Unlimited cloud storage</value>
+    <value>Unlimited rpm cloud storage</value>
     <comment>Supporter window: one of the benefits listed on the offer card.</comment>
   </data>
   <data name="Supporter_PerkStorageRange" xml:space="preserve">
-    <value>100 GB to unlimited cloud storage</value>
+    <value>100 GB to unlimited rpm cloud storage</value>
     <comment>Desktop setup, last step: the storage benefit on the supporter card, next to the lowest amount (Supporter_PriceFrom).</comment>
   </data>
   <data name="Supporter_PerkRecognition" xml:space="preserve">
@@ -6780,7 +6780,7 @@
     <comment>Cloud settings: the warning shown while the account is almost full.</comment>
   </data>
   <data name="Cloud_SyncAllPaused" xml:space="preserve">
-    <value>Your cloud storage filled up, so rpm switched to syncing only your selected music.</value>
+    <value>Your rpm cloud storage filled up, so rpm switched to syncing only your selected music.</value>
     <comment>Cloud settings: shown while the sync mode is the one the full store dropped it to.</comment>
   </data>
   <data name="Cloud_SupporterHeading" xml:space="preserve">
@@ -6788,19 +6788,19 @@
     <comment>Cloud settings: title of the card showing whether the account supports rpm.</comment>
   </data>
   <data name="Cloud_SupporterFree" xml:space="preserve">
-    <value>Free account with 25 GB of cloud storage.</value>
+    <value>Free account with 25 GB of rpm cloud storage.</value>
     <comment>Cloud settings: the standing of an account that is not a supporter.</comment>
   </data>
   <data name="Cloud_SupporterYes" xml:space="preserve">
-    <value>You’re a supporter, so your cloud storage is unlimited. Thank you!</value>
+    <value>You’re a supporter, so your rpm cloud storage is unlimited. Thank you!</value>
     <comment>Cloud settings: the standing of a supporter.</comment>
   </data>
   <data name="Cloud_SupporterYesUntil" xml:space="preserve">
-    <value>You’re a supporter until {0}, so your cloud storage is unlimited. Thank you!</value>
+    <value>You’re a supporter until {0}, so your rpm cloud storage is unlimited. Thank you!</value>
     <comment>Cloud settings: a supporter whose support has an end date.</comment>
   </data>
   <data name="Cloud_SupporterTester" xml:space="preserve">
-    <value>You’re a closed beta tester, so you get the supporter features and 100 GB of cloud storage. Thanks for helping out!</value>
+    <value>You’re a closed beta tester, so you get the supporter features and 100 GB of rpm cloud storage. Thanks for helping out!</value>
     <comment>Cloud settings: the standing of an account marked as a closed beta tester.</comment>
   </data>
   <data name="Cloud_SupporterUnknown" xml:space="preserve">
@@ -8490,7 +8490,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Title of the window shown when a DJ set is asked for and no track can be analysed: this computer cannot run the model and the cloud cannot be reached.</comment>
   </data>
   <data name="Dj_UnavailableBody" xml:space="preserve">
-    <value>The DJ model is not available right now, so these tracks cannot be mixed. This computer cannot run the model and the cloud could not be reached. The tracks are still in the queue and play normally.</value>
+    <value>The DJ model is not available right now, so these tracks cannot be mixed. This computer cannot run the model and rpm cloud could not be reached. The tracks are still in the queue and play normally.</value>
     <comment>Body of the window shown when a DJ set is asked for and no track can be analysed: no model on this machine and no cloud.</comment>
   </data>
   <data name="Common_Ok" xml:space="preserve">
@@ -8694,11 +8694,11 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Sharing chip and library settings: the other computer runs a newer version than this one. {0} is its name.</comment>
   </data>
   <data name="Share_PlaybackLost" xml:space="preserve">
-    <value>Cannot play from this collection. There is no connection to the network or the cloud.</value>
+    <value>Cannot play from this collection. There is no connection to the network or to rpm cloud.</value>
     <comment>Library band, red: playback stopped because neither the computer sharing the track nor the cloud could be reached.</comment>
   </data>
   <data name="Share_PeerAway" xml:space="preserve">
-    <value>{0} is not on the same network. Only albums and playlists in the cloud are available.</value>
+    <value>{0} is not on the same network. Only albums and playlists in rpm cloud are available.</value>
     <comment>Library band: the computer whose shared library is on screen is not on this network.</comment>
   </data>
   <data name="Net_Offline" xml:space="preserve">
@@ -9618,7 +9618,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Phone: name of a shared library whose owner has no profile name.</comment>
   </data>
   <data name="Rpm_Share_CloudOnly" xml:space="preserve">
-    <value>Cloud tracks only</value>
+    <value>Tracks in rpm cloud only</value>
     <comment>Phone: what a shared library holds on a phone, shown under its name in the picker.</comment>
   </data>
   <data name="Rpm_Share_SharedBy" xml:space="preserve">
@@ -9634,7 +9634,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Phone profile: label on the shared library that the library tab is showing.</comment>
   </data>
   <data name="Rpm_Share_EmptyShelf" xml:space="preserve">
-    <value>This library has no tracks in the cloud yet.</value>
+    <value>This library has no tracks in rpm cloud yet.</value>
     <comment>Phone: empty state of the library tab while a shared library is open. Only the owner's cloud tracks reach a phone.</comment>
   </data>
   <data name="Rpm_Share_NotServed" xml:space="preserve">
@@ -9666,7 +9666,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Empty state of the iPhone speaker sheet: covers both the network and the permission.</comment>
   </data>
   <data name="Rpm_Playlists_EmptyHere" xml:space="preserve">
-    <value>No playlists here yet. Pick one for the cloud in rpm on your computer.</value>
+    <value>No playlists here yet. Add one to rpm cloud from rpm on your computer.</value>
     <comment>Empty state of the iPhone Playlists tab.</comment>
   </data>
   <data name="Rpm_Playlists_CreateFailed" xml:space="preserve">
@@ -9690,7 +9690,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>iPhone: title of the confirmation before a playlist is deleted. {0} is the playlist's name.</comment>
   </data>
   <data name="Rpm_PlaylistDelete_Body" xml:space="preserve">
-    <value>The playlist is removed from the cloud. The songs stay in your collection, and a computer that has this playlist keeps its copy.</value>
+    <value>The playlist is removed from rpm cloud. The songs stay in your collection, and a computer that has this playlist keeps its copy.</value>
     <comment>iPhone: text of the confirmation before a playlist is deleted.</comment>
   </data>
   <data name="Rpm_Playlists_RenameFailed" xml:space="preserve">
@@ -10666,7 +10666,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>About screen: what LibVLCSharp is used for.</comment>
   </data>
   <data name="Credits_Ffmpeg_Use" xml:space="preserve">
-    <value>Decodes every file you play, and encodes what is sent to the cloud.</value>
+    <value>Decodes every file you play, and encodes what is sent to rpm cloud.</value>
     <comment>About screen: what FFmpeg is used for.</comment>
   </data>
   <data name="Credits_Lame_Use" xml:space="preserve">
@@ -11130,15 +11130,15 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Setup wizard step 2, under the Music collection heading, above the destination grid.</comment>
   </data>
   <data name="QueueDup_InCloud" xml:space="preserve">
-    <value>In your cloud, with no file on this computer. Importing it puts the file here.</value>
+    <value>In your rpm cloud, with no file on this computer. Importing it puts the file here.</value>
     <comment>Tooltip on the cloud mark in the import queue.</comment>
   </data>
   <data name="Queue_StatusInCloud" xml:space="preserve">
-    <value>{0} already in your cloud</value>
+    <value>{0} already in your rpm cloud</value>
     <comment>Setup wizard step 2 and the import pane: files the collection lists as cloud records.</comment>
   </data>
   <data name="Queue_StatusInCloudOne" xml:space="preserve">
-    <value>1 already in your cloud</value>
+    <value>1 already in your rpm cloud</value>
     <comment>Setup wizard step 2 and the import pane: files the collection lists as cloud records.</comment>
   </data>
   <data name="Wizard_GoImport" xml:space="preserve">
@@ -11246,7 +11246,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Settings button that puts every coachmark back.</comment>
   </data>
   <data name="Coach_SignIn" xml:space="preserve">
-    <value>Take your music with you! Sign in to rpm to use the cloud, so your collection is on your phone and streams wherever you are.</value>
+    <value>Take your music with you! Sign in to rpm to use rpm cloud, so your collection is on your phone and streams wherever you are.</value>
     <comment>First-run hint pointing at the menu, shown only while signed out.</comment>
   </data>
   <data name="Settings_Hints" xml:space="preserve">
@@ -11306,7 +11306,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Destructive button that removes downloaded albums from the iPhone.</comment>
   </data>
   <data name="Rpm_Download_RemoveQuestion" xml:space="preserve">
-    <value>Remove this album from your iPhone? It stays in your cloud library.</value>
+    <value>Remove this album from your iPhone? It stays in your rpm cloud library.</value>
     <comment>Title of the dialog that removes one downloaded album from the iPhone.</comment>
   </data>
   <data name="Rpm_Download_StopPlaylistQuestion" xml:space="preserve">
@@ -11314,11 +11314,11 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>iPhone: title of the dialog that stops a playlist download.</comment>
   </data>
   <data name="Rpm_Download_RemovePlaylistQuestion" xml:space="preserve">
-    <value>Remove this playlist from your iPhone? It stays in your cloud library.</value>
+    <value>Remove this playlist from your iPhone? It stays in your rpm cloud library.</value>
     <comment>iPhone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone.</comment>
   </data>
   <data name="Rpm_Download_RemoveSongQuestion" xml:space="preserve">
-    <value>Remove this song from your iPhone? It stays in your cloud library.</value>
+    <value>Remove this song from your iPhone? It stays in your rpm cloud library.</value>
     <comment>iPhone: title of the dialog on the downloads list that removes one song downloaded on its own.</comment>
   </data>
   <data name="Rpm_Downloads_SummaryOnePlaylist" xml:space="preserve">
@@ -11342,23 +11342,23 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>iPhone and Android phone downloads, when playlists or songs downloaded on their own are among them: how many downloads in all, then the space they use, e.g. '14 downloads (3.2 GB)'. {0} = count, {1} = size.</comment>
   </data>
   <data name="Rpm_Downloads_RemoveMixedQuestion" xml:space="preserve">
-    <value>Remove {0} downloads from your iPhone? They stay in your cloud library.</value>
+    <value>Remove {0} downloads from your iPhone? They stay in your rpm cloud library.</value>
     <comment>iPhone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many.</comment>
   </data>
   <data name="Phone_Download_RemoveQuestion" xml:space="preserve">
-    <value>Remove this album from your phone? It stays in your cloud library.</value>
+    <value>Remove this album from your phone? It stays in your rpm cloud library.</value>
     <comment>Android phone: title of the dialog that removes one downloaded album from the phone. Rpm_Download_RemoveQuestion says iPhone.</comment>
   </data>
   <data name="Phone_Download_RemovePlaylistQuestion" xml:space="preserve">
-    <value>Remove this playlist from your phone? It stays in your cloud library.</value>
+    <value>Remove this playlist from your phone? It stays in your rpm cloud library.</value>
     <comment>Android phone: title of the dialog that removes one downloaded playlist from the phone. Songs that a downloaded album also holds stay on the phone. Rpm_Download_RemovePlaylistQuestion says iPhone.</comment>
   </data>
   <data name="Phone_Download_RemoveSongQuestion" xml:space="preserve">
-    <value>Remove this song from your phone? It stays in your cloud library.</value>
+    <value>Remove this song from your phone? It stays in your rpm cloud library.</value>
     <comment>Android phone: title of the dialog on the downloads list that removes one song downloaded on its own. Rpm_Download_RemoveSongQuestion says iPhone.</comment>
   </data>
   <data name="Phone_Downloads_RemoveMixedQuestion" xml:space="preserve">
-    <value>Remove {0} downloads from your phone? They stay in your cloud library.</value>
+    <value>Remove {0} downloads from your phone? They stay in your rpm cloud library.</value>
     <comment>Android phone: title of the dialog that removes several downloads from the phone when playlists or songs downloaded on their own are among them. {0} = how many. Rpm_Downloads_RemoveMixedQuestion says iPhone.</comment>
   </data>
   <data name="Rpm_Downloads_Title" xml:space="preserve">
@@ -11406,11 +11406,11 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Button on the iPhone downloads list that removes the selected albums. {0} is how many are selected.</comment>
   </data>
   <data name="Rpm_Downloads_RemoveQuestion" xml:space="preserve">
-    <value>Remove {0} albums from your iPhone? They stay in your cloud library.</value>
+    <value>Remove {0} albums from your iPhone? They stay in your rpm cloud library.</value>
     <comment>Title of the dialog that removes several downloaded albums from the iPhone.</comment>
   </data>
   <data name="Phone_Downloads_RemoveQuestion" xml:space="preserve">
-    <value>Remove {0} albums from your phone? They stay in your cloud library.</value>
+    <value>Remove {0} albums from your phone? They stay in your rpm cloud library.</value>
     <comment>Android phone: title of the dialog that removes several downloaded albums from the phone. {0} is how many. Rpm_Downloads_RemoveQuestion says iPhone.</comment>
   </data>
   <data name="Rpm_Downloads_Empty" xml:space="preserve">
@@ -11482,15 +11482,15 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Cloud settings status line. {0} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cloud_TracksNotRemoved" xml:space="preserve">
-    <value>{0} of {1} tracks could not be removed from the cloud. {2}</value>
+    <value>{0} of {1} tracks could not be removed from rpm cloud. {2}</value>
     <comment>Cloud settings status line after removing an album, playlist or folder from the cloud. {2} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cloud_PlaylistNotRemoved" xml:space="preserve">
-    <value>The playlist could not be removed from the cloud. {0}</value>
+    <value>The playlist could not be removed from rpm cloud. {0}</value>
     <comment>Cloud settings status line. {0} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cloud_PlaylistNotStored" xml:space="preserve">
-    <value>The playlist "{0}" could not be saved to the cloud. {1}</value>
+    <value>The playlist "{0}" could not be saved to rpm cloud. {1}</value>
     <comment>Cloud settings status line. {0} is the playlist name, {1} the reason (one of the Fault_ sentences).</comment>
   </data>
   <data name="Cast_Disconnected" xml:space="preserve">
@@ -11602,7 +11602,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Library settings, sharing section. {0} is the other computer's name. Its shelf here stops updating.</comment>
   </data>
   <data name="Sharing_CloudFailed" xml:space="preserve">
-    <value>The cloud copies could not be shared. {0}</value>
+    <value>The copies in rpm cloud could not be shared. {0}</value>
     <comment>Library settings, sharing section. {0} is the reason, one of the Fault_ sentences.</comment>
   </data>
   <data name="Cast_ThisComputer" xml:space="preserve">
@@ -12218,7 +12218,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>iPhone: a change to a playlist was refused because it is another account's.</comment>
   </data>
   <data name="Rpm_PlaylistWrite_Gone" xml:space="preserve">
-    <value>That playlist is no longer in the cloud.</value>
+    <value>That playlist is no longer in rpm cloud.</value>
     <comment>iPhone: a change to a playlist failed because the playlist was deleted elsewhere.</comment>
   </data>
   <data name="Rpm_PlaylistWrite_Generated" xml:space="preserve">
@@ -12230,7 +12230,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>iPhone: a playlist change was refused twice in a row because another device kept changing it.</comment>
   </data>
   <data name="Rpm_PlaylistWrite_Unseen" xml:space="preserve">
-    <value>Some of this playlist isn't in the cloud yet, so its order can't be saved.</value>
+    <value>Some of this playlist isn't in rpm cloud yet, so its order can't be saved.</value>
     <comment>iPhone: reordering a playlist was refused because some of its tracks are not uploaded yet.</comment>
   </data>
   <data name="Rpm_Error_SessionExpired" xml:space="preserve">
@@ -12238,7 +12238,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>iPhone: any request refused because the sign-in is no longer valid.</comment>
   </data>
   <data name="Rpm_Error_StorageFull" xml:space="preserve">
-    <value>Your cloud storage is full.</value>
+    <value>Your rpm cloud storage is full.</value>
     <comment>iPhone: a request refused because the account's cloud storage is full.</comment>
   </data>
   <data name="Rpm_Error_ShareUnavailable" xml:space="preserve">
@@ -12730,7 +12730,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>The beta welcome, second point: reporting back.</comment>
   </data>
   <data name="Beta_WelcomeGet" xml:space="preserve">
-    <value>As a thank you, you get rpm for iPhone with 100 GB in the cloud, and all the supporter perks. rpm for Android TV is almost ready, and you'll get it first!</value>
+    <value>As a thank you, you get rpm for iPhone with 100 GB in rpm cloud, and all the supporter perks. rpm for Android TV is almost ready, and you'll get it first!</value>
     <comment>The beta welcome, third point: what testers get.</comment>
   </data>
   <data name="Coach_ImportSources" xml:space="preserve">
@@ -12754,7 +12754,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Setup wizard step 2 heading.</comment>
   </data>
   <data name="Wizard_AccountBody" xml:space="preserve">
-    <value>Take your music with you! With an rpm account, your collection is on your phone and streams wherever you are. The cloud only works for people with an account, but everything else works without one, so you can always do this later.</value>
+    <value>Take your music with you! With an rpm account, your collection is on your phone and streams wherever you are. rpm cloud only works for people with an account, but everything else works without one, so you can always do this later.</value>
     <comment>Setup wizard step 2, line under the heading: the cloud needs an account, nothing else does.</comment>
   </data>
   <data name="Wizard_AccountSignedIn" xml:space="preserve">
@@ -12894,7 +12894,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Web app library pane, when the account has no tracks yet.</comment>
   </data>
   <data name="Web_ImportCannotStore" xml:space="preserve">
-    <value>This file type can't be stored in the cloud.</value>
+    <value>This file type can't be stored in rpm cloud.</value>
     <comment>Web app import queue, on a file in a format the store cannot hold.</comment>
   </data>
   <data name="Web_ImportStagePreparing" xml:space="preserve">
@@ -12987,7 +12987,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>Intel Mac with macOS 12 to 14</value>
   </data>
   <data name="Web_DeleteAsk" xml:space="preserve">
-    <value>Delete {0} from your cloud library? This cannot be undone.</value>
+    <value>Delete {0} from your rpm cloud library? This cannot be undone.</value>
   </data>
   <data name="Web_ImportAlbumFileTip" xml:space="preserve">
     <value>This looks like a whole album in one file. The desktop app can split it into tracks.</value>
@@ -13014,7 +13014,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Web app, track metadata from a release: shown while the filled-in tags are saved.</comment>
   </data>
   <data name="Web_ArtHint" xml:space="preserve">
-    <value>The picture is saved as the album cover in your cloud, and added to the file when the track is downloaded.</value>
+    <value>The picture is saved as the album cover in your rpm cloud, and added to the file when the track is downloaded.</value>
     <comment>Web app, track details, Artwork tab: where a picture chosen here is saved.</comment>
   </data>
   <data name="Web_PlaylistFolderHint" xml:space="preserve">
@@ -13311,7 +13311,7 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Import from another app: line under 'This computer'.</comment>
   </data>
   <data name="Migration_ToCloud" xml:space="preserve">
-    <value>Cloud only</value>
+    <value>rpm cloud only</value>
     <comment>Import from another app: destination choice.</comment>
   </data>
   <data name="Migration_ToCloudHint" xml:space="preserve">
@@ -13327,15 +13327,15 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Import from another app: shown instead of the Start button when the disk is too small. {0} and {1} are sizes.</comment>
   </data>
   <data name="Migration_SpaceCloud" xml:space="preserve">
-    <value>Needs about {0}. {1} free in your cloud storage.</value>
+    <value>Needs about {0}. {1} free in your rpm cloud storage.</value>
     <comment>Import from another app: space line for a cloud import. {0} and {1} are sizes.</comment>
   </data>
   <data name="Migration_SpaceCloudShort" xml:space="preserve">
-    <value>Needs about {0}, and your cloud storage has {1} free. Albums are imported until the space is used.</value>
+    <value>Needs about {0}, and your rpm cloud storage has {1} free. Albums are imported until the space is used.</value>
     <comment>Import from another app: space line when the cloud storage is too small. {0} and {1} are sizes.</comment>
   </data>
   <data name="Migration_CloudSignInNeeded" xml:space="preserve">
-    <value>Sign in to your rpm account to import to the cloud.</value>
+    <value>Sign in to your rpm account to import to rpm cloud.</value>
     <comment>Import from another app: shown under 'Cloud only' when not signed in.</comment>
   </data>
   <data name="Migration_Start" xml:space="preserve">
@@ -13395,11 +13395,11 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Import from another app: why the import stopped.</comment>
   </data>
   <data name="Migration_StoppedCloudFull" xml:space="preserve">
-    <value>Stopped: your cloud storage is full.</value>
+    <value>Stopped: your rpm cloud storage is full.</value>
     <comment>Import from another app: why the import stopped.</comment>
   </data>
   <data name="Migration_StoppedCloudOff" xml:space="preserve">
-    <value>Stopped: you are signed out, or cloud storage is turned off.</value>
+    <value>Stopped: you are signed out, or rpm cloud storage is turned off.</value>
     <comment>Import from another app: why a cloud-only import stopped.</comment>
   </data>
   <data name="Migration_StoppedError" xml:space="preserve">
