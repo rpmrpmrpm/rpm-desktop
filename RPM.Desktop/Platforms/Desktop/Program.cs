@@ -32,6 +32,11 @@ internal class Program
         if (OperatingSystem.IsMacOS())
             Environment.CurrentDirectory = AppContext.BaseDirectory;
 
+        // Linux: the app's own HarfBuzz must be opened before anything loads a font, or it can mix
+        // with the system's copy and abort the process. See LinuxHarfBuzz.
+        if (OperatingSystem.IsLinux())
+            Services.Platform.LinuxHarfBuzz.BindToItself();
+
         // A crash on any thread, written down before the process ends. Launched from Finder, stderr
         // goes nowhere, so without this a crash leaves no record. The next launch reads the file
         // (Services/Diagnostics/CrashReportService).
