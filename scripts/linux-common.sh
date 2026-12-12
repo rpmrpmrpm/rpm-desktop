@@ -76,12 +76,14 @@ open(target, "w", encoding="utf-8").write(text)
 EOF
 
     # The menu icon: the 1024 px app icon at 512 px, the largest size in the hicolor theme.
+    # -strip leaves out the times ImageMagick writes into the PNG, so the archive made from these
+    # files has the same SHA-256 each time.
     local icon_src="${LINUX_REPO_DIR}/RPM.Desktop/Assets/Icons/icon.png"
     local icon_out="${work}/linux/${APP_ID}.png"
     if command -v magick >/dev/null; then
-        magick "${icon_src}" -resize 512x512 "${icon_out}"
+        magick "${icon_src}" -resize 512x512 -strip "${icon_out}"
     elif command -v convert >/dev/null; then
-        convert "${icon_src}" -resize 512x512 "${icon_out}"
+        convert "${icon_src}" -resize 512x512 -strip "${icon_out}"
     elif python3 -c "import PIL" 2>/dev/null; then
         python3 -I - "${icon_src}" "${icon_out}" <<'EOF'
 import sys
@@ -92,4 +94,23 @@ EOF
         echo "FATAL: no ImageMagick and no Pillow, so the 512 px icon cannot be made." >&2
         exit 1
     fi
+}
+
+# Packs the work folder of stage_linux_files into <output>/rpm-<version>-linux-x64.tar.gz, with one
+# folder at the top: rpm-<version>-linux-x64/ holding app/ and linux/. The Flatpak is built from
+# this archive (Flathub downloads it by address and checks its SHA-256), and it is the plain download
+# for systems that use none of the packages. Prints the path of the archive.
+make_linux_archive() {
+    local version="$1" work="$2" out="$3"
+    local name="rpm-${version}-linux-x64"
+    local archive="${out}/${name}.tar.gz"
+    rm -f "${archive}"
+    # --sort, --mtime, the owner options and gzip -n (no time in the gzip header) give the same bytes
+    # for the same files, so the SHA-256 in the Flathub manifest stays right when the archive is made
+    # again on the same day. The release date in the metainfo is the day it is made.
+    tar --create --file - \
+        --sort=name --mtime="@0" --owner=0 --group=0 --numeric-owner \
+        --transform "s|^\./|${name}/|" \
+        -C "${work}" ./app ./linux | gzip -n -6 > "${archive}"
+    echo "${archive}"
 }

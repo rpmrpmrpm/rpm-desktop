@@ -1,0 +1,81 @@
+# The Flatpak of rpm (com.rpmrpmrpm.rpm). It does not compile anything: the build commands only put
+# the published app and the files from packaging/linux in place.
+#
+# This file is a template. scripts/package-flatpak.sh fills in the source at the end, the archive
+# rpm-<version>-linux-x64.tar.gz that it makes (make_linux_archive in scripts/linux-common.sh):
+#   - for a local build, the path of the archive;
+#   - for Flathub, its address on the update host and its SHA-256. That manifest goes to the
+#     flathub/com.rpmrpmrpm.rpm repository.
+# The archive holds two folders:
+#   app/     the publish, without symbols
+#   linux/   the desktop entry, the metainfo and the 512 px icon
+#
+# The GNOME runtime is used, not the smaller freedesktop one, for three things the app needs from
+# the system: ICU (.NET reads it for culture data), the X11 and OpenGL libraries for Skia, and gio
+# (the NAS feature mounts shares with "gio mount", see LinuxGioMount.cs). The snap uses the GNOME
+# extension for the same reasons.
+
+id: com.rpmrpmrpm.rpm
+runtime: org.gnome.Platform
+runtime-version: '51'
+sdk: org.gnome.Sdk
+command: rpm
+
+finish-args:
+  # The window. Uno draws with Skia on X11, also on a Wayland desktop (through Xwayland).
+  - --share=ipc
+  - --socket=x11
+  # OpenGL (/dev/dri) and the CD drive for ripping (/dev/sr0). Flatpak has no smaller permission
+  # that covers a CD drive.
+  - --device=all
+  - --socket=pulseaudio
+  # rpm cloud, the music services, the media servers and casting.
+  - --share=network
+  # The music library. The user can put it, and the folders it reads, anywhere: on another disk,
+  # under /media or /mnt. A folder chosen through the portal would come back as a path under
+  # /run/user/<uid>/doc, which is not stable enough to keep as a library folder.
+  - --filesystem=host
+  # Shares that the NAS feature mounts with gio. GVfs puts them in /run/user/<uid>/gvfs.
+  - --filesystem=xdg-run/gvfs
+  - --talk-name=org.gtk.vfs.*
+
+modules:
+  - name: rpm
+    buildsystem: simple
+    build-options:
+      # The app is published by scripts/publish-linux.sh, and its symbols are kept apart there.
+      # flatpak-builder would otherwise strip the binaries again and make a debug extension.
+      no-debuginfo: true
+      strip: false
+    build-commands:
+      - mkdir -p /app/lib /app/bin
+      - cp -a app /app/lib/rpm
+      # A script, not a link: AppContext.BaseDirectory must be /app/lib/rpm, where the assets are.
+      - printf '#!/bin/sh\nexec /app/lib/rpm/rpm "$@"\n' > /app/bin/rpm
+      - chmod 755 /app/bin/rpm
+      - install -Dm644 linux/com.rpmrpmrpm.rpm.desktop /app/share/applications/com.rpmrpmrpm.rpm.desktop
+      - install -Dm644 linux/com.rpmrpmrpm.rpm.metainfo.xml /app/share/metainfo/com.rpmrpmrpm.rpm.metainfo.xml
+      - install -Dm644 linux/com.rpmrpmrpm.rpm.png /app/share/icons/hicolor/512x512/apps/com.rpmrpmrpm.rpm.png
+      # The runtime's fontconfig reads /app/etc/fonts/local.conf (50-flatpak.conf). See the source below.
+      - install -Dm644 fonts-local.conf /app/etc/fonts/local.conf
+    sources:
+      # Web fonts (.woff, .woff2) are left out of the font list. The runtime's fontconfig gives a
+      # .woff file no family name, and Skia's font manager (SkFontMgr_fontconfig::GetFamilyNames)
+      # then loops for ever before the window opens. Such files come from the host through
+      # /run/host/fonts, for example the KaTeX fonts of the fonts-katex package. No desktop app uses
+      # web fonts, so nothing is lost.
+      - type: inline
+        dest-filename: fonts-local.conf
+        contents: |
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+          <fontconfig>
+            <selectfont>
+              <rejectfont>
+                <glob>*.woff</glob>
+                <glob>*.woff2</glob>
+              </rejectfont>
+            </selectfont>
+          </fontconfig>
+      - type: archive
+        # SOURCE: replaced by scripts/package-flatpak.sh with path:, or with url: and sha256:.
