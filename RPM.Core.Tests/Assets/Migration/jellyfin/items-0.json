@@ -31,7 +31,8 @@
         "Key": "0000000000000000000000000000000j1",
         "LastPlayedDate": "2023-01-02T03:04:05.0000000Z"
       },
-      "MediaType": "Audio"
+      "MediaType": "Audio",
+      "ProductionYear": 2015
     },
     {
       "Name": "South",

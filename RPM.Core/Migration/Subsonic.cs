@@ -161,7 +161,7 @@ public sealed class SubsonicServer(HttpClient http, SubsonicLogin login) : IMedi
             AlbumArtist: Str(song, "displayAlbumArtist"),
             TrackNumber: (int)Num(song, "track"),
             DiscNumber: (int)Num(song, "discNumber"),
-            Year: 0,
+            Year: (int)Num(song, "year"),
             Genre: "",
             DurationSeconds: Num(song, "duration"),
             SizeBytes: size,

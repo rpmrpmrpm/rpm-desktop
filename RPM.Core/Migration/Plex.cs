@@ -212,7 +212,8 @@ public sealed class PlexServer(HttpClient http, PlexServerChoice server, Uri con
             AlbumArtist: albumArtist,
             TrackNumber: (int)Num(item, "index"),
             DiscNumber: (int)Num(item, "parentIndex"),
-            Year: 0,
+            // Plex keeps the year on the album.
+            Year: (int)Num(item, "parentYear"),
             Genre: "",
             DurationSeconds: Num(item, "duration") / 1000.0,
             SizeBytes: size,

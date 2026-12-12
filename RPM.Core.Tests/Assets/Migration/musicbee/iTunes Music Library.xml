@@ -11,6 +11,7 @@
 		<key>1</key>
 		<dict>
 			<key>Track ID</key><integer>1</integer>
+			<key>Year</key><integer>2012</integer>
 			<key>Name</key><string>One</string>
 			<key>Artist</key><string>Artist F</string>
 			<key>Album Artist</key><string>Artist F</string>
@@ -58,6 +59,7 @@
 		<key>4</key>
 		<dict>
 			<key>Track ID</key><integer>4</integer>
+			<key>Year</key><integer>2012</integer>
 			<key>Name</key><string>Four</string>
 			<key>Artist</key><string>Artist G</string>
 			<key>Album Artist</key><string>Artist G</string>

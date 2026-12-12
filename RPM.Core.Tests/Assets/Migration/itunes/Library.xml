@@ -26,6 +26,7 @@
 			<key>Rating</key><integer>100</integer>
 			<key>Loved</key><true/>
 			<key>Persistent ID</key><string>AAAA000000000101</string>
+			<key>Year</key><integer>1997</integer>
 			<key>Track Type</key><string>File</string>
 			<key>Name</key><string>Track One</string>
 			<key>Artist</key><string>Artist A</string>
@@ -47,6 +48,7 @@
 			<key>Rating</key><integer>90</integer>
 			<key>Favorited</key><true/>
 			<key>Persistent ID</key><string>AAAA000000000102</string>
+			<key>Year</key><integer>1997</integer>
 			<key>Track Type</key><string>File</string>
 			<key>Name</key><string>Track Two</string>
 			<key>Artist</key><string>Artist A</string>
