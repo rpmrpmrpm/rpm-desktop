@@ -88,13 +88,6 @@ jobs:
           version="$(python3 -I rpm-desktop/scripts/release_version.py ref "${GITHUB_REF}")"
           echo "value=${version}" >> "$GITHUB_OUTPUT"
 
-      # The runner has about 20 GB free. The NuGet packages, the publish, the two packages and the
-      # snap's LXD container need more than half of it, so SDKs this build does not use are removed.
-      - name: Free disk space
-        run: |
-          sudo rm -rf /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-          df -h /
-
       # clang and zlib for Native AOT, ImageMagick for the 512 px icon (linux-common.sh), and Xvfb for
       # the start test below.
       - name: Build tools
