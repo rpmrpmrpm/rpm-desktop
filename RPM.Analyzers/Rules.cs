@@ -280,4 +280,20 @@ internal static class Rules
         description: "InferenceSession passes the options to CreateSession as a plain pointer. If the "
                    + "garbage collector finalises the SessionOptions during that call, the runtime "
                    + "reads freed memory. OnnxSession.Open is the one place that builds a session.");
+
+    /// <summary>A dispatcher timer made outside UiTimer.</summary>
+    public static readonly DiagnosticDescriptor RawDispatcherTimer = new(
+        id: "RPM019",
+        title: "Make dispatcher timers with UiTimer",
+        messageFormat: "'CreateTimer' makes a timer whose Tick handler can end the process on Windows with "
+                     + "no crash file. Use RPM.Desktop.Services.Shell.UiTimer.On, or Ticker for a timer "
+                     + "that runs once or until it says stop.",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "On the WinUI head an exception that leaves a DispatcherQueueTimer's Tick handler "
+                   + "ends the process inside CoreMessagingXP, and Application.UnhandledException does "
+                   + "not run. The crash report then has only the error code. UiTimer writes the "
+                   + "exception to the crash file before the process ends, so the report names the "
+                   + "handler.");
 }

@@ -47,7 +47,7 @@ public sealed partial class BloomStage : GlCanvas, IVizStage
     private readonly float[] _viewProj = new float[16];
 
     private RPaMpModel? _model;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _watchdog;
+    private UiTimer? _watchdog;
     private bool _running;
     private bool _glReady;
     private double _lastAnalysis, _lastFrame;
@@ -81,7 +81,7 @@ public sealed partial class BloomStage : GlCanvas, IVizStage
         if (!_clock.IsRunning) _clock.Start();
         CompositionTarget.Rendering += OnCompositionTick;
 
-        _watchdog ??= DispatcherQueue.CreateTimer();
+        _watchdog ??= UiTimer.On(DispatcherQueue);
         _watchdog.Interval = TimeSpan.FromMilliseconds(8);
         _watchdog.IsRepeating = true;
         _watchdog.Tick -= OnWatchdog;

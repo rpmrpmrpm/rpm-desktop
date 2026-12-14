@@ -80,7 +80,7 @@ public sealed partial class PegasusPlayer : UserControl
     private PegasusHomeHooks? _homeHooks;
     private ArtDisplay? _art;
 
-    private DispatcherQueueTimer? _idle;   // one-shot: restarted by every pointer move
+    private UiTimer? _idle;   // one-shot: restarted by every pointer move
     private bool _pinned;
 
     private readonly ChromeFade _rootFade;
@@ -674,7 +674,7 @@ public sealed partial class PegasusPlayer : UserControl
     private const int FlashInMs = 140;
     private const int FlashOutMs = 320;
 
-    private DispatcherQueueTimer? _flashTimer;   // one-shot: restarted by every message
+    private UiTimer? _flashTimer;   // one-shot: restarted by every message
     private readonly ChromeFade _flashFade;
 
     // The message card's values before the scale is applied: the font size, the padding, the corner radius and the
@@ -722,12 +722,12 @@ public sealed partial class PegasusPlayer : UserControl
         _flashTimer?.Start();
     }
 
-    private DispatcherQueueTimer? CreateFlashTimer()
+    private UiTimer? CreateFlashTimer()
     {
         if (DispatcherQueue is null)
             return null;
 
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = FlashHold;
         timer.IsRepeating = false;
         timer.Tick += (_, _) => HideFlash();
@@ -1116,7 +1116,7 @@ public sealed partial class PegasusPlayer : UserControl
     /// under a listener who has already started reading it.</summary>
     private bool _waitStage, _waitLibrary;
 
-    private DispatcherQueueTimer? _loadingTimer;
+    private UiTimer? _loadingTimer;
 
     /// <summary>
     /// The cover goes up before anything is stood up. It is not faded in, because there is nothing to dissolve
@@ -1157,7 +1157,8 @@ public sealed partial class PegasusPlayer : UserControl
     /// until the collection is in, and then it gets its four seconds, not what is left of somebody else's.</summary>
     private void ArmLoadingGiveUp(TimeSpan? patience = null)
     {
-        _loadingTimer ??= DispatcherQueue?.CreateTimer();
+        if (_loadingTimer is null && DispatcherQueue is { } queue)
+            _loadingTimer = UiTimer.On(queue);
         if (_loadingTimer is null)
             return;
         _loadingTimer.Interval = patience ?? LoadingGiveUp;
@@ -1167,7 +1168,7 @@ public sealed partial class PegasusPlayer : UserControl
         _loadingTimer.Start();
     }
 
-    private void LoadingGaveUp(DispatcherQueueTimer sender, object args) => EndLoading();
+    private void LoadingGaveUp(UiTimer sender, object args) => EndLoading();
 
     /// <summary>Lifts the cover when both answers are in, or when the wait has gone on long enough.</summary>
     private void TryEndLoading()
@@ -1511,11 +1512,11 @@ public sealed partial class PegasusPlayer : UserControl
         _idle?.Start();
     }
 
-    private DispatcherQueueTimer? CreateIdleTimer()
+    private UiTimer? CreateIdleTimer()
     {
         if (DispatcherQueue is null)
             return null;
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = IdleDelay;
         timer.IsRepeating = false;
         timer.Tick += (_, _) => HideKeys();

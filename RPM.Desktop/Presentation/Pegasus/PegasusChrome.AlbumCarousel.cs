@@ -253,7 +253,7 @@ public sealed partial class PegasusChrome
     private RecordRead? _frontRead;
     private string? _frontReadFolder;
     private int _frontReadAsk;
-    private DispatcherQueueTimer? _factsTimer;
+    private UiTimer? _factsTimer;
 
     /// <summary>The record, list or folder the card under the arc names now, so it is written only when that
     /// changes.</summary>
@@ -1007,9 +1007,9 @@ public sealed partial class PegasusChrome
         _factsTimer.Start();
     }
 
-    private DispatcherQueueTimer CreateFactsTimer()
+    private UiTimer CreateFactsTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = FactsSettle;
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>

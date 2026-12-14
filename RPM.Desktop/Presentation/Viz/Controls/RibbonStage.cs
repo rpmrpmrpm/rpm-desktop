@@ -44,7 +44,7 @@ public sealed partial class RibbonStage : GlCanvas, IVizStage
     private readonly Stopwatch _clock = new();
 
     private RPaMpModel? _model;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _watchdog;   // asks again for an overdue frame
+    private UiTimer? _watchdog;   // asks again for an overdue frame
     private bool _running;
     private bool _glReady;
     private double _lastAnalysis, _lastFrame;   // time of the last audio analysis, and of the last frame
@@ -82,7 +82,7 @@ public sealed partial class RibbonStage : GlCanvas, IVizStage
         // of a layout pass can still be dropped. Then nothing asks again until something unrelated schedules a
         // frame. The watchdog asks again whenever a frame is overdue. So the longest wait is set by the watchdog,
         // and not by whatever else happens to tick.
-        _watchdog ??= DispatcherQueue.CreateTimer();
+        _watchdog ??= UiTimer.On(DispatcherQueue);
         _watchdog.Interval = TimeSpan.FromMilliseconds(8);
         _watchdog.IsRepeating = true;
         _watchdog.Tick -= OnWatchdog;

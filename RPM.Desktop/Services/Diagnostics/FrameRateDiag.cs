@@ -13,7 +13,7 @@ namespace RPM.Desktop.Services.Diagnostics;
 /// <para>The app animates in two ways, so there are two counts. <c>frames</c> counts
 /// <c>CompositionTarget.Rendering</c>: the UI-thread frames that were actually drawn. On WinUI that
 /// event does not request frames, so the count is what the app produces by itself. <c>timer</c> counts
-/// a 16 ms <see cref="DispatcherQueueTimer"/>, the same tick that <see cref="Shell.FrameTick"/> uses for
+/// a 16 ms <see cref="UiTimer"/>, the same tick that <see cref="Shell.FrameTick"/> uses for
 /// the app's timer animations, so it shows the rate those animations get. <c>ui cpu</c> is the UI
 /// thread's processor time over the second, measured in 15 ms steps on Windows (see
 /// <see cref="ScopeClock.ThreadCpuNanos"/>).
@@ -33,8 +33,8 @@ internal static class FrameRateDiag
     private static long _windowStart;
     private static long _cpuAtStart;
 
-    // Keep a reference here. A DispatcherQueueTimer that nothing references is collected and stops ticking.
-    private static DispatcherQueueTimer? _timer;
+    // Keep a reference here. A UiTimer that nothing references is collected and stops ticking.
+    private static UiTimer? _timer;
 
     public static void Install()
     {
@@ -53,7 +53,7 @@ internal static class FrameRateDiag
             _frames++;
         };
 
-        _timer = DispatcherQueue.GetForCurrentThread().CreateTimer();
+        _timer = UiTimer.On(DispatcherQueue.GetForCurrentThread());
         _timer.Interval = TimeSpan.FromMilliseconds(16);
         _timer.Tick += (_, _) => Tick();
         _timer.Start();

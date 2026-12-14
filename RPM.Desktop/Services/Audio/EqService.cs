@@ -47,8 +47,8 @@ public sealed class EqService
     /// <summary>These timers combine many slider changes. Slider changes arrive very often while a
     /// curve is being set, about a hundred a second. The timers rebuild the filter once for a group of
     /// changes, and write the settings far less often than the changes arrive.</summary>
-    private readonly DispatcherQueueTimer _apply;
-    private readonly DispatcherQueueTimer _save;
+    private readonly UiTimer _apply;
+    private readonly UiTimer _save;
 
     private string _device = "";
     private bool _on;
@@ -75,12 +75,12 @@ public sealed class EqService
         foreach (var profile in settings.DeviceEq)
             _profiles[profile.Device] = profile;
 
-        _apply = dispatcher.CreateTimer();
+        _apply = UiTimer.On(dispatcher);
         _apply.Interval = TimeSpan.FromMilliseconds(30);
         _apply.IsRepeating = false;
         _apply.Tick += (_, _) => Apply();
 
-        _save = dispatcher.CreateTimer();
+        _save = UiTimer.On(dispatcher);
         _save.Interval = TimeSpan.FromMilliseconds(600);
         _save.IsRepeating = false;
         _save.Tick += (_, _) => Save();

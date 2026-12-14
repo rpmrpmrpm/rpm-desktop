@@ -924,7 +924,7 @@ public sealed class CoverStream
 
     private static readonly System.Diagnostics.Stopwatch OffScreenClock = System.Diagnostics.Stopwatch.StartNew();
 
-    private DispatcherQueueTimer? _sweepTimer;
+    private UiTimer? _sweepTimer;
 
     /// <summary>A record is on screen again. It came back before the sweep reached it, so it still has its picture.
     /// Anything it lacks is put back from what it kept.</summary>
@@ -954,7 +954,7 @@ public sealed class CoverStream
         if (_sweepTimer is not null)
             return;
 
-        _sweepTimer = _dispatcher.CreateTimer();
+        _sweepTimer = UiTimer.On(_dispatcher);
         _sweepTimer.Interval = TimeSpan.FromSeconds(1);
         _sweepTimer.IsRepeating = true;
         _sweepTimer.Tick += (_, _) => SweepOffScreen();

@@ -61,8 +61,8 @@ public sealed partial class RecordVinylDialog : ContentDialog
 
     /// <summary>Joins a drag's many changes (about a hundred a second) into one filter rebuild, and the
     /// file writes into far fewer. EqService uses the same approach for the playback curve.</summary>
-    private DispatcherQueueTimer? _chainTimer;
-    private DispatcherQueueTimer? _restoreWriteTimer;
+    private UiTimer? _chainTimer;
+    private UiTimer? _restoreWriteTimer;
 
     /// <summary>True while the faders are set from <see cref="_restore"/>, so the handlers do not read
     /// their own writes back.</summary>
@@ -371,9 +371,9 @@ public sealed partial class RecordVinylDialog : ContentDialog
         _restoreWriteTimer.Start();
     }
 
-    private DispatcherQueueTimer NewCoalescingTimer(int milliseconds, Action tick)
+    private UiTimer NewCoalescingTimer(int milliseconds, Action tick)
     {
-        var timer = _dispatcher.CreateTimer();
+        var timer = UiTimer.On(_dispatcher);
         timer.Interval = TimeSpan.FromMilliseconds(milliseconds);
         timer.IsRepeating = false;
         timer.Tick += (_, _) => tick();

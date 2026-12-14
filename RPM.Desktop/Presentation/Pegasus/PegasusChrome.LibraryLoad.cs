@@ -143,7 +143,7 @@ public sealed partial class PegasusChrome
     /// <summary>How long the window must hold still before the tier follows it.</summary>
     private static readonly TimeSpan EdgeSettle = TimeSpan.FromMilliseconds(450);
 
-    private DispatcherQueueTimer? _edgeSettle;
+    private UiTimer? _edgeSettle;
 
     private void RefreshResidentEdge()
     {
@@ -158,9 +158,9 @@ public sealed partial class PegasusChrome
         _edgeSettle.Start();
     }
 
-    private DispatcherQueueTimer CreateEdgeSettleTimer()
+    private UiTimer CreateEdgeSettleTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = EdgeSettle;
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>

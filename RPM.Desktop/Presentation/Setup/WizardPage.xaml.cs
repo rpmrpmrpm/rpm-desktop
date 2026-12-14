@@ -193,7 +193,7 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
     /// <summary>Set once Continue is pressed: the greetings stop turning and the welcome gives way.</summary>
     private bool _continued;
 
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _turning;
+    private UiTimer? _turning;
 
     /// <summary>
     /// Puts the page in the welcome's opening state: black, with the room and the first step hidden, and
@@ -210,7 +210,7 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
 
         Shell.ShellPage.Revealed += Welcome;
 
-        var backstop = DispatcherQueue.CreateTimer();
+        var backstop = UiTimer.On(DispatcherQueue);
         backstop.Interval = RevealBackstop;
         backstop.IsRepeating = false;
         backstop.Tick += (_, _) => Welcome();
@@ -260,7 +260,7 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
         var frontFade = new Dissolve(HelloA, "wizard.hello");
         var backFade = new Dissolve(HelloB, "wizard.hello");
 
-        _turning = DispatcherQueue.CreateTimer();
+        _turning = UiTimer.On(DispatcherQueue);
         _turning.Interval = HelloEach;
         _turning.Tick += (_, _) =>
         {

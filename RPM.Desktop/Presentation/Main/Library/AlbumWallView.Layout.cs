@@ -648,11 +648,11 @@ public sealed partial class AlbumWallView
         _healTimer.Start();
     }
 
-    private DispatcherQueueTimer? _healTimer;
+    private UiTimer? _healTimer;
 
-    private DispatcherQueueTimer CreateHealTimer()
+    private UiTimer CreateHealTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = TimeSpan.FromMilliseconds(250);
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>
@@ -883,11 +883,11 @@ public sealed partial class AlbumWallView
         _persistTimer.Start();
     }
 
-    private DispatcherQueueTimer CreatePersistTimer()
+    private UiTimer CreatePersistTimer()
     {
         // Dragging fires ValueChanged for every pixel. The wall updates live, but the setting is written
         // only once the user settles. That way settings.json is not rewritten on every tick of the drag.
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = TimeSpan.FromMilliseconds(400);
         timer.IsRepeating = false;
         timer.Tick += (_, _) => { timer.Stop(); TileSizeChanged?.Invoke(_targetArt); };

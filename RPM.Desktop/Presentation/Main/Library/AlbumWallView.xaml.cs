@@ -64,7 +64,7 @@ public sealed partial class AlbumWallView : UserControl
     private double _availableWidth;
     private double _targetArt = DefaultArt;
     private bool _suppressPersist;
-    private DispatcherQueueTimer? _persistTimer;
+    private UiTimer? _persistTimer;
     private string? _playingPath;
 
     /// <summary>Owns the whole drawer state machine: which album is expanded, its live band, and the

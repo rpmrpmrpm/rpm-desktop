@@ -1184,11 +1184,11 @@ public sealed partial class PegasusChrome
         _healTimer.Start();
     }
 
-    private DispatcherQueueTimer? _healTimer;
+    private UiTimer? _healTimer;
 
-    private DispatcherQueueTimer CreateHealTimer()
+    private UiTimer CreateHealTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = TimeSpan.FromMilliseconds(250);
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>

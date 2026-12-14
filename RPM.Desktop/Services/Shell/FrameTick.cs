@@ -32,7 +32,7 @@ internal static class FrameTick
     private static readonly TimeSpan Beat = TimeSpan.FromMilliseconds(16);
 
 #if RPM_WINUI
-    private static readonly Dictionary<EventHandler<object>, DispatcherQueueTimer> Pumps = [];
+    private static readonly Dictionary<EventHandler<object>, UiTimer> Pumps = [];
 #endif
 
     /// <summary>Ticks delivered per subscription, so the pair of lines below can say whether an
@@ -72,7 +72,7 @@ internal static class FrameTick
         if (queue is null || Pumps.ContainsKey(handler))
             return;
 
-        var pump = queue.CreateTimer();
+        var pump = UiTimer.On(queue);
         pump.Interval = Beat;
         pump.IsRepeating = true;
         pump.Tick += (_, _) =>

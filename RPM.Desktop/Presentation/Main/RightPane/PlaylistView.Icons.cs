@@ -528,7 +528,7 @@ public sealed partial class PlaylistView
     /// attached. See <see cref="BeginLiveResize"/>.</summary>
     private TileGridMove? _tileMove;
 
-    private DispatcherQueueTimer? _tileSizeTimer;
+    private UiTimer? _tileSizeTimer;
 
     private void PersistTileSizeDebounced()
     {
@@ -540,9 +540,9 @@ public sealed partial class PlaylistView
         _tileSizeTimer.Start();
     }
 
-    private DispatcherQueueTimer CreateTileSizeTimer()
+    private UiTimer CreateTileSizeTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = TimeSpan.FromMilliseconds(400);
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>

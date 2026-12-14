@@ -36,7 +36,7 @@ public sealed class PlayReportService
     private readonly LibraryService _library;
     private readonly SettingsService _settings;
     private readonly RpmCommunityClient _community;
-    private readonly DispatcherQueueTimer _timer;
+    private readonly UiTimer _timer;
 
     /// <summary>The plays since the last report: album id, then song, then the count. Guarded by its own
     /// lock. The counter is filled on the dispatcher and emptied on the flush.</summary>
@@ -51,7 +51,7 @@ public sealed class PlayReportService
         _settings = settings;
         _community = community;
 
-        _timer = dispatcher.CreateTimer();
+        _timer = UiTimer.On(dispatcher);
         _timer.Interval = Flush;
         _timer.IsRepeating = true;
         _timer.Tick += (_, _) => _ = SendAsync();

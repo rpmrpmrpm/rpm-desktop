@@ -3154,7 +3154,7 @@ public sealed partial class PegasusChrome : UserControl
 
     private bool _coverOnA;
     private BitmapImage? _coverWanted;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _coverGrace;
+    private UiTimer? _coverGrace;
 
     /// <summary>
     /// Crosses to a new cover. With null, and only once the grace above has run out, it goes back to the
@@ -3220,7 +3220,7 @@ public sealed partial class PegasusChrome : UserControl
 
     private void StartCoverGrace()
     {
-        _coverGrace ??= DispatcherQueue.CreateTimer();
+        _coverGrace ??= UiTimer.On(DispatcherQueue);
         _coverGrace.Interval = CoverGrace;
         _coverGrace.IsRepeating = false;
         _coverGrace.Tick -= OnCoverGrace;

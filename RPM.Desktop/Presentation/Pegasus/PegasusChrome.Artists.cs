@@ -62,7 +62,7 @@ public sealed partial class PegasusChrome
     private ArtistOrdering _artistOrdering = ArtistOrdering.Name;
     private string _artistsSearch = "";
     private bool _artistsSearchFocused;
-    private DispatcherQueueTimer? _artistsSearchSettle;
+    private UiTimer? _artistsSearchSettle;
 
     /// <summary>Every act of the shelf the list was built from, as a card, in name order.</summary>
     private List<PegasusArtistCard> _artistCards = [];
@@ -485,7 +485,7 @@ public sealed partial class PegasusChrome
 
         if (_artistsSearchSettle is null)
         {
-            _artistsSearchSettle = DispatcherQueue.CreateTimer();
+            _artistsSearchSettle = UiTimer.On(DispatcherQueue);
             _artistsSearchSettle.Interval = LibrarySearchSettle;
             _artistsSearchSettle.IsRepeating = false;
             _artistsSearchSettle.Tick += (timer, _) =>

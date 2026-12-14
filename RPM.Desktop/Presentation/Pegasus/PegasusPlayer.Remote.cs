@@ -722,7 +722,7 @@ public sealed partial class PegasusPlayer
     }
 
     private OkHold? _okHold;
-    private DispatcherQueueTimer? _okTimer;
+    private UiTimer? _okTimer;
 
     /// <summary>Where every Pegasus menu is shown: a line's, and those the chrome opens from a key (the
     /// record page's, the sort menus, the cast menu, the tuner's). Built with the chrome (see
@@ -911,7 +911,7 @@ public sealed partial class PegasusPlayer
         _okHold = new OkHold(line, key);
         if (_okTimer is null && DispatcherQueue is { } queue)
         {
-            _okTimer = queue.CreateTimer();
+            _okTimer = UiTimer.On(queue);
             _okTimer.Interval = TimeSpan.FromMilliseconds(HoldMs);
             _okTimer.IsRepeating = false;
             _okTimer.Tick += (_, _) => HoldReached();
@@ -1077,7 +1077,7 @@ public sealed partial class PegasusPlayer
     /// the side menu on home and radio. For Right, it is radio's wheel.</summary>
     private const int SideHoldMs = 2000;
 
-    private DispatcherQueueTimer? _sideTimer;
+    private UiTimer? _sideTimer;
 
     /// <summary>A hold of Left or Right that is being counted: the key it started with, and the direction
     /// it points. Null while no hold is being counted.</summary>
@@ -1151,7 +1151,7 @@ public sealed partial class PegasusPlayer
         _sideHeld = new SideHold(key, way, Unflagged: false);
         if (_sideTimer is null && DispatcherQueue is { } queue)
         {
-            _sideTimer = queue.CreateTimer();
+            _sideTimer = UiTimer.On(queue);
             _sideTimer.Interval = TimeSpan.FromMilliseconds(SideHoldMs);
             _sideTimer.IsRepeating = false;
             _sideTimer.Tick += (_, _) => SideHoldReached();

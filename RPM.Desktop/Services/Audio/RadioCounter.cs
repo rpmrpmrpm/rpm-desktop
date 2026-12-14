@@ -33,7 +33,7 @@ public sealed class RadioCounter
 
     private readonly PlaybackService _playback;
     private readonly RadioService _radio;
-    private readonly DispatcherQueueTimer _timer;
+    private readonly UiTimer _timer;
     private readonly RadioTally _tally = new();
 
     /// <summary>The station each uuid stood for when it was last sampled. The tally works only with uuids
@@ -54,7 +54,7 @@ public sealed class RadioCounter
         _playback = playback;
         _radio = radio;
 
-        _timer = dispatcher.CreateTimer();
+        _timer = UiTimer.On(dispatcher);
         _timer.Interval = Tick;
         _timer.IsRepeating = true;
         _timer.Tick += (_, _) => Sample();

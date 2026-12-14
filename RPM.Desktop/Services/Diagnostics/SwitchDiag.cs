@@ -88,7 +88,7 @@ internal static class SwitchDiag
     private static readonly Stopwatch Clock = new();
     private static readonly List<(string Name, double At)> Marks = new();
 
-    private static DispatcherQueueTimer? _watch;
+    private static UiTimer? _watch;
     private static string _what = "";
     private static double _lastTick, _lastBusy, _worst;
     private static int _quiet;
@@ -107,7 +107,8 @@ internal static class SwitchDiag
         Clock.Restart();
         _lastTick = _lastBusy = 0;
 
-        _watch ??= DispatcherQueue.GetForCurrentThread()?.CreateTimer();
+        if (_watch is null && DispatcherQueue.GetForCurrentThread() is { } queue)
+            _watch = UiTimer.On(queue);
         if (_watch is null)
             return;
         _watch.Interval = Beat;
@@ -124,7 +125,7 @@ internal static class SwitchDiag
             Marks.Add((name, Clock.Elapsed.TotalMilliseconds));
     }
 
-    private static void OnTick(DispatcherQueueTimer sender, object args)
+    private static void OnTick(UiTimer sender, object args)
     {
         var now = Clock.Elapsed.TotalMilliseconds;
         var gap = now - _lastTick;

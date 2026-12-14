@@ -41,7 +41,7 @@ public sealed partial class VizFullScreen : UserControl
     private string? _stageId;                  // which catalogue entry it is
     private ArtDisplay? _art;
 
-    private DispatcherQueueTimer? _idle;   // one-shot: restarted by every pointer move
+    private UiTimer? _idle;   // one-shot: restarted by every pointer move
     private bool _pinned;
 
     private readonly ChromeFade _rootFade;
@@ -428,11 +428,11 @@ public sealed partial class VizFullScreen : UserControl
         _idle?.Start();
     }
 
-    private DispatcherQueueTimer? CreateIdleTimer()
+    private UiTimer? CreateIdleTimer()
     {
         if (DispatcherQueue is null)
             return null;
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = IdleDelay;
         timer.IsRepeating = false;
         timer.Tick += (_, _) => HideChrome();

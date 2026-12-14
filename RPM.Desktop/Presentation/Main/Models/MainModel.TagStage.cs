@@ -1,6 +1,5 @@
 using RPM.Core.Library;
 using RPM.Desktop.Strings;
-using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 
 namespace RPM.Desktop.Presentation.Main.Models;
@@ -61,7 +60,7 @@ public sealed partial class MainModel
     /// <summary>Whether the stage is on. Read by the fill's thread through <see cref="TagStageWaiting"/>.</summary>
     private volatile bool _stageOn;
 
-    private DispatcherQueueTimer? _stageWatch;
+    private UiTimer? _stageWatch;
 
     /// <summary>The stage's animation. Not while a scan or an import has the pane: each has its own.</summary>
     public Visibility TagStageVisibility => TagStageShown ? Visibility.Visible : Visibility.Collapsed;
@@ -262,7 +261,7 @@ public sealed partial class MainModel
     {
         if (_stageWatch is null)
         {
-            _stageWatch = _dispatcher.CreateTimer();
+            _stageWatch = UiTimer.On(_dispatcher);
             _stageWatch.Interval = TimeSpan.FromSeconds(2);
             _stageWatch.Tick += (_, _) =>
             {

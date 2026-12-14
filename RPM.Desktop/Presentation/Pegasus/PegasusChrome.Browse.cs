@@ -412,7 +412,7 @@ public sealed partial class PegasusChrome
     /// front of a shader, to show lists that nobody reads.</summary>
     private static readonly TimeSpan SearchSettle = TimeSpan.FromMilliseconds(220);
 
-    private DispatcherQueueTimer? _searchTimer;
+    private UiTimer? _searchTimer;
 
     /// <summary>Whether the field has the keyboard. The drawer closes itself three seconds after the
     /// pointer leaves it. Somebody typing with the pointer parked over the record must not have the panel
@@ -448,7 +448,7 @@ public sealed partial class PegasusChrome
         {
             if (DispatcherQueue is null)
                 return;
-            _searchTimer = DispatcherQueue.CreateTimer();
+            _searchTimer = UiTimer.On(DispatcherQueue);
             _searchTimer.Interval = SearchSettle;
             _searchTimer.IsRepeating = false;
             _searchTimer.Tick += (_, _) =>

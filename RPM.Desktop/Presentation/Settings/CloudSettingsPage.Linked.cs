@@ -55,7 +55,7 @@ public sealed partial class CloudSettingsPage
     /// <summary>Cancelled when the page closes. Reads only; see the class summary.</summary>
     private CancellationTokenSource _linkedStop = new();
 
-    private DispatcherQueueTimer? _linkedPoll;
+    private UiTimer? _linkedPoll;
 
     /// <summary>Providers with an action running. Their buttons are off until it ends.</summary>
     private readonly HashSet<string> _linkedBusy = [];
@@ -73,7 +73,7 @@ public sealed partial class CloudSettingsPage
         _linkedStop = new CancellationTokenSource();
         if (_linkedPoll is null)
         {
-            _linkedPoll = DispatcherQueue.CreateTimer();
+            _linkedPoll = UiTimer.On(DispatcherQueue);
             _linkedPoll.Interval = LinkedPollEvery;
             _linkedPoll.IsRepeating = false;
             _linkedPoll.Tick += (_, _) => _ = RefreshLinkedAsync();

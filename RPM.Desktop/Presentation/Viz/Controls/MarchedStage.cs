@@ -43,7 +43,7 @@ public abstract class MarchedStage : GlCanvas, IVizStage
     private readonly Dictionary<string, int> _where = new(StringComparer.Ordinal);
 
     private RPaMpModel? _model;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _watchdog;
+    private UiTimer? _watchdog;
     private bool _running, _glReady;
     private double _lastFrame, _lastAnalysis;
 
@@ -101,7 +101,7 @@ public abstract class MarchedStage : GlCanvas, IVizStage
         if (!_clock.IsRunning) _clock.Start();
         CompositionTarget.Rendering += OnCompositionTick;
 
-        _watchdog ??= DispatcherQueue.CreateTimer();
+        _watchdog ??= UiTimer.On(DispatcherQueue);
         _watchdog.Interval = TimeSpan.FromMilliseconds(8);
         _watchdog.IsRepeating = true;
         _watchdog.Tick -= OnWatchdog;

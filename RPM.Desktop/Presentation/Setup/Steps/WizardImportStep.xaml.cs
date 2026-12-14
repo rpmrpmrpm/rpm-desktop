@@ -588,7 +588,7 @@ public sealed partial class WizardImportStep : UserControl
         // so, so the wait reads as work and not as a hang.
         var slow = new Dissolve(PressSlow, "wizard.press");
         slow.Set(0);
-        var patience = DispatcherQueue.CreateTimer();
+        var patience = UiTimer.On(DispatcherQueue);
         patience.Interval = PressPatience;
         patience.IsRepeating = false;
         patience.Tick += (_, _) => slow.To(1, TimeSpan.FromMilliseconds(600));

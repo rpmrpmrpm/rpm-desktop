@@ -111,7 +111,7 @@ public sealed partial class MainModel : INotifyPropertyChanged, IDisposable
     private readonly InboxWatchService _inbox;
 
     private readonly SettingsService _settings;
-    private readonly DispatcherQueueTimer? _queueSearchDebounce;
+    private readonly UiTimer? _queueSearchDebounce;
 
     private readonly QueueTreeSource _queueSource;
     private readonly LibraryAlbumIndex _libraryAlbums;
@@ -158,7 +158,7 @@ public sealed partial class MainModel : INotifyPropertyChanged, IDisposable
 
         // Search coalescing. Each keystroke re-runs the queue's SQL skeleton off the UI thread. The timer
         // debounces this, so a fast typist rebuilds once, and not once per letter.
-        _queueSearchDebounce = dispatcher.CreateTimer();
+        _queueSearchDebounce = UiTimer.On(dispatcher);
         _queueSearchDebounce.Interval = TimeSpan.FromMilliseconds(200);
         _queueSearchDebounce.IsRepeating = false;
         // Searching changes what is SHOWN, never what anything is. So the duplicate pass is skipped. It is

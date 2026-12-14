@@ -43,7 +43,7 @@ public sealed partial class BlockFlowStage : GlCanvas, IVizStage
     private readonly float[] _viewProj = new float[16];
 
     private RPaMpModel? _model;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _watchdog;
+    private UiTimer? _watchdog;
     private bool _running;
     private bool _glReady;
     private bool _depth;                         // the framebuffer came with a depth buffer
@@ -78,7 +78,7 @@ public sealed partial class BlockFlowStage : GlCanvas, IVizStage
         if (!_clock.IsRunning) _clock.Start();
         CompositionTarget.Rendering += OnCompositionTick;
 
-        _watchdog ??= DispatcherQueue.CreateTimer();
+        _watchdog ??= UiTimer.On(DispatcherQueue);
         _watchdog.Interval = TimeSpan.FromMilliseconds(8);
         _watchdog.IsRepeating = true;
         _watchdog.Tick -= OnWatchdog;

@@ -27,7 +27,7 @@ public sealed partial class InboxWatchService : IDisposable
     private const int QuietMilliseconds = 2500;
 
     private readonly DispatcherQueue _dispatcher;
-    private readonly DispatcherQueueTimer _settle;
+    private readonly UiTimer _settle;
 
     private FileSystemWatcher? _watcher;
     private string? _inboxPath;
@@ -36,7 +36,7 @@ public sealed partial class InboxWatchService : IDisposable
     {
         _dispatcher = dispatcher;
 
-        _settle = dispatcher.CreateTimer();
+        _settle = UiTimer.On(dispatcher);
         _settle.Interval = TimeSpan.FromMilliseconds(QuietMilliseconds);
         _settle.IsRepeating = false;
         _settle.Tick += (_, _) => Raise();

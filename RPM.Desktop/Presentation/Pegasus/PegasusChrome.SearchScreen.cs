@@ -77,7 +77,7 @@ public sealed partial class PegasusChrome
     /// the same does not build them again.</summary>
     private string? _searchStationsBuilt;
 
-    private DispatcherQueueTimer? _searchSettle;
+    private UiTimer? _searchSettle;
 
     /// <summary>The search's own copy of the radio pane's model, made the first time the screen is
     /// used.</summary>
@@ -177,7 +177,7 @@ public sealed partial class PegasusChrome
 
         if (_searchSettle is null)
         {
-            _searchSettle = DispatcherQueue.CreateTimer();
+            _searchSettle = UiTimer.On(DispatcherQueue);
             _searchSettle.Interval = SearchPause;
             _searchSettle.IsRepeating = false;
             _searchSettle.Tick += (timer, _) =>

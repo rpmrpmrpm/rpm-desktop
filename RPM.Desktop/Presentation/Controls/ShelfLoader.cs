@@ -30,9 +30,9 @@ public sealed partial class ShelfLoader : Grid
         VerticalAlignment = VerticalAlignment.Center,
     };
 
-    // Held in a field. A DispatcherQueueTimer that nothing references is collected, and then it never
+    // Held in a field. A UiTimer that nothing references is collected, and then it never
     // ticks.
-    private DispatcherQueueTimer? _grace;
+    private UiTimer? _grace;
     private bool _reading;
 
     public ShelfLoader()
@@ -58,7 +58,7 @@ public sealed partial class ShelfLoader : Grid
 
         if (_grace is null)
         {
-            _grace = DispatcherQueue.CreateTimer();
+            _grace = UiTimer.On(DispatcherQueue);
             _grace.IsRepeating = false;
             _grace.Tick += (_, _) => _spinner.Spinning = _reading;
         }

@@ -91,11 +91,11 @@ public sealed partial class PegasusChrome
     /// <summary>How long the field must be still before the question is asked.</summary>
     private static readonly TimeSpan LibrarySearchSettle = TimeSpan.FromMilliseconds(220);
 
-    private DispatcherQueueTimer? _librarySearchSettle;
+    private UiTimer? _librarySearchSettle;
 
-    private DispatcherQueueTimer CreateSearchSettleTimer()
+    private UiTimer CreateSearchSettleTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = LibrarySearchSettle;
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>
@@ -251,7 +251,7 @@ public sealed partial class PegasusChrome
     /// <summary>How long a read may take before the listener is told it is happening.</summary>
     private static readonly TimeSpan LibraryBusyDelay = TimeSpan.FromMilliseconds(200);
 
-    private DispatcherQueueTimer? _busyTimer;
+    private UiTimer? _busyTimer;
     private bool _busyUp;
 
     /// <summary>Starts the clock. If the read answers first, <see cref="HideLibraryBusy"/> stops it and
@@ -263,9 +263,9 @@ public sealed partial class PegasusChrome
         _busyTimer.Start();
     }
 
-    private DispatcherQueueTimer CreateBusyTimer()
+    private UiTimer CreateBusyTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = LibraryBusyDelay;
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>

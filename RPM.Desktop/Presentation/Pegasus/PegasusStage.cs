@@ -65,7 +65,7 @@ public sealed partial class PegasusStage : GlCanvas, IPegasusRoom
     private readonly Stopwatch _clock = new();
 
     private RPaMpModel? _model;
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _watchdog;
+    private UiTimer? _watchdog;
     private bool _running;
     private bool _glReady;
     private double _lastAnalysis, _lastFrame;
@@ -264,7 +264,7 @@ public sealed partial class PegasusStage : GlCanvas, IPegasusRoom
         CompositionTarget.Rendering += OnCompositionTick;
         Services.Shell.FrameWatch.Began("pegasus-stage");
 
-        _watchdog ??= DispatcherQueue.CreateTimer();
+        _watchdog ??= UiTimer.On(DispatcherQueue);
         _watchdog.Interval = TimeSpan.FromMilliseconds(8);
         _watchdog.IsRepeating = true;
         _watchdog.Tick -= OnWatchdog;

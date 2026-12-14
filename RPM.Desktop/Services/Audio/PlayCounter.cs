@@ -30,7 +30,7 @@ public sealed class PlayCounter
 
     private readonly PlaybackService _playback;
     private readonly LibraryService _library;
-    private readonly DispatcherQueueTimer _timer;
+    private readonly UiTimer _timer;
 
     /// <summary>What has been heard of the record on the player. It is kept across seeks within the
     /// record.</summary>
@@ -47,7 +47,7 @@ public sealed class PlayCounter
         _playback = playback;
         _library = library;
 
-        _timer = dispatcher.CreateTimer();
+        _timer = UiTimer.On(dispatcher);
         _timer.Interval = Tick;
         _timer.IsRepeating = true;
         _timer.Tick += (_, _) => Sample();

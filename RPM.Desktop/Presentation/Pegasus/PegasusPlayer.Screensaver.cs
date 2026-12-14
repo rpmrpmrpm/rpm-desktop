@@ -40,7 +40,7 @@ public sealed partial class PegasusPlayer
     private readonly Screensaver _saver = new(Environment.TickCount64);
 
     /// <summary>One-shot: wakes when the time could be up, and asks the rule again.</summary>
-    private DispatcherQueueTimer? _saverTimer;
+    private UiTimer? _saverTimer;
 
     /// <summary>The screens' fade. One number for the chrome and the focus glow, which go together.</summary>
     private ChromeFade? _saverFade;
@@ -125,7 +125,7 @@ public sealed partial class PegasusPlayer
         {
             if (DispatcherQueue is null)
                 return;
-            _saverTimer = DispatcherQueue.CreateTimer();
+            _saverTimer = UiTimer.On(DispatcherQueue);
             _saverTimer.IsRepeating = false;
             _saverTimer.Tick += (_, _) => ScreensaverTimeUp();
         }

@@ -25,7 +25,7 @@ internal static class Ticker
     /// <summary>Timers that are still going to tick. This is locked, because timers are started and
     /// released on dispatcher threads, and there is more than one dispatcher once a second window is
     /// open.</summary>
-    private static readonly HashSet<DispatcherQueueTimer> Due = [];
+    private static readonly HashSet<UiTimer> Due = [];
 
     /// <summary>
     /// Runs <paramref name="then"/> once, <paramref name="after"/> from now, on the thread of
@@ -39,7 +39,7 @@ internal static class Ticker
         if (queue is null)
             return;
 
-        var timer = queue.CreateTimer();
+        var timer = UiTimer.On(queue);
         timer.Interval = after;
         timer.IsRepeating = false;
         timer.Tick += (t, _) =>
@@ -68,7 +68,7 @@ internal static class Ticker
         if (queue is null)
             return;
 
-        var timer = queue.CreateTimer();
+        var timer = UiTimer.On(queue);
         timer.Interval = interval;
         timer.IsRepeating = true;
         timer.Tick += (t, _) =>
@@ -84,13 +84,13 @@ internal static class Ticker
         timer.Start();
     }
 
-    private static void Hold(DispatcherQueueTimer timer)
+    private static void Hold(UiTimer timer)
     {
         lock (Due)
             Due.Add(timer);
     }
 
-    private static void Release(DispatcherQueueTimer timer)
+    private static void Release(UiTimer timer)
     {
         lock (Due)
             Due.Remove(timer);

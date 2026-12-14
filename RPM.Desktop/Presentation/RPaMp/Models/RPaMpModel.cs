@@ -33,8 +33,8 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
     private readonly SettingsService? _settings;
     private readonly SessionService? _session;
     private readonly DispatcherQueue _dispatcher;
-    private readonly DispatcherQueueTimer _positionTimer;
-    private readonly DispatcherQueueTimer _shapeDebounce;
+    private readonly UiTimer _positionTimer;
+    private readonly UiTimer _shapeDebounce;
     private readonly Random _rng = new();
 
     private int _currentIndex = -1;
@@ -117,7 +117,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
         LikeCommand = new RelayCommand(_ => Like());
         DislikeCommand = new RelayCommand(_ => TurnDown());
 
-        _positionTimer = dispatcher.CreateTimer();
+        _positionTimer = UiTimer.On(dispatcher);
         _positionTimer.Interval = TimeSpan.FromMilliseconds(400);
         _positionTimer.IsRepeating = true;
         _positionTimer.Tick += (_, _) =>
@@ -126,7 +126,7 @@ public sealed partial class RPaMpModel : INotifyPropertyChanged, IDisposable
             RememberPosition();   // where the needle is, kept for the next run
         };
 
-        _shapeDebounce = dispatcher.CreateTimer();
+        _shapeDebounce = UiTimer.On(dispatcher);
         _shapeDebounce.Interval = TimeSpan.FromMilliseconds(30);   // only merges rapid slider changes
         _shapeDebounce.IsRepeating = false;
         _shapeDebounce.Tick += (_, _) =>

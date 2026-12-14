@@ -2910,7 +2910,7 @@ public sealed partial class ArtistDetailView : UserControl
     /// the bound collection, and on Skia a write repaints the window. A fast typist would otherwise
     /// rebuild a listing of several hundred rows six times while typing a three-letter word. The delay
     /// is the same 200 ms.</summary>
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _trackSearchDebounce;
+    private UiTimer? _trackSearchDebounce;
 
     private void TrackSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
@@ -2920,7 +2920,7 @@ public sealed partial class ArtistDetailView : UserControl
 
         if (_trackSearchDebounce is null)
         {
-            _trackSearchDebounce = DispatcherQueue.CreateTimer();
+            _trackSearchDebounce = UiTimer.On(DispatcherQueue);
             _trackSearchDebounce.Interval = TimeSpan.FromMilliseconds(200);
             _trackSearchDebounce.IsRepeating = false;
             _trackSearchDebounce.Tick += (_, _) => ApplyTrackSearch();

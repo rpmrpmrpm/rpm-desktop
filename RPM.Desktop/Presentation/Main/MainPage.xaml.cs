@@ -1135,7 +1135,7 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
     private const int FlashInMs = 140;
     private const int FlashOutMs = 320;
 
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? _flashTimer;   // one-shot: restarted by every message
+    private UiTimer? _flashTimer;   // one-shot: restarted by every message
     private ChromeFade? _flashFade;
 
     /// <summary>
@@ -1160,12 +1160,12 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
         _flashTimer?.Start();
     }
 
-    private Microsoft.UI.Dispatching.DispatcherQueueTimer? CreateFlashTimer()
+    private UiTimer? CreateFlashTimer()
     {
         if (DispatcherQueue is null)
             return null;
 
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = FlashHold;
         timer.IsRepeating = false;
         timer.Tick += (_, _) => HideFlash();

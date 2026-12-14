@@ -779,14 +779,14 @@ public sealed partial class GenreWallView : UserControl
     private const int SettleMs = 140;
 
     /// <summary>Clears <see cref="GenreCardMetrics.Moving"/> once the width has stopped. It is held in a
-    /// field, because a DispatcherQueueTimer that nothing references is collected, and then it never ticks.
+    /// field, because a UiTimer that nothing references is collected, and then it never ticks.
     /// It is not stopped on Unload. A wall unloaded in the middle of a move would otherwise keep Moving
     /// set, and its names would never redraw.</summary>
-    private DispatcherQueueTimer? _settle;
+    private UiTimer? _settle;
 
-    private DispatcherQueueTimer CreateSettleTimer()
+    private UiTimer CreateSettleTimer()
     {
-        var timer = DispatcherQueue.CreateTimer();
+        var timer = UiTimer.On(DispatcherQueue);
         timer.Interval = TimeSpan.FromMilliseconds(SettleMs);
         timer.IsRepeating = false;
         timer.Tick += (_, _) =>
