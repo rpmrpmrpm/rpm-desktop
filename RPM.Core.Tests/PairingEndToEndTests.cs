@@ -29,11 +29,11 @@ public class PairingEndToEndTests : IDisposable
         private readonly object _gate = new();
         private readonly List<Pairing> _recorded = [];
 
-        public Computer(PeerIdentity identity, string name)
+        public Computer(PeerIdentity identity, string name, PairingTimes times)
         {
             Identity = identity;
             Name = name;
-            Board = new PairingBoard(Times, () => DateTime.UtcNow);
+            Board = new PairingBoard(times, () => DateTime.UtcNow);
             Server = new LibraryServer(identity, Board)
             {
                 Name = name,
@@ -67,21 +67,25 @@ public class PairingEndToEndTests : IDisposable
         public void Dispose() => Server.Dispose();
     }
 
-    private Computer Make(PeerIdentity identity, string name)
+    private Computer Make(PeerIdentity identity, string name, PairingTimes times)
     {
-        var computer = new Computer(identity, name);
+        var computer = new Computer(identity, name, times);
         _owned.Add(computer);
         return computer;
     }
 
     /// <summary>Two computers, the first of which is the one the crossed-request rule lets ask.</summary>
-    private (Computer First, Computer Second) Pair()
+    private (Computer First, Computer Second) Pair() => Pair(Times);
+
+    /// <summary>Two computers with the given times, the first of which is the one the crossed-request rule lets
+    /// ask.</summary>
+    private (Computer First, Computer Second) Pair(PairingTimes times)
     {
         var x = PeerIdentity.Create();
         var y = PeerIdentity.Create();
         return PairingCode.AsksFirst(x.DeviceId, y.DeviceId)
-            ? (Make(x, "first"), Make(y, "second"))
-            : (Make(y, "first"), Make(x, "second"));
+            ? (Make(x, "first", times), Make(y, "second", times))
+            : (Make(y, "first", times), Make(x, "second", times));
     }
 
     /// <summary>Starts asking, as the app does: on the board first, then the request.</summary>
@@ -157,19 +161,24 @@ public class PairingEndToEndTests : IDisposable
     [InlineData(false)]
     public async Task Both_asking_at_once_leaves_one_code_on_one_screen(bool firstPressesFirst)
     {
-        var (first, second) = Pair();
+        // The boards are swept below, as the app's timer does, so the lease runs on the asked side. It counts from
+        // the moment the question is made until the first status call arrives. On a busy test machine the reply to
+        // the request alone can take longer than the lease in Times, and the sweep then ends the question as Lost
+        // before the asking side has seen it. This test is about the crossed requests, not the lease, so it uses
+        // the lease the app uses, and the reply to the request is held back to stand for that busy machine.
+        var (first, second) = Pair(Times with { Lease = PairingTimes.Standard.Lease });
 
         // Both register before either request is answered, which is the case the rule exists for.
         PairingRun runFirst, runSecond;
         if (firstPressesFirst)
         {
-            runFirst = Ask(first, second);
+            runFirst = Ask(first, second, SlowPairReply(second));
             runSecond = Ask(second, first);
         }
         else
         {
             runSecond = Ask(second, first);
-            runFirst = Ask(first, second);
+            runFirst = Ask(first, second, SlowPairReply(second));
         }
 
         // The smaller id asks. Its screen has the input box; the other screen shows the code.
@@ -337,6 +346,33 @@ public class PairingEndToEndTests : IDisposable
                 Content = JsonContent.Create(
                     offer! with { Status = offer.Status with { Commit = "" } }, SharingJson.Default.PairOffer),
             };
+        }
+    }
+
+    /// <summary>A handler for calls to <paramref name="to"/> that holds back the reply to the pairing request for
+    /// longer than the lease in <see cref="Times"/>. The request itself arrives at once.</summary>
+    private static HttpMessageHandler SlowPairReply(Computer to) =>
+        new SlowPairReplies(PeerCertificate.Handler(to.Identity.PublicKey));
+
+    private sealed class SlowPairReplies(HttpMessageHandler inner) : DelegatingHandler(inner)
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var response = await base.SendAsync(request, cancellationToken);
+            if (request.RequestUri?.AbsolutePath == SharingProtocol.PairRoute)
+            {
+                try
+                {
+                    await Task.Delay(Times.Lease * 1.5, cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    response.Dispose();
+                    throw;
+                }
+            }
+            return response;
         }
     }
 
