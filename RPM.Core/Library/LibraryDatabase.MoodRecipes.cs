@@ -42,7 +42,7 @@ public sealed partial class LibraryDatabase
             cmd.CommandText =
                 "SELECT shelf.value, tracks.folder, tracks.album, COALESCE(tracks.album_artist, tracks.artist) " +
                 "FROM json_each($paths) shelf JOIN tracks ON tracks.relative_path = shelf.value";
-            cmd.Parameters.AddWithValue("$paths", System.Text.Json.JsonSerializer.Serialize(songs));
+            cmd.Parameters.AddWithValue("$paths", JsonList(songs));
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
                 byPath[reader.GetString(0)] = (
@@ -105,7 +105,7 @@ public sealed partial class LibraryDatabase
             cmd.CommandText =
                 "SELECT shelf.value, tracks.rpm_id FROM json_each($paths) shelf " +
                 "JOIN tracks ON tracks.relative_path = shelf.value";
-            cmd.Parameters.AddWithValue("$paths", System.Text.Json.JsonSerializer.Serialize(paths));
+            cmd.Parameters.AddWithValue("$paths", JsonList(paths));
             using var reader = cmd.ExecuteReader();
             while (reader.Read())
                 found[reader.GetString(0)] = reader.IsDBNull(1) ? null : reader.GetString(1);

@@ -21,4 +21,18 @@
     <NoWarn>$(NoWarn);CS8524</NoWarn>
     <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
   </PropertyGroup>
+
+  <!--
+    The published app is Native AOT on every platform. There, JSON serialization by reflection is
+    turned off and throws at run time, so a call such as JsonSerializer.Serialize(value, options)
+    works in a Debug build and fails only in a release. The app head is analysed because it sets
+    PublishAot. The libraries it ships are not, so they are analysed here. IL2026 and IL3050 (a call
+    that needs reflection or code made at run time) fail the build. Use a JsonSerializerContext.
+    Only the analysers are turned on: this does not change how the libraries are trimmed.
+  -->
+  <PropertyGroup Condition="'$(MSBuildProjectName)' == 'RPM.Core' Or '$(MSBuildProjectName)' == 'RPM.Fingerprint' Or '$(MSBuildProjectName)' == 'RPM.DataGrid' Or '$(MSBuildProjectName)' == 'RPM.Cast' Or '$(MSBuildProjectName)' == 'RPM.Onnx'">
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <WarningsAsErrors>$(WarningsAsErrors);IL2026;IL3050</WarningsAsErrors>
+  </PropertyGroup>
 </Project>

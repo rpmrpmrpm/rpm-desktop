@@ -23,7 +23,7 @@ public class FileKeepingTests : IDisposable
         Assert.Equal(FileHandling.Organised, FileKeeping.Read(_root, db));
 
         FileKeeping.Write(_root, db, FileHandling.Kept);
-        Assert.True(File.Exists(FileKeeping.MarkerPath(_root)));
+        Assert.Equal("{\"files\":\"kept\"}\n", File.ReadAllText(FileKeeping.MarkerPath(_root)));
         Assert.Equal(FileHandling.Kept, FileKeeping.Read(_root, db));
         Assert.Equal(FileHandling.Kept, FileKeeping.Read(_root, null));
 

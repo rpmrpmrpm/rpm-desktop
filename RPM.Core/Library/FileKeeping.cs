@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using RPM.Core.Diagnostics;
 
 namespace RPM.Core.Library;
@@ -29,6 +28,10 @@ public static class FileKeeping
     public const string MetaKey = "files";
     public const string MarkerName = "files.json";
     private const string KeptValue = "kept";
+
+    /// <summary>What the marker holds. Written as text: it never changes, and the published build cannot serialize a
+    /// dictionary by reflection.</summary>
+    private const string MarkerText = $$"""{"files":"{{KeptValue}}"}""";
 
     public static string MarkerPath(string libraryRoot) =>
         Path.Combine(libraryRoot, LibraryDatabase.DataFolderName, MarkerName);
@@ -66,7 +69,7 @@ public static class FileKeeping
         if (mode == FileHandling.Kept)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(marker)!);
-            File.WriteAllText(marker, JsonSerializer.Serialize(new Dictionary<string, string> { ["files"] = KeptValue }) + "\n");
+            File.WriteAllText(marker, MarkerText + "\n");
             db?.SetMeta(MetaKey, KeptValue);
         }
         else

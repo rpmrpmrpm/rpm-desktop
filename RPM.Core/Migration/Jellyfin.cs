@@ -22,7 +22,7 @@ public static class JellyfinSignIn
         HttpClient http, Uri server, string user, string password, CancellationToken ct)
     {
         using var request = Jellyfin.Request(HttpMethod.Post, server, "Users/AuthenticateByName", token: null);
-        request.Content = JsonContent.Create(new { Username = user, Pw = password }, options: Jellyfin.AsWritten);
+        request.Content = JsonContent.Create(new PasswordSignIn(user, password), JellyfinJson.Default.PasswordSignIn);
         return SessionOf(server, await SignInJsonAsync(http, request, ct));
     }
 
@@ -45,7 +45,7 @@ public static class JellyfinSignIn
         }
 
         using var request = Jellyfin.Request(HttpMethod.Post, server, "Users/AuthenticateWithQuickConnect", token: null);
-        request.Content = JsonContent.Create(new { Secret = secret }, options: Jellyfin.AsWritten);
+        request.Content = JsonContent.Create(new QuickConnectSignIn(secret), JellyfinJson.Default.QuickConnectSignIn);
         return SessionOf(server, await SignInJsonAsync(http, request, ct));
     }
 
@@ -223,9 +223,17 @@ internal static class Jellyfin
         return request;
     }
 
-    /// <summary>Property names exactly as written ("Username", "Pw"), as the Jellyfin API documents
-    /// them. The default for JSON content writes them in camel case.</summary>
-    public static readonly JsonSerializerOptions AsWritten = new();
-
     private static string Quote(string value) => value.Replace("\"", "", StringComparison.Ordinal);
 }
+
+/// <summary>The body of <c>Users/AuthenticateByName</c>.</summary>
+internal sealed record PasswordSignIn(string Username, string Pw);
+
+/// <summary>The body of <c>Users/AuthenticateWithQuickConnect</c>.</summary>
+internal sealed record QuickConnectSignIn(string Secret);
+
+/// <summary>The sign-in bodies, made at compile time, because the published build is Native AOT and cannot serialize
+/// by reflection. Property names are written as declared ("Username", "Pw"), as the Jellyfin API documents them.</summary>
+[System.Text.Json.Serialization.JsonSerializable(typeof(PasswordSignIn))]
+[System.Text.Json.Serialization.JsonSerializable(typeof(QuickConnectSignIn))]
+internal sealed partial class JellyfinJson : System.Text.Json.Serialization.JsonSerializerContext;

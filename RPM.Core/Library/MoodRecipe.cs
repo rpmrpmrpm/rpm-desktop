@@ -50,9 +50,7 @@ public sealed record MoodRecipe(
     /// is kept and played rather than refreshed.</summary>
     public const int Songs = 100;
 
-    private static readonly JsonSerializerOptions Json = new() { Converters = { new JsonStringEnumConverter() } };
-
-    public string ToJson() => JsonSerializer.Serialize(this, Json);
+    public string ToJson() => JsonSerializer.Serialize(this, MoodRecipeJson.Default.MoodRecipe);
 
     /// <summary>The recipe written by <see cref="ToJson"/>, or null for anything that is not one.</summary>
     public static MoodRecipe? FromJson(string? json)
@@ -61,7 +59,7 @@ public sealed record MoodRecipe(
             return null;
         try
         {
-            var read = JsonSerializer.Deserialize<MoodRecipe>(json, Json);
+            var read = JsonSerializer.Deserialize(json, MoodRecipeJson.Default.MoodRecipe);
             return read is null ? null : read with
             {
                 Genres = read.Genres ?? Everything,
@@ -126,3 +124,9 @@ public sealed record MoodCover(
 
     public static MoodCover OfFigure(int style, uint seed) => new(MoodCoverSource.Figure, [], style, seed);
 }
+
+/// <summary>The JSON of <see cref="MoodRecipe"/>, made at compile time. The published build is Native AOT, where
+/// serialization by reflection is turned off and throws. Enums are written by name, as the stored notes have them.</summary>
+[JsonSourceGenerationOptions(UseStringEnumConverter = true)]
+[JsonSerializable(typeof(MoodRecipe))]
+internal sealed partial class MoodRecipeJson : JsonSerializerContext;

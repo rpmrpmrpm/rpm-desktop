@@ -82,4 +82,30 @@ public class MoodRecipeTests
         Assert.Null(MoodRecipe.FromJson("not json"));
         Assert.Null(MoodRecipe.FromJson(null));
     }
+
+    // The text is the stored library note and the cover step's key, so its form is fixed: enums by name, Kind
+    // included, non-ASCII escaped.
+    [Fact]
+    public void A_recipe_is_written_as_the_stored_notes_have_it()
+    {
+        Assert.Equal(
+            """{"mood":"Dancefloor","genres":["House"],"decades":[1990,2000],"artists":["Daft Punk"],"cover":{"source":"Figure","folders":[],"style":3,"seed":42},"Kind":"Danceable"}""",
+            new MoodRecipe(MoodRecipeMood.Dancefloor, ["House"], [1990, 2000], ["Daft Punk"], MoodCover.OfFigure(3, 42)).ToJson());
+        Assert.Equal(
+            """{"mood":"Calm","genres":[],"decades":[],"artists":[],"cover":{"source":"Records","folders":["a/b","c/d"],"style":0,"seed":0},"Kind":"Calm"}""",
+            new MoodRecipe(MoodRecipeMood.Calm, [], [], [], MoodCover.OfRecords(["a/b", "c/d"])).ToJson());
+        Assert.Equal(
+            """{"mood":"Focus","genres":["\u00DCn\u00EFcode \u0026 \u003Chtml\u003E"],"decades":[],"artists":["Sigur R\u00F3s"],"cover":{"source":"Picture","folders":[],"style":0,"seed":0},"Kind":"Focus"}""",
+            new MoodRecipe(MoodRecipeMood.Focus, ["Ünïcode & <html>"], [], ["Sigur Rós"], MoodCover.OfPicture).ToJson());
+    }
+
+    [Fact]
+    public void A_recipe_stored_with_numbered_enums_still_reads()
+    {
+        var read = MoodRecipe.FromJson("""{"mood":3,"genres":["Jazz"],"decades":[1970],"artists":[],"cover":{"source":1,"folders":["x"],"style":0,"seed":0}}""");
+        Assert.NotNull(read);
+        Assert.Equal(MoodRecipeMood.Focus, read.Mood);
+        Assert.Equal(MoodCoverSource.Records, read.Cover.Source);
+        Assert.Equal(["x"], read.Cover.Folders);
+    }
 }
