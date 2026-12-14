@@ -425,10 +425,11 @@ public sealed partial class ArtistWallView : UserControl
                     return;
             }
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception ex) when (ex is not OperationCanceledException || !token.IsCancellationRequested)
         {
             // A photograph is decoration. A box without one keeps its colour and its name, and those are
-            // all it needs.
+            // all it needs. This includes a fetch that timed out: HttpClient reports a timeout as a
+            // TaskCanceledException, but only the wall's own token stops the wall.
         }
     }
 
@@ -474,16 +475,16 @@ public sealed partial class ArtistWallView : UserControl
         var fetched = 0;
         var readied = 0;
         var clock = System.Diagnostics.Stopwatch.StartNew();
+
+        // The token the fetches use, which the view cancels when it unloads.
+        if (_fetching is null || _fetching.IsCancellationRequested)
+            _fetching = new CancellationTokenSource();
+        var stop = _fetching.Token;
         try
         {
             var sweep = App.Services.GetRequiredService<Services.Shell.Governor>()
                 .Pass("artist photographs", Services.Shell.Lane.Network, Services.Shell.Wave.Second,
                       notBefore: Services.Shell.Phase.Ready);
-
-            // The token the fetches use, which the view cancels when it unloads.
-            if (_fetching is null || _fetching.IsCancellationRequested)
-                _fetching = new CancellationTokenSource();
-            var stop = _fetching.Token;
 
             // The list is read afresh for every box. A library change rebuilds it while this pass runs, and
             // the pass carries on down the new one: a box kept across the rebuild keeps its photograph and
@@ -521,11 +522,16 @@ public sealed partial class ArtistWallView : UserControl
                     _ = await load(tile.Artist, stop);
                     readied++;
                 }
-                catch (Exception ex) when (ex is not OperationCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException || !stop.IsCancellationRequested)
                 {
-                    // A box that could not be made ready is fetched as it was before, when it is shown.
+                    // A box that could not be made ready, or whose fetch timed out, is fetched when it is shown.
                 }
             }
+        }
+        catch (OperationCanceledException) when (stop.IsCancellationRequested)
+        {
+            // The wall was unloaded during the pass. This method is async void: an exception that leaves it
+            // ends the process on Windows, so the wall's own cancellation ends the pass here.
         }
         finally
         {
