@@ -3,17 +3,16 @@ using RPM.Core.Crashes;
 namespace RPM.Core.Cloud;
 
 /// <summary>
-/// Whether a feedback or crash report carries the person who sent it.
+/// Whether a crash report carries the person who sent it.
 ///
-/// <para>A full report carries the recent log, the screenshot and the reply address, and the server
-/// keeps the account. An anonymous report carries the message or the stack, the version, the OS, the
-/// architecture and the install id, and nothing else. The server applies the same rule to the
-/// <c>scope</c> field, so a report that arrives without "full" is stored anonymously whatever it
-/// carries.</para>
+/// <para>A full report carries the recent log, and the server keeps the account. An anonymous report
+/// carries the stack, the version, the OS, the architecture and the install id, and nothing else. The
+/// server applies the same rule to the <c>scope</c> field, so a report that arrives without "full" is
+/// stored anonymously whatever it carries.</para>
 ///
 /// <para>The desktop decides it from the account: full for a closed beta tester, anonymous for
-/// everyone else, signed out included. This type is the only way to make a <see cref="FeedbackReport"/>
-/// or a <see cref="CrashReport"/>.</para>
+/// everyone else, signed out included. This type is the only way to make a <see cref="CrashReport"/>.
+/// Feedback is not scoped: it is always full (<see cref="FeedbackReport.Full"/>).</para>
 /// </summary>
 public sealed class ReportScope
 {
@@ -30,13 +29,6 @@ public sealed class ReportScope
     /// <param name="isTester">Whether the signed-in account has the closed beta tester mark. False
     /// when nobody is signed in.</param>
     public static ReportScope ForTester(bool isTester) => isTester ? Full : Anonymous;
-
-    public FeedbackReport Feedback(
-        string kind, string area, string message, string head, string appVersion, string platform,
-        string architecture, string installId, string? recent, string? screenshotPng, long atUtcTicks,
-        string? replyTo) => new(
-        kind, area, message, head, appVersion, platform, architecture, installId,
-        IsFull ? recent : null, IsFull ? screenshotPng : null, atUtcTicks, IsFull ? replyTo : null, Wire);
 
     public CrashReport Crash(
         string crashId, string head, string appVersion, string platform, string architecture,

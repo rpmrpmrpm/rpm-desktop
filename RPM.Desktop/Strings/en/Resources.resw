@@ -4935,7 +4935,7 @@
     <comment>Title of the feedback window opened from the hamburger menu.</comment>
   </data>
   <data name="Feedback_Body" xml:space="preserve">
-    <value>Report something that went wrong, or suggest something that could be better.</value>
+    <value>Report a problem, suggest an idea, or ask a question.</value>
     <comment>First line in the feedback window, above the kind and area lists and the text box.</comment>
   </data>
   <data name="Feedback_KindLabel" xml:space="preserve">
@@ -5023,8 +5023,8 @@
     <comment>Feedback window, under the text box when signed in. {0} is the account's email address, where a reply to the report is sent.</comment>
   </data>
   <data name="Feedback_ReplyEmail" xml:space="preserve">
-    <value>Email for replies (optional)</value>
-    <comment>Feedback window, when signed out: placeholder of the box for the address a reply to the report is sent to.</comment>
+    <value>Email for an answer (optional)</value>
+    <comment>Feedback window, when signed out: placeholder of the box for the address the answer to the ticket is sent to.</comment>
   </data>
   <data name="Feedback_AreaDownloads" xml:space="preserve">
     <value>Downloads</value>
@@ -5033,6 +5033,42 @@
   <data name="Feedback_AreaCasting" xml:space="preserve">
     <value>Speakers and casting</value>
     <comment>Feedback window, area list, phone apps only: playing on speakers, Chromecast and AirPlay (Play on).</comment>
+  </data>
+  <data name="Feedback_KindQuestion" xml:space="preserve">
+    <value>A question</value>
+    <comment>Feedback window, kind list: a question to rpm. It is the third choice, after Feedback_KindProblem and Feedback_KindIdea.</comment>
+  </data>
+  <data name="Feedback_PlaceholderQuestion" xml:space="preserve">
+    <value>What would you like to know?</value>
+    <comment>Feedback window: placeholder in the empty text box while the kind is a question.</comment>
+  </data>
+  <data name="Feedback_SentAnswer" xml:space="preserve">
+    <value>Thanks. We'll answer by email.</value>
+    <comment>Shown after the feedback has landed on the server as a ticket, when there is an address to answer to (the account's or the one typed).</comment>
+  </data>
+  <data name="Feedback_OpenTicket" xml:space="preserve">
+    <value>Open ticket</value>
+    <comment>Feedback window: button that opens the ticket's page on rpmrpmrpm.com in the browser, after sending and on each row of Your tickets. A verb, not a status.</comment>
+  </data>
+  <data name="Feedback_Tickets" xml:space="preserve">
+    <value>Your tickets</value>
+    <comment>Feedback window, when signed in: heading of the list of the account's earlier feedback, questions and ideas.</comment>
+  </data>
+  <data name="Feedback_TicketNew" xml:space="preserve">
+    <value>Waiting for an answer</value>
+    <comment>Feedback window, Your tickets: status of a ticket rpm has not answered yet.</comment>
+  </data>
+  <data name="Feedback_TicketAnswered" xml:space="preserve">
+    <value>Answered</value>
+    <comment>Feedback window, Your tickets: status of a ticket rpm has answered.</comment>
+  </data>
+  <data name="Feedback_TicketClosed" xml:space="preserve">
+    <value>Closed</value>
+    <comment>Feedback window, Your tickets: status of a ticket that is closed. A reply opens it again.</comment>
+  </data>
+  <data name="Feedback_TicketsFailed" xml:space="preserve">
+    <value>Your tickets could not be loaded.</value>
+    <comment>Feedback window, Your tickets: shown in place of the list when it could not be read (offline, or the server did not answer).</comment>
   </data>
   <data name="Crash_PromptTitle" xml:space="preserve">
     <value>rpm closed unexpectedly</value>

@@ -1,39 +1,38 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using RPM.Core.Cloud;
 using RPM.Core.Crashes;
 using RPM.Core.Diagnostics;
-using RPM.Desktop.Services.Account;
 using RPM.Desktop.Services.Shell;
 
 namespace RPM.Desktop.Services.Diagnostics;
 
 /// <summary>
-/// Packages what a user wrote in the feedback window and sends it.
+/// Packages what a user wrote in the feedback window and sends it, and reads the account's tickets.
 ///
 /// <para>This follows the split <see cref="CrashReportService"/> uses: the window decides what the
 /// user is asked (ShellPage.Feedback.cs) and this puts the report together. Nothing here is sent
 /// on its own schedule. One press of Send is one call to <see cref="SendAsync"/>.</para>
 ///
+/// <para>Every report is full (<see cref="FeedbackReport.Full"/>): the person asks for an answer, so
+/// the report keeps the account, the address, the log and the picture, whoever sends it. The window
+/// says what is sent.</para>
+///
 /// <para>The activity log is read here rather than in the window, because reading the ring is file
 /// work and the window is on the UI thread.</para>
 /// </summary>
-public sealed class FeedbackService(SettingsService settings, RpmCloudClient cloud, SupporterService supporter)
+public sealed class FeedbackService(SettingsService settings, RpmCloudClient cloud)
 {
-    /// <summary>
-    /// Whether a report sent now would carry the log, the screenshot and the reply address: only for
-    /// a closed beta tester's account (<see cref="ReportScope"/>). The menu offers Send feedback only
-    /// when this is full, and it is read again at the moment of sending, so a sign-out while the
-    /// window is open sends nothing about the person. A tester is always signed in, so a reply goes
-    /// to the account's address and the window asks for none.
-    /// </summary>
-    public ReportScope CurrentScope => ReportScope.ForTester(supporter.Standing?.IsTester == true);
+    /// <summary>The page of a ticket on the website. The ticket id is the secret part of the address,
+    /// so the page opens without signing in.</summary>
+    public static Uri TicketPage(string ticketId) => new($"https://rpmrpmrpm.com/tickets/{Uri.EscapeDataString(ticketId)}");
 
     /// <summary>
-    /// Sends one report and says whether the server took it.
+    /// Sends one report and returns the ticket the server filed.
     /// </summary>
-    /// <param name="kind">A problem or a suggestion. <see cref="FeedbackKind"/> holds the
+    /// <param name="kind">A problem, a suggestion or a question. <see cref="FeedbackKind"/> holds the
     /// values.</param>
     /// <param name="area">Which part of the app the user picked. <see cref="FeedbackArea"/> holds
     /// the values.</param>
@@ -43,13 +42,14 @@ public sealed class FeedbackService(SettingsService settings, RpmCloudClient clo
     /// screenshot off. A shot over what the server accepts is dropped rather than sent, so the
     /// report still arrives.</param>
     /// <param name="activity">Whether to read this run's diagnostic ring and send it.</param>
-    /// <returns>True when the report landed and has an id.</returns>
-    public async Task<bool> SendAsync(
-        string kind, string area, string message, byte[]? screenshotPng, bool activity,
+    /// <param name="replyTo">The address the user typed for an answer when signed out, or null. A
+    /// signed-in user is answered at the account's address, which the server reads itself.</param>
+    /// <returns>The ticket, or null when the report did not arrive.</returns>
+    public async Task<SentTicket?> SendAsync(
+        string kind, string area, string message, byte[]? screenshotPng, bool activity, string? replyTo,
         CancellationToken ct)
     {
-        var scope = CurrentScope;
-        var recent = activity && scope.IsFull
+        var recent = activity
             ? await Task.Run(() => RingTail.ActivityForThisRun(Scope.Dir, Environment.ProcessId), ct)
             : null;
 
@@ -57,7 +57,7 @@ public sealed class FeedbackService(SettingsService settings, RpmCloudClient clo
             ? Convert.ToBase64String(png)
             : null;
 
-        var report = scope.Feedback(
+        var report = FeedbackReport.Full(
             kind,
             area,
             message,
@@ -69,19 +69,44 @@ public sealed class FeedbackService(SettingsService settings, RpmCloudClient clo
             recent,
             picture,
             DateTime.UtcNow.Ticks,
-            replyTo: null);
+            replyTo is { Length: > 0 } typed ? typed.Trim() : null);
 
-        var id = await cloud.SendFeedbackAsync(report, ct);
-        if (id is null)
+        var sent = await cloud.SendFeedbackAsync(report, ct);
+        if (sent is null)
             Scope.Said("feedback", "the report was not accepted");
 
-        return id is not null;
+        return sent;
     }
+
+    /// <summary>The signed-in account's tickets, newest first. Null when they could not be read, which
+    /// the window shows as such and never as "no tickets".</summary>
+    public Task<IReadOnlyList<TicketSummary>?> TicketsAsync(CancellationToken ct) => cloud.GetTicketsAsync(ct);
+
+    /// <summary>True when the text is a mail address the server keeps for an answer. The server checks
+    /// it again and drops anything else.</summary>
+    public static bool IsAddress(string? typed) =>
+        typed?.Trim() is { Length: > 0 and <= 254 } text
+        && text.Contains('@', StringComparison.Ordinal)
+        && System.Net.Mail.MailAddress.TryCreate(text, out var parsed)
+        && parsed.Address == text;
+}
+
+/// <summary>The string key for the status of a ticket in Your tickets, or null for a status this
+/// build does not know.</summary>
+public static class TicketStatusText
+{
+    public static string? KeyOf(string status) => status switch
+    {
+        "new" => "Feedback_TicketNew",
+        "answered" => "Feedback_TicketAnswered",
+        "closed" => "Feedback_TicketClosed",
+        _ => null,
+    };
 }
 
 /// <summary>
-/// Whether the user is reporting something broken or asking for something better, and the string
-/// key for each label. The API's <c>FeedbackLimits.Problem</c> and <c>Idea</c>.
+/// Whether the user is reporting something broken, asking for something better or asking a question,
+/// and the string keys for each one's label and placeholder. The API's ticket kinds.
 /// </summary>
 public static class FeedbackKind
 {
@@ -91,6 +116,7 @@ public static class FeedbackKind
     [
         ("problem", "Feedback_KindProblem", "Feedback_PlaceholderProblem"),
         ("idea", "Feedback_KindIdea", "Feedback_PlaceholderIdea"),
+        ("question", "Feedback_KindQuestion", "Feedback_PlaceholderQuestion"),
     ];
 }
 

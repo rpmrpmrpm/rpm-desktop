@@ -619,13 +619,13 @@ public sealed partial class RpmCloudClient(
     public const int MaxScreenshotBytes = 1_500_000;
 
     /// <summary>
-    /// Sends one report a tester wrote by hand. The app key goes with every request from this client
-    /// and the user's token goes too when there is one, so a tester who cannot sign in can still
+    /// Sends one report a user wrote in Send feedback. The app key goes with every request from this
+    /// client and the user's token goes too when there is one, so a user who cannot sign in can still
     /// report that.
     /// </summary>
-    /// <returns>The server's id for the report, or null when it did not arrive. The caller tells the
-    /// user it could not be sent and leaves the window's text alone.</returns>
-    public async Task<string?> SendFeedbackAsync(FeedbackReport report, CancellationToken ct = default)
+    /// <returns>The ticket the server filed, or null when the report did not arrive. The caller tells
+    /// the user it could not be sent and leaves the window's text alone.</returns>
+    public async Task<SentTicket?> SendFeedbackAsync(FeedbackReport report, CancellationToken ct = default)
     {
         string? token;
         try { token = await accessTokenProvider(ct); }
@@ -647,10 +647,34 @@ public sealed partial class RpmCloudClient(
             if (!resp.IsSuccessStatusCode)
                 return null;
 
-            var answer = await resp.Content.ReadFromJsonAsync(RpmCloudJson.Default.ErrorReportResponse, ct);
-            return answer?.ErrorId;
+            var answer = await resp.Content.ReadFromJsonAsync(RpmCloudJson.Default.FeedbackAnswer, ct);
+            return answer is { TicketId: { Length: > 0 } ticketId }
+                ? new SentTicket(ticketId, answer.Number ?? 0)
+                : answer is { ErrorId: { Length: > 0 } errorId }
+                    ? new SentTicket(errorId, answer.Number ?? 0)
+                    : null;
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The signed-in account's tickets, newest first, for Your tickets in the feedback window.
+    /// </summary>
+    /// <returns>The tickets, empty when there are none, or null when they could not be read: signed
+    /// out, offline, or a failed answer. Null is never shown as "no tickets".</returns>
+    public async Task<IReadOnlyList<TicketSummary>?> GetTicketsAsync(CancellationToken ct)
+    {
+        try
+        {
+            if (await accessTokenProvider(ct) is null)
+                return null;
+            return await SendAsync<List<TicketSummary>>(HttpMethod.Get, "tickets", null, ct);
+        }
+        catch (Exception e) when (!ct.IsCancellationRequested && e is HttpRequestException or TaskCanceledException
+            or System.Text.Json.JsonException or InvalidOperationException or CloudOfflineException or CloudRejectedException)
         {
             return null;
         }
@@ -2615,6 +2639,8 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(SidecarsRewrittenRequest))]
     [JsonSerializable(typeof(ErrorReport))]
     [JsonSerializable(typeof(FeedbackReport))]
+    [JsonSerializable(typeof(FeedbackAnswer))]
+    [JsonSerializable(typeof(List<TicketSummary>))]
     [JsonSerializable(typeof(MoodListsRequest))]
     [JsonSerializable(typeof(CloudQuota))]
     [JsonSerializable(typeof(RecordingKeysResponse))]

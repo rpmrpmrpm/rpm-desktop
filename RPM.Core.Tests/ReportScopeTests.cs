@@ -3,39 +3,39 @@ using RPM.Core.Crashes;
 
 namespace RPM.Core.Tests;
 
-/// <summary>What an anonymous report leaves out, and what a tester's report keeps.</summary>
+/// <summary>What an anonymous crash report leaves out, what a tester's keeps, and that feedback is
+/// always full.</summary>
 public class ReportScopeTests
 {
-    private static FeedbackReport Feedback(ReportScope scope) => scope.Feedback(
-        "problem", "playback", "The record keeps spinning.", "mac", "0.1.17", "macOS 26.5", "arm64",
-        "install-1", "said boot: app ctor", "iVBORw0KGgo=", 638_000_000_000_000_000, "tester@example.com");
-
     private static readonly PendingCrash Pending = new(
         "crash_0123456789abcdef01234567", "mac", "0.1.17", "macOS 26.5", "arm64", 1,
         "System.Exception: boom", null, null, "said boot: app ctor", FailureKind.Exception);
 
+    /// <summary>Feedback asks for an answer, so every report keeps the log, the picture and the
+    /// reply address, whoever sends it.</summary>
     [Fact]
-    public void Anonymous_feedback_has_no_log_picture_or_reply_address()
+    public void Feedback_is_full_for_everyone()
     {
-        var report = Feedback(ReportScope.Anonymous);
+        var report = FeedbackReport.Full(
+            "question", "cloud", "Can I upload FLAC files?", "mac", "0.1.17", "macOS 26.5", "arm64",
+            "install-1", "said boot: app ctor", "iVBORw0KGgo=", 638_000_000_000_000_000, "jan@example.com");
 
-        Assert.Null(report.Recent);
-        Assert.Null(report.ScreenshotPng);
-        Assert.Null(report.ReplyTo);
-        Assert.Null(report.Scope);
-        Assert.Equal("The record keeps spinning.", report.Message);
-        Assert.Equal("install-1", report.InstallId);
+        Assert.Equal("question", report.Kind);
+        Assert.Equal("Can I upload FLAC files?", report.Message);
+        Assert.Equal("said boot: app ctor", report.Recent);
+        Assert.Equal("iVBORw0KGgo=", report.ScreenshotPng);
+        Assert.Equal("jan@example.com", report.ReplyTo);
+        Assert.Equal("full", report.Scope);
     }
 
     [Fact]
-    public void Full_feedback_keeps_all_of_it_and_says_so()
+    public void Crash_for_non_tester_stays_anonymous()
     {
-        var report = Feedback(ReportScope.Full);
+        var report = Pending.ToReport("install-1", ReportScope.ForTester(false));
 
-        Assert.Equal("said boot: app ctor", report.Recent);
-        Assert.Equal("iVBORw0KGgo=", report.ScreenshotPng);
-        Assert.Equal("tester@example.com", report.ReplyTo);
-        Assert.Equal("full", report.Scope);
+        Assert.Null(report.Recent);
+        Assert.Null(report.Scope);
+        Assert.Equal("System.Exception: boom", report.Exception);
     }
 
     [Fact]
