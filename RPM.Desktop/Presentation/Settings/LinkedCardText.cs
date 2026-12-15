@@ -227,112 +227,156 @@ public static class LinkedCardText
 /// <summary>How much of a folder is selected in the folder picker.</summary>
 public enum FolderSelection
 {
-    /// <summary>Neither the folder nor any folder inside it is selected.</summary>
+    /// <summary>Nothing in the folder is selected.</summary>
     None,
 
-    /// <summary>The folder is not selected, and a folder inside it is.</summary>
+    /// <summary>Part of the folder is selected: a folder inside it is selected, or it is selected and a
+    /// folder inside it is left out.</summary>
     Partial,
 
-    /// <summary>The folder is selected, or it is inside a selected folder.</summary>
+    /// <summary>The folder is selected with everything in it.</summary>
     Full,
 }
 
 /// <summary>
-/// The folders selected in the folder picker, and what Save asks before it sends them.
-/// <para>A selected folder includes every folder inside it, so the list never holds a folder and one inside
-/// it. Selecting a folder takes the selected folders inside it out of the list. The cloud keeps a list of
-/// folders and cannot leave one out, so deselecting a folder inside a selected one puts every other folder
-/// on that level in the list in its place.</para>
+/// The folders selected in the folder picker, and what Save asks before it sends them. The web app has the
+/// same rules (src/linked/folders.ts); change both.
+/// <para>A selected folder includes every folder inside it, except the ones that are left out. The folder
+/// closest to a file decides, so a folder inside a left-out one can be selected again. The two lists hold
+/// only what changes the answer: no folder is in <see cref="Ticked"/> when the folder around it is read
+/// anyway, and none is in <see cref="LeftOut"/> when the folder around it is not.</para>
 /// </summary>
 public sealed class LinkedFolderChoice
 {
-    private readonly List<LinkedFolder> _ticked;
+    private readonly List<LinkedFolder> _ticked = [];
+    private readonly List<LinkedFolder> _leftOut = [];
+
+    /// <summary>The ids of the folders left out when the window opened.</summary>
+    private readonly HashSet<string> _leftOutBefore;
 
     /// <param name="chosen">The folders rpm reads now.</param>
-    public LinkedFolderChoice(IReadOnlyList<LinkedFolder> chosen) => _ticked = Outermost(chosen);
+    /// <param name="leftOut">The folders inside them rpm leaves out now. Null when the server cannot leave a
+    /// folder out.</param>
+    public LinkedFolderChoice(IReadOnlyList<LinkedFolder> chosen, IReadOnlyList<LinkedFolder>? leftOut)
+    {
+        CanLeaveOut = leftOut is not null;
+        _leftOutBefore = [.. (leftOut ?? []).Select(f => f.Id)];
 
-    /// <summary>The folders to send, in the order they were ticked.</summary>
+        // Outer folders first, so each folder is checked against the ones around it.
+        var all = chosen.Select(f => (Folder: f, Out: false)).Concat((leftOut ?? []).Select(f => (Folder: f, Out: true)));
+        foreach (var (folder, isOut) in all.OrderBy(f => f.Folder.Path.Length))
+            if (IsRead(folder) == isOut)
+                (isOut ? _leftOut : _ticked).Add(folder);
+
+        var order = chosen.ToList();
+        _ticked.Sort((a, b) => order.IndexOf(a).CompareTo(order.IndexOf(b)));
+    }
+
+    /// <summary>Whether the server can leave a folder out of a selected one.</summary>
+    public bool CanLeaveOut { get; }
+
+    /// <summary>The selected folders to send, in the order they were selected.</summary>
     public IReadOnlyList<LinkedFolder> Ticked => _ticked;
+
+    /// <summary>The folders inside the selected ones that are left out.</summary>
+    public IReadOnlyList<LinkedFolder> LeftOut => _leftOut;
 
     /// <summary>The most folders the cloud reads in one account. It refuses a longer list.</summary>
     public const int MaxFolders = 50;
 
+    /// <summary>The most folders the cloud leaves out in one account. It refuses a longer list.</summary>
+    public const int MaxLeftOut = 200;
+
     public bool IsTicked(string id) => _ticked.Any(f => f.Id == id);
 
     /// <summary>How much of <paramref name="folder"/> is selected.</summary>
-    public FolderSelection Of(DriveFolder folder) =>
-        IsTicked(folder.Id) || Around(folder) is not null ? FolderSelection.Full
-        : _ticked.Any(f => LinkedPickerText.IsInside(f.Path, folder.Path)) ? FolderSelection.Partial
-        : FolderSelection.None;
+    public FolderSelection Of(DriveFolder folder)
+    {
+        var read = IsRead(new LinkedFolder(folder.Id, folder.Path));
+        return (read ? _leftOut : _ticked).Any(f => LinkedPickerText.IsInside(f.Path, folder.Path)) ? FolderSelection.Partial
+            : read ? FolderSelection.Full
+            : FolderSelection.None;
+    }
 
-    /// <summary>The selected folder that <paramref name="folder"/> is inside, or null. A folder is not inside
-    /// itself.</summary>
+    /// <summary>The selected folder that includes <paramref name="folder"/> from around it, or null. A folder
+    /// is not around itself.</summary>
     public LinkedFolder? Around(DriveFolder folder) =>
-        _ticked.FirstOrDefault(f => f.Id != folder.Id && LinkedPickerText.IsInside(folder.Path, f.Path));
+        Closest(folder.Path) is { Out: false, Folder: var outer } ? outer : null;
 
-    /// <summary>Selects <paramref name="folder"/>, which then stands for the selected folders inside it.
-    /// False, with nothing changed, when it would be a folder past <see cref="MaxFolders"/>.</summary>
+    /// <summary>Selects <paramref name="folder"/> with everything in it. False, with nothing changed, when it
+    /// would be a folder past <see cref="MaxFolders"/>.</summary>
     public bool Select(DriveFolder folder)
     {
-        if (Of(folder) == FolderSelection.Full)
-            return true;
-        if (_ticked.Count(f => !LinkedPickerText.IsInside(f.Path, folder.Path)) >= MaxFolders)
+        var add = !IsTicked(folder.Id) && Around(folder) is null;
+        if (add && _ticked.Count(f => !LinkedPickerText.IsInside(f.Path, folder.Path)) >= MaxFolders)
             return false;
-        _ticked.RemoveAll(f => LinkedPickerText.IsInside(f.Path, folder.Path));
-        _ticked.Add(new LinkedFolder(folder.Id, folder.Path));
+        Forget(folder, also: add ? _ticked : _leftOut);
+        if (add)
+            _ticked.Add(new LinkedFolder(folder.Id, folder.Path));
         return true;
     }
 
-    /// <summary>
-    /// Deselects <paramref name="folder"/>. When it is inside a selected folder, the other folders on each
-    /// level between the two are selected in place of that outer folder.
-    /// <para>False, with nothing changed, when that would be more than <see cref="MaxFolders"/>, when a level
-    /// is not read yet, or when a level has audio files beside its folders: those files are in no folder that
-    /// could be selected, so they would leave the library without a word.</para>
-    /// </summary>
-    /// <param name="read">What is directly in a folder, by its id, or null when it is not read.</param>
-    public bool Deselect(DriveFolder folder, Func<string, DriveContents?> read)
+    /// <summary>Deselects <paramref name="folder"/> with everything in it. Inside a selected folder, it is
+    /// left out of that one. False, with nothing changed, when the server cannot leave it out
+    /// (<see cref="CanLeaveOut"/>) or it would be a folder past <see cref="MaxLeftOut"/>.</summary>
+    public bool Deselect(DriveFolder folder)
     {
-        if (_ticked.RemoveAll(f => f.Id == folder.Id) > 0 || Around(folder) is not { } outer)
-            return true;
-
-        var others = new List<LinkedFolder>();
-        var level = outer.Id;
-        while (true)
-        {
-            if (read(level) is not { Files.Count: 0 } contents)
-                return false;
-            others.AddRange(contents.Folders
-                .Where(f => f.Id != folder.Id && !LinkedPickerText.IsInside(folder.Path, f.Path))
-                .Select(f => new LinkedFolder(f.Id, f.Path)));
-            if (contents.Folders.Any(f => f.Id == folder.Id))
-                break;
-            if (contents.Folders.FirstOrDefault(f => LinkedPickerText.IsInside(folder.Path, f.Path)) is not { } next)
-                return false;
-            level = next.Id;
-        }
-        if (_ticked.Count - 1 + others.Count > MaxFolders)
+        var leave = Around(folder) is not null;
+        if (leave && (!CanLeaveOut
+                || _leftOut.Count(f => f.Id != folder.Id && !LinkedPickerText.IsInside(f.Path, folder.Path)) >= MaxLeftOut))
             return false;
-
-        var at = _ticked.IndexOf(outer);
-        _ticked.RemoveAt(at);
-        _ticked.InsertRange(at, others);
+        Forget(folder, also: _ticked);
+        if (leave && _leftOut.All(f => f.Id != folder.Id))
+            _leftOut.Add(new LinkedFolder(folder.Id, folder.Path));
         return true;
     }
 
-    /// <summary>The folders in <paramref name="before"/> that are no longer selected as a whole. Part of one
-    /// can still be selected (<see cref="Within"/>).</summary>
-    public IReadOnlyList<LinkedFolder> Removed(IReadOnlyList<LinkedFolder> before) =>
-        [.. Outermost(before).Where(f => Of(new DriveFolder(f.Id, f.Path, "")) != FolderSelection.Full)];
+    /// <summary>Takes every folder inside <paramref name="folder"/> out of both lists, and the folder itself
+    /// out of <paramref name="also"/>.</summary>
+    private void Forget(DriveFolder folder, List<LinkedFolder> also)
+    {
+        _ticked.RemoveAll(f => LinkedPickerText.IsInside(f.Path, folder.Path));
+        _leftOut.RemoveAll(f => LinkedPickerText.IsInside(f.Path, folder.Path));
+        also.RemoveAll(f => f.Id == folder.Id);
+    }
 
-    /// <summary>The selected folders inside <paramref name="outer"/>. Their tracks stay when
-    /// <paramref name="outer"/> is removed.</summary>
-    public IReadOnlyList<LinkedFolder> Within(LinkedFolder outer) =>
-        [.. _ticked.Where(f => LinkedPickerText.IsInside(f.Path, outer.Path))];
+    /// <summary>Whether the files directly in <paramref name="folder"/> are read.</summary>
+    private bool IsRead(LinkedFolder folder) =>
+        IsTicked(folder.Id) || (_leftOut.All(f => f.Id != folder.Id) && Closest(folder.Path) is { Out: false });
 
-    /// <summary><paramref name="folders"/> without the ones that are inside another of them.</summary>
-    private static List<LinkedFolder> Outermost(IReadOnlyList<LinkedFolder> folders) =>
-        [.. folders.Where(f => !folders.Any(other => LinkedPickerText.IsInside(f.Path, other.Path)))];
+    /// <summary>The closest folder around <paramref name="path"/> in either list, and whether it is left
+    /// out.</summary>
+    private (LinkedFolder Folder, bool Out)? Closest(string path) =>
+        _ticked.Select(f => (Folder: f, Out: false)).Concat(_leftOut.Select(f => (Folder: f, Out: true)))
+            .Where(f => LinkedPickerText.IsInside(path, f.Folder.Path))
+            .OrderByDescending(f => f.Folder.Path.Length)
+            .Select(f => ((LinkedFolder, bool)?)f)
+            .FirstOrDefault();
+
+    /// <summary>The folders that are read now and will not be: the ones in <paramref name="before"/> that are
+    /// no longer selected, and the ones newly left out. Part of one can still be selected
+    /// (<see cref="Within"/>).</summary>
+    public IReadOnlyList<LinkedFolder> Removed(IReadOnlyList<LinkedFolder> before)
+    {
+        var gone = before.Concat(_leftOut.Where(f => !_leftOutBefore.Contains(f.Id)))
+            .Where(f => !IsRead(f))
+            .DistinctBy(f => f.Id)
+            .ToList();
+        // A folder inside another one that is gone is counted by it, unless it is in a part that stays.
+        return
+        [
+            .. gone.Where(f => !gone.Any(outer => LinkedPickerText.IsInside(f.Path, outer.Path)
+                && !Within(outer).Any(kept => LinkedPickerText.IsInside(f.Path, kept.Path)))),
+        ];
+    }
+
+    /// <summary>The selected folders inside <paramref name="outer"/>, without the ones inside another of them.
+    /// Their tracks stay when <paramref name="outer"/> is removed.</summary>
+    public IReadOnlyList<LinkedFolder> Within(LinkedFolder outer)
+    {
+        var inside = _ticked.Where(f => LinkedPickerText.IsInside(f.Path, outer.Path)).ToList();
+        return [.. inside.Where(f => !inside.Any(other => LinkedPickerText.IsInside(f.Path, other.Path)))];
+    }
 
     /// <summary>What Save asks before it sends, or null to send at once.</summary>
     /// <param name="removed">Each folder no longer ticked, with how many tracks the library holds from

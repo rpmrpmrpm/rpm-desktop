@@ -40,8 +40,8 @@ namespace RPM.Desktop.Presentation.Dialogs;
 /// (<see cref="LinkedPickerText.Chosen"/>), never set when a read arrives.</para>
 ///
 /// <para>A folder can be on screen three times: in the tree, in the selected folders and in the right pane.
-/// Every box reads the same state from <see cref="LinkedFolderChoice"/>: not selected, partly selected when
-/// only folders inside it are, or selected. A folder inside a selected one is selected with it, and its box
+/// Every box reads the same state from <see cref="LinkedFolderChoice"/>: not selected, partly selected, or
+/// selected. A folder inside a selected one is selected with it and can be left out of it, and its box
 /// cannot be changed while the selected one is counted.</para>
 ///
 /// <para>A failed read of the root or of a folder opened in the tree is said once, at the top, with Try
@@ -100,8 +100,8 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// <see cref="_counting"/>, so Save does not wait for a large folder to be counted at the provider.</summary>
     private readonly SemaphoreSlim _asking = new(4);
 
-    /// <summary>The count of each folder that was ticked. A count is kept when the folder is unticked, so
-    /// ticking it again does not count again.</summary>
+    /// <summary>The count of each folder that was ticked or left out, with everything in it. A count is kept
+    /// when the folder is unticked, so ticking it again does not count again.</summary>
     private readonly Dictionary<string, TallyState> _tallies = [];
 
     /// <summary>The cover of each folder, decoded once. Null while it is decoded, or when it would not
@@ -171,7 +171,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         _entry = entry;
         _name = LinkedProviders.Name(entry.Provider);
         _brand = LinkedBrand.Of(entry.Provider);
-        _choice = new LinkedFolderChoice(entry.Folders);
+        _choice = new LinkedFolderChoice(entry.Folders, entry.Excluded);
 
         InitializeComponent();
         PaintBrand();
@@ -424,8 +424,9 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     }
 
     /// <summary>The box of a row was clicked. A selected folder is deselected, and any other folder is
-    /// selected, also a partly selected one. That is read from the choice and not from the box, because a
-    /// click turns a partly selected box off. A change the choice refuses is said at the foot, and
+    /// selected, also a partly selected one. A row of the selected folders is always deselected: it is there
+    /// to take the folder out of the list. This is read from the choice and not from the box, because a click
+    /// turns a partly selected box off. A change the choice refuses is said at the foot, and
     /// <see cref="Refresh"/> sets the box back.</summary>
     private void Ticked(FolderRow row)
     {
@@ -438,11 +439,12 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             return;
         }
         _notice = null;
-        if (_choice.Of(row.Folder) == FolderSelection.Full)
+        if (_selectedRows.Contains(row) || _choice.Of(row.Folder) == FolderSelection.Full)
         {
-            var outer = _choice.Around(row.Folder);
-            if (!_choice.Deselect(row.Folder, id => (_reads[id] as FolderRead.Done)?.Contents) && outer is not null)
-                _notice = Loc.Format("Linked_CannotLeaveOut", LinkedPickerText.NameOf(outer.Path));
+            if (!_choice.Deselect(row.Folder))
+                _notice = _choice.CanLeaveOut
+                    ? Loc.Format("Linked_LeaveOutLimit", LinkedFolderChoice.MaxLeftOut)
+                    : Loc.Format("Linked_CannotLeaveOut", LinkedPickerText.NameOf(_choice.Around(row.Folder)!.Path));
         }
         else if (_choice.Select(row.Folder))
         {
@@ -463,6 +465,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         try
         {
             var ticked = _choice.Ticked.ToList();
+            var leftOut = _choice.LeftOut.ToList();
 
             // Nothing ticked asks about the whole account, so no folder needs counting.
             var removed = new List<(LinkedFolder Folder, int Tracks)>();
@@ -487,7 +490,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
                 Saving(true);
             }
 
-            await _service.SaveFoldersAsync(_entry.Provider, ticked, _stop.Token);
+            await _service.SaveFoldersAsync(_entry.Provider, ticked, leftOut, _stop.Token);
             _saved = true;
             Hide();
         }
@@ -533,7 +536,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
 
     /// <summary>
     /// Starts what the window needs and is not running (the chosen folder's read, the reads of open
-    /// folders, the count of each ticked folder), then draws the whole window from what is known.
+    /// folders, the count of each ticked or left-out folder), then draws the whole window from what is known.
     /// </summary>
     private void Refresh()
     {
@@ -542,7 +545,6 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         if (_stop.IsCancellationRequested)
             return;
 
-        var ticked = _choice.Ticked;
         var chosen = LinkedPickerText.Chosen(_picked, _entry);
         _chosenKey = chosen?.Id ?? Root;
 
@@ -551,7 +553,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         foreach (var id in _open.ToList())
             if (_reads[id] is null)
                 _ = ReadAsync(id);
-        foreach (var folder in ticked.ToList())
+        foreach (var folder in _choice.Ticked.Concat(_choice.LeftOut).ToList())
             if (!_tallies.ContainsKey(folder.Id))
                 _ = CountAsync(folder);
 
@@ -731,11 +733,13 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         var busy = row.Opener is not null && (_reads[id] is FolderRead.Reading || _treeFilling.Contains(id));
         if (row.Count is { } count)
         {
-            var tally = _tallies.GetValueOrDefault(id);
-            var said = ticked ? LinkedPickerText.RowCount(tally) : null;
+            var tally = ticked
+                ? LinkedPickerText.TallyOf(new LinkedFolder(id, row.Folder.Path), _choice.Ticked, _choice.LeftOut, _tallies)
+                : null;
+            var said = LinkedPickerText.RowCount(tally);
             count.Text = said?.Text ?? "";
             count.Visibility = Shown(said is not null);
-            row.TurnCounting(!busy && ticked && tally is TallyState.Counting);
+            row.TurnCounting(!busy && tally is TallyState.Counting);
         }
 
         if (row.Thumb is { } thumb)
@@ -957,7 +961,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             return;
         }
 
-        var total = LinkedPickerText.Total(_choice.Ticked, _tallies);
+        var total = LinkedPickerText.Total(_choice.Ticked, _choice.LeftOut, _tallies);
         TotalText.Text = string.Join(Dot, LinkedPickerText.TotalText(total).Select(said => said.Text));
         TotalText.Foreground = new SolidColorBrush(total is PickerTotal.Failed ? Error : Soft);
         ShowBar(total is PickerTotal.Counting);

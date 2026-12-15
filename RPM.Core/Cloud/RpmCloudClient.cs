@@ -2369,12 +2369,15 @@ public sealed partial class RpmCloudClient(
         (await SendAsync<DriveFoldersBody>(
             HttpMethod.Get, $"cloud/linked/{Uri.EscapeDataString(provider)}/suggest", null, ct)).Folders ?? [];
 
-    /// <summary>Replaces the folders rpm reads and starts a scan. The tracks of a folder no longer in the
-    /// list are removed from the library by that scan.</summary>
-    public Task SetLinkedFoldersAsync(string provider, IReadOnlyList<LinkedFolder> folders, CancellationToken ct) =>
+    /// <summary>Replaces the folders rpm reads and starts a scan. The tracks of a folder no longer read are
+    /// removed from the library by that scan.</summary>
+    /// <param name="excluded">Folders inside <paramref name="folders"/> to leave out
+    /// (<see cref="LinkedSourceEntry.Excluded"/>). The whole list, as <paramref name="folders"/> is.</param>
+    public Task SetLinkedFoldersAsync(
+        string provider, IReadOnlyList<LinkedFolder> folders, IReadOnlyList<LinkedFolder> excluded, CancellationToken ct) =>
         SendAsync<object>(
             HttpMethod.Put, $"cloud/linked/{Uri.EscapeDataString(provider)}/folders",
-            JsonContent.Create(new LinkedFoldersBody(folders), RpmCloudJson.Default.LinkedFoldersBody), ct);
+            JsonContent.Create(new LinkedFoldersBody(folders, excluded), RpmCloudJson.Default.LinkedFoldersBody), ct);
 
     /// <summary>Scans the account's folders now, rather than at the provider's next change or the daily
     /// scan. The cloud records the ask before it answers, so the list read after this shows the account as
@@ -2420,7 +2423,7 @@ public sealed partial class RpmCloudClient(
         [property: JsonPropertyName("bytes")] long? Bytes,
         [property: JsonPropertyName("complete")] bool? Complete);
 
-    private sealed record LinkedFoldersBody(IReadOnlyList<LinkedFolder> Folders);
+    private sealed record LinkedFoldersBody(IReadOnlyList<LinkedFolder> Folders, IReadOnlyList<LinkedFolder> Excluded);
 
     private sealed record TrackMarkBody(bool Favorite, long FavoritedAt);
 

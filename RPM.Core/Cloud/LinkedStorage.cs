@@ -46,6 +46,9 @@ public sealed record LinkedSources(
 /// <param name="Scanning">A scan is running now.</param>
 /// <param name="LastScanResult">How the last scan ended, as a reason code such as <c>folder-gone</c>,
 /// or null before the first scan.</param>
+/// <param name="Excluded">Folders inside <paramref name="Folders"/> that rpm leaves out. The folder closest to
+/// a file decides, so a folder chosen inside an excluded one is read. Null when the server does not know
+/// excluded folders.</param>
 public sealed record LinkedSourceEntry(
     [property: JsonPropertyName("provider")] string Provider,
     [property: JsonPropertyName("state")] string State,
@@ -56,7 +59,8 @@ public sealed record LinkedSourceEntry(
     [property: JsonPropertyName("missingCount")] int MissingCount,
     [property: JsonPropertyName("scanning")] bool Scanning,
     [property: JsonPropertyName("lastScanAt")] long LastScanAt,
-    [property: JsonPropertyName("lastScanResult")] string? LastScanResult);
+    [property: JsonPropertyName("lastScanResult")] string? LastScanResult,
+    [property: JsonPropertyName("excluded")] IReadOnlyList<LinkedFolder>? Excluded = null);
 
 /// <summary>A folder rpm reads in linked storage. <paramref name="Path"/> starts with <c>/</c>.</summary>
 public sealed record LinkedFolder(

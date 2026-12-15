@@ -211,9 +211,11 @@ public sealed partial class LinkedStorageService
     public Task<FolderTally> TallyAsync(string provider, LinkedFolder folder, CancellationToken ct) =>
         _cloud.LinkedTallyAsync(provider, folder, ct);
 
-    /// <summary>Replaces the folders rpm reads and starts a scan.</summary>
-    public Task SaveFoldersAsync(string provider, IReadOnlyList<LinkedFolder> folders, CancellationToken ct) =>
-        _cloud.SetLinkedFoldersAsync(provider, folders, ct);
+    /// <summary>Replaces the folders rpm reads, and the folders inside them it leaves out, and starts a
+    /// scan.</summary>
+    public Task SaveFoldersAsync(
+        string provider, IReadOnlyList<LinkedFolder> folders, IReadOnlyList<LinkedFolder> excluded, CancellationToken ct) =>
+        _cloud.SetLinkedFoldersAsync(provider, folders, excluded, ct);
 
     /// <summary>Scans the account's folders now. The list read after this shows it as scanning.</summary>
     public Task ScanAsync(string provider, CancellationToken ct) =>

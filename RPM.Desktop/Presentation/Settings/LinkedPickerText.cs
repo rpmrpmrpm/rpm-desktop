@@ -69,8 +69,8 @@ public abstract record PickerTotal
 {
     private PickerTotal() { }
 
-    /// <summary>Nothing is ticked, so rpm reads every folder.</summary>
-    public sealed record All : PickerTotal;
+    /// <summary>Nothing is ticked, so rpm reads nothing.</summary>
+    public sealed record Nothing : PickerTotal;
 
     /// <summary>A ticked folder is still being counted.</summary>
     public sealed record Counting(int Folders) : PickerTotal;
@@ -91,23 +91,51 @@ public abstract record PickerTotal
 public static class LinkedPickerText
 {
     /// <summary>
-    /// The total of the ticked folders. A folder inside another ticked folder is counted by that folder, so
-    /// it adds to the number of folders only. One count that failed makes the total unknown: a smaller
-    /// number would look exact and be wrong.
+    /// The count of a ticked folder without the folders left out of it, or null while one of these counts
+    /// was not started. A left-out folder that a closer ticked folder holds is taken off there. One count
+    /// that failed makes the whole unknown: a wrong number would look exact.
     /// </summary>
-    public static PickerTotal Total(IReadOnlyList<LinkedFolder> ticked, IReadOnlyDictionary<string, TallyState> tallies)
+    public static TallyState? TallyOf(
+        LinkedFolder folder, IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<LinkedFolder> leftOut,
+        IReadOnlyDictionary<string, TallyState> tallies)
     {
-        if (ticked.Count == 0) return new PickerTotal.All();
-        var outer = ticked
-            .Where(folder => !ticked.Any(other => !ReferenceEquals(other, folder) && IsInside(folder.Path, other.Path)))
-            .Select(folder => tallies.GetValueOrDefault(folder.Id))
+        var own = tallies.GetValueOrDefault(folder.Id);
+        var without = leftOut
+            .Where(f => IsInside(f.Path, folder.Path)
+                && !ticked.Any(t => IsInside(t.Path, folder.Path) && IsInside(f.Path, t.Path)))
+            .Select(f => tallies.GetValueOrDefault(f.Id))
             .ToList();
-        if (outer.Any(count => count is TallyState.Failed)) return new PickerTotal.Failed();
+        if (own is TallyState.Failed || without.Any(count => count is TallyState.Failed)) return new TallyState.Failed();
+        if (own is null || without.Contains(null)) return null;
+
+        if (own is not TallyState.Counted { Tally: var tally }) return own;
+        int tracks = tally.Tracks;
+        long bytes = tally.Bytes;
+        var complete = tally.Complete;
+        foreach (var count in without)
+        {
+            if (count is not TallyState.Counted { Tally: var less }) return new TallyState.Counting();
+            tracks -= less.Tracks;
+            bytes -= less.Bytes;
+            complete &= less.Complete;
+        }
+        // A count that stopped early can be smaller than the count of a folder inside it.
+        return new TallyState.Counted(new FolderTally(Math.Max(0, tracks), Math.Max(0, bytes), complete));
+    }
+
+    /// <summary>The total of the ticked folders, without the folders left out of them. One count that failed
+    /// makes the total unknown: a smaller number would look exact and be wrong.</summary>
+    public static PickerTotal Total(
+        IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<LinkedFolder> leftOut, IReadOnlyDictionary<string, TallyState> tallies)
+    {
+        if (ticked.Count == 0) return new PickerTotal.Nothing();
+        var counts = ticked.Select(folder => TallyOf(folder, ticked, leftOut, tallies)).ToList();
+        if (counts.Any(count => count is TallyState.Failed)) return new PickerTotal.Failed();
 
         int tracks = 0;
         long bytes = 0;
         var atLeast = false;
-        foreach (var count in outer)
+        foreach (var count in counts)
         {
             if (count is not TallyState.Counted { Tally: var tally }) return new PickerTotal.Counting(ticked.Count);
             tracks += tally.Tracks;
@@ -120,7 +148,7 @@ public static class LinkedPickerText
     /// <summary>The total in words, one piece per fact, to be joined with a middle dot.</summary>
     public static IReadOnlyList<Sentence> TotalText(PickerTotal total) => total switch
     {
-        PickerTotal.All => [Sentence.Of("Linked_ReadsAll")],
+        PickerTotal.Nothing => [Sentence.Of("Linked_ReadsNone")],
         PickerTotal.Counting counting => [Sentence.Of("Linked_Counting"), Folders(counting.Folders)],
         PickerTotal.Failed => [Sentence.Of("Linked_CountFailed")],
         PickerTotal.Sum sum => sum.Bytes > 0
@@ -155,8 +183,7 @@ public static class LinkedPickerText
     /// The folder the right pane shows: the one the person chose, else the first folder saved for the
     /// account. Null is the root of the drive. It takes the saved folders from the account, which do not
     /// change while the window is open, and not the selection: selecting a folder in the pane must not move
-    /// the pane into it. The web app also offers suggested folders, and shows the first of them when nothing
-    /// is saved; the desktop app does not suggest folders.
+    /// the pane into it.
     /// </summary>
     public static DriveFolder? Chosen(DriveFolder? picked, LinkedSourceEntry account)
     {

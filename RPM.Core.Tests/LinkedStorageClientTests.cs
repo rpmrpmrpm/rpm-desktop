@@ -206,11 +206,11 @@ public class LinkedStorageClientTests
     {
         var api = new FakeApi { Answer = _ => (HttpStatusCode.Accepted, "") };
 
-        await Client(api).SetLinkedFoldersAsync("dropbox", [new LinkedFolder("id:1", "/Music")], default);
+        await Client(api).SetLinkedFoldersAsync("dropbox", [new LinkedFolder("id:1", "/Music")], [new LinkedFolder("id:2", "/Music/Talk")], default);
 
         var (method, path, body) = Assert.Single(api.Asked);
         Assert.Equal((HttpMethod.Put, "/cloud/linked/dropbox/folders"), (method, path));
-        Assert.Equal("""{"folders":[{"id":"id:1","path":"/Music"}]}""", body);
+        Assert.Equal("""{"folders":[{"id":"id:1","path":"/Music"}],"excluded":[{"id":"id:2","path":"/Music/Talk"}]}""", body);
     }
 
     [Fact]

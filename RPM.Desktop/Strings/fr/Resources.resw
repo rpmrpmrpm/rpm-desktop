@@ -14403,14 +14403,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Dossiers dans {0}</value>
     <comment>Folder picker of a linked storage account: title. {0} is the provider name.</comment>
   </data>
-  <data name="Linked_FoldersIntro" xml:space="preserve">
-    <value>rpm ajoute la musique des dossiers que vous sélectionnez, et de tous les dossiers qu'ils contiennent.</value>
-    <comment>Folder picker of a linked storage account: text under the title. A selected folder includes every folder inside it.</comment>
-  </data>
-  <data name="Linked_Suggested" xml:space="preserve">
-    <value>Dossiers avec de la musique</value>
-    <comment>Folder picker of a linked storage account: heading of the folders that hold music.</comment>
-  </data>
   <data name="Linked_AllFolders" xml:space="preserve">
     <value>Tous les dossiers</value>
     <comment>Folder picker of a linked storage account: heading of the folder tree.</comment>
@@ -14429,7 +14421,11 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   </data>
   <data name="Linked_CannotLeaveOut" xml:space="preserve">
     <value>rpm ne peut pas exclure seulement ce dossier. Désélectionnez {0}, puis sélectionnez les dossiers voulus.</value>
-    <comment>Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and rpm cannot select all the others in its place. {0} is the name of the selected folder around it.</comment>
+    <comment>Folder picker of a linked storage account: at the bottom when a folder inside a selected folder is deselected and the rpm server is too old to leave a folder out. {0} is the name of the selected folder around it.</comment>
+  </data>
+  <data name="Linked_LeaveOutLimit" xml:space="preserve">
+    <value>Vous pouvez exclure jusqu'à {0} dossiers.</value>
+    <comment>Folder picker of a linked storage account: at the bottom when one more folder inside a selected folder is deselected than rpm can leave out. {0} is a number.</comment>
   </data>
   <data name="Linked_Loading" xml:space="preserve">
     <value>Chargement de votre stockage lié</value>
@@ -14459,9 +14455,9 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Les titres n'ont pas pu être comptés.</value>
     <comment>Folder picker of a linked storage account: the total at the bottom when a ticked folder could not be counted.</comment>
   </data>
-  <data name="Linked_ReadsAll" xml:space="preserve">
-    <value>Aucun dossier sélectionné. rpm lit tous les dossiers.</value>
-    <comment>Folder picker of a linked storage account: the total at the bottom when no folder is selected.</comment>
+  <data name="Linked_ReadsNone" xml:space="preserve">
+    <value>Aucun dossier sélectionné : rpm n'ajoute pas de musique d'ici.</value>
+    <comment>Folder picker of a linked storage account: at the bottom when no folder is selected, in place of the total.</comment>
   </data>
   <data name="Linked_FolderEmpty" xml:space="preserve">
     <value>Aucune musique dans ce dossier.</value>
@@ -14470,14 +14466,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Linked_FolderFailed" xml:space="preserve">
     <value>Ce dossier n'a pas pu être lu.</value>
     <comment>Folder picker of a linked storage account: the right pane when the chosen folder could not be read. Shown with Linked_Retry.</comment>
-  </data>
-  <data name="Linked_Looking" xml:space="preserve">
-    <value>Recherche des dossiers contenant de la musique</value>
-    <comment>Folder picker of a linked storage account: shown while the suggestions load (up to 10 seconds).</comment>
-  </data>
-  <data name="Linked_NoSuggestions" xml:space="preserve">
-    <value>Aucun dossier contenant de la musique trouvé. Choisissez-les ci-dessous.</value>
-    <comment>Folder picker of a linked storage account: the suggestions came back empty.</comment>
   </data>
   <data name="Linked_FoldersFailed" xml:space="preserve">
     <value>Les dossiers n'ont pas pu être chargés.</value>
