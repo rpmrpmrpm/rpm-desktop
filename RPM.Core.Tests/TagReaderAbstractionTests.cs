@@ -128,6 +128,56 @@ public class TagReaderAbstractionTests : IDisposable
         Assert.Equal("image/jpeg", art.Value.Mime);
     }
 
+    /// <summary>A byte source that counts the bytes read from it.</summary>
+    private sealed class Counted(string name, byte[] bytes) : TagLib.File.IFileAbstraction
+    {
+        public long BytesRead { get; private set; }
+        public string Name => name;
+        public Stream ReadStream => new CountingStream(bytes, n => BytesRead += n);
+        public Stream WriteStream => throw new NotSupportedException();
+        public void CloseStream(Stream stream) => stream.Dispose();
+
+        private sealed class CountingStream(byte[] bytes, Action<int> counted) : MemoryStream(bytes, writable: false)
+        {
+            public override int Read(byte[] buffer, int offset, int count)
+            {
+                var n = base.Read(buffer, offset, count);
+                counted(n);
+                return n;
+            }
+
+            public override int Read(Span<byte> buffer)
+            {
+                var n = base.Read(buffer);
+                counted(n);
+                return n;
+            }
+        }
+    }
+
+    [Fact]
+    public void Read_from_an_abstraction_skips_the_bytes_of_a_large_picture_and_LoadArt_still_reads_it()
+    {
+        var picture = new byte[2 * 1024 * 1024];
+        Jpeg.CopyTo(picture, 0);
+        var path = Path.Combine(_root, "big.mp3");
+        File.WriteAllBytes(path, MinimalMp3());
+        TagReader.WriteAll(path, new TrackInfo
+        {
+            FilePath = path, Extension = ".mp3", Title = "Halo", Album = "Violator",
+            PendingArt = picture, PendingArtMime = "image/jpeg",
+        });
+        var bytes = File.ReadAllBytes(path);
+
+        var tags = new Counted("big.mp3", bytes);
+        var info = TagReader.Read(tags);
+        var art = TagReader.LoadArt(new Counted("big.mp3", bytes));
+
+        Assert.Equal(("Halo", "Violator", true), (info.Title, info.Album, info.HasArt));
+        Assert.True(tags.BytesRead < picture.Length / 4, $"Read took {tags.BytesRead} bytes of a {bytes.Length} byte file.");
+        Assert.Equal(picture, art?.Bytes);
+    }
+
     [Fact]
     public void A_stream_that_is_not_audio_reads_as_unreadable()
     {

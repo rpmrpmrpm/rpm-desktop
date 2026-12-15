@@ -93,13 +93,16 @@ public static class TagReader
     ///
     /// <para>This never throws. There is no path for ffmpeg here, so there is no second try: when TagLib
     /// cannot read the source, the answer is <see cref="FileAvailability.Unreadable"/>.</para>
+    ///
+    /// <para>Pictures are not read here, only counted (<see cref="ReadStyleForSources"/>). An embedded
+    /// picture can be many megabytes, and every byte of it is a request when the source is remote.</para>
     /// </summary>
     public static TrackInfo Read(TagLib.File.IFileAbstraction source)
     {
         string ext = Path.GetExtension(source.Name).ToLowerInvariant();
         try
         {
-            using var file = TagLib.File.Create(source);
+            using var file = TagLib.File.Create(source, ReadStyleForSources);
             return FromTagLib(file, source.Name, ext);
         }
         catch
@@ -579,12 +582,14 @@ public static class TagReader
     /// <summary>
     /// Loads the front-cover art from any byte source TagLib can read, as <see cref="Read(TagLib.File.IFileAbstraction)"/>
     /// does for tags. Returns null when there is none, or on error. The caller owns the source.
+    ///
+    /// <para>Only the picture that is returned is read. The other pictures in the file are skipped.</para>
     /// </summary>
     public static (byte[] Bytes, string Mime)? LoadArt(TagLib.File.IFileAbstraction source)
     {
         try
         {
-            using var file = TagLib.File.Create(source);
+            using var file = TagLib.File.Create(source, ReadStyleForSources);
             return FrontCover(file);
         }
         catch
@@ -592,6 +597,14 @@ public static class TagReader
             return null;
         }
     }
+
+    /// <summary>
+    /// How the stream overloads open a file. <see cref="TagLib.ReadStyle.PictureLazy"/> leaves the bytes of
+    /// each embedded picture where they are until <c>Data</c> is read. TagLib then skips over the picture
+    /// instead of reading it, so the tags of an MP3 with a 15 MB cover cost a few blocks, not the whole
+    /// tag.
+    /// </summary>
+    private const TagLib.ReadStyle ReadStyleForSources = TagLib.ReadStyle.Average | TagLib.ReadStyle.PictureLazy;
 
     private static (byte[] Bytes, string Mime)? FrontCover(TagLib.File file)
     {
