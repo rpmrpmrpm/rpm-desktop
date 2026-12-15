@@ -24,12 +24,19 @@ public enum CrashStep
 
 public static class CrashConsentRule
 {
-    public static CrashStep Next(CrashConsent consent, int pending) =>
-        pending == 0 ? CrashStep.Nothing : consent switch
+    /// <summary>
+    /// What to do about the waiting reports.
+    ///
+    /// <para>The question is asked only when a crash is waiting. Its window says that rpm closed
+    /// unexpectedly, which is not true of an exception. Exceptions wait, unsent, until the user has
+    /// answered at a crash or in Settings, and then follow the answer.</para>
+    /// </summary>
+    public static CrashStep Next(CrashConsent consent, int crashes, int exceptions) =>
+        crashes + exceptions == 0 ? CrashStep.Nothing : consent switch
         {
             CrashConsent.Send => CrashStep.Send,
             CrashConsent.DontSend => CrashStep.Discard,
-            _ => CrashStep.Ask,
+            _ => crashes > 0 ? CrashStep.Ask : CrashStep.Nothing,
         };
 
     /// <summary>The setting that the Settings switch asks for, or null when the switch only shows what

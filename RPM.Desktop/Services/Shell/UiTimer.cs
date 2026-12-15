@@ -14,10 +14,11 @@ namespace RPM.Desktop.Services.Shell;
 /// <c>Application.UnhandledException</c> does not run, so the app writes no crash file, and the crash report
 /// holds only the error code: no stack and no method. This type writes the exception to the crash file and
 /// then rethrows it. The process still ends as it would without this type, but the report names the
-/// handler.</para>
+/// handler. It is recorded as a crash.</para>
 ///
 /// <para>On the Skia heads Uno's dispatcher writes an exception from a handler to its log and carries on.
-/// Nothing is recorded there, because a crash file would report a crash that did not happen.</para>
+/// The app keeps running, so the exception is recorded as an exception, not as a crash, and then rethrown
+/// to Uno as before.</para>
 ///
 /// <para><b>No tick after the main window closes.</b> Once <see cref="AppRun.Ended"/> is true, a tick
 /// stops the timer and does not raise <see cref="Tick"/>. The dispatcher keeps running while the process
@@ -79,20 +80,21 @@ internal sealed class UiTimer
         if (Tick is not { } tick)
             return;
 
-#if RPM_WINUI
         try
         {
             tick(this, args);
         }
         catch (Exception error)
         {
+#if RPM_WINUI
             // The process ends when this rethrows. Written down first, because nothing else will be.
-            try { App.Crashes.Record(error, "timer"); } catch { }
+            try { App.Crashes.Record(error, "timer", RPM.Core.Crashes.FailureKind.Crash); } catch { }
+#else
+            // Uno's dispatcher logs the rethrown exception and the app keeps running.
+            try { App.Crashes.Record(error, "timer", RPM.Core.Crashes.FailureKind.Exception); } catch { }
+#endif
             try { RPM.Core.Diagnostics.Scope.Said("crash", $"timer handler threw {error.GetType().Name}: {error.Message}"); } catch { }
             throw;
         }
-#else
-        tick(this, args);
-#endif
     }
 }

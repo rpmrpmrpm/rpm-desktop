@@ -20,6 +20,10 @@ namespace RPM.Core.Crashes;
 /// with the last start-up step. The server groups these by that type. The blocks after it are the
 /// run's unhandled exceptions, from its crash file and from <see cref="StartupCrashLog"/>. Home folder
 /// paths are removed from every text, as in a crash report.</para>
+///
+/// <para>A window that was not shown is not a crash by itself. The report is a crash only when the system
+/// wrote a crash report for the run or its crash file holds a failure that ended it
+/// (<see cref="FailureVerdict"/>). Otherwise it is an exception.</para>
 /// </summary>
 public sealed class BootReports(
     string directory,
@@ -122,8 +126,9 @@ public sealed class BootReports(
         SystemCrashReport? report)
     {
         var to = tail is null ? at : DateTimeOffset.FromUnixTimeMilliseconds(tail.LastUnixNanos / 1_000_000);
+        var failures = Failures(run);
         var blocks = new List<string> { headline };
-        blocks.AddRange(Failures(run));
+        blocks.AddRange(failures.Select(f => $"[{f.Where}] {f.Exception}"));
         blocks.AddRange(Recovered(run.Started, to));
 
         var exception = Cut(SystemReportPrivacy.WithoutHomeFolders(string.Join("\n\n", blocks)), CrashHarvest.MaxExceptionChars);
@@ -138,7 +143,8 @@ public sealed class BootReports(
         return ReportScope.Full.Crash(
             CrashHarvest.CrashIdFor($"boot-{phase}-{run.Name}"),
             environment.Head, environment.AppVersion, environment.Platform, environment.Architecture,
-            at.UtcTicks, installId, exception, systemText, report?.Kind, recent);
+            at.UtcTicks, installId, exception, systemText, report?.Kind, recent,
+            FailureVerdict.Of(report is not null, failures));
     }
 
     /// <summary>The run's ring, or null when there is none. A ring that started before the process did
@@ -173,8 +179,8 @@ public sealed class BootReports(
         return "none";
     }
 
-    /// <summary>The failures in the run's crash file, as the harvest writes them.</summary>
-    private IEnumerable<string> Failures(Run run)
+    /// <summary>The failures in the run's crash file.</summary>
+    private IReadOnlyList<CrashFailure> Failures(Run run)
     {
         var path = CrashRecorder.PathFor(crashDirectory, run.Pid, run.ProcessStartUnixMs);
         CrashFile? file;
@@ -188,7 +194,7 @@ public sealed class BootReports(
         {
             return [];
         }
-        return file?.Failures.Select(f => $"[{f.Where}] {f.Exception}") ?? [];
+        return file?.Failures ?? [];
     }
 
     /// <summary>The entries of <see cref="StartupCrashLog"/> written while the run was alive.</summary>

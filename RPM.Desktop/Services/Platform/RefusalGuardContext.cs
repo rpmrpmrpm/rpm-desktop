@@ -14,9 +14,10 @@ namespace RPM.Desktop.Services.Platform;
 /// <para><b>What it does with one.</b> A database refusal that the library has already put on screen
 /// (<see cref="LibraryService.Reported"/>) is stopped here and written to the ring. The problem screen
 /// covers it,
-/// and ending the process would take that screen down. Any other exception is recorded as a crash and then
-/// rethrown. The app still fails as it did, but the managed exception is written down, not only Windows'
-/// report of the stowed one.</para>
+/// and ending the process would take that screen down. After the main window has closed, any exception is
+/// stopped here and recorded as an exception: the app is already ending, so it ends normally. Any other
+/// exception is recorded as a crash and then rethrown. The app still fails as it did, but the managed
+/// exception is written down, not only Windows' report of the stowed one.</para>
 ///
 /// <para><b>Not covered:</b> a callback handed straight to <c>DispatcherQueue.TryEnqueue</c> does not go
 /// through any synchronization context. Two Windows crashes were of this kind. The problem screen failed to
@@ -25,9 +26,12 @@ namespace RPM.Desktop.Services.Platform;
 /// </summary>
 /// <param name="inner">The context the callbacks really run on: the dispatcher queue's own.</param>
 /// <param name="onScreen">Whether an exception is a refusal already on screen.</param>
-/// <param name="crashed">Records an exception that is about to end the process.</param>
+/// <param name="ended">Whether the main window has closed and the app is ending.</param>
+/// <param name="record">Records an exception: a crash when it is about to end the process, an exception
+/// when it was stopped here.</param>
 public sealed class RefusalGuardContext(
-    SynchronizationContext inner, Func<Exception, bool> onScreen, Action<Exception> crashed)
+    SynchronizationContext inner, Func<Exception, bool> onScreen, Func<bool> ended,
+    Action<Exception, RPM.Core.Crashes.FailureKind> record)
     : SynchronizationContext
 {
     public override void Post(SendOrPostCallback d, object? state) => inner.Post(s => Run(d, s), state);
@@ -35,7 +39,7 @@ public sealed class RefusalGuardContext(
     public override void Send(SendOrPostCallback d, object? state) => inner.Send(s => Run(d, s), state);
 
     public override SynchronizationContext CreateCopy()
-        => new RefusalGuardContext(inner.CreateCopy(), onScreen, crashed);
+        => new RefusalGuardContext(inner.CreateCopy(), onScreen, ended, record);
 
     // An async void method tells its context when it starts and ends; the dispatcher's context is told
     // the same, as it would be without the wrap.
@@ -52,9 +56,11 @@ public sealed class RefusalGuardContext(
 
     /// <summary>Makes the guard the calling thread's context, over <paramref name="inner"/>. Called once,
     /// on the interface thread, inside <c>Application.Start</c>.</summary>
-    public static void Install(SynchronizationContext inner, Func<Exception, bool> onScreen, Action<Exception> crashed)
+    public static void Install(
+        SynchronizationContext inner, Func<Exception, bool> onScreen, Func<bool> ended,
+        Action<Exception, RPM.Core.Crashes.FailureKind> record)
     {
-        SetSynchronizationContext(new RefusalGuardContext(inner, onScreen, crashed));
+        SetSynchronizationContext(new RefusalGuardContext(inner, onScreen, ended, record));
         RPM.Core.Diagnostics.Said.Line("library", $"interface thread guarded, over {inner.GetType().Name}");
     }
 
@@ -71,6 +77,12 @@ public sealed class RefusalGuardContext(
             RPM.Core.Diagnostics.Said.Line("library",
                 $"a refusal already on screen reached the dispatcher ({error.GetType().Name})");
         }
+        catch (Exception error) when (ended())
+        {
+            // The main window has closed and the app is ending. Rethrown, this would end the process with a
+            // stowed exception while it closes. Stopped here, the app ends normally.
+            record(error, RPM.Core.Crashes.FailureKind.Exception);
+        }
         catch (Exception error) when (Crashed(error))
         {
             // Never entered: the filter records the crash and answers false, so the exception leaves
@@ -80,7 +92,7 @@ public sealed class RefusalGuardContext(
 
     private bool Crashed(Exception error)
     {
-        crashed(error);
+        record(error, RPM.Core.Crashes.FailureKind.Crash);
         return false;
     }
 }

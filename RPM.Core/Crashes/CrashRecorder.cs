@@ -5,16 +5,20 @@ using RPM.Core.Diagnostics;
 namespace RPM.Core.Crashes;
 
 /// <summary>
-/// Writes an unhandled exception to <c>&lt;pid&gt;.crash.json</c> and does nothing else.
+/// Writes a failure to <c>&lt;pid&gt;.crash.json</c> and does nothing else.
 ///
-/// <para>Called from the unhandled-exception handlers, in a process that is about to end. It reads no
-/// ring, opens no connection and shows nothing. The next launch does all of that
-/// (<see cref="CrashHarvest"/>). The file is written to a temporary name and then renamed, so a crash
-/// file that exists is complete.</para>
+/// <para>Called from the unhandled-exception handlers. The caller states whether the process ends because
+/// of the failure (<see cref="FailureKind"/>). It reads no ring, opens no connection and shows nothing.
+/// The next launch does all of that (<see cref="CrashHarvest"/>). The file is written to a temporary name
+/// and then renamed, so a crash file that exists is complete.</para>
 ///
 /// <para>A second failure in the same run is appended to the same file. The lock is taken with a
 /// two-second limit. A handler that cannot get the lock gives up, rather than keeping the process
 /// alive.</para>
+///
+/// <para>A run writes at most <see cref="MaxExceptions"/> failures of kind <see cref="FailureKind.Exception"/>.
+/// The app keeps running after one of those, so a handler that throws on every frame would otherwise
+/// rewrite this file on every frame. A crash is always written.</para>
 ///
 /// <para>The file is named after the process id and the process start time. A process id can be
 /// reused, so a later run with the same id writes its own file instead of adding to an earlier run's
@@ -24,6 +28,12 @@ namespace RPM.Core.Crashes;
 public sealed class CrashRecorder(Func<string> directory, int pid, long processStartUnixMs, string appVersion, string head)
 {
     private static readonly TimeSpan LockLimit = TimeSpan.FromSeconds(2);
+
+    /// <summary>The most failures of kind <see cref="FailureKind.Exception"/> that one run writes.</summary>
+    public const int MaxExceptions = 20;
+
+    /// <summary>How many exceptions this run has written. Read and changed under <see cref="Gate"/>.</summary>
+    private int _exceptions;
 
     internal object Gate { get; } = new();
 
@@ -45,13 +55,17 @@ public sealed class CrashRecorder(Func<string> directory, int pid, long processS
     }
 
     /// <summary>Never throws.</summary>
-    public void Record(Exception exception, string where)
+    /// <param name="kind"><see cref="FailureKind.Crash"/> when the process ends because of this failure,
+    /// <see cref="FailureKind.Exception"/> when it does not.</param>
+    public void Record(Exception exception, string where, FailureKind kind)
     {
         if (!Monitor.TryEnter(Gate, LockLimit))
             return;
         try
         {
-            Write(exception, where, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            if (kind == FailureKind.Exception && ++_exceptions > MaxExceptions)
+                return;
+            Write(exception, where, kind, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         }
         catch
         {
@@ -89,12 +103,12 @@ public sealed class CrashRecorder(Func<string> directory, int pid, long processS
         }
     }
 
-    private void Write(Exception exception, string where, long atUnixMs)
+    private void Write(Exception exception, string where, FailureKind kind, long atUnixMs)
     {
         var folder = directory();
         Directory.CreateDirectory(folder);
         var path = PathFor(folder, pid, processStartUnixMs);
-        var failure = new CrashFailure(atUnixMs, where, exception.ToString());
+        var failure = new CrashFailure(atUnixMs, where, exception.ToString(), kind);
 
         // The ring start is read now, not when the recorder is built. The recorder is made before the
         // ring is opened on the Mac head.

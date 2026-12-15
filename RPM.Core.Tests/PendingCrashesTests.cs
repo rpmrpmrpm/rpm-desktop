@@ -15,7 +15,7 @@ public class PendingCrashesTests : IDisposable
     }
 
     private void Put(string id) => File.WriteAllText(Path.Combine(_dir, $"{id}.json"), JsonSerializer.Serialize(
-        new PendingCrash(id, "mac", "0.3.1", "macOS", "arm64", 1, "boom", null, null, null), CrashJson.Default.PendingCrash));
+        new PendingCrash(id, "mac", "0.3.1", "macOS", "arm64", 1, "boom", null, null, null, FailureKind.Crash), CrashJson.Default.PendingCrash));
 
     [Fact]
     public void Reports_are_read_and_removed_by_id()
@@ -38,6 +38,18 @@ public class PendingCrashesTests : IDisposable
 
         Assert.Empty(new PendingCrashes(_dir).Read());
         Assert.Empty(Directory.GetFiles(_dir));
+    }
+
+    /// <summary>A report that waited for consent across the update that added the kind. Every report
+    /// before that was a crash.</summary>
+    [Fact]
+    public void A_report_saved_without_a_kind_reads_as_a_crash()
+    {
+        File.WriteAllText(Path.Combine(_dir, "crash_000000000000000000000003.json"), """
+            {"crashId":"crash_000000000000000000000003","head":"windows","appVersion":"1.1.2","platform":"Windows","architecture":"x64","crashedAtUtcTicks":1,"exception":"boom"}
+            """);
+
+        Assert.Equal(FailureKind.Crash, Assert.Single(new PendingCrashes(_dir).Read()).Kind);
     }
 
     [Fact]

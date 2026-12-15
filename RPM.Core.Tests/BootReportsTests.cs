@@ -189,7 +189,7 @@ public class BootReportsTests : IDisposable
     {
         Ring(closing: false, "app ctor", "OnLaunched", "host built");
         new CrashRecorder(() => CrashDir, Pid, Run.ProcessStartUnixMs, "0.7.5", "mac")
-            .Record(new InvalidOperationException("fatal in start-up"), "appdomain");
+            .Record(new InvalidOperationException("fatal in start-up"), "appdomain", FailureKind.Crash);
         var inside = (_started + TimeSpan.FromSeconds(2)).LocalDateTime;
         var before = (_started - TimeSpan.FromHours(2)).LocalDateTime;
         StartupCrashLog.Append(_root, $"[{before:yyyy-MM-dd HH:mm:ss}] unhandled: System.Exception: an earlier run\n\n");
@@ -215,6 +215,43 @@ public class BootReportsTests : IDisposable
         Assert.Contains("EventType=APPCRASH", report.SystemReport);
         Assert.DoesNotContain("someone", report.SystemReport);
         Assert.Equal(Pid, _system.AskedPid);
+    }
+
+    /// <summary>A window that was not shown is not a crash by itself. Only a failure that ended the run,
+    /// or the system's own crash report, makes it one.</summary>
+    [Fact]
+    public void A_run_that_is_still_starting_is_an_exception()
+    {
+        Ring(closing: false, "app ctor");
+
+        Assert.Equal(FailureKind.Exception, Reports().ForStarting(Run, "id", DateTimeOffset.UtcNow).Kind);
+    }
+
+    [Fact]
+    public void A_run_that_was_quit_before_its_window_showed_is_an_exception()
+    {
+        Ring(closing: true, "app ctor");
+
+        Assert.Equal(FailureKind.Exception, Reports().ForEnded(Run, "id").Kind);
+    }
+
+    [Fact]
+    public void A_run_that_ended_on_a_fatal_failure_is_a_crash()
+    {
+        Ring(closing: false, "app ctor");
+        new CrashRecorder(() => CrashDir, Pid, Run.ProcessStartUnixMs, "0.7.5", "mac")
+            .Record(new InvalidOperationException("fatal in start-up"), "appdomain", FailureKind.Crash);
+
+        Assert.Equal(FailureKind.Crash, Reports().ForEnded(Run, "id").Kind);
+    }
+
+    [Fact]
+    public void A_run_with_a_system_crash_report_is_a_crash()
+    {
+        Ring(closing: false, "app ctor");
+        _system.Report = new SystemCrashReport(SystemCrashReport.Wer, "Version=1\nEventType=APPCRASH\n");
+
+        Assert.Equal(FailureKind.Crash, Reports().ForEnded(Run, "id").Kind);
     }
 
     [Fact]

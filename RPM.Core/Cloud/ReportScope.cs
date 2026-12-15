@@ -1,3 +1,5 @@
+using RPM.Core.Crashes;
+
 namespace RPM.Core.Cloud;
 
 /// <summary>
@@ -39,7 +41,7 @@ public sealed class ReportScope
     public CrashReport Crash(
         string crashId, string head, string appVersion, string platform, string architecture,
         long crashedAtUtcTicks, string installId, string? exception, string? systemReport,
-        string? systemReportKind, string? recent) => new(
+        string? systemReportKind, string? recent, FailureKind kind) => new(
         crashId, head, appVersion, platform, architecture, crashedAtUtcTicks, installId,
-        exception, systemReport, systemReportKind, IsFull ? recent : null, Wire);
+        exception, systemReport, systemReportKind, IsFull ? recent : null, Wire, kind);
 }

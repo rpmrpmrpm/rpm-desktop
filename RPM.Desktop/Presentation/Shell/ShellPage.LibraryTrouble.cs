@@ -55,10 +55,11 @@ public sealed partial class ShellPage
     {
         try { RPM.Core.Diagnostics.Said.Line("library", $"the problem screen failed to {what}: {error}"); } catch { }
 #if RPM_WINUI
-        // A crash record is written on WinUI only, where this throw ends the process. The Uno Skia
-        // dispatcher logs the throw and carries on, so a record there would report a crash that did not
-        // happen.
-        try { App.Crashes.Record(error, "library trouble"); } catch { }
+        // On WinUI this throw ends the process.
+        try { App.Crashes.Record(error, "library trouble", RPM.Core.Crashes.FailureKind.Crash); } catch { }
+#else
+        // The Uno Skia dispatcher logs the throw and the app keeps running.
+        try { App.Crashes.Record(error, "library trouble", RPM.Core.Crashes.FailureKind.Exception); } catch { }
 #endif
         return false;
     }

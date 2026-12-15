@@ -5,16 +5,21 @@ using RPM.Core.Diagnostics;
 
 namespace RPM.Core.Crashes;
 
-/// <summary>Runs once per launch. It finds the runs that crashed since the last pass and writes one
+/// <summary>Runs once per launch. It finds the runs that failed since the last pass and writes one
 /// pending report for each.
 ///
 /// <para>A run is a process that has finished. It is found by its ring (<c>scope.&lt;pid&gt;.ring</c> in
 /// <paramref name="scopeDirectory"/>), by its crash file (<c>&lt;pid&gt;.crash.json</c> in
-/// <paramref name="crashDirectory"/>), or by both. A run crashed when there is a crash file, or when the
+/// <paramref name="crashDirectory"/>), or by both. A run failed when there is a crash file, or when the
 /// operating system wrote a report for it. One system report is not counted: a Windows fail-fast after
 /// the ring's Closing record. That is the known crash on close. A run with neither is left for the next
 /// launch, because the system's report can arrive after the user has started the app again. A run that
 /// closed is settled once its report window has passed.</para>
+///
+/// <para>A report is a crash or an exception (<see cref="FailureVerdict"/>). It is a crash when the system
+/// wrote a report or the run recorded a failure that ended the process. A run that recorded only exceptions
+/// and did not close normally waits for its report window to pass, because a late system report would
+/// make it a crash.</para>
 ///
 /// <para>The crash id is worked out from the run: the process id and the ring start, or the process
 /// start when there was no ring. Two copies of the app that harvest the same run write one pending file.
@@ -172,6 +177,16 @@ public sealed class CrashHarvest(
             return null;
         }
 
+        var failures = run.File?.Failures ?? [];
+        var kind = FailureVerdict.Of(report is not null, failures);
+        if (kind == FailureKind.Exception && !closing && now <= to)
+        {
+            // Only exceptions so far, and the run did not close normally. The system may still have ended
+            // the process, and its report can arrive after this launch. A later launch decides, once no
+            // report can match the window. Then the run is filed as an exception.
+            return null;
+        }
+
         var id = CrashIdFor(run.Name);
         var pending = new PendingCrash(
             id,
@@ -179,13 +194,14 @@ public sealed class CrashHarvest(
             run.File?.AppVersion ?? environment.AppVersion,
             environment.Platform,
             environment.Architecture,
-            CrashedAt(run),
-            Cut(run.File is null ? null : SystemReportPrivacy.WithoutHomeFolders(string.Join("\n\n", run.File.Failures.Select(f => $"[{f.Where}] {f.Exception}"))), MaxExceptionChars),
+            FailedAt(run, kind),
+            Cut(run.File is null ? null : SystemReportPrivacy.WithoutHomeFolders(string.Join("\n\n", CrashesFirst(failures).Select(f => $"[{f.Where}] {f.Exception}"))), MaxExceptionChars),
             report is null ? null
                 : report.Kind == SystemCrashReport.Ips ? IpsTrim.Fit(SystemReportPrivacy.Clean(report), MaxSystemReportChars)
                 : Cut(SystemReportPrivacy.Clean(report), MaxSystemReportChars),
             report?.Kind,
-            Cut(run.Tail is null ? null : SystemReportPrivacy.WithoutHomeFolders(string.Join('\n', run.Tail.Recent)), MaxRecentChars));
+            Cut(run.Tail is null ? null : SystemReportPrivacy.WithoutHomeFolders(string.Join('\n', run.Tail.Recent)), MaxRecentChars),
+            kind);
 
         Directory.CreateDirectory(PendingDirectory);
         var wrote = false;
@@ -217,10 +233,25 @@ public sealed class CrashHarvest(
         return (start - TimeSpan.FromSeconds(5), end + ReportLag);
     }
 
-    private static long CrashedAt(FinishedRun run) =>
-        run.File is { Failures: [var first, ..] }
-            ? DateTimeOffset.FromUnixTimeMilliseconds(first.AtUnixMs).UtcTicks
-            : DateTimeOffset.FromUnixTimeMilliseconds(run.Tail!.LastUnixNanos / 1_000_000).UtcTicks;
+    /// <summary>When the run failed. For a crash, the failure that ended the process, or the last ring
+    /// record when only the system's report says it crashed. For an exception, the first one.</summary>
+    private static long FailedAt(FinishedRun run, FailureKind kind)
+    {
+        var failures = run.File?.Failures ?? [];
+        var first = kind == FailureKind.Crash
+            ? failures.FirstOrDefault(f => f.Kind == FailureKind.Crash)
+            : failures.FirstOrDefault();
+        if (first is not null)
+            return DateTimeOffset.FromUnixTimeMilliseconds(first.AtUnixMs).UtcTicks;
+        return run.Tail is { } tail
+            ? DateTimeOffset.FromUnixTimeMilliseconds(tail.LastUnixNanos / 1_000_000).UtcTicks
+            : DateTimeOffset.FromUnixTimeMilliseconds(failures[^1].AtUnixMs).UtcTicks;
+    }
+
+    /// <summary>The failures that ended the process first, then the others, each group in the order they
+    /// happened. The server takes the report's headline and signature from the first block.</summary>
+    private static IEnumerable<CrashFailure> CrashesFirst(IReadOnlyList<CrashFailure> failures) =>
+        failures.Where(f => f.Kind == FailureKind.Crash).Concat(failures.Where(f => f.Kind != FailureKind.Crash));
 
     private void MarkHandled(string marker)
     {

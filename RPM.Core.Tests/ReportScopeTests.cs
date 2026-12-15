@@ -12,7 +12,7 @@ public class ReportScopeTests
 
     private static readonly PendingCrash Pending = new(
         "crash_0123456789abcdef01234567", "mac", "0.1.17", "macOS 26.5", "arm64", 1,
-        "System.Exception: boom", null, null, "said boot: app ctor");
+        "System.Exception: boom", null, null, "said boot: app ctor", FailureKind.Exception);
 
     [Fact]
     public void Anonymous_feedback_has_no_log_picture_or_reply_address()
@@ -56,6 +56,13 @@ public class ReportScopeTests
 
         Assert.Equal("said boot: app ctor", report.Recent);
         Assert.Equal("full", report.Scope);
+    }
+
+    [Fact]
+    public void A_pending_report_keeps_its_kind_in_every_scope()
+    {
+        Assert.Equal(FailureKind.Exception, Pending.ToReport("install-1", ReportScope.Anonymous).Kind);
+        Assert.Equal(FailureKind.Exception, Pending.ToReport("install-1", ReportScope.Full).Kind);
     }
 
     /// <summary>The desktop has one binary for testers and everyone else, so the account decides.</summary>

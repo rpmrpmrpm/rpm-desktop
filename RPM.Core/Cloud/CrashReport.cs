@@ -1,7 +1,9 @@
+using RPM.Core.Crashes;
+
 namespace RPM.Core.Cloud;
 
 /// <summary>
-/// One crashed run, as sent to <c>POST /errors/crash</c>. It is sent only when the user has agreed
+/// One failed run, as sent to <c>POST /errors/crash</c>. It is sent only when the user has agreed
 /// to crash reports (the setting, asked once). The server parses the texts, and the app sends them
 /// raw.
 /// </summary>
@@ -16,6 +18,9 @@ namespace RPM.Core.Cloud;
 /// <param name="Recent">The last lines of the run's diagnostic ring. Null on an anonymous report.</param>
 /// <param name="Scope">"full" or null, from <see cref="ReportScope"/>, which is the only way to make
 /// one of these: the constructor is internal so no caller can skip the scope.</param>
+/// <param name="Kind">"Crash" when the process ended because of the failure, "Exception" when it did not.
+/// The server files the two in separate lists. A server that does not read it files the report as a
+/// crash.</param>
 public sealed record CrashReport
 {
     internal CrashReport(
@@ -30,7 +35,8 @@ public sealed record CrashReport
         string? SystemReport,
         string? SystemReportKind,
         string? Recent,
-        string? Scope)
+        string? Scope,
+        FailureKind Kind)
     {
         this.CrashId = CrashId;
         this.Head = Head;
@@ -44,6 +50,7 @@ public sealed record CrashReport
         this.SystemReportKind = SystemReportKind;
         this.Recent = Recent;
         this.Scope = Scope;
+        this.Kind = Kind;
     }
 
     public string CrashId { get; internal init; }
@@ -58,4 +65,5 @@ public sealed record CrashReport
     public string? SystemReportKind { get; internal init; }
     public string? Recent { get; internal init; }
     public string? Scope { get; internal init; }
+    public FailureKind Kind { get; internal init; }
 }

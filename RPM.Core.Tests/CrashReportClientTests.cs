@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using RPM.Core.Cloud;
+using RPM.Core.Crashes;
 
 namespace RPM.Core.Tests;
 
@@ -23,7 +24,7 @@ public class CrashReportClientTests
 
     private static readonly CrashReport Report = ReportScope.Full.Crash(
         "crash_0123456789abcdef01234567", "mac", "0.3.1", "macOS 26.5", "arm64", 638_000_000_000_000_000,
-        "install-1", "System.NullReferenceException: boom", null, null, "said boot: app ctor");
+        "install-1", "System.NullReferenceException: boom", null, null, "said boot: app ctor", FailureKind.Crash);
 
     private static (RpmCloudClient Client, Handler Handler) Client(string? token, Func<HttpRequestMessage, HttpResponseMessage> answer)
     {
@@ -93,5 +94,17 @@ public class CrashReportClientTests
         using var body = JsonDocument.Parse(handler.Body!);
         Assert.Equal("System.NullReferenceException: boom", body.RootElement.GetProperty("exception").GetString());
         Assert.True(body.RootElement.GetProperty("systemReport").GetString()!.Length > 100_000);
+    }
+
+    /// <summary>The server files a report under crashes or exceptions by this field, by name.</summary>
+    [Fact]
+    public async Task The_body_says_whether_the_run_crashed()
+    {
+        var (client, handler) = Client(null, _ => Ok());
+
+        await client.ReportCrashAsync(Report with { Kind = FailureKind.Exception }, CancellationToken.None);
+
+        using var body = JsonDocument.Parse(handler.Body!);
+        Assert.Equal("Exception", body.RootElement.GetProperty("kind").GetString());
     }
 }

@@ -28,7 +28,7 @@ public class CrashRecorderTests : IDisposable
     [Fact]
     public void A_crash_writes_one_complete_file_named_after_the_process()
     {
-        Recorder().Record(Thrown(), "appdomain");
+        Recorder().Record(Thrown(), "appdomain", FailureKind.Crash);
 
         var path = CrashRecorder.PathFor(_dir, 4242, 1_000);
         Assert.Equal([Path.GetFileName(path)], Directory.GetFiles(_dir).Select(Path.GetFileName));
@@ -42,6 +42,37 @@ public class CrashRecorderTests : IDisposable
         Assert.Equal("appdomain", failure.Where);
         Assert.Contains("InvalidOperationException: outer", failure.Exception);
         Assert.Contains("inner cause", failure.Exception);
+        Assert.Equal(FailureKind.Crash, failure.Kind);
+    }
+
+    /// <summary>Each failure keeps whether it ended the process, which is what the harvest files the run
+    /// by.</summary>
+    [Fact]
+    public void Each_failure_keeps_its_kind()
+    {
+        var recorder = Recorder();
+
+        recorder.Record(Thrown(), "timer", FailureKind.Exception);
+        recorder.Record(new TimeoutException("fatal"), "appdomain", FailureKind.Crash);
+
+        var file = CrashRecorder.TryRead(CrashRecorder.PathFor(_dir, 4242, 1_000))!;
+        Assert.Equal([FailureKind.Exception, FailureKind.Crash], file.Failures.Select(f => f.Kind));
+    }
+
+    /// <summary>The app keeps running after an exception. A handler that throws on every frame must not
+    /// rewrite the file on every frame. A crash after the cap is still written.</summary>
+    [Fact]
+    public void A_run_writes_at_most_the_cap_of_exceptions_and_still_writes_its_crash()
+    {
+        var recorder = Recorder();
+
+        for (var i = 0; i < CrashRecorder.MaxExceptions + 15; i++)
+            recorder.Record(Thrown(), "timer", FailureKind.Exception);
+        recorder.Record(new TimeoutException("fatal"), "appdomain", FailureKind.Crash);
+
+        var file = CrashRecorder.TryRead(CrashRecorder.PathFor(_dir, 4242, 1_000))!;
+        Assert.Equal(CrashRecorder.MaxExceptions, file.Failures.Count(f => f.Kind == FailureKind.Exception));
+        Assert.Equal(FailureKind.Crash, file.Failures[^1].Kind);
     }
 
     /// <summary>Two handlers can see one failure, and two threads can fail at once.</summary>
@@ -50,8 +81,8 @@ public class CrashRecorderTests : IDisposable
     {
         var recorder = Recorder();
 
-        recorder.Record(Thrown(), "application");
-        recorder.Record(new TimeoutException("second"), "appdomain");
+        recorder.Record(Thrown(), "application", FailureKind.Crash);
+        recorder.Record(new TimeoutException("second"), "appdomain", FailureKind.Crash);
 
         var file = CrashRecorder.TryRead(CrashRecorder.PathFor(_dir, 4242, 1_000))!;
         Assert.Equal(["application", "appdomain"], file.Failures.Select(f => f.Where));
@@ -72,7 +103,7 @@ public class CrashRecorderTests : IDisposable
         held.Wait();
 
         var clock = Stopwatch.StartNew();
-        recorder.Record(Thrown(), "appdomain");
+        recorder.Record(Thrown(), "appdomain", FailureKind.Crash);
         clock.Stop();
 
         release.Set();
@@ -88,7 +119,7 @@ public class CrashRecorderTests : IDisposable
         Directory.CreateDirectory(_dir);
         File.WriteAllText(blocked, "a file where the folder should be");
 
-        new CrashRecorder(() => blocked, 1, 0, "0.3.1", "mac").Record(Thrown(), "appdomain");
+        new CrashRecorder(() => blocked, 1, 0, "0.3.1", "mac").Record(Thrown(), "appdomain", FailureKind.Crash);
     }
 
     /// <summary>A process id is reused. A later process with the same id that crashes before the
@@ -96,8 +127,8 @@ public class CrashRecorderTests : IDisposable
     [Fact]
     public void A_later_process_with_the_same_id_writes_its_own_file()
     {
-        new CrashRecorder(() => _dir, 4242, 1_000, "0.3.1", "mac").Record(Thrown(), "appdomain");
-        new CrashRecorder(() => _dir, 4242, 2_000, "0.3.2", "mac").Record(new TimeoutException("later"), "appdomain");
+        new CrashRecorder(() => _dir, 4242, 1_000, "0.3.1", "mac").Record(Thrown(), "appdomain", FailureKind.Crash);
+        new CrashRecorder(() => _dir, 4242, 2_000, "0.3.2", "mac").Record(new TimeoutException("later"), "appdomain", FailureKind.Crash);
 
         var earlier = CrashRecorder.TryRead(CrashRecorder.PathFor(_dir, 4242, 1_000))!;
         var later = CrashRecorder.TryRead(CrashRecorder.PathFor(_dir, 4242, 2_000))!;
@@ -123,7 +154,7 @@ public class CrashRecorderTests : IDisposable
         AppDomain.CurrentDomain.FirstChanceException += Seen;
         try
         {
-            Recorder().Record(failure, "appdomain");
+            Recorder().Record(failure, "appdomain", FailureKind.Crash);
         }
         finally
         {
@@ -141,6 +172,6 @@ public class CrashRecorderTests : IDisposable
     {
         var recorder = new CrashRecorder(() => throw new IOException("no folder"), 1, 0, "0.3.1", "mac");
 
-        recorder.Record(Thrown(), "appdomain");
+        recorder.Record(Thrown(), "appdomain", FailureKind.Crash);
     }
 }

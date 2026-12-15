@@ -48,7 +48,7 @@ internal static class Program
         try { Environment.CurrentDirectory = AppContext.BaseDirectory; } catch { }
 
         _ = App.Crashes;
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Record("unhandled", e.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => Record("unhandled", e.ExceptionObject as Exception, RPM.Core.Crashes.FailureKind.Crash);
 
         // There is no handler for unobserved task exceptions here. App.OnLaunched records them in the
         // diagnostic ring on both heads. Writing each one to startup-crash.txt as well would fill that
@@ -88,13 +88,15 @@ internal static class Program
                 // The context is wrapped. An exception that an async void handler throws after an await
                 // is rethrown in a callback that this context runs. On WinUI, that path ends the process
                 // with a stowed exception before any managed handler sees it. The wrapper keeps a database
-                // refusal that is already on screen, and records any other exception before it ends the
-                // process. See RefusalGuardContext.
+                // refusal that is already on screen, stops and records an exception after the main window
+                // has closed, and records any other exception before it ends the process. See
+                // RefusalGuardContext.
                 var queue = DispatcherQueue.GetForCurrentThread();
                 RefusalGuardContext.Install(
                     new DispatcherQueueSynchronizationContext(queue),
                     App.IsRefusalOnScreen,
-                    error => Record("dispatcher", error));
+                    () => RPM.Desktop.Services.Shell.AppRun.Current.Ended,
+                    (error, kind) => Record("dispatcher", error, kind));
                 Mark("winui app");
                 _ = new App();
             });
@@ -102,7 +104,7 @@ internal static class Program
         }
         catch (Exception ex)
         {
-            Record("start", ex);
+            Record("start", ex, RPM.Core.Crashes.FailureKind.Crash);
             throw;
         }
 
@@ -120,7 +122,8 @@ internal static class Program
     /// <summary>Writes a failure where it can be read after the process has ended. It writes to the
     /// console when there is one, and always to startup-crash.txt in the app's local-data folder. See
     /// StartupCrashLog, which keeps only the newest entries under a size limit.</summary>
-    private static void Record(string where, Exception? ex)
+    /// <param name="kind">Whether the process ends because of <paramref name="ex"/>.</param>
+    private static void Record(string where, Exception? ex, RPM.Core.Crashes.FailureKind kind)
     {
         var text = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {where}: {ex}"
                  + (ex?.InnerException is null ? "" : $"{Environment.NewLine}  inner: {ex.InnerException}")
@@ -129,7 +132,7 @@ internal static class Program
         try { Console.Error.Write(text); } catch { }
         try { RPM.Core.Crashes.StartupCrashLog.Append(LocalData.Dir, text); } catch { }
         if (ex is not null)
-            try { App.Crashes.Record(ex, where); } catch { }
+            try { App.Crashes.Record(ex, where, kind); } catch { }
         try { RPM.Core.Diagnostics.Scope.Said("boot", $"{where}: {ex?.GetType().Name}: {ex?.Message}"); } catch { }
     }
 }

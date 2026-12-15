@@ -65,12 +65,18 @@ public class CrashHarvestTests : IDisposable
 
     /// <summary>A crash file as the dying process writes it, tied to the ring start given.</summary>
     private void CrashFile(int pid, long ringStart, string exception = "System.NullReferenceException: boom", long? processStart = null)
+        => CrashFile(pid, ringStart, processStart,
+            new CrashFailure(Now.AddMinutes(-9).ToUnixTimeMilliseconds(), "appdomain", exception, FailureKind.Crash));
+
+    private void CrashFile(int pid, long ringStart, long? processStart, params CrashFailure[] failures)
     {
         var start = processStart ?? ProcessStart;
-        var file = new CrashFile(pid, ringStart, start, "0.3.9", "mac",
-            [new CrashFailure(Now.AddMinutes(-9).ToUnixTimeMilliseconds(), "appdomain", exception)]);
+        var file = new CrashFile(pid, ringStart, start, "0.3.9", "mac", failures);
         File.WriteAllText(CrashRecorder.PathFor(Crashes, pid, start), JsonSerializer.Serialize(file, CrashJson.Default.CrashFile));
     }
+
+    private static CrashFailure Failure(int minutesAgo, string where, string exception, FailureKind kind) =>
+        new(Now.AddMinutes(-minutesAgo).ToUnixTimeMilliseconds(), where, exception, kind);
 
     private List<PendingCrash> PendingReports() =>
         Directory.Exists(Pending)
@@ -91,6 +97,7 @@ public class CrashHarvestTests : IDisposable
         Assert.Equal("0.3.9", report.AppVersion);           // the crashed build, not this one
         Assert.Equal("macOS 26.5", report.Platform);
         Assert.Contains("said boot: app ctor done", report.Recent);
+        Assert.Equal(FailureKind.Crash, report.Kind);
         Assert.False(File.Exists(CrashRecorder.PathFor(Crashes, 500, ProcessStart)));
     }
 
@@ -106,6 +113,7 @@ public class CrashHarvestTests : IDisposable
         Assert.Null(report.Exception);
         Assert.Equal("the .ips text", report.SystemReport);
         Assert.Equal(SystemCrashReport.Ips, report.SystemReportKind);
+        Assert.Equal(FailureKind.Crash, report.Kind);
         Assert.Equal("0.4.0", report.AppVersion);            // no crash file: the running build
     }
 
@@ -581,5 +589,86 @@ public class CrashHarvestTests : IDisposable
         Harvest().Run(Now);
 
         Assert.False(File.Exists(leftover));
+    }
+
+    /// <summary>An exception after the main window closed, which the app stopped so that it ended
+    /// normally. The app did not exit because of it, so it is not a crash.</summary>
+    [Fact]
+    public void A_run_that_closed_normally_with_only_exceptions_is_an_exception()
+    {
+        var start = Ring(520, closing: true);
+        CrashFile(520, start, null, Failure(9, "dispatcher", "System.Runtime.InteropServices.COMException (0x8000FFFF)", FailureKind.Exception));
+
+        Harvest().Run(Now);
+
+        var report = Assert.Single(PendingReports());
+        Assert.Equal(FailureKind.Exception, report.Kind);
+        Assert.Contains("[dispatcher] System.Runtime.InteropServices.COMException (0x8000FFFF)", report.Exception);
+        Assert.False(File.Exists(CrashRecorder.PathFor(Crashes, 520, ProcessStart)));
+    }
+
+    /// <summary>The system writes a crash report only for a process that it ended, so a run with one is a
+    /// crash, whatever else the run recorded.</summary>
+    [Fact]
+    public void Exceptions_and_a_system_report_are_a_crash()
+    {
+        var start = Ring(521, closing: false);
+        CrashFile(521, start, null, Failure(9, "timer", "System.InvalidOperationException: survived", FailureKind.Exception));
+        _system.Reports[521] = new SystemCrashReport(SystemCrashReport.Ips, "SIGSEGV");
+
+        Harvest().Run(Now);
+
+        Assert.Equal(FailureKind.Crash, Assert.Single(PendingReports()).Kind);
+    }
+
+    /// <summary>The server takes the headline and the signature from the first block, so the failure that
+    /// ended the run comes first, and the report is dated by it.</summary>
+    [Fact]
+    public void In_a_crash_with_earlier_exceptions_the_crash_comes_first_and_dates_the_report()
+    {
+        var start = Ring(522, closing: false);
+        var survived = Failure(9, "timer", "System.InvalidOperationException: survived", FailureKind.Exception);
+        var fatal = Failure(4, "appdomain", "System.NullReferenceException: fatal", FailureKind.Crash);
+        CrashFile(522, start, null, survived, fatal);
+
+        Harvest().Run(Now);
+
+        var report = Assert.Single(PendingReports());
+        Assert.Equal(FailureKind.Crash, report.Kind);
+        Assert.StartsWith("[appdomain] System.NullReferenceException: fatal", report.Exception);
+        Assert.Contains("[timer] System.InvalidOperationException: survived", report.Exception);
+        Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(fatal.AtUnixMs).UtcTicks, report.CrashedAtUtcTicks);
+    }
+
+    /// <summary>A run that recorded only exceptions and then stopped without closing may still have been
+    /// ended by the system, whose report can come later. It waits until no report can match.</summary>
+    [Fact]
+    public void A_run_with_only_exceptions_that_did_not_close_waits_for_its_report_window()
+    {
+        var start = Ring(523, closing: false);
+        CrashFile(523, start, null, Failure(9, "timer", "System.InvalidOperationException: survived", FailureKind.Exception));
+
+        Assert.Empty(Harvest().Run(DateTimeOffset.UtcNow));
+        Assert.Empty(PendingReports());
+        Assert.True(File.Exists(CrashRecorder.PathFor(Crashes, 523, ProcessStart)));
+
+        Harvest().Run(DateTimeOffset.UtcNow + CrashHarvest.ReportLag + TimeSpan.FromMinutes(1));
+
+        Assert.Equal(FailureKind.Exception, Assert.Single(PendingReports()).Kind);
+    }
+
+    /// <summary>A crash file written before failures had a kind. Every failure in it ended the run.</summary>
+    [Fact]
+    public void A_crash_file_without_kinds_is_a_crash()
+    {
+        var start = Ring(524, closing: true);
+        File.WriteAllText(CrashRecorder.PathFor(Crashes, 524, ProcessStart), $$"""
+            {"pid":524,"ringStartUnixNanos":{{start}},"processStartUnixMs":{{ProcessStart}},"appVersion":"1.1.2","head":"windows",
+             "failures":[{"atUnixMs":{{Now.AddMinutes(-9).ToUnixTimeMilliseconds()}},"where":"timer","exception":"System.Runtime.InteropServices.COMException (0x8000FFFF)"}]}
+            """);
+
+        Harvest().Run(Now);
+
+        Assert.Equal(FailureKind.Crash, Assert.Single(PendingReports()).Kind);
     }
 }

@@ -7,7 +7,8 @@ using RPM.Desktop.Services.Shell;
 namespace RPM.Desktop.Services.Diagnostics;
 
 /// <summary>
-/// Packages the runs that crashed since the last launch and sends them once the user has agreed.
+/// Packages the runs that failed since the last launch (crashes and exceptions) and sends them once the user
+/// has agreed.
 /// The shell decides whether to ask the user (ShellPage.Crashes.cs). This follows the same split as
 /// AppUpdates and ShellPage.Updates.
 ///
@@ -46,8 +47,9 @@ public sealed class CrashReportService(SettingsService settings, RpmCloudClient 
     /// pool: up to ten files of about 1 MB each.</summary>
     public async Task<CrashStep> NextAsync()
     {
-        var pending = await Task.Run(() => _pending.Read().Count);
-        return CrashConsentRule.Next(settings.CrashConsent, pending);
+        var pending = await Task.Run(() => _pending.Read());
+        var crashes = pending.Count(p => p.Kind == FailureKind.Crash);
+        return CrashConsentRule.Next(settings.CrashConsent, crashes, pending.Count - crashes);
     }
 
     /// <summary>Handles the user's answer. Saves the answer, then sends or discards the pending

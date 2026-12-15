@@ -43,8 +43,9 @@ internal class Program
         _ = App.Crashes;
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
+            // An exception that reaches this handler always ends the process.
             if (e.ExceptionObject is Exception ex)
-                App.Crashes.Record(ex, "appdomain");
+                App.Crashes.Record(ex, "appdomain", RPM.Core.Crashes.FailureKind.Crash);
         };
 
         // A start-up that never shows the window, reported from the Intel Mac builds (see BootWatch).

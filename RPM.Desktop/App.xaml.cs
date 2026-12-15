@@ -32,8 +32,8 @@ public partial class App : Application
         // installed here because the important failures happen before OnLaunched. The application resources
         // are resolved between the end of the constructor and the call to OnLaunched. A dictionary that
         // will not load there comes out of WinUI as a stowed exception. The process then dies with no stack
-        // and no message. This handler does not mark the exception as handled. The app still fails, but it
-        // records the reason first.
+        // and no message. While the app runs, this handler does not mark the exception as handled. The app
+        // still fails, but it records the reason first.
         UnhandledException += (_, e) =>
         {
             // This is the one exception that IS marked as handled: a refusal of the library database that
@@ -51,13 +51,26 @@ public partial class App : Application
             var text = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] unhandled: {e.Exception}{Environment.NewLine}{Environment.NewLine}";
             try { RPM.Core.Diagnostics.Scope.Said("boot", $"unhandled: {e.Exception?.GetType().Name}: {e.Message}"); } catch { }
 #if RPM_WINUI
-            // A crash file is written on WinUI only. There, an exception that is left unhandled here ends
-            // the process. On the Uno Skia head, this event is raised only for exceptions that Uno has
-            // already recovered from (Application.RaiseRecoverableUnhandledException, with fatal: false).
-            // So a crash file written here would report a run that did not crash. On that head, a fatal
-            // exception reaches AppDomain.UnhandledException, which Platforms/Desktop/Program.cs records.
+            // On WinUI an exception that is left unhandled here ends the process, so it is a crash. After the
+            // main window has closed it is marked as handled instead: the app is already ending, so it ends
+            // normally, and the failure is an exception.
             if (e.Exception is { } failure)
-                try { Crashes.Record(failure, "application"); } catch { }
+            {
+                if (RPM.Desktop.Services.Shell.AppRun.Current.Ended)
+                {
+                    e.Handled = true;
+                    try { Crashes.Record(failure, "application", RPM.Core.Crashes.FailureKind.Exception); } catch { }
+                }
+                else
+                    try { Crashes.Record(failure, "application", RPM.Core.Crashes.FailureKind.Crash); } catch { }
+            }
+#else
+            // On the Uno Skia head this event is raised only for exceptions that Uno has already recovered
+            // from (Application.RaiseRecoverableUnhandledException, with fatal: false). The app keeps running,
+            // so the failure is an exception. A fatal exception reaches AppDomain.UnhandledException, which
+            // Platforms/Desktop/Program.cs records as a crash.
+            if (e.Exception is { } failure)
+                try { Crashes.Record(failure, "application", RPM.Core.Crashes.FailureKind.Exception); } catch { }
 #endif
             try { Console.Error.Write(text); } catch { }
             try { RPM.Core.Crashes.StartupCrashLog.Append(RPM.Desktop.Services.Platform.LocalData.Dir, text); }
