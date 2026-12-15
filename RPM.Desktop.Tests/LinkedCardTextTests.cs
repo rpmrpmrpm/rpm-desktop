@@ -273,9 +273,10 @@ public class LinkedCardTextTests
             foreach (var scan in new[] { "ok", "folder-gone" })
             foreach (var tracks in new[] { 1, 5 })
             foreach (var scanning in new[] { true, false })
+            foreach (var held in new[] { 0, 1, 3 })
             {
-                var row = LinkedCardText.For(Entry(state, provider, tracks: tracks, scanning: scanning, lastScan: scan), provider);
-                phrases.AddRange([row.Status, .. new[] { row.Count, row.Warning }.OfType<Sentence>()]);
+                var row = LinkedCardText.For(Entry(state, provider, tracks: tracks, scanning: scanning, lastScan: scan), provider, held);
+                phrases.AddRange([row.Status, .. new[] { row.Count, row.Warning, row.Held }.OfType<Sentence>()]);
             }
         }
         var (title, body) = LinkedCardText.UnlinkPrompt(Entry());
