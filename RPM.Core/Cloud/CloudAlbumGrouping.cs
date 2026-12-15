@@ -81,7 +81,8 @@ public static class CloudAlbumGrouping
     /// <para>
     /// The album name loses its disc decoration, so the discs of a set are one album. The added name is
     /// cleaned as every path segment is (<see cref="Import.PathSanitizer.SanitizeSegment"/>). The web
-    /// app has the same rule (<c>linkedPathOf</c>): change both. Null when the row has no path.
+    /// app (<c>linkedPathOf</c>), the iPhone (<c>AlbumGrouping.linkedPath</c>) and the Android apps
+    /// (<c>AlbumWall.linkedPath</c>) have the same rule: change all four. Null when the row has no path.
     /// </para>
     /// </summary>
     public static string? LinkedPathFor(string? relativePath, string? album)
