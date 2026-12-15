@@ -197,7 +197,7 @@ public static class LinkedCardText
     public static Sentence TrackCount(int count) =>
         count == 1 ? Sentence.Of("Linked_TrackCountOne") : Sentence.Of("Linked_TrackCount", count);
 
-    /// <summary>"3 are already on this computer, so you see them once", or null for none.</summary>
+    /// <summary>"3 doubles omitted", or null for none.</summary>
     public static Sentence? HeldCount(int count) => count switch
     {
         <= 0 => null,

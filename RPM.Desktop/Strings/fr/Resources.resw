@@ -14304,11 +14304,11 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <comment>Cloud settings, Linked storage card: {0} is Linked_TrackCount, while rpm reads the folders.</comment>
   </data>
   <data name="Linked_Held" xml:space="preserve">
-    <value>{0} d'entre eux sont déjà sur cet ordinateur : vous ne les verrez qu'une fois</value>
-    <comment>Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library shows each of them once, as the local track.</comment>
+    <value>{0} doublons omis</value>
+    <comment>Cloud settings, Linked storage card: the line under Linked_TrackCount. {0} is how many of the provider's tracks are copies of files already on this computer. The library leaves them out and shows the local track.</comment>
   </data>
   <data name="Linked_HeldOne" xml:space="preserve">
-    <value>1 d'entre eux est déjà sur cet ordinateur : vous ne le verrez qu'une fois</value>
+    <value>1 doublon omis</value>
     <comment>Cloud settings, Linked storage card: Linked_Held for exactly one track.</comment>
   </data>
   <data name="Linked_ComingLater" xml:space="preserve">
