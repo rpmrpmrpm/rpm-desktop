@@ -147,6 +147,20 @@ public class CloudArtIndexTests
         Assert.True(index.IsBlank("key"));
     }
 
+    /// <summary>A note is only as good as its listing. A cover stored after the listing was read (the
+    /// linked storage scan stores it just after the album's rows) must show once the listing is old, or
+    /// the album keeps no cover for the rest of the session.</summary>
+    [Fact]
+    public void A_note_from_a_listing_past_its_life_no_longer_says_nothing_is_there()
+    {
+        var index = new CloudArtIndex();
+        index.NoteIndexRead(Now);
+        index.MarkBlank("key");
+
+        Assert.True(index.IsBlank("key", Now + CloudArtIndex.IndexLife));
+        Assert.False(index.IsBlank("key", Now + CloudArtIndex.IndexLife + TimeSpan.FromSeconds(1)));
+    }
+
     /// <summary>A cover stored since the last read is no longer "nothing there".</summary>
     [Fact]
     public void Reading_the_listing_again_forgets_what_had_nothing()

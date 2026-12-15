@@ -1017,8 +1017,10 @@ public partial class App : Application
 
         // Reads the user's cloud catalogue into the library, so this machine shows the records that their
         // other installs hold, as well as its own. It has the same shape as the counter below: it has no
-        // callers.
-        Host.Services.GetRequiredService<CloudMirrorService>();
+        // callers. Records it brings in can have covers that the cover service's listing does not hold
+        // yet, so that listing is dropped after every pass that changed the library.
+        Host.Services.GetRequiredService<CloudMirrorService>().Changed +=
+            Host.Services.GetRequiredService<RPM.Desktop.Services.Cloud.CloudArtService>().Refresh;
 
         // Nothing asks the play counter for anything. It watches the player and writes to the mirror. So it
         // has to be built, and not waited for.

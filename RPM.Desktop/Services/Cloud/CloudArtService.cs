@@ -98,7 +98,7 @@ public sealed class CloudArtService
         var whose = owner ?? "";
 
         lock (_gate)
-            if (Known(whose).IsBlank(primary)) return Asked.Answer<byte[]?>(null);
+            if (Known(whose).IsBlank(primary, DateTime.UtcNow)) return Asked.Answer<byte[]?>(null);
 
         try
         {
@@ -157,7 +157,7 @@ public sealed class CloudArtService
         var key = AlbumArt.DiscKeyForTrack(albumArtist, artist, album);
 
         lock (_gate)
-            if (Known("").IsBlank(key)) return null;
+            if (Known("").IsBlank(key, DateTime.UtcNow)) return null;
 
         try
         {
@@ -297,6 +297,25 @@ public sealed class CloudArtService
 
             foreach (var known in _known.Values) known.Invalidate(changed);
             _index.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Forgets this account's listing and every "nothing there" note in it, so the next cover asked for
+    /// reads the listing again.
+    ///
+    /// <para>Called when the library takes new or changed records from the cloud. Their covers may have
+    /// been stored after the listing was read. The cloud's scan of linked storage stores an album's cover
+    /// just after its rows, and a tile that asked in between holds a "nothing there" note for it. A
+    /// friend's listing is not touched: this account's catalogue says nothing about their covers.</para>
+    /// </summary>
+    public void Refresh()
+    {
+        lock (_gate)
+        {
+            if (_known.TryGetValue("", out var own))
+                own.Clear();
+            _index.Remove("");
         }
     }
 

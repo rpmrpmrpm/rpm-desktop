@@ -110,6 +110,18 @@ public sealed class CloudArtIndex
     /// <summary>Whether this album has already been asked about and has nothing.</summary>
     public bool IsBlank(string key) => _blank.Contains(key);
 
+    /// <summary>
+    /// Whether this album has nothing, by a listing that is still fresh at <paramref name="nowUtc"/>.
+    ///
+    /// <para>A note is only as good as the listing it came from. A cover can be stored after the listing
+    /// was read: the cloud's scan of linked storage writes an album's rows first and its cover a moment
+    /// later. So a note older than <see cref="IndexLife"/> answers false. The caller then reads the
+    /// listing again, which clears every note (<see cref="NoteIndexRead"/>). Asked with
+    /// <see cref="IsBlank(string)"/> before the listing's age, a note would never expire, because the
+    /// listing is only read again when an album is not blank.</para>
+    /// </summary>
+    public bool IsBlank(string key, DateTime nowUtc) => !NeedsIndex(nowUtc) && _blank.Contains(key);
+
     public void MarkBlank(string key) => _blank.Add(key);
 
     /// <summary>
