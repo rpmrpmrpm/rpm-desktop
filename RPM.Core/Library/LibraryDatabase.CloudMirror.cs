@@ -200,7 +200,17 @@ public sealed partial class LibraryDatabase
             var twins = LinkedTwinsLocked(wanted);
             forgotten += ForgetAdoptedLocked([.. twins.LinkedIds]);
             MarkLinkedTwinsLocked(twins.LocalPaths, wholeListing: prune);
-            held = prune ? LinkedHeldLocked(wanted, twins) : null;
+            if (prune)
+            {
+                // The same rules as the batches, so the count is the rows the batches did not adopt.
+                if (WriteTurns != asOf)
+                    here = Read();
+                held = LinkedHeldLocked(albums, here, twins);
+            }
+            else
+            {
+                held = null;
+            }
 
             // After the duplicates are gone, so an adopted row cannot be the row that holds the store's
             // id. The listing in the temp table is the whole catalogue, written before any batch ran.
@@ -846,25 +856,34 @@ public sealed partial class LibraryDatabase
     }
 
     /// <summary>
-    /// For each provider, how many linked rows of <paramref name="wanted"/> this library already holds as a
-    /// file of its own: by id or by audio on the same release (<see cref="KnownLocally"/>), or by path
-    /// (<paramref name="twins"/>). Those rows get no row of their own, so the settings can say why the
-    /// library shows fewer tracks than the provider holds. A linked row whose file is missing is not
-    /// counted, as it does not make a twin (<see cref="IsTwinSource"/>).
+    /// For each provider, how many linked rows this library already holds as files of its own, by the
+    /// same two rules <see cref="MirrorOneAlbum"/> uses to leave a row out: the whole album is on this
+    /// shelf under another path or under the same artist and title
+    /// (<see cref="CloudLibraryMirror.IsSameAlbumElsewhere"/>), or the track itself is held by id, by
+    /// audio on the same release or by path (<see cref="Here.Known"/> and <paramref name="twins"/>).
+    /// Those rows get no row of their own, so the settings can say why the library shows fewer tracks
+    /// than the provider holds. A linked row whose file is missing is not counted, as it does not make a
+    /// twin (<see cref="IsTwinSource"/>).
     /// </summary>
-    private Dictionary<string, int> LinkedHeldLocked(IReadOnlyList<CloudTrack> wanted, LinkedTwinMatch twins)
+    /// <param name="albums">The listing cut into albums, as the batches cut it.</param>
+    private static Dictionary<string, int> LinkedHeldLocked(
+        List<List<CloudTrack>> albums, Here here, LinkedTwinMatch twins)
     {
         var held = new Dictionary<string, int>(StringComparer.Ordinal);
-        if (!wanted.Any(IsTwinSource))
-            return held;
 
-        var known = KnownLocally();
-        known.UnionWith(twins.LinkedIds);
-
-        foreach (var track in wanted)
+        foreach (var album in albums)
         {
-            if (IsTwinSource(track) && track.Provider is { Length: > 0 } provider && known.Contains(track.RpmId))
-                held[provider] = held.GetValueOrDefault(provider) + 1;
+            if (!album.Any(IsTwinSource))
+                continue;
+
+            var wholeAlbum = CloudLibraryMirror.IsSameAlbumElsewhere(album, here.Folders, here.Tagged);
+            foreach (var track in album)
+            {
+                if (!IsTwinSource(track) || track.Provider is not { Length: > 0 } provider)
+                    continue;
+                if (wholeAlbum || here.Known.Contains(track.RpmId) || twins.LinkedIds.Contains(track.RpmId))
+                    held[provider] = held.GetValueOrDefault(provider) + 1;
+            }
         }
 
         return held;

@@ -247,6 +247,38 @@ public class LinkedMirrorTests : IDisposable
     }
 
     [Fact]
+    public void A_linked_album_this_computer_holds_under_another_path_is_counted_as_held()
+    {
+        // The same record, filed by the local naming template here and in the drive's own folders there.
+        foreach (var (file, n) in new[] { ("01 - Song.flac", 1u), ("02 - Other.flac", 2u) })
+        {
+            _db.Upsert(new LibraryTrack
+            {
+                RelativePath = $"Band/Record/{file}",
+                Folder = "Band/Record",
+                FileName = file,
+                Extension = ".flac",
+                SizeBytes = 10,
+                ModifiedUtcTicks = 5,
+                DurationSeconds = 200,
+                Artist = "Band",
+                AlbumArtist = "Band",
+                Album = "Record",
+                TrackNumber = n,
+            });
+        }
+
+        var result = _db.MirrorCloudLibrary(
+        [
+            Linked("od-1", "Music/Band - Record (2001)/1. Band - Song.flac", provider: "onedrive"),
+            Linked("od-2", "Music/Band - Record (2001)/2. Band - Other.flac", provider: "onedrive", title: "Other", trackNumber: 2),
+        ]);
+
+        Assert.Equal(0, _db.CountAdopted());
+        Assert.Equal(2, result.LinkedHeld!["onedrive"]);
+    }
+
+    [Fact]
     public void A_pass_over_part_of_the_catalogue_does_not_count_the_held_tracks()
     {
         AddLocal("Artist/Album/01 x.flac");
