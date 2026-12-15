@@ -13303,6 +13303,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Aucun serveur Plex n'est joignable d'ici.</value>
     <comment>Import from another app: error when the Plex account has no server that answers.</comment>
   </data>
+  <data name="Migration_SignInFirst" xml:space="preserve">
+    <value>Connectez-vous à votre compte {0} ci-dessous pour démarrer l'importation.</value>
+    <comment>Import from another app: text above the sign-in button of Plex and iBroadcast, where the button is the only thing on the page. {0} is the name of the app.</comment>
+  </data>
   <data name="Migration_SignInFailed" xml:space="preserve">
     <value>Le serveur n'a pas accepté le nom d'utilisateur ou le mot de passe.</value>
     <comment>Import from another app: error after a refused sign-in.</comment>
