@@ -155,6 +155,31 @@ public class LinkedCardTextTests
         Assert.Equal(Sentence.Of("Linked_TrackCountOne"), LinkedCardText.For(Entry(tracks: 1), "dropbox").Count);
 
     [Fact]
+    public void The_tracks_already_on_this_computer_are_said_under_the_count()
+    {
+        Assert.Null(LinkedCardText.For(Entry(), "dropbox").Held);
+        Assert.Equal(Sentence.Of("Linked_Held", 5), LinkedCardText.For(Entry(), "dropbox", held: 5).Held);
+        Assert.Equal(Sentence.Of("Linked_HeldOne"), LinkedCardText.For(Entry(), "dropbox", held: 1).Held);
+
+        // The library can be read before the account's count catches up. The line never says more.
+        Assert.Equal(Sentence.Of("Linked_Held", 12), LinkedCardText.For(Entry(), "dropbox", held: 40).Held);
+
+        // An account that is not linked says nothing about it.
+        Assert.Null(LinkedCardText.For(null, "dropbox", held: 5).Held);
+    }
+
+    [Fact]
+    public void Rows_take_each_provider_s_held_count()
+    {
+        var rows = LinkedCardText.Rows(
+            [Entry(), Entry(provider: "onedrive", tracks: 40)], LinkAccess.Allowed,
+            new Dictionary<string, int> { ["onedrive"] = 26 });
+
+        Assert.Null(rows[0].Row.Held);
+        Assert.Equal(Sentence.Of("Linked_Held", 26), rows[1].Row.Held);
+    }
+
+    [Fact]
     public void Needs_signin_shows_sign_in_again()
     {
         var row = LinkedCardText.For(Entry(state: "needs-signin", provider: "onedrive"), "onedrive");

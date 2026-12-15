@@ -34,6 +34,7 @@ public sealed partial class CloudSettingsPage : Page
         _jobs = services.GetRequiredService<CloudJobService>();
         _supporter = services.GetRequiredService<SupporterService>();
         _linkedService = services.GetRequiredService<LinkedStorageService>();
+        _mirror = services.GetRequiredService<CloudMirrorService>();
 
         InitializeComponent();
 

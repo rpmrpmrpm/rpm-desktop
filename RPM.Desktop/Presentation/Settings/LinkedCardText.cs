@@ -45,9 +45,12 @@ public enum LinkedMark
 /// link.</param>
 /// <param name="CanRefresh">The account is read and has folders, and no scan runs. The card offers to scan
 /// its folders now.</param>
+/// <param name="Held">Under the count: how many of the account's tracks are already on this computer, so
+/// the library shows each of them once, as the local track. Null when there are none.</param>
 public sealed record LinkedRowText(
     string Name, Sentence Status, Sentence? Count, Sentence? Warning, LinkedMark Mark,
-    bool CanLink, bool CanSignIn, bool CanChooseFolders, bool CanUnlink, bool CanRetry, bool CanRefresh);
+    bool CanLink, bool CanSignIn, bool CanChooseFolders, bool CanUnlink, bool CanRetry, bool CanRefresh,
+    Sentence? Held = null);
 
 /// <summary>
 /// The words and buttons of the linked storage card, as data, so they are read and tested without the
@@ -73,9 +76,14 @@ public static class LinkedCardText
     /// account has linked are drawn, with their usual buttons: an account with a link was allowed to make
     /// it, and an account without one must not see the card. An empty list means the card is not shown.
     /// </summary>
+    /// <param name="held">For each provider, how many of its tracks are already on this computer
+    /// (<c>CloudMirrorService.LinkedHeld</c>), or null.</param>
     public static IReadOnlyList<(string Provider, LinkedRowText Row)> Rows(
-        IReadOnlyList<LinkedSourceEntry> sources, LinkAccess access)
+        IReadOnlyList<LinkedSourceEntry> sources, LinkAccess access, IReadOnlyDictionary<string, int>? held = null)
     {
+        LinkedRowText For(LinkedSourceEntry? entry, string provider) =>
+            LinkedCardText.For(entry, provider, held?.GetValueOrDefault(provider) ?? 0);
+
         if (access == LinkAccess.Allowed)
             return [.. Providers.Select(p => (p, For(EntryFor(sources, p), p)))];
 
@@ -133,7 +141,8 @@ public static class LinkedCardText
         }
     }
 
-    public static LinkedRowText For(LinkedSourceEntry? entry, string provider)
+    /// <param name="held">How many of the account's tracks are already on this computer.</param>
+    public static LinkedRowText For(LinkedSourceEntry? entry, string provider, int held = 0)
     {
         var name = LinkedProviders.Name(provider);
 
@@ -162,7 +171,9 @@ public static class LinkedCardText
                     // The folders are read with the account's sign-in, so they wait until it works again. A scan
                     // reads only the chosen folders. While one runs, the card already reads the list again.
                     CanLink: false, CanSignIn: signIn, CanChooseFolders: !signIn, CanUnlink: true, CanRetry: false,
-                    CanRefresh: !signIn && !entry.Scanning && entry.Folders.Count > 0);
+                    CanRefresh: !signIn && !entry.Scanning && entry.Folders.Count > 0,
+                    // The library is read on its own schedule, so it can be ahead of the count for a moment.
+                    Held: HeldCount(Math.Min(held, entry.TrackCount)));
 
             // Not linked, or only an old account whose tracks are being removed.
             default:
@@ -174,6 +185,14 @@ public static class LinkedCardText
     /// <summary>"12 tracks", or "1 track".</summary>
     public static Sentence TrackCount(int count) =>
         count == 1 ? Sentence.Of("Linked_TrackCountOne") : Sentence.Of("Linked_TrackCount", count);
+
+    /// <summary>"3 are already on this computer, so you see them once", or null for none.</summary>
+    public static Sentence? HeldCount(int count) => count switch
+    {
+        <= 0 => null,
+        1 => Sentence.Of("Linked_HeldOne"),
+        _ => Sentence.Of("Linked_Held", count),
+    };
 
     /// <summary>What Unlink asks first.</summary>
     public static (Sentence Title, Sentence Body) UnlinkPrompt(LinkedSourceEntry entry)

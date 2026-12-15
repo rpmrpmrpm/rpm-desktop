@@ -56,6 +56,17 @@ public sealed partial class CloudMirrorService : IDisposable
 
     private DateTime _lastPass = DateTime.MinValue;
 
+    private volatile IReadOnlyDictionary<string, int> _linkedHeld = new Dictionary<string, int>();
+
+    /// <summary>For each linked storage provider, how many of its tracks the library already holds as files
+    /// of its own, so they are shown once, as the local track. From the last pass over the whole catalogue,
+    /// and empty before the first one. See <see cref="CloudMirrorResult.LinkedHeld"/>.</summary>
+    public IReadOnlyDictionary<string, int> LinkedHeld => _linkedHeld;
+
+    /// <summary>Raised when <see cref="LinkedHeld"/> changes. It is raised on the thread of the pass, not
+    /// on the UI thread.</summary>
+    public event Action? LinkedHeldChanged;
+
     /// <summary>True while this service is the one writing to the mirror. This stops the library change it
     /// raises from causing another catalogue read.</summary>
     private bool _writing;
@@ -316,6 +327,9 @@ public sealed partial class CloudMirrorService : IDisposable
 
         _mirroredRoot = _library.Root;
 
+        if (result.LinkedHeld is { } held)
+            SetLinkedHeld(held);
+
         // Before the early return: a group left as it is changes nothing, and is still worth saying.
         if (result.SharedLeft > 0)
             _log.LogWarning(
@@ -372,8 +386,19 @@ public sealed partial class CloudMirrorService : IDisposable
     /// from. Leaving them would also show the next person to sign in a wall of somebody else's
     /// records.</para>
     /// </summary>
+    private void SetLinkedHeld(IReadOnlyDictionary<string, int> held)
+    {
+        var before = _linkedHeld;
+        if (before.Count == held.Count
+            && held.All(h => before.TryGetValue(h.Key, out var count) && count == h.Value))
+            return;
+        _linkedHeld = held;
+        LinkedHeldChanged?.Invoke();
+    }
+
     private void Forget()
     {
+        SetLinkedHeld(new Dictionary<string, int>());
         if (!_library.IsOpen) return;
 
         int dropped;

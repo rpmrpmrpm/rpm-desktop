@@ -40,6 +40,9 @@ public sealed partial class CloudSettingsPage
 
     private readonly LinkedStorageService _linkedService;
 
+    /// <summary>Says how many linked tracks are already on this computer (the line under the count).</summary>
+    private readonly CloudMirrorService _mirror;
+
     /// <summary>The last list the cloud gave, or null before the first answer.</summary>
     private LinkedCardState? _linkedState;
 
@@ -71,6 +74,7 @@ public sealed partial class CloudSettingsPage
     private void StartLinked()
     {
         _linkedStop = new CancellationTokenSource();
+        _mirror.LinkedHeldChanged += OnLinkedHeldChanged;
         if (_linkedPoll is null)
         {
             _linkedPoll = UiTimer.On(DispatcherQueue);
@@ -86,11 +90,20 @@ public sealed partial class CloudSettingsPage
 
     private void StopLinked()
     {
+        _mirror.LinkedHeldChanged -= OnLinkedHeldChanged;
         _linkedPoll?.Stop();
         _linkedStop.Cancel();
     }
 
     private void OnLinkedRetry(object sender, RoutedEventArgs e) => _ = RefreshLinkedAsync();
+
+    /// <summary>A library pass counted the linked tracks on this computer again. It runs on the pass's
+    /// thread.</summary>
+    private void OnLinkedHeldChanged() => DispatcherQueue.TryEnqueue(() =>
+    {
+        if (!_linkedStop.IsCancellationRequested)
+            RenderLinked();
+    });
 
     private async Task RefreshLinkedAsync()
     {
@@ -133,7 +146,7 @@ public sealed partial class CloudSettingsPage
                 break;
 
             case LinkedCardState.Ready ready when _linkedShown.Access is { } access:
-                foreach (var (provider, row) in LinkedCardText.Rows(ready.Sources, access))
+                foreach (var (provider, row) in LinkedCardText.Rows(ready.Sources, access, _mirror.LinkedHeld))
                     LinkedRows.Children.Add(LinkedRow(provider, row));
                 break;
         }
@@ -195,6 +208,8 @@ public sealed partial class CloudSettingsPage
 
         if (row.Count is { } count)
             text.Children.Add(LinkedLine(count.Text, Windows.UI.Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF)));
+        if (row.Held is { } held)
+            text.Children.Add(LinkedLine(held.Text, Windows.UI.Color.FromArgb(0x88, 0xFF, 0xFF, 0xFF)));
         if (row.Warning is { } warning)
             text.Children.Add(LinkedLine(warning.Text, LinkedAmber));
         if (_linkedFailures.TryGetValue(provider, out var failure))

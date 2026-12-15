@@ -17,8 +17,12 @@ namespace RPM.Core.Library;
 /// file on this disk, or the catalogue does not list the id. They are reported and left as they are.</param>
 /// <param name="PathsUnread">Split rows whose path is not <c>Artist/Album/NN - Title.ext</c>. They keep
 /// their tags.</param>
+/// <param name="LinkedHeld">For each linked storage provider, how many of its tracks this library already
+/// holds as files of its own, so they get no row of their own. Null when the pass did not see the whole
+/// catalogue or stopped before its last step. See <c>LibraryDatabase.LinkedHeldLocked</c>.</param>
 public readonly record struct CloudMirrorResult(
-    int Adopted, int Updated, int Forgotten, int Renamed, int Split, int SharedLeft, int PathsUnread)
+    int Adopted, int Updated, int Forgotten, int Renamed, int Split, int SharedLeft, int PathsUnread,
+    IReadOnlyDictionary<string, int>? LinkedHeld = null)
 {
     /// <summary>The rows this pass changed. The groups left and the paths not read change nothing.</summary>
     public int Total => Adopted + Updated + Forgotten + Renamed + Split;
@@ -181,6 +185,7 @@ public sealed partial class LibraryDatabase
         // ── what this machine has taken over, and what has left the cloud ────────────────────────
         ct.ThrowIfCancellationRequested();
         SplitCounts split;
+        Dictionary<string, int>? held;
         using (_gate.Take())
         {
             using var tx = _connection.BeginTransaction();
@@ -195,6 +200,7 @@ public sealed partial class LibraryDatabase
             var twins = LinkedTwinsLocked(wanted);
             forgotten += ForgetAdoptedLocked([.. twins.LinkedIds]);
             MarkLinkedTwinsLocked(twins.LocalPaths, wholeListing: prune);
+            held = prune ? LinkedHeldLocked(wanted, twins) : null;
 
             // After the duplicates are gone, so an adopted row cannot be the row that holds the store's
             // id. The listing in the temp table is the whole catalogue, written before any batch ran.
@@ -209,7 +215,8 @@ public sealed partial class LibraryDatabase
             tx.Commit();
         }
 
-        return new CloudMirrorResult(added, updated, forgotten, renamed, split.Split, split.Left, split.PathsUnread);
+        return new CloudMirrorResult(
+            added, updated, forgotten, renamed, split.Split, split.Left, split.PathsUnread, held);
 
         // What this machine holds. It is read with the write gate held, and read again whenever
         // somebody else has written since the last time: see the note above.
@@ -836,6 +843,31 @@ public sealed partial class LibraryDatabase
             local.Add(reader.GetString(0));
 
         return CloudLibraryMirror.LinkedTwins(local, sources);
+    }
+
+    /// <summary>
+    /// For each provider, how many linked rows of <paramref name="wanted"/> this library already holds as a
+    /// file of its own: by id or by audio on the same release (<see cref="KnownLocally"/>), or by path
+    /// (<paramref name="twins"/>). Those rows get no row of their own, so the settings can say why the
+    /// library shows fewer tracks than the provider holds. A linked row whose file is missing is not
+    /// counted, as it does not make a twin (<see cref="IsTwinSource"/>).
+    /// </summary>
+    private Dictionary<string, int> LinkedHeldLocked(IReadOnlyList<CloudTrack> wanted, LinkedTwinMatch twins)
+    {
+        var held = new Dictionary<string, int>(StringComparer.Ordinal);
+        if (!wanted.Any(IsTwinSource))
+            return held;
+
+        var known = KnownLocally();
+        known.UnionWith(twins.LinkedIds);
+
+        foreach (var track in wanted)
+        {
+            if (IsTwinSource(track) && track.Provider is { Length: > 0 } provider && known.Contains(track.RpmId))
+                held[provider] = held.GetValueOrDefault(provider) + 1;
+        }
+
+        return held;
     }
 
     /// <summary>

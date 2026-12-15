@@ -222,6 +222,42 @@ public class LinkedMirrorTests : IDisposable
     }
 
     [Fact]
+    public void The_pass_counts_the_linked_tracks_this_computer_holds_for_each_provider()
+    {
+        AddLocal("Artist/Album/01 x.flac");
+        AddLocal("Artist/Album/02 y.flac");
+        AddLocal("Elsewhere/Thing/01 y.flac", rpmId: "od-2");
+
+        var result = _db.MirrorCloudLibrary(
+        [
+            // Held by path, by path, and not held.
+            Linked("db-1", "Music/Artist/Album/01 x.flac", artist: "Artist", album: "Album"),
+            Linked("db-2", "Music/Artist/Album/02 y.flac", artist: "Artist", album: "Album", trackNumber: 2),
+            Linked("db-3", "Music/Other/Record/01 z.flac", artist: "Other", album: "Record"),
+            // Held by id. A missing file is not counted: the local file is then the only copy.
+            Linked("od-2", "Music/Some/Where/09 q.flac", provider: "onedrive"),
+            Linked("od-3", "Music/Artist/Album/01 x.flac", provider: "onedrive", state: "missing", artist: "Artist", album: "Album"),
+            Blob("blob-1", "Artist/Album/01 x.flac"),
+        ]);
+
+        Assert.NotNull(result.LinkedHeld);
+        Assert.Equal(2, result.LinkedHeld!["dropbox"]);
+        Assert.Equal(1, result.LinkedHeld["onedrive"]);
+        Assert.Equal(2, result.LinkedHeld.Count);
+    }
+
+    [Fact]
+    public void A_pass_over_part_of_the_catalogue_does_not_count_the_held_tracks()
+    {
+        AddLocal("Artist/Album/01 x.flac");
+
+        var result = _db.MirrorCloudLibrary(
+            [Linked("db-1", "Music/Artist/Album/01 x.flac", artist: "Artist", album: "Album")], prune: false);
+
+        Assert.Null(result.LinkedHeld);
+    }
+
+    [Fact]
     public void A_partial_name_is_not_a_twin()
     {
         AddLocal("artist/Album/01 x.flac");
