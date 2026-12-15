@@ -94,6 +94,11 @@ public sealed partial class LinkedStorageService
         _log = log;
     }
 
+    /// <summary>The last list the card showed, with the account and the access it was shown with. It lasts
+    /// while the app runs, so the settings window opens with the list and not with a wait. Set and read on
+    /// the UI thread.</summary>
+    public (string Account, LinkAccess Access, LinkedCardState.Ready State)? LastShown { get; set; }
+
     /// <summary>The linked accounts, for the card. A list that cannot be read is
     /// <see cref="LinkedCardState.Failed"/>, never an empty list.</summary>
     public async Task<LinkedCardState> ReadAsync(CancellationToken ct)
@@ -205,10 +210,6 @@ public sealed partial class LinkedStorageService
     /// <summary>The audio files under <paramref name="folder"/> and their size, counted at the provider.</summary>
     public Task<FolderTally> TallyAsync(string provider, LinkedFolder folder, CancellationToken ct) =>
         _cloud.LinkedTallyAsync(provider, folder, ct);
-
-    /// <summary>Folders that hold music, for the picker to offer first.</summary>
-    public Task<IReadOnlyList<DriveFolder>> SuggestedFoldersAsync(string provider, CancellationToken ct) =>
-        _cloud.SuggestLinkedFoldersAsync(provider, ct);
 
     /// <summary>Replaces the folders rpm reads and starts a scan.</summary>
     public Task SaveFoldersAsync(string provider, IReadOnlyList<LinkedFolder> folders, CancellationToken ct) =>

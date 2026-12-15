@@ -91,12 +91,9 @@
     </ctl:ResizableDialogShell.HeaderMark>
 
     <ctl:ResizableDialogShell.TitleTrailing>
-      <StackPanel MaxWidth="300" Spacing="2">
-        <TextBlock x:Name="AccountText" FontSize="13" FontWeight="SemiBold" Foreground="#F0FFFFFF"
-                   HorizontalAlignment="Right" TextTrimming="CharacterEllipsis" MaxLines="1"/>
-        <TextBlock Text="{loc:Str Key=Linked_FoldersIntro}" FontSize="12" Foreground="#B8FFFFFF"
-                   HorizontalAlignment="Right" TextAlignment="Right" TextWrapping="Wrap"/>
-      </StackPanel>
+      <TextBlock x:Name="AccountText" MaxWidth="300" FontSize="13" FontWeight="SemiBold"
+                 Foreground="#F0FFFFFF" HorizontalAlignment="Right" VerticalAlignment="Center"
+                 TextTrimming="CharacterEllipsis" MaxLines="1"/>
     </ctl:ResizableDialogShell.TitleTrailing>
 
     <Grid RowSpacing="10">
@@ -105,7 +102,7 @@
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
 
-      <!-- A read of the suggestions or of the tree that failed, said once for all of them. An error is
+      <!-- A read of the tree that failed, said once for all of them. An error is
            said as an error, never as "no folders found". The right pane says its own failure. -->
       <StackPanel x:Name="ReadFailedPanel" Grid.Row="0" Orientation="Horizontal" Spacing="12"
                   Visibility="Collapsed">
@@ -126,20 +123,39 @@
           <ColumnDefinition Width="1.25*"/>
         </Grid.ColumnDefinitions>
 
-        <!-- The left pane: the folders rpm reads now and the suggested ones, then the whole drive as a
-             tree. Rows are made in code. -->
+        <!-- The left pane: the whole drive as a tree, then the selected folders. The selected folders are
+             below the tree, so a folder that is selected or unselected never moves the tree. Rows are made
+             in code. -->
         <Border Grid.Column="0" CornerRadius="12" Background="#38000000">
-          <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" Padding="8">
-            <StackPanel>
-              <TextBlock x:Name="SuggestedHeading" Style="{StaticResource LinkedPaneHeading}"/>
-              <StackPanel x:Name="ShortlistPanel" Spacing="1"/>
-              <TextBlock x:Name="ShortlistNote" FontSize="12" Foreground="#8CFFFFFF" TextWrapping="Wrap"
-                         Margin="8,4"/>
-              <TextBlock x:Name="AllFoldersHeading" Style="{StaticResource LinkedPaneHeading}"
-                         Margin="6,14,6,6"/>
-              <StackPanel x:Name="TreePanel" Spacing="1"/>
-            </StackPanel>
-          </ScrollViewer>
+          <Grid>
+            <Grid.RowDefinitions>
+              <RowDefinition Height="*"/>
+              <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" Padding="8">
+              <StackPanel>
+                <TextBlock x:Name="AllFoldersHeading" Style="{StaticResource LinkedPaneHeading}"/>
+                <!-- While the top level of the drive is read. The text names the drive. -->
+                <StackPanel x:Name="RootLoading" Orientation="Horizontal" Spacing="8" Margin="8,2,8,6"
+                            Visibility="Collapsed">
+                  <ctl:RecordSpinner x:Name="RootLoader" Width="16" Height="16" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="RootLoadingText" FontSize="12" Foreground="#B8FFFFFF"
+                             VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel x:Name="TreePanel" Spacing="1"/>
+              </StackPanel>
+            </ScrollViewer>
+            <Border Grid.Row="1" BorderBrush="#1FFFFFFF" BorderThickness="0,1,0,0" Padding="8,6,8,8">
+              <StackPanel>
+                <TextBlock x:Name="SelectedHeading" Style="{StaticResource LinkedPaneHeading}"/>
+                <ScrollViewer MaxHeight="160" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+                  <StackPanel x:Name="SelectedPanel" Spacing="1"/>
+                </ScrollViewer>
+                <TextBlock x:Name="SelectedNote" Text="{loc:Str Key=Linked_SelectAbove}" FontSize="12"
+                           Foreground="#8CFFFFFF" TextWrapping="Wrap" Margin="8,2,8,4"/>
+              </StackPanel>
+            </Border>
+          </Grid>
         </Border>
 
         <!-- The right pane: what is directly in the chosen folder. -->
@@ -178,6 +194,13 @@
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
               <StackPanel x:Name="ContentPanel" Spacing="1" Padding="0,6,0,0"/>
             </ScrollViewer>
+            <!-- While the chosen folder is read: the app's wait mark, and the folder's name. -->
+            <StackPanel x:Name="PaneLoading" Grid.Row="1" Spacing="12" VerticalAlignment="Center"
+                        HorizontalAlignment="Center" Visibility="Collapsed">
+              <ctl:RecordSpinner x:Name="PaneLoader" Width="52" Height="52" HorizontalAlignment="Center"/>
+              <TextBlock x:Name="PaneLoadingText" FontSize="12" Foreground="#B8FFFFFF"
+                         TextAlignment="Center" TextWrapping="Wrap" MaxWidth="280"/>
+            </StackPanel>
           </Grid>
         </Border>
       </Grid>

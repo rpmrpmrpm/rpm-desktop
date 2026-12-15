@@ -83,7 +83,25 @@ public sealed partial class CloudSettingsPage
             _linkedPoll.Tick += (_, _) => _ = RefreshLinkedAsync();
         }
 
-        // Drawn from the last known list first, then asked again, as the rest of the page is.
+        // Drawn from the last known list first, then asked again, as the rest of the page is. Without a list,
+        // an account that had the card last time gets it at once with a turning record, so it does not push
+        // the page down when the answer arrives. Its access is not known yet, so a first read that fails
+        // still shows the card, with Try again.
+        if (_auth.IsLoggedIn && _auth.UserId is { } account && _linkedShown.Account != account)
+        {
+            _linkedState = null;
+            if (_linkedService.LastShown is { } last && last.Account == account)
+            {
+                _linkedState = last.State;
+                _linkedShown = (account, last.Access);
+            }
+            else
+            {
+                // The library can hold tracks of a linked account before the card was ever opened.
+                var had = _settings.LinkedCardAccount == account || _mirror.LinkedHeld.Count > 0;
+                _linkedShown = (account, had ? LinkAccess.Unknown : null);
+            }
+        }
         RenderLinked();
         _ = RefreshLinkedAsync();
     }
@@ -120,6 +138,11 @@ public sealed partial class CloudSettingsPage
             if (LinkedCardText.ScanEnded(_linkedState, state))
                 RPM.Desktop.Services.Shell.Background.Run(() => _mirror.RefreshAsync(force: true));
             _linkedState = state;
+            if (state is LinkedCardState.Ready ready && account is not null)
+            {
+                _settings.LinkedCardAccount = _linkedShown.Access is null ? null : account;
+                _linkedService.LastShown = _linkedShown.Access is { } access ? (account, access, ready) : null;
+            }
             RenderLinked();
         }
         catch (OperationCanceledException) when (stop.IsCancellationRequested)
@@ -138,6 +161,9 @@ public sealed partial class CloudSettingsPage
         LinkedRetryButton.Visibility = Visibility.Collapsed;
 
         LinkedCard.Visibility = _linkedShown.Access is null ? Visibility.Collapsed : Visibility.Visible;
+        var waiting = _linkedState is null && _linkedShown.Access is not null;
+        LinkedLoading.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
+        LinkedLoader.Spinning = waiting;
 
         switch (_linkedState)
         {

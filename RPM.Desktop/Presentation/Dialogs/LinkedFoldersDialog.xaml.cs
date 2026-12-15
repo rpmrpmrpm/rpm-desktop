@@ -9,6 +9,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using RPM.Core.Cloud.Linked;
 using RPM.Core.Diagnostics;
 using RPM.Desktop.Presentation.Common;
+using RPM.Desktop.Presentation.Controls;
 using RPM.Desktop.Presentation.Settings;
 using RPM.Desktop.Services.Cloud;
 using RPM.Desktop.Services.Shell;
@@ -21,10 +22,15 @@ namespace RPM.Desktop.Presentation.Dialogs;
 /// Chooses the folders rpm reads in a linked Dropbox, OneDrive or Google Drive. The window carries the
 /// provider's logo and colours (<see cref="LinkedBrand"/>).
 ///
-/// <para>The left pane holds the folders rpm reads now, then the folders the cloud suggests because they
-/// hold music (these can take 10 seconds on OneDrive), then the whole drive as a tree that reads one level
-/// each time a folder is opened. The right pane shows what is directly in the chosen folder: its cover, its
-/// folders and its audio files. The foot adds up the tracks under the ticked folders.</para>
+/// <para>The left pane holds the whole drive as a tree that reads one level each time a folder is opened.
+/// While a folder is read, a small record turns in place of its arrow. Below the tree are the selected
+/// folders, so a folder deep in the drive can be unselected without opening the tree. They are below it so
+/// that selecting a folder never moves the tree. The right pane shows what is directly in the chosen folder:
+/// its cover, its folders and its audio files, with a turning record while they are read. The foot adds up
+/// the tracks under the selected folders.</para>
+///
+/// <para>Every wait says what it waits for: the drive or the folder by name, the count on the row of the
+/// folder that is counted, and the save at the foot.</para>
 ///
 /// <para>One read of a folder gives its folders, for the tree, and its files and cover, for the right
 /// pane. The reads, the counts and the decoded covers are kept by folder id. <see cref="Refresh"/> draws the
@@ -33,16 +39,18 @@ namespace RPM.Desktop.Presentation.Dialogs;
 /// chosen is kept for that folder and changes nothing on screen. The chosen folder is worked out each time
 /// (<see cref="LinkedPickerText.Chosen"/>), never set when a read arrives.</para>
 ///
-/// <para>A folder can be on screen three times: in the top list, in the tree and in the right pane. Every
-/// box reads the same tick from <see cref="LinkedFolderChoice"/>, by folder id.</para>
+/// <para>A folder can be on screen three times: in the tree, in the selected folders and in the right pane.
+/// Every box reads the same state from <see cref="LinkedFolderChoice"/>: not selected, partly selected when
+/// only folders inside it are, or selected. A folder inside a selected one is selected with it, and its box
+/// cannot be changed while the selected one is counted.</para>
 ///
-/// <para>A failed read of the suggestions, of the root or of a folder opened in the tree is said once, at
-/// the top, with Try again. The right pane says its own failure, and the foot says a count that failed,
+/// <para>A failed read of the root or of a folder opened in the tree is said once, at the top, with Try
+/// again. The right pane says its own failure, and the foot says a count that failed,
 /// each with its own Try again. Save sends the whole list. When the change removes tracks from the library,
 /// it asks first, with the number from the cloud.</para>
 ///
-/// <para>What arrives on its own schedule: the suggestions, each folder's read, each count, each cover
-/// decode and the save. Each changes only its own entry and then calls <see cref="Refresh"/>. Nothing lands
+/// <para>What arrives on its own schedule: each folder's read, each count, each cover decode and the
+/// save. Each changes only its own entry and then calls <see cref="Refresh"/>. Nothing lands
 /// after the window is closed: the reads stop with <see cref="_stop"/>.</para>
 /// </summary>
 public sealed partial class LinkedFoldersDialog : ContentDialog
@@ -57,6 +65,13 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
 
     /// <summary>Rows after this many appear without moving in, so a long folder is not slow.</summary>
     private const int MovingRows = 24;
+
+    /// <summary>The most rows a pane makes before the window is drawn again. A folder can hold hundreds, and
+    /// making them all at once holds the window still, so a click would seem to do nothing.</summary>
+    private const int RowsPerFrame = 40;
+
+    /// <summary>Long enough for the window to be drawn between two groups of rows.</summary>
+    private static readonly TimeSpan Frame = TimeSpan.FromMilliseconds(16);
 
     private static readonly Color Error = Color.FromArgb(0xFF, 0xFF, 0x6B, 0x6B);
     private static readonly Color Soft = Color.FromArgb(0xB8, 0xFF, 0xFF, 0xFF);
@@ -81,6 +96,10 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// the provider refuse some of them. The others show as counting until their turn.</summary>
     private readonly SemaphoreSlim _counting = new(4);
 
+    /// <summary>The same for the questions Save asks about the library. They are apart from
+    /// <see cref="_counting"/>, so Save does not wait for a large folder to be counted at the provider.</summary>
+    private readonly SemaphoreSlim _asking = new(4);
+
     /// <summary>The count of each folder that was ticked. A count is kept when the folder is unticked, so
     /// ticking it again does not count again.</summary>
     private readonly Dictionary<string, TallyState> _tallies = [];
@@ -103,13 +122,16 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// again shows the same row.</summary>
     private readonly Dictionary<string, FolderRow> _treeRows = [];
 
-    private readonly List<FolderRow> _shortlistRows = [];
+    /// <summary>The open folders whose rows in the tree are not all made yet, by key.</summary>
+    private readonly HashSet<string> _treeFilling = [];
+
+    /// <summary>Set while <see cref="FillTreeAsync"/> waits to make more rows, so one wait runs.</summary>
+    private bool _treeFillWaits;
+
+    /// <summary>The rows of the selected folders, in the order they were selected.</summary>
+    private readonly List<FolderRow> _selectedRows = [];
+
     private readonly List<FolderRow> _paneRows = [];
-
-    /// <summary>The suggested folders, or null while they load.</summary>
-    private IReadOnlyList<DriveFolder>? _suggested;
-
-    private bool _suggestFailed;
 
     /// <summary>The folder the person chose for the right pane, or null until they choose one.</summary>
     private DriveFolder? _picked;
@@ -121,18 +143,27 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// either changes.</summary>
     private (string Key, FolderRead? Read)? _paneShown;
 
+    /// <summary>Goes up each time the right pane's rows are made again, so a <see cref="FillPaneAsync"/> for
+    /// the folder before stops.</summary>
+    private int _paneFill;
+
+    /// <summary>Set from the choice of a large folder until its first rows are in the right pane.</summary>
+    private bool _paneWaits;
+
     /// <summary>What the foot says in place of the total: the folder limit, or a save that failed.</summary>
     private string? _notice;
 
-    /// <summary>The movement of the bar at the foot and of the empty rows in the right pane. Both run until
-    /// they are stopped, so they are held here to be stopped.</summary>
+    /// <summary>The movement of the bar at the foot. It runs until it is stopped, so it is held here to be
+    /// stopped.</summary>
     private Storyboard? _barSweep;
-    private Storyboard? _skeletonPulse;
 
     /// <summary>Set while the boxes are made to follow the choice, so they do not change it again.</summary>
     private bool _following;
 
     private bool _saved;
+
+    /// <summary>Set while Save counts the folders it removes and sends the list. The foot says so.</summary>
+    private bool _saving;
 
     private LinkedFoldersDialog(LinkedStorageService service, LinkedSourceEntry entry)
     {
@@ -148,13 +179,11 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         Shell.AttachResize(this, minWidth: 640, minHeight: 480, maxWidth: 980, defaultHeight: 640, defaultWidth: 900);
         AccountText.Text = entry.AccountName ?? "";
         AccountText.Visibility = Shown(!string.IsNullOrEmpty(entry.AccountName));
-        SuggestedHeading.Text = Loc.Get("Linked_Suggested").ToUpper(CultureInfo.CurrentCulture);
+        SelectedHeading.Text = Loc.Get("Linked_Selected").ToUpper(CultureInfo.CurrentCulture);
         AllFoldersHeading.Text = Loc.Get("Linked_AllFolders").ToUpper(CultureInfo.CurrentCulture);
 
-        RenderShortlist();
         this.WhenFirstLoaded((_, _) =>
         {
-            _ = LoadSuggestedAsync();
             _ = ReadRootAsync();
             Refresh();
         });
@@ -162,7 +191,6 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         {
             _stop.Cancel();
             ShowBar(false);
-            _skeletonPulse?.Stop();
         });
     }
 
@@ -207,6 +235,19 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         {
             Resources["CheckBoxCheckBackgroundFillChecked" + state] = tick;
             Resources["CheckBoxCheckBackgroundStrokeChecked" + state] = tick;
+            Resources["CheckBoxCheckBackgroundFillIndeterminate" + state] = tick;
+            Resources["CheckBoxCheckBackgroundStrokeIndeterminate" + state] = tick;
+        }
+
+        // A box that cannot be changed for a moment keeps the colour and a clear tick. The platform's grey
+        // for it looks like a folder that is not selected.
+        var locked = new SolidColorBrush(LinkedBrand.Mix(_brand.P1, Night, 0.65));
+        var lockedTick = new SolidColorBrush(Color.FromArgb(0xD9, 0xFF, 0xFF, 0xFF));
+        foreach (var state in new[] { "Checked", "Indeterminate" })
+        {
+            Resources["CheckBoxCheckBackgroundFill" + state + "Disabled"] = locked;
+            Resources["CheckBoxCheckBackgroundStroke" + state + "Disabled"] = locked;
+            Resources["CheckBoxCheckGlyphForeground" + state + "Disabled"] = lockedTick;
         }
 
         var none = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 1) };
@@ -216,30 +257,6 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     }
 
     // ── reads ─────────────────────────────────────────────────────────
-
-    private async Task LoadSuggestedAsync()
-    {
-        _suggestFailed = false;
-        _suggested = null;
-        RenderShortlist();
-        try
-        {
-            _suggested = await _service.SuggestedFoldersAsync(_entry.Provider, _stop.Token);
-        }
-        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
-        {
-            return;
-        }
-        catch (Exception ex)
-        {
-            Scope.Said("linked", $"the suggested {_entry.Provider} folders could not be read: {ex.Message}");
-            _suggestFailed = true;
-        }
-        if (_stop.IsCancellationRequested)
-            return;
-        RenderShortlist();
-        Refresh();
-    }
 
     private Task ReadRootAsync() => ReadAsync(Root);
 
@@ -346,7 +363,8 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     // ── what the person does ──────────────────────────────────────────
 
     /// <summary>Shows <paramref name="folder"/> in the right pane, and opens it and the folders it is in, so
-    /// the tree shows where it is. Its read is the same one, so opening costs nothing more.</summary>
+    /// the tree shows where it is: a folder chosen from the selected folders can be deep in the drive. Its
+    /// read is the same one, so opening costs nothing more.</summary>
     private void Pick(DriveFolder folder)
     {
         _picked = folder;
@@ -359,7 +377,8 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     }
 
     /// <summary>Opens each of <paramref name="level"/> that the picked folder is in. Called for every level
-    /// that is read, so a folder picked from the top list is revealed as the levels above it arrive.</summary>
+    /// that is read, so a folder picked from the selected folders is revealed as the levels above it
+    /// arrive.</summary>
     private void RevealPicked(IReadOnlyList<DriveFolder> level)
     {
         if (_picked is null)
@@ -382,12 +401,9 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         Refresh();
     }
 
-    // The reads run side by side, so a slow read of the suggestions does not hold back the tree. Each read
-    // catches its own failures, so this handler does not throw.
+    // Each read catches its own failures, so this handler does not throw.
     private void Retry_Click(object sender, RoutedEventArgs e)
     {
-        if (_suggestFailed)
-            _ = LoadSuggestedAsync();
         if (_reads[Root] is FolderRead.Failed)
             _ = ReadRootAsync();
         foreach (var id in _openFailed.ToList())
@@ -407,18 +423,35 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         Refresh();
     }
 
-    /// <summary>The box of a row was clicked. A folder past <see cref="LinkedFolderChoice.MaxFolders"/> is
-    /// not ticked, and <see cref="Refresh"/> unticks the box again from the choice.</summary>
+    /// <summary>The box of a row was clicked. A selected folder is deselected, and any other folder is
+    /// selected, also a partly selected one. That is read from the choice and not from the box, because a
+    /// click turns a partly selected box off. A change the choice refuses is said at the foot, and
+    /// <see cref="Refresh"/> sets the box back.</summary>
     private void Ticked(FolderRow row)
     {
         if (_following)
             return;
-        var ticked = row.Box.IsChecked == true;
+        // The list is on its way to the cloud, so a change now would be shown and not saved.
+        if (_saving)
+        {
+            Refresh();
+            return;
+        }
         _notice = null;
-        if (!_choice.Set(row.Folder, ticked))
-            _notice = Loc.Format("Linked_FolderLimit", LinkedFolderChoice.MaxFolders);
-        else if (ticked)
+        if (_choice.Of(row.Folder) == FolderSelection.Full)
+        {
+            var outer = _choice.Around(row.Folder);
+            if (!_choice.Deselect(row.Folder, id => (_reads[id] as FolderRead.Done)?.Contents) && outer is not null)
+                _notice = Loc.Format("Linked_CannotLeaveOut", LinkedPickerText.NameOf(outer.Path));
+        }
+        else if (_choice.Select(row.Folder))
+        {
             Pop(row.Box);
+        }
+        else
+        {
+            _notice = Loc.Format("Linked_FolderLimit", LinkedFolderChoice.MaxFolders);
+        }
         Refresh();
     }
 
@@ -426,7 +459,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     {
         SaveButton.IsEnabled = false;
         _notice = null;
-        ShowTotal();
+        Saving(true);
         try
         {
             var ticked = _choice.Ticked.ToList();
@@ -435,14 +468,24 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             var removed = new List<(LinkedFolder Folder, int Tracks)>();
             if (ticked.Count > 0)
                 foreach (var folder in _choice.Removed(_entry.Folders))
-                    removed.Add((folder, await _service.CountAsync(_entry.Provider, folder.Path, _stop.Token)));
+                {
+                    // The folders inside it that are still selected keep their tracks.
+                    var counts = await Task.WhenAll(
+                        _choice.Within(folder).Select(kept => kept.Path).Prepend(folder.Path).Select(LibraryCountAsync));
+                    removed.Add((folder, Math.Max(0, counts[0] - counts.Skip(1).Sum())));
+                }
 
-            if (LinkedFolderChoice.Question(ticked, removed, _entry.TrackCount, _name) is { } question
-                && await PromptDialog.ShowAsync(
-                    XamlRoot, Loc.Format("Linked_FoldersTitle", _name), question.Text,
-                    primaryText: Loc.Get("Linked_Remove"),
-                    closeText: Loc.Get("Common_Cancel")) != ContentDialogResult.Primary)
-                return;
+            if (LinkedFolderChoice.Question(ticked, removed, _entry.TrackCount, _name) is { } question)
+            {
+                // Nothing is being saved while the question waits for the person.
+                Saving(false);
+                if (await PromptDialog.ShowAsync(
+                        XamlRoot, Loc.Format("Linked_FoldersTitle", _name), question.Text,
+                        primaryText: Loc.Get("Linked_Remove"),
+                        closeText: Loc.Get("Common_Cancel")) != ContentDialogResult.Primary)
+                    return;
+                Saving(true);
+            }
 
             await _service.SaveFoldersAsync(_entry.Provider, ticked, _stop.Token);
             _saved = true;
@@ -456,12 +499,32 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             // A count that could not be read is not zero, so nothing is saved without it.
             Scope.Said("linked", $"the {_entry.Provider} folders could not be saved: {ex.Message}");
             _notice = Loc.Get("Linked_SaveFailed");
-            ShowTotal();
         }
         finally
         {
             SaveButton.IsEnabled = true;
+            Saving(false);
         }
+    }
+
+    /// <summary>How many tracks the library holds from under <paramref name="path"/>.</summary>
+    private async Task<int> LibraryCountAsync(string path)
+    {
+        await _asking.WaitAsync(_stop.Token);
+        try
+        {
+            return await _service.CountAsync(_entry.Provider, path, _stop.Token);
+        }
+        finally
+        {
+            _asking.Release();
+        }
+    }
+
+    private void Saving(bool saving)
+    {
+        _saving = saving;
+        ShowTotal();
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Hide();
@@ -480,7 +543,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             return;
 
         var ticked = _choice.Ticked;
-        var chosen = LinkedPickerText.Chosen(_picked, _entry, _suggested);
+        var chosen = LinkedPickerText.Chosen(_picked, _entry);
         _chosenKey = chosen?.Id ?? Root;
 
         if (_reads[_chosenKey] is null)
@@ -494,53 +557,85 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
 
         ShowReads();
         SyncTree();
+        SyncSelected();
         foreach (var row in _rows)
             Paint(row);
         ShowPane(chosen);
         ShowTotal();
     }
 
-    /// <summary>The line at the top when a read failed, and each section of the left pane that has
-    /// something to show.</summary>
+    /// <summary>The line at the top when a read failed, the tree when its top level could be read, and the
+    /// small record by the tree's heading while that top level is read.</summary>
     private void ShowReads()
     {
         var rootFailed = _reads[Root] is FolderRead.Failed;
-        var failedReads = (_suggestFailed ? 1 : 0) + (rootFailed ? 1 : 0) + _openFailed.Count;
-        var view = LinkedFoldersView.For(failedReads, _suggestFailed, rootFailed, _suggested, _shortlistRows.Count);
+        var view = LinkedFoldersView.For((rootFailed ? 1 : 0) + _openFailed.Count, rootFailed);
         ReadFailedPanel.Visibility = Shown(view.Failed);
-
-        var suggested = view.Suggested != SuggestedShown.Hidden;
-        SuggestedHeading.Visibility = Shown(suggested);
-        ShortlistPanel.Visibility = Shown(suggested);
-        ShortlistNote.Text = view.Suggested switch
-        {
-            SuggestedShown.Looking => Loc.Get("Linked_Looking"),
-            SuggestedShown.None => Loc.Get("Linked_NoSuggestions"),
-            _ => "",
-        };
-        ShortlistNote.Visibility = Shown(ShortlistNote.Text.Length > 0);
 
         AllFoldersHeading.Visibility = Shown(view.Tree);
         TreePanel.Visibility = Shown(view.Tree);
+
+        var rootReading = _reads[Root] is null or FolderRead.Reading;
+        RootLoader.Spinning = rootReading;
+        RootLoading.Visibility = Shown(rootReading);
+        RootLoadingText.Text = Loc.Format("Linked_ReadingFolder", _name);
     }
 
-    private void RenderShortlist()
+    /// <summary>
+    /// Makes the selected folders at the bottom of the left pane match the selection, in the order the
+    /// folders were selected. Rows that stay are not taken out, so the one with the keyboard focus keeps it.
+    /// A new row moves in. With nothing selected, a line says to select folders in the tree above.
+    /// </summary>
+    private void SyncSelected()
     {
-        foreach (var row in _shortlistRows)
-            _rows.Remove(row);
-        _shortlistRows.Clear();
-        ShortlistPanel.Children.Clear();
+        var kept = new Dictionary<string, FolderRow>();
+        foreach (var row in _selectedRows)
+            kept.TryAdd(row.Folder.Id, row);
+        _selectedRows.Clear();
 
-        var board = new Storyboard();
-        foreach (var folder in LinkedFolderChoice.Shortlist(_entry.Folders, _suggested ?? []))
+        foreach (var folder in _choice.Ticked)
         {
-            var row = LeftRow(folder, PathLabel(folder.Path), depth: null);
-            _shortlistRows.Add(row);
-            ShortlistPanel.Children.Add(row.Element);
-            Enter(board, row.Element, _shortlistRows.Count - 1, fromX: -8, fromY: 0);
+            if (!kept.Remove(folder.Id, out var row))
+                row = LeftRow(new DriveFolder(folder.Id, folder.Path, LinkedPickerText.NameOf(folder.Path)),
+                    PathLabel(folder.Path), depth: null);
+            _selectedRows.Add(row);
         }
+        foreach (var gone in kept.Values)
+            _rows.Remove(gone);
+
+        var arrived = Place(SelectedPanel.Children, [.. _selectedRows.Select(row => (UIElement)row.Element)]);
+        var board = new Storyboard();
+        for (var i = 0; i < arrived.Count; i++)
+            Enter(board, arrived[i], i, fromX: -8, fromY: 0);
         Play(board);
-        ShowReads();
+
+        SelectedNote.Visibility = Shown(_selectedRows.Count == 0);
+    }
+
+    /// <summary>Puts <paramref name="wanted"/> in <paramref name="children"/>, in order. Elements that are
+    /// not wanted are taken out, and elements that are already there are moved only when the order
+    /// changed.</summary>
+    /// <returns>The elements that were not there before.</returns>
+    private static List<UIElement> Place(UIElementCollection children, List<UIElement> wanted)
+    {
+        var keep = new HashSet<UIElement>(wanted);
+        for (var i = children.Count - 1; i >= 0; i--)
+            if (!keep.Contains(children[i]))
+                children.RemoveAt(i);
+
+        var added = new List<UIElement>();
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            if (i < children.Count && ReferenceEquals(children[i], wanted[i]))
+                continue;
+            var at = children.IndexOf(wanted[i]);
+            if (at >= 0)
+                children.RemoveAt(at);
+            else
+                added.Add(wanted[i]);
+            children.Insert(i, wanted[i]);
+        }
+        return added;
     }
 
     /// <summary>
@@ -549,6 +644,9 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// </summary>
     private void SyncTree()
     {
+        var first = _treeFilling.Count == 0;
+        _treeFilling.Clear();
+        var made = 0;
         var wanted = new List<UIElement>();
         var seen = new HashSet<string>();
         void Add(string key, int depth)
@@ -561,7 +659,15 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
                 if (!seen.Add(folder.Id))
                     continue;
                 if (!_treeRows.TryGetValue(folder.Id, out var row))
+                {
+                    if (made == RowsPerFrame)
+                    {
+                        _treeFilling.Add(key);
+                        continue;
+                    }
+                    made++;
                     _treeRows[folder.Id] = row = LeftRow(folder, folder.Name, depth);
+                }
                 wanted.Add(row.Element);
                 if (_open.Contains(folder.Id))
                     Add(folder.Id, depth + 1);
@@ -569,27 +675,27 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         }
         Add(Root, 0);
 
-        var children = TreePanel.Children;
-        var keep = new HashSet<UIElement>(wanted);
-        for (var i = children.Count - 1; i >= 0; i--)
-            if (!keep.Contains(children[i]))
-                children.RemoveAt(i);
-
-        var board = new Storyboard();
-        var arrived = 0;
-        for (var i = 0; i < wanted.Count; i++)
+        // A row further down moves up only if a level came back in another order.
+        var arrived = Place(TreePanel.Children, wanted);
+        if (first)
         {
-            if (i < children.Count && ReferenceEquals(children[i], wanted[i]))
-                continue;
-            // A row further down moves up only if a level came back in another order.
-            var at = children.IndexOf(wanted[i]);
-            if (at >= 0)
-                children.RemoveAt(at);
-            children.Insert(i, wanted[i]);
-            if (at < 0)
-                Enter(board, wanted[i], arrived++, fromX: -8, fromY: 0);
+            var board = new Storyboard();
+            for (var i = 0; i < arrived.Count; i++)
+                Enter(board, arrived[i], i, fromX: -8, fromY: 0);
+            Play(board);
         }
-        Play(board);
+
+        if (_treeFilling.Count > 0 && !_treeFillWaits)
+            _ = FillTreeAsync();
+    }
+
+    /// <summary>Makes the next rows of the tree after the window is drawn.</summary>
+    private async Task FillTreeAsync()
+    {
+        _treeFillWaits = true;
+        await Task.Delay(Frame);
+        _treeFillWaits = false;
+        Refresh();
     }
 
     /// <summary>Draws one row from what is known about its folder: its tick, its count, its cover, whether
@@ -598,12 +704,18 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     {
         var id = row.Folder.Id;
         var ticked = _choice.IsTicked(id);
-        if (row.Box.IsChecked != ticked)
+        bool? box = _choice.Of(row.Folder) switch
+        {
+            FolderSelection.Full => true,
+            FolderSelection.Partial => null,
+            _ => false,
+        };
+        if (row.Box.IsChecked != box)
         {
             _following = true;
             try
             {
-                row.Box.IsChecked = ticked;
+                row.Box.IsChecked = box;
             }
             finally
             {
@@ -611,11 +723,19 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             }
         }
 
+        // The box still shows that the folder is selected with the one around it.
+        row.Box.IsEnabled = _choice.Around(row.Folder) is not { } around
+            || _tallies.GetValueOrDefault(around.Id) is not TallyState.Counting;
+
+        // One record at a time on a row: the count's waits until the folder itself is read.
+        var busy = row.Opener is not null && (_reads[id] is FolderRead.Reading || _treeFilling.Contains(id));
         if (row.Count is { } count)
         {
-            var said = ticked ? LinkedPickerText.RowCount(_tallies.GetValueOrDefault(id)) : null;
+            var tally = _tallies.GetValueOrDefault(id);
+            var said = ticked ? LinkedPickerText.RowCount(tally) : null;
             count.Text = said?.Text ?? "";
             count.Visibility = Shown(said is not null);
+            row.TurnCounting(!busy && ticked && tally is TallyState.Counting);
         }
 
         if (row.Thumb is { } thumb)
@@ -641,12 +761,20 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             var read = _reads[id];
             var empty = read is FolderRead.Done { Contents.Folders.Count: 0 };
             var open = _open.Contains(id);
+            var reading = read is FolderRead.Reading;
             opener.Opacity = empty ? 0 : 1;
-            opener.IsEnabled = !empty && read is not FolderRead.Reading;
+            opener.IsEnabled = !empty && !reading;
             arrow.Angle = open ? 90 : 0;
-            var said = Loc.Get(open ? "Playlists_Collapse" : "Playlists_Expand");
-            AutomationProperties.SetName(opener, said);
-            ToolTipService.SetToolTip(opener, said);
+            if (row.Chevron is { } chevron)
+                chevron.Visibility = Shown(!busy);
+            row.TurnReading(busy);
+            if (row.SaidOpen != open)
+            {
+                row.SaidOpen = open;
+                var said = Loc.Get(open ? "Playlists_Collapse" : "Playlists_Expand");
+                AutomationProperties.SetName(opener, said);
+                ToolTipService.SetToolTip(opener, said);
+            }
         }
 
         if (row.Highlights)
@@ -654,7 +782,11 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             var colour = id == _chosenKey ? Color.FromArgb(0x4D, _brand.P1.R, _brand.P1.G, _brand.P1.B)
                 : row.Hover ? Hover
                 : Colors.Transparent;
-            row.Element.Background = new SolidColorBrush(colour);
+            if (row.Colour != colour)
+            {
+                row.Colour = colour;
+                row.Element.Background = new SolidColorBrush(colour);
+            }
         }
     }
 
@@ -674,15 +806,33 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         FolderFactsText.Text = string.Join(Dot, line.Select(piece => piece is Sentence said ? said.Text : piece.ToString()));
         ShowCover(contents?.Cover is null ? null : CoverOf(key));
 
-        if (_paneShown is { } shown && shown.Key == key && Equals(shown.Read, read))
-            return;
-        _paneShown = (key, read);
+        if (_paneShown is not { } shown || shown.Key != key || !Equals(shown.Read, read))
+        {
+            _paneShown = (key, read);
+            MakePane(key, read);
+        }
+        PaneLoadingText.Text = Loc.Format("Linked_ReadingFolder", chosen?.Name ?? _name);
+        ShowPaneLoading();
+    }
+
+    /// <summary>The turning record in the right pane, while the chosen folder is read and until the first
+    /// rows of a large one are made.</summary>
+    private void ShowPaneLoading()
+    {
+        var loading = _paneWaits || _reads[_chosenKey] is null or FolderRead.Reading;
+        PaneLoader.Spinning = loading;
+        PaneLoading.Visibility = Shown(loading);
+    }
+
+    /// <summary>Makes the right pane's rows again for the folder <paramref name="key"/>.</summary>
+    private void MakePane(string key, FolderRead? read)
+    {
+        var fill = ++_paneFill;
+        _paneWaits = false;
 
         foreach (var row in _paneRows)
             _rows.Remove(row);
         _paneRows.Clear();
-        _skeletonPulse?.Stop();
-        _skeletonPulse = null;
         ContentPanel.Children.Clear();
 
         switch (read)
@@ -702,33 +852,60 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
                 });
                 break;
 
-            case FolderRead.Done { Contents: var done }:
-            {
-                var board = new Storyboard();
-                var index = 0;
-                foreach (var child in done.Folders)
-                {
-                    var row = PaneFolderRow(child, index);
-                    _rows.Add(row);
-                    _paneRows.Add(row);
-                    Paint(row);
-                    ContentPanel.Children.Add(row.Element);
-                    Enter(board, row.Element, index++, fromX: 0, fromY: 4);
-                }
-                foreach (var file in done.Files)
-                {
-                    var element = TrackRow(file, index);
-                    ContentPanel.Children.Add(element);
-                    Enter(board, element, index++, fromX: 0, fromY: 4);
-                }
-                Play(board);
+            case FolderRead.Done { Contents: var done } when done.Folders.Count + done.Files.Count <= RowsPerFrame:
+                AddPaneRows(done, 0);
                 break;
-            }
 
-            default:
-                ShowSkeleton();
+            case FolderRead.Done { Contents: var done }:
+                _paneWaits = true;
+                _ = FillPaneAsync(done, fill);
                 break;
+
+            // Still being read: PaneLoading shows over the empty list.
         }
+    }
+
+    /// <summary>Makes the rows of a large folder, a group at a time. The first wait lets the window show
+    /// the folder's name, its highlight and the turning record before any row is made.</summary>
+    private async Task FillPaneAsync(DriveContents contents, int fill)
+    {
+        for (var from = 0; from < contents.Folders.Count + contents.Files.Count; from += RowsPerFrame)
+        {
+            await Task.Delay(Frame);
+            if (fill != _paneFill || _stop.IsCancellationRequested)
+                return;
+            AddPaneRows(contents, from);
+            _paneWaits = false;
+            ShowPaneLoading();
+        }
+    }
+
+    /// <summary>Adds the next <see cref="RowsPerFrame"/> rows of the right pane, from the row
+    /// <paramref name="from"/>: the folders, then the audio files.</summary>
+    private void AddPaneRows(DriveContents contents, int from)
+    {
+        var board = new Storyboard();
+        var folders = contents.Folders.Count;
+        var end = Math.Min(from + RowsPerFrame, folders + contents.Files.Count);
+        for (var index = from; index < end; index++)
+        {
+            Grid element;
+            if (index < folders)
+            {
+                var row = PaneFolderRow(contents.Folders[index], index);
+                _rows.Add(row);
+                _paneRows.Add(row);
+                Paint(row);
+                element = row.Element;
+            }
+            else
+            {
+                element = TrackRow(contents.Files[index - folders], index);
+            }
+            ContentPanel.Children.Add(element);
+            Enter(board, element, index, fromX: 0, fromY: 4);
+        }
+        Play(board);
     }
 
     private void ShowCover(ImageSource? cover)
@@ -755,9 +932,22 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     }
 
     /// <summary>The foot: the total of the ticked folders, with the moving bar while they are counted and
-    /// Try again when a count failed. The folder limit or a failed save is said in its place.</summary>
+    /// Try again when a count failed. A save that runs, the folder limit or a failed save is said in its
+    /// place.</summary>
     private void ShowTotal()
     {
+        if (_stop.IsCancellationRequested)
+            return;
+
+        if (_saving)
+        {
+            TotalText.Text = Loc.Get("Linked_Saving");
+            TotalText.Foreground = new SolidColorBrush(Soft);
+            ShowBar(true);
+            CountRetryButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         if (_notice is { } notice)
         {
             TotalText.Text = notice;
@@ -817,52 +1007,6 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         _barSweep = new Storyboard { RepeatBehavior = RepeatBehavior.Forever };
         _barSweep.Children.Add(sweep);
         _barSweep.Begin();
-    }
-
-    /// <summary>Six empty rows that pulse while the chosen folder is read. They are taken out when the read
-    /// arrives, which ends their movement.</summary>
-    private void ShowSkeleton()
-    {
-        _skeletonPulse = new Storyboard();
-        for (var i = 0; i < 6; i++)
-        {
-            var width = 88 - (i * 13 % 30);
-            var bar = new Grid { Margin = new Thickness(6, 7, 6, 7) };
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width, GridUnitType.Star) });
-            bar.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100 - width, GridUnitType.Star) });
-            var shape = new Border
-            {
-                Height = 14,
-                CornerRadius = new CornerRadius(7),
-                Background = new SolidColorBrush(Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF)),
-            };
-            bar.Children.Add(shape);
-            ContentPanel.Children.Add(bar);
-
-            // Up and down again in one cycle: Uno does not implement AutoReverse.
-            var pulse = new DoubleAnimationUsingKeyFrames
-            {
-                RepeatBehavior = RepeatBehavior.Forever,
-                BeginTime = TimeSpan.FromMilliseconds(i * 90),
-            };
-            pulse.KeyFrames.Add(new DiscreteDoubleKeyFrame { KeyTime = KeyTime.FromTimeSpan(TimeSpan.Zero), Value = 0.45 });
-            pulse.KeyFrames.Add(new EasingDoubleKeyFrame
-            {
-                KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(650)),
-                Value = 1,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            });
-            pulse.KeyFrames.Add(new EasingDoubleKeyFrame
-            {
-                KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1300)),
-                Value = 0.45,
-                EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut },
-            });
-            Storyboard.SetTarget(pulse, shape);
-            Storyboard.SetTargetProperty(pulse, "Opacity");
-            _skeletonPulse.Children.Add(pulse);
-        }
-        _skeletonPulse.Begin();
     }
 
     private StackPanel PaneFailed(string key)
@@ -925,28 +1069,31 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         element.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         element.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         element.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        element.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         Button? opener = null;
         RotateTransform? arrow = null;
+        FontIcon? chevron = null;
+        Grid? openCell = null;
         if (depth is not null)
         {
             arrow = new RotateTransform();
+            chevron = new FontIcon
+            {
+                Style = (Style)Application.Current.Resources["FaIcon"],
+                Glyph = ChevronGlyph,
+                FontSize = 9,
+                Foreground = new SolidColorBrush(Dim),
+                RenderTransformOrigin = new(0.5, 0.5),
+                RenderTransform = arrow,
+            };
+            openCell = new Grid { Children = { chevron } };
             opener = new Button
             {
                 Style = (Style)Application.Current.Resources["BareButtonStyle"],
                 Width = 18,
                 Height = 22,
                 VerticalAlignment = VerticalAlignment.Center,
-                Content = new FontIcon
-                {
-                    Style = (Style)Application.Current.Resources["FaIcon"],
-                    Glyph = ChevronGlyph,
-                    FontSize = 9,
-                    Foreground = new SolidColorBrush(Dim),
-                    RenderTransformOrigin = new(0.5, 0.5),
-                    RenderTransform = arrow,
-                },
+                Content = openCell,
             };
             opener.Click += (_, _) => Toggle(folder);
             element.Children.Add(opener);
@@ -965,9 +1112,12 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = Visibility.Collapsed,
         };
-        var name = new Grid();
+        // The button fills the row from the box to the end, with the count in it, so a click anywhere on
+        // the row chooses the folder.
+        var name = new Grid { Background = new SolidColorBrush(Colors.Transparent) };
         name.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         name.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        name.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         name.Children.Add(thumb);
         var text = new TextBlock
         {
@@ -984,6 +1134,8 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             Style = (Style)Application.Current.Resources["BareButtonStyle"],
             Content = name,
             Padding = new Thickness(2, 0, 2, 0),
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
         };
         pick.Click += (_, _) => Pick(folder);
         Grid.SetColumn(pick, 2);
@@ -996,15 +1148,19 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             VerticalAlignment = VerticalAlignment.Center,
             Visibility = Visibility.Collapsed,
         };
-        Grid.SetColumn(count, 3);
-        element.Children.Add(count);
+        var countCell = new Grid { Margin = new Thickness(6, 0, 0, 0), Children = { count } };
+        Grid.SetColumn(countCell, 2);
+        name.Children.Add(countCell);
 
         var row = new FolderRow(folder, element, box)
         {
             Thumb = thumb,
             Count = count,
+            CountCell = countCell,
             Opener = opener,
             Arrow = arrow,
+            Chevron = chevron,
+            OpenCell = openCell,
             Highlights = true,
         };
         Hook(row);
@@ -1032,7 +1188,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         var box = Box(folder.Name);
         element.Children.Add(box);
 
-        var inside = new Grid { ColumnSpacing = 8 };
+        var inside = new Grid { ColumnSpacing = 8, Background = new SolidColorBrush(Colors.Transparent) };
         inside.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         inside.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         inside.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -1065,7 +1221,13 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         Grid.SetColumn(go, 2);
         inside.Children.Add(go);
 
-        var open = new Button { Style = (Style)Application.Current.Resources["BareButtonStyle"], Content = inside };
+        var open = new Button
+        {
+            Style = (Style)Application.Current.Resources["BareButtonStyle"],
+            Content = inside,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+        };
         open.Click += (_, _) => Pick(folder);
         Grid.SetColumn(open, 1);
         element.Children.Add(open);
@@ -1260,12 +1422,40 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         public CheckBox Box { get; } = box;
         public Border? Thumb { get; init; }
         public TextBlock? Count { get; init; }
+        public Grid? CountCell { get; init; }
         public Button? Opener { get; init; }
         public RotateTransform? Arrow { get; init; }
+        public FontIcon? Chevron { get; init; }
+        public Grid? OpenCell { get; init; }
 
         /// <summary>Whether the row shows that it is the chosen folder, or under the pointer.</summary>
         public bool Highlights { get; init; }
 
         public bool Hover { get; set; }
+
+        /// <summary>What the row was last drawn with, so an unchanged row is not written to again.</summary>
+        public bool? SaidOpen { get; set; }
+        public Color? Colour { get; set; }
+
+        private RecordSpinner? _reading;
+        private RecordSpinner? _counting;
+
+        /// <summary>The record in place of the arrow while the folder is read.</summary>
+        public void TurnReading(bool turning) => Turn(ref _reading, OpenCell, turning);
+
+        /// <summary>The record in place of the count while the folder is counted.</summary>
+        public void TurnCounting(bool turning) => Turn(ref _counting, CountCell, turning);
+
+        // Made the first time it turns: most rows never need one, and a record is many elements.
+        private static void Turn(ref RecordSpinner? spinner, Grid? cell, bool turning)
+        {
+            if (spinner is null && turning && cell is not null)
+            {
+                spinner = new RecordSpinner { Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center };
+                cell.Children.Add(spinner);
+            }
+            if (spinner is not null)
+                spinner.Spinning = turning;
+        }
     }
 }

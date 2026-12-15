@@ -224,15 +224,32 @@ public static class LinkedCardText
     };
 }
 
+/// <summary>How much of a folder is selected in the folder picker.</summary>
+public enum FolderSelection
+{
+    /// <summary>Neither the folder nor any folder inside it is selected.</summary>
+    None,
+
+    /// <summary>The folder is not selected, and a folder inside it is.</summary>
+    Partial,
+
+    /// <summary>The folder is selected, or it is inside a selected folder.</summary>
+    Full,
+}
+
 /// <summary>
-/// The folders ticked in the folder picker, and what Save asks before it sends them.
+/// The folders selected in the folder picker, and what Save asks before it sends them.
+/// <para>A selected folder includes every folder inside it, so the list never holds a folder and one inside
+/// it. Selecting a folder takes the selected folders inside it out of the list. The cloud keeps a list of
+/// folders and cannot leave one out, so deselecting a folder inside a selected one puts every other folder
+/// on that level in the list in its place.</para>
 /// </summary>
 public sealed class LinkedFolderChoice
 {
     private readonly List<LinkedFolder> _ticked;
 
     /// <param name="chosen">The folders rpm reads now.</param>
-    public LinkedFolderChoice(IReadOnlyList<LinkedFolder> chosen) => _ticked = [.. chosen];
+    public LinkedFolderChoice(IReadOnlyList<LinkedFolder> chosen) => _ticked = Outermost(chosen);
 
     /// <summary>The folders to send, in the order they were ticked.</summary>
     public IReadOnlyList<LinkedFolder> Ticked => _ticked;
@@ -242,35 +259,80 @@ public sealed class LinkedFolderChoice
 
     public bool IsTicked(string id) => _ticked.Any(f => f.Id == id);
 
-    /// <summary>Ticks or unticks <paramref name="folder"/>. False, with nothing changed, when it would be
-    /// a folder past <see cref="MaxFolders"/>.</summary>
-    public bool Set(DriveFolder folder, bool ticked)
+    /// <summary>How much of <paramref name="folder"/> is selected.</summary>
+    public FolderSelection Of(DriveFolder folder) =>
+        IsTicked(folder.Id) || Around(folder) is not null ? FolderSelection.Full
+        : _ticked.Any(f => LinkedPickerText.IsInside(f.Path, folder.Path)) ? FolderSelection.Partial
+        : FolderSelection.None;
+
+    /// <summary>The selected folder that <paramref name="folder"/> is inside, or null. A folder is not inside
+    /// itself.</summary>
+    public LinkedFolder? Around(DriveFolder folder) =>
+        _ticked.FirstOrDefault(f => f.Id != folder.Id && LinkedPickerText.IsInside(folder.Path, f.Path));
+
+    /// <summary>Selects <paramref name="folder"/>, which then stands for the selected folders inside it.
+    /// False, with nothing changed, when it would be a folder past <see cref="MaxFolders"/>.</summary>
+    public bool Select(DriveFolder folder)
     {
-        if (ticked && !IsTicked(folder.Id) && _ticked.Count >= MaxFolders)
+        if (Of(folder) == FolderSelection.Full)
+            return true;
+        if (_ticked.Count(f => !LinkedPickerText.IsInside(f.Path, folder.Path)) >= MaxFolders)
             return false;
-        _ticked.RemoveAll(f => f.Id == folder.Id);
-        if (ticked)
-            _ticked.Add(new LinkedFolder(folder.Id, folder.Path));
+        _ticked.RemoveAll(f => LinkedPickerText.IsInside(f.Path, folder.Path));
+        _ticked.Add(new LinkedFolder(folder.Id, folder.Path));
         return true;
     }
 
-    /// <summary>The folders in <paramref name="before"/> that are no longer ticked.</summary>
-    public IReadOnlyList<LinkedFolder> Removed(IReadOnlyList<LinkedFolder> before) =>
-        [.. before.Where(f => !IsTicked(f.Id))];
-
-    /// <summary>The folders the picker lists first: the ticked ones, so a ticked folder deep in the
-    /// drive can be unticked without opening the tree, then the suggested ones.</summary>
-    public static IReadOnlyList<DriveFolder> Shortlist(
-        IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<DriveFolder> suggested)
+    /// <summary>
+    /// Deselects <paramref name="folder"/>. When it is inside a selected folder, the other folders on each
+    /// level between the two are selected in place of that outer folder.
+    /// <para>False, with nothing changed, when that would be more than <see cref="MaxFolders"/>, when a level
+    /// is not read yet, or when a level has audio files beside its folders: those files are in no folder that
+    /// could be selected, so they would leave the library without a word.</para>
+    /// </summary>
+    /// <param name="read">What is directly in a folder, by its id, or null when it is not read.</param>
+    public bool Deselect(DriveFolder folder, Func<string, DriveContents?> read)
     {
-        var listed = ticked.Select(f => new DriveFolder(f.Id, f.Path, NameOf(f.Path))).ToList();
-        listed.AddRange(suggested.Where(s => !listed.Any(f => f.Id == s.Id)));
-        return listed;
+        if (_ticked.RemoveAll(f => f.Id == folder.Id) > 0 || Around(folder) is not { } outer)
+            return true;
+
+        var others = new List<LinkedFolder>();
+        var level = outer.Id;
+        while (true)
+        {
+            if (read(level) is not { Files.Count: 0 } contents)
+                return false;
+            others.AddRange(contents.Folders
+                .Where(f => f.Id != folder.Id && !LinkedPickerText.IsInside(folder.Path, f.Path))
+                .Select(f => new LinkedFolder(f.Id, f.Path)));
+            if (contents.Folders.Any(f => f.Id == folder.Id))
+                break;
+            if (contents.Folders.FirstOrDefault(f => LinkedPickerText.IsInside(folder.Path, f.Path)) is not { } next)
+                return false;
+            level = next.Id;
+        }
+        if (_ticked.Count - 1 + others.Count > MaxFolders)
+            return false;
+
+        var at = _ticked.IndexOf(outer);
+        _ticked.RemoveAt(at);
+        _ticked.InsertRange(at, others);
+        return true;
     }
 
-    /// <summary>The last part of a path: "Vinyl rips" for "/Archive/Vinyl rips".</summary>
-    private static string NameOf(string path) =>
-        path.TrimEnd('/') is { Length: > 0 } trimmed ? trimmed[(trimmed.LastIndexOf('/') + 1)..] : path;
+    /// <summary>The folders in <paramref name="before"/> that are no longer selected as a whole. Part of one
+    /// can still be selected (<see cref="Within"/>).</summary>
+    public IReadOnlyList<LinkedFolder> Removed(IReadOnlyList<LinkedFolder> before) =>
+        [.. Outermost(before).Where(f => Of(new DriveFolder(f.Id, f.Path, "")) != FolderSelection.Full)];
+
+    /// <summary>The selected folders inside <paramref name="outer"/>. Their tracks stay when
+    /// <paramref name="outer"/> is removed.</summary>
+    public IReadOnlyList<LinkedFolder> Within(LinkedFolder outer) =>
+        [.. _ticked.Where(f => LinkedPickerText.IsInside(f.Path, outer.Path))];
+
+    /// <summary><paramref name="folders"/> without the ones that are inside another of them.</summary>
+    private static List<LinkedFolder> Outermost(IReadOnlyList<LinkedFolder> folders) =>
+        [.. folders.Where(f => !folders.Any(other => LinkedPickerText.IsInside(f.Path, other.Path)))];
 
     /// <summary>What Save asks before it sends, or null to send at once.</summary>
     /// <param name="removed">Each folder no longer ticked, with how many tracks the library holds from
@@ -293,36 +355,13 @@ public sealed class LinkedFolderChoice
     }
 }
 
-/// <summary>What the folders window shows under the suggestions heading.</summary>
-public enum SuggestedShown
-{
-    /// <summary>The heading is left out: the suggestions could not be read and no folder is ticked.</summary>
-    Hidden,
-    /// <summary>The list, then a line that says the suggestions are still being read.</summary>
-    Looking,
-    /// <summary>The list, then a line that says the cloud suggests no folder.</summary>
-    None,
-    /// <summary>The list only.</summary>
-    List,
-}
-
 /// <summary>
 /// What the folders window shows about its reads. <paramref name="Failed"/>: the one line at the top that
 /// says a read failed, with Try again for every read that failed. <paramref name="Tree"/>: the whole
 /// drive, left out when its top level could not be read.
 /// </summary>
-public sealed record LinkedFoldersView(bool Failed, SuggestedShown Suggested, bool Tree)
+public sealed record LinkedFoldersView(bool Failed, bool Tree)
 {
-    /// <param name="suggested">The suggested folders, or null while they are read or when the read
-    /// failed.</param>
-    /// <param name="shortlisted">The folders in the top list: the ticked ones, then the suggested
-    /// ones.</param>
-    public static LinkedFoldersView For(
-        int failedReads, bool suggestFailed, bool rootFailed, IReadOnlyList<DriveFolder>? suggested, int shortlisted) =>
-        new(failedReads > 0,
-            suggestFailed ? shortlisted > 0 ? SuggestedShown.List : SuggestedShown.Hidden
-            : suggested is null ? SuggestedShown.Looking
-            : suggested.Count == 0 ? SuggestedShown.None
-            : SuggestedShown.List,
-            Tree: !rootFailed);
+    public static LinkedFoldersView For(int failedReads, bool rootFailed) =>
+        new(failedReads > 0, Tree: !rootFailed);
 }

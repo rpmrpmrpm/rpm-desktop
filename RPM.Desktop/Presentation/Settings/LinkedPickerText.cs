@@ -153,17 +153,16 @@ public static class LinkedPickerText
 
     /// <summary>
     /// The folder the right pane shows: the one the person chose, else the first folder saved for the
-    /// account, else the first suggested one. Null is the root of the drive. It is worked out each time from
-    /// what is known, so it does not matter which read arrives first. It takes the saved folders from the
-    /// account, which do not change while the window is open, and not the ticks: ticking a folder in the pane
-    /// must not move the pane into it.
+    /// account. Null is the root of the drive. It takes the saved folders from the account, which do not
+    /// change while the window is open, and not the selection: selecting a folder in the pane must not move
+    /// the pane into it. The web app also offers suggested folders, and shows the first of them when nothing
+    /// is saved; the desktop app does not suggest folders.
     /// </summary>
-    public static DriveFolder? Chosen(DriveFolder? picked, LinkedSourceEntry account, IReadOnlyList<DriveFolder>? suggested)
+    public static DriveFolder? Chosen(DriveFolder? picked, LinkedSourceEntry account)
     {
         if (picked is not null) return picked;
         var saved = account.Folders;
-        if (saved.Count > 0) return new DriveFolder(saved[0].Id, saved[0].Path, NameOf(saved[0].Path));
-        return suggested is { Count: > 0 } ? suggested[0] : null;
+        return saved.Count > 0 ? new DriveFolder(saved[0].Id, saved[0].Path, NameOf(saved[0].Path)) : null;
     }
 
     /// <summary>
@@ -187,7 +186,7 @@ public static class LinkedPickerText
     }
 
     // Whether path is inside the folder at outer. Providers compare paths without regard to case.
-    private static bool IsInside(string path, string outer) =>
+    internal static bool IsInside(string path, string outer) =>
         path.StartsWith(outer.TrimEnd('/') + "/", StringComparison.OrdinalIgnoreCase);
 
     private static Sentence Tracks(int tracks, bool atLeast) =>

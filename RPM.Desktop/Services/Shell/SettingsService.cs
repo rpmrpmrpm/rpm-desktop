@@ -205,6 +205,7 @@ public sealed partial class SettingsService
         bool SupporterTester = false,
         int SupporterPretend = 0,
         string? UpdateDeferred = null,
+        string? LinkedCardAccount = null,
         IReadOnlyList<string>? CoachmarksSeen = null,
         RPM.Core.Crashes.CrashConsent CrashConsent = RPM.Core.Crashes.CrashConsent.NotAsked,
         string? CrashInstallId = null,
@@ -471,6 +472,19 @@ public sealed partial class SettingsService
     {
         get => _model.UpdateDeferred;
         set => Update(_model with { UpdateDeferred = value }, notify: false);
+    }
+
+    /// <summary>The account that was last shown the linked storage card, or null. The server decides who sees
+    /// the card. With this the card is in its place from the start, with a turning record, for an account
+    /// that had it, instead of moving the page when the answer arrives.</summary>
+    public string? LinkedCardAccount
+    {
+        get => _model.LinkedCardAccount;
+        set
+        {
+            if (!string.Equals(value, _model.LinkedCardAccount, StringComparison.Ordinal))
+                Update(_model with { LinkedCardAccount = value }, notify: false);
+        }
     }
 
     /// <summary>

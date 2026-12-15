@@ -198,7 +198,8 @@
 
         <!-- Linked storage: Dropbox and OneDrive accounts whose music rpm plays from where it is. One row
              per provider, made in CloudSettingsPage.Linked.cs from what the cloud lists. The server decides
-             who may link, so the card is collapsed until its answer says to show it. -->
+             who may link, so the card is collapsed until its answer says to show it, unless this account had
+             the card last time. -->
         <Border x:Name="LinkedCard" Style="{StaticResource ContentBorderStyle}" Padding="18" Visibility="Collapsed">
           <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="10">
@@ -210,6 +211,15 @@
 
             <TextBlock Text="{loc:Str Key=Linked_Intro}"
                        FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap" />
+
+            <!-- Until the first list arrives. It is about as high as the three rows that take its place. -->
+            <Grid x:Name="LinkedLoading" Height="136" Visibility="Collapsed">
+              <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <ctl:RecordSpinner x:Name="LinkedLoader" Width="44" Height="44" HorizontalAlignment="Center" />
+                <TextBlock Text="{loc:Str Key=Linked_Loading}" FontSize="12" Foreground="#99FFFFFF"
+                           HorizontalAlignment="Center" />
+              </StackPanel>
+            </Grid>
 
             <StackPanel x:Name="LinkedRows" Spacing="16" />
 

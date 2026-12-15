@@ -87,20 +87,17 @@ public class LinkedPickerTextTests
     private static LinkedSourceEntry Saved(params LinkedFolder[] folders) =>
         new("onedrive", "linked", null, false, folders, 0, 0, false, 0, null);
 
-    /// <summary>The fallback is the folders saved when the window opened, not the ticks: ticking a folder in
-    /// the pane must not move the pane into it.</summary>
+    /// <summary>The fallback is the folders saved when the window opened, not the selection: selecting a
+    /// folder in the pane must not move the pane into it.</summary>
     [Fact]
-    public void The_right_pane_shows_the_chosen_folder_else_the_first_saved_else_the_first_suggested_else_the_root()
+    public void The_right_pane_shows_the_chosen_folder_else_the_first_saved_else_the_root()
     {
         var picked = new DriveFolder("p", "/Photos", "Photos");
-        DriveFolder[] suggested = [new("s1", "/Vinyl rips", "Vinyl rips")];
         var saved = Saved(new LinkedFolder("t1", "/Music/OutKast"));
 
-        Assert.Equal(picked, LinkedPickerText.Chosen(picked, saved, suggested));
-        Assert.Equal(new DriveFolder("t1", "/Music/OutKast", "OutKast"), LinkedPickerText.Chosen(null, saved, suggested));
-        Assert.Equal(suggested[0], LinkedPickerText.Chosen(null, Saved(), suggested));
-        Assert.Null(LinkedPickerText.Chosen(null, Saved(), null));
-        Assert.Null(LinkedPickerText.Chosen(null, Saved(), []));
+        Assert.Equal(picked, LinkedPickerText.Chosen(picked, saved));
+        Assert.Equal(new DriveFolder("t1", "/Music/OutKast", "OutKast"), LinkedPickerText.Chosen(null, saved));
+        Assert.Null(LinkedPickerText.Chosen(null, Saved()));
     }
 
     [Fact]

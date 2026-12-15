@@ -88,6 +88,10 @@ public class LinkedCardTextTests
     public void A_card_that_was_not_shown_stays_hidden_when_the_server_cannot_answer()
     {
         Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.Failed(), null));
+        // An account that had the card last time starts with an unknown access: a failed read keeps the card,
+        // and an answer without links and without permission takes it away.
+        Assert.Equal(LinkAccess.Unknown, LinkedCardText.ShownWith(new LinkedCardState.Failed(), LinkAccess.Unknown));
+        Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.Ready([], LinkAccess.Unknown), LinkAccess.Unknown));
         Assert.Null(LinkedCardText.ShownWith(new LinkedCardState.Ready([], LinkAccess.Unknown), null));
     }
 
