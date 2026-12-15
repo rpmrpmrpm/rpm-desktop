@@ -317,6 +317,16 @@ public sealed partial class AlbumListEntry : INotifyPropertyChanged, RPM.Desktop
     /// without <see cref="SetLines"/>, whose summary needs the string table.</summary>
     internal static int LeftSpanFor(int secondColumnLines) => secondColumnLines == 0 ? 2 : 1;
 
+    /// <summary>The string for <see cref="Summary"/>: "1 song" and "1 minute" each take their singular
+    /// form. Every key is given the count as {0} and the minutes as {1}.</summary>
+    internal static string SummaryKey(int songs, long minutes) => (songs == 1, minutes == 1) switch
+    {
+        (true, true) => "Library_SongAndMinuteOne",
+        (true, false) => "Library_SongsAndTimeOne",
+        (false, true) => "Library_SongsAndMinuteOne",
+        (false, false) => "Library_SongsAndTime",
+    };
+
     /// <summary>Every track on the record, in reading order. Play and Shuffle act on these.</summary>
     public IReadOnlyList<AlbumTrackItem> AllTracks => [.. _left.Where(i => i.IsTrack), .. _right.Where(i => i.IsTrack)];
 
@@ -349,9 +359,7 @@ public sealed partial class AlbumListEntry : INotifyPropertyChanged, RPM.Desktop
         var tracks = lines.Where(l => l.IsTrack).ToList();
         var seconds = tracks.Sum(t => t.Info?.DurationSeconds ?? 0);
         var minutes = Common.PaneStats.WholeMinutes(seconds);
-        Summary = tracks.Count == 1
-            ? Loc.Format("Library_SongsAndTimeOne", tracks.Count, minutes)
-            : Loc.Format("Library_SongsAndTime", tracks.Count, minutes);
+        Summary = Loc.Format(SummaryKey(tracks.Count, minutes), tracks.Count, minutes);
 
         // The genre belongs to the record, not to each track. It is shown as a fact about the album only
         // when the tracks agree on it. A compilation of five genres therefore shows none of them.
