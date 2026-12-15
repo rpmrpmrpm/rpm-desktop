@@ -89,6 +89,8 @@ public class GateScopeTests : IDisposable
         using (gate.Take("StillCounted"))
             Thread.Sleep(150);
 
-        Assert.Contains("StillCounted", Gate.Line());
+        // Every group, not the default four worst. The notes are process-wide, and a database test in
+        // another class that runs at the same time can add four slower ones.
+        Assert.Contains("StillCounted", Gate.Line(most: int.MaxValue));
     }
 }
