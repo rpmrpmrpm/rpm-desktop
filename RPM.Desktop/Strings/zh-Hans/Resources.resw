@@ -5580,6 +5580,14 @@
   <data name="Library_SongsAndTimeOne" xml:space="preserve">
     <value>1 首歌曲，{1} 分钟</value>
   </data>
+  <data name="Library_SongsAndMinuteOne" xml:space="preserve">
+    <value>{0} 首歌曲，1 分钟</value>
+    <comment>Album list, under a record's cover: the song count and a running time of one minute.</comment>
+  </data>
+  <data name="Library_SongAndMinuteOne" xml:space="preserve">
+    <value>1 首歌曲，1 分钟</value>
+    <comment>Album list, under a record's cover: one song with a running time of one minute.</comment>
+  </data>
   <data name="Library_Title" xml:space="preserve">
     <value>音乐收藏</value>
     <comment>Heading of the central library panel, over all three of its views.</comment>
@@ -12801,30 +12809,6 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Wizard_Continue" xml:space="preserve">
     <value>继续</value>
     <comment>Setup wizard, first launch: the button under the welcome that goes on to step 1.</comment>
-  </data>
-  <data name="Beta_WelcomeTitle" xml:space="preserve">
-    <value>感谢你加入封闭测试！</value>
-    <comment>The note shown once to an account marked as a closed beta tester: its heading.</comment>
-  </data>
-  <data name="Beta_WelcomeIntro" xml:space="preserve">
-    <value>很高兴你的加入！你是最早使用 rpm 的人之一，也因此成为打造它的一员。</value>
-    <comment>The beta welcome: the first paragraph, under the heading.</comment>
-  </data>
-  <data name="Beta_WelcomeWhatHeading" xml:space="preserve">
-    <value>封闭测试是什么</value>
-    <comment>The beta welcome: the small heading over its three points.</comment>
-  </data>
-  <data name="Beta_WelcomeUse" xml:space="preserve">
-    <value>把你自己的收藏带进 rpm，让它成为你的音乐播放器。翻录 CD、录制黑胶或导入文件，全由你决定！</value>
-    <comment>The beta welcome, first point: what testers are asked to do.</comment>
-  </data>
-  <data name="Beta_WelcomeTell" xml:space="preserve">
-    <value>有东西坏了、缺了，或者特别好用？告诉我们！你会直接和打造 rpm 的人交流，你的反馈决定我们接下来做什么。</value>
-    <comment>The beta welcome, second point: reporting back.</comment>
-  </data>
-  <data name="Beta_WelcomeGet" xml:space="preserve">
-    <value>作为感谢，你将获得带 100 GB rpm 云空间的 iPhone 版 rpm，以及所有支持者福利。Android TV 版 rpm 即将完成，你会第一个拿到！</value>
-    <comment>The beta welcome, third point: what testers get.</comment>
   </data>
   <data name="Coach_ImportSources" xml:space="preserve">
     <value>你可以选择从文件夹、CD、黑胶唱片或 DVD 导入。然后通过目录编号、条形码或标题和艺人找到这张发行。很简单吧？现在，先把这个区域关上吧。</value>

@@ -278,11 +278,6 @@ public sealed partial class ShellPage : Microsoft.UI.Xaml.Controls.Page
         if (App.Services.GetService<AuthService>() is { } account)
             account.Changed += () => DispatcherQueue.TryEnqueue(RefreshCoachmarksForAccount);
 
-        // The beta welcome is decided on the same draw, from the account's standing, so a new answer
-        // from the server asks for a draw (ShellPage.BetaWelcome.cs).
-        if (App.Services.GetService<SupporterService>() is { } supporter)
-            supporter.Changed += () => DispatcherQueue.TryEnqueue(RefreshCoachmarks);
-
         ShellArt.GeometryChanged += () => frost.Invalidate(FrostReason.Motion);
         ShellArt.BackdropChanged += () => frost.Invalidate(FrostReason.Artwork);
         ShellArt.IdleChanged += _ => frost.Invalidate(FrostReason.Artwork);
@@ -1664,8 +1659,7 @@ public sealed partial class ShellPage : Microsoft.UI.Xaml.Controls.Page
 
         var library = OnLibrary;
 
-        // An account marked as a tester since it was last read gets the beta welcome on this landing
-        // (ShellPage.BetaWelcome.cs).
+        // The standing can have changed since it was last read (ShellPage.Standing.cs).
         if (library)
             AskStanding();
 

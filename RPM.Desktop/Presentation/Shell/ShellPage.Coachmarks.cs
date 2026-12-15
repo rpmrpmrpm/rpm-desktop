@@ -70,15 +70,6 @@ public sealed partial class ShellPage
             return;
         }
 
-        // The beta welcome opens over the library when it is due, and the hints wait until it closes.
-        // Drawn now, they would sit under it.
-        if (OfferBetaWelcome())
-        {
-            HoldArtGrip(false);
-            _coach.Hide();
-            return;
-        }
-
         var due = CoachmarkState.Remaining().ToList();
 
         // Signed in already: the sign-in hint has nothing left to ask, and must not hold the tour open.

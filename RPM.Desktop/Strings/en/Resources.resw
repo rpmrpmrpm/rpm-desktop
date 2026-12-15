@@ -5580,6 +5580,14 @@
   <data name="Library_SongsAndTimeOne" xml:space="preserve">
     <value>1 song, {1} minutes</value>
   </data>
+  <data name="Library_SongsAndMinuteOne" xml:space="preserve">
+    <value>{0} songs, 1 minute</value>
+    <comment>Album list, under a record's cover: the song count and a running time of one minute.</comment>
+  </data>
+  <data name="Library_SongAndMinuteOne" xml:space="preserve">
+    <value>1 song, 1 minute</value>
+    <comment>Album list, under a record's cover: one song with a running time of one minute.</comment>
+  </data>
   <data name="Library_Title" xml:space="preserve">
     <value>Music collection</value>
     <comment>Heading of the central library panel, over all three of its views.</comment>
@@ -12801,30 +12809,6 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
   <data name="Wizard_Continue" xml:space="preserve">
     <value>Continue</value>
     <comment>Setup wizard, first launch: the button under the welcome that goes on to step 1.</comment>
-  </data>
-  <data name="Beta_WelcomeTitle" xml:space="preserve">
-    <value>Thank you for joining the closed beta!</value>
-    <comment>The note shown once to an account marked as a closed beta tester: its heading.</comment>
-  </data>
-  <data name="Beta_WelcomeIntro" xml:space="preserve">
-    <value>We're so excited to have you on board! You're one of the very first people to use rpm, and that makes you part of building it.</value>
-    <comment>The beta welcome: the first paragraph, under the heading.</comment>
-  </data>
-  <data name="Beta_WelcomeWhatHeading" xml:space="preserve">
-    <value>What the closed beta is about</value>
-    <comment>The beta welcome: the small heading over its three points.</comment>
-  </data>
-  <data name="Beta_WelcomeUse" xml:space="preserve">
-    <value>Bring your own collection into rpm, and make it your music player. Rip your CDs, record your vinyl or import your files. It's all up to you!</value>
-    <comment>The beta welcome, first point: what testers are asked to do.</comment>
-  </data>
-  <data name="Beta_WelcomeTell" xml:space="preserve">
-    <value>Something broken, missing, or working really well? Let us know! You talk directly with the people who build rpm, and your feedback decides what we work on next.</value>
-    <comment>The beta welcome, second point: reporting back.</comment>
-  </data>
-  <data name="Beta_WelcomeGet" xml:space="preserve">
-    <value>As a thank you, you get rpm for iPhone with 100 GB in rpm cloud, and all the supporter perks. rpm for Android TV is almost ready, and you'll get it first!</value>
-    <comment>The beta welcome, third point: what testers get.</comment>
   </data>
   <data name="Coach_ImportSources" xml:space="preserve">
     <value>You can select if you want to import from a folder, your CD, a vinyl record or DVD. From there, find the release by searching the Catalog ID, barcode or title and artist. Easy, right? For now, let's close this section.</value>
