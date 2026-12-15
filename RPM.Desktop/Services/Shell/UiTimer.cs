@@ -19,6 +19,11 @@ namespace RPM.Desktop.Services.Shell;
 /// <para>On the Skia heads Uno's dispatcher writes an exception from a handler to its log and carries on.
 /// Nothing is recorded there, because a crash file would report a crash that did not happen.</para>
 ///
+/// <para><b>No tick after the main window closes.</b> Once <see cref="AppRun.Ended"/> is true, a tick
+/// stops the timer and does not raise <see cref="Tick"/>. The dispatcher keeps running while the process
+/// ends, and on the WinUI head a handler that reads a control then fails, because the controls are gone.
+/// Work that must be done before the process ends goes in <c>App.EndRun</c>.</para>
+///
 /// <para><b>Hold it.</b> As with <c>DispatcherQueueTimer</c>, a started timer that nothing refers to is
 /// collected on the WinUI head and stops ticking. Keep it in a field, or use <see cref="Ticker"/>, which
 /// holds its timers until they are done.</para>
@@ -63,6 +68,14 @@ internal sealed class UiTimer
 
     private void Raise(object args)
     {
+        // A tick after the main window has closed is dropped and the timer is stopped. On the WinUI head the
+        // controls a handler reads are gone by then, and the read would end the process. See AppRun.
+        if (AppRun.Current.Ended)
+        {
+            _timer.Stop();
+            return;
+        }
+
         if (Tick is not { } tick)
             return;
 

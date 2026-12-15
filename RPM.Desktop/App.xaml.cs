@@ -1289,9 +1289,6 @@ public partial class App : Application
         RPM.Desktop.Services.Platform.MacQuit.Then(EndRun);
     }
 
-    /// <summary>Whether <see cref="EndRun"/> has run. It runs once, whichever way out asks first.</summary>
-    private static int _runEnded;
-
     /// <summary>
     /// The work that has to be done before the process ends: the session written down, the player stopped,
     /// a staged update handed over, and the library closed after the passes that hold it have stopped.
@@ -1307,10 +1304,14 @@ public partial class App : Application
     ///
     /// <para><b>Once.</b> The close button reaches both ways in: <c>Closed</c> runs this and then asks the
     /// app to exit, which terminates through AppKit on the Mac. The second call returns at once.</para>
+    ///
+    /// <para><b>Timers stop here.</b> From the first line on, <see cref="RPM.Desktop.Services.Shell.UiTimer"/>
+    /// raises no Tick (see <see cref="RPM.Desktop.Services.Shell.AppRun"/>). So work that has to be done
+    /// before the process ends goes in this method. A timer that is due after this point never runs.</para>
     /// </remarks>
     private void EndRun()
     {
-        if (Interlocked.Exchange(ref _runEnded, 1) == 1)
+        if (!RPM.Desktop.Services.Shell.AppRun.Current.End())
             return;
 
         // This run has begun to end normally. A crash after this point is still reported, except a
