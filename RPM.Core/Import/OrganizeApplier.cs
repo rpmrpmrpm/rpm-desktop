@@ -4,7 +4,8 @@ using RPM.Core.Models;
 
 namespace RPM.Core.Import;
 
-/// <summary>Executes accepted suggestions: move or copy each file into the organised layout.</summary>
+/// <summary>Executes accepted suggestions: move or copy each file into the organised layout, or leave it
+/// where it is.</summary>
 public static class OrganizeApplier
 {
     /// <summary>
@@ -21,9 +22,10 @@ public static class OrganizeApplier
     internal static ApplyResult Apply(TrackSuggestion suggestion, string destinationRoot, OrganizeMode mode, bool writeTags, Action<string, string> copy)
     {
         string source = suggestion.Track.FilePath;
-        string destination = Path.Combine(
-            destinationRoot,
-            suggestion.ProposedRelativePath.Replace('/', Path.DirectorySeparatorChar));
+        string destination = LibraryFiles.InFolder(destinationRoot, suggestion.ProposedRelativePath);
+        if (mode.LeavesFile())
+            return Leave(suggestion, destination, writeTags && mode == OrganizeMode.Leave);
+
         string? partial = null;
 
         // In a kept library a visible file is never written after it appears. A new file goes in under a
@@ -36,6 +38,11 @@ public static class OrganizeApplier
             if (kept && (suggestion.IsAlreadyInPlace || KeptFiles.Covers(source)))
                 KeptFiles.Refuse(source, "moved or tagged");
 
+            // A file in a kept library or in a folder of files kept outside the library folder is never
+            // moved away. The filer leaves such a file where it is; this is the backstop.
+            if (mode == OrganizeMode.Move && !suggestion.IsAlreadyInPlace)
+                KeptFiles.RefuseFixed(source, "moved");
+
             if (!suggestion.IsAlreadyInPlace)
             {
                 if (File.Exists(destination))
@@ -43,6 +50,7 @@ public static class OrganizeApplier
                     {
                         SourcePath = source,
                         DestinationPath = destination,
+                        FilePath = source,
                         Success = false,
                         Error = "destination already exists",
                     };
@@ -68,16 +76,19 @@ public static class OrganizeApplier
                     else
                         copy(source, partial);
                     if (kept && writeTags)
-                        WriteTags(partial);
+                        WriteTags(partial, suggestion.Track, FreshId());
                     File.Move(partial, destination, overwrite: false);
                     partial = null;
                 }
             }
 
             if (writeTags && !kept)
-                WriteTags(destination);
+                WriteTags(destination, suggestion.Track, FreshId());
 
-            return new ApplyResult { SourcePath = source, DestinationPath = destination, Success = true };
+            return new ApplyResult
+            {
+                SourcePath = source, DestinationPath = destination, FilePath = destination, Success = true,
+            };
         }
         catch (Exception ex)
         {
@@ -100,41 +111,91 @@ public static class OrganizeApplier
             {
                 SourcePath = source,
                 DestinationPath = destination,
+                FilePath = source,
                 Success = false,
                 Error = ex.Message,
                 DiskFull = IsDiskFull(ex),
             };
         }
 
-        void WriteTags(string path)
+        // A copy is a second file, so it needs an identity of its own. Inheriting the source's RPM id would
+        // leave two files pointing at one library row.
+        bool FreshId() => mode == OrganizeMode.Copy && !suggestion.IsAlreadyInPlace;
+    }
+
+    /// <summary>
+    /// A file left where it is. Nothing is moved, copied or created beside it. The album's folder is made in
+    /// the library folder, at <paramref name="destination"/>'s folder, because that is where the album's
+    /// pictures are written. With <paramref name="writeTags"/>, the tags and the rpm id are written into the
+    /// file where it is, as they are into a filed file.
+    /// </summary>
+    private static ApplyResult Leave(TrackSuggestion suggestion, string destination, bool writeTags)
+    {
+        var source = suggestion.Track.FilePath;
+        try
         {
-            try
-            {
-                var track = suggestion.Track;
+            if (!File.Exists(source))
+                throw new FileNotFoundException("The file is not there.", source);
 
-                // A copy is a second file, so it needs an identity of its own. Inheriting the source's RPM
-                // id would leave two files pointing at one library row.
-                bool freshId = mode == OrganizeMode.Copy && !suggestion.IsAlreadyInPlace;
-                if (freshId)
-                    track = track with { RpmId = RpmTag.New() };
+            // A file in the library folder at this key would be read by the next scan as this row's file.
+            // The planner does not give such a key; this is the check for one that appeared since. A file
+            // that is already this key's outside file is being imported again, and is in place.
+            if (!suggestion.IsAlreadyInPlace && File.Exists(destination))
+                return new ApplyResult
+                {
+                    SourcePath = source,
+                    DestinationPath = destination,
+                    FilePath = source,
+                    Success = false,
+                    Error = "destination already exists",
+                };
 
-                if (track.TagsEdited || track.PendingArt is not null)
-                    TagReader.WriteAll(path, track); // full wanted state, incl. art
-                else if (track.Source is MetadataSource.Fingerprint or MetadataSource.FilenameGuess or MetadataSource.Manual
-                         && track.HasUsableMetadata)
-                    TagReader.Write(path, track);
-                else
-                    // The tags were already good and nothing was edited. This is the common case for a clean
-                    // import, and the one path that writes no tags at all. The file still has to get an RPM
-                    // id, or it would have no link to its row.
-                    TagReader.StampRpmId(path, freshId);
-            }
-            catch
+            var folder = Path.GetDirectoryName(destination)!;
+            if (!KeptFiles.Covers(folder))
+                Directory.CreateDirectory(folder);
+
+            if (writeTags)
+                WriteTags(source, suggestion.Track, freshId: false);
+
+            return new ApplyResult { SourcePath = source, DestinationPath = destination, FilePath = source, Success = true };
+        }
+        catch (Exception ex)
+        {
+            return new ApplyResult
             {
-                // Tag write-back is best effort. The file move already succeeded. A file that missed its RPM
-                // id here lands in the mirror with a null one. That is what makes the next sync pick it up
-                // and stamp it.
-            }
+                SourcePath = source,
+                DestinationPath = destination,
+                FilePath = source,
+                Success = false,
+                Error = ex.Message,
+                DiskFull = IsDiskFull(ex),
+            };
+        }
+    }
+
+    private static void WriteTags(string path, TrackInfo track, bool freshId)
+    {
+        try
+        {
+            if (freshId)
+                track = track with { RpmId = RpmTag.New() };
+
+            if (track.TagsEdited || track.PendingArt is not null)
+                TagReader.WriteAll(path, track); // full wanted state, incl. art
+            else if (track.Source is MetadataSource.Fingerprint or MetadataSource.FilenameGuess or MetadataSource.Manual
+                     && track.HasUsableMetadata)
+                TagReader.Write(path, track);
+            else
+                // The tags were already good and nothing was edited. This is the common case for a clean
+                // import, and the one path that writes no tags at all. The file still has to get an RPM
+                // id, or it would have no link to its row.
+                TagReader.StampRpmId(path, freshId);
+        }
+        catch
+        {
+            // Tag write-back is best effort. The file is already where it belongs. A file that missed its
+            // RPM id here lands in the mirror with a null one. That is what makes the next sync pick it up
+            // and stamp it.
         }
     }
 

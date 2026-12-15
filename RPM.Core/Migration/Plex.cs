@@ -204,7 +204,7 @@ public sealed class PlexServer(HttpClient http, PlexServerChoice server, Uri con
 
         return new SourceTrack(
             SourceId: Str(item, "ratingKey"),
-            File: new RemoteFile(key, extension, size),
+            File: new RemoteFile(key, extension, size, Str(part, "file") is { Length: > 0 } file ? file.Normalize(System.Text.NormalizationForm.FormC) : null),
             Title: Str(item, "title"),
             // originalTitle is the track's own artist when it differs from the album artist.
             Artist: artist,

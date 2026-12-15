@@ -1842,9 +1842,7 @@ public sealed partial class PegasusChrome
         if (row is null)
             return null;
 
-        var file = Path.Combine(
-            library.ShelfRoot ?? "", row.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-        return File.Exists(file) ? null : await RemoteSleeve.DiscForAsync(row);
+        return File.Exists(library.Shelf.Files.PathOf(row)) ? null : await RemoteSleeve.DiscForAsync(row);
     }
 
     private async void ReadSleeveAsync(PegasusAlbumCard card, Image art, int read)

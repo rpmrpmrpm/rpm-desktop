@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using RPM.Core.Cloud;
 using RPM.Core.Analysis;
 using RPM.Core.Import;
+using RPM.Core.Models;
 using RPM.Core.Sharing;
 
 namespace RPM.Desktop.Services.Shell;
@@ -114,6 +115,10 @@ public enum ImportAction
     /// a read-only or borrowed source (a burned disc, somebody else's stick) needs. A settings file that
     /// names its own value keeps that value.</summary>
     Copy = 1,
+
+    /// <summary>The files stay where they are and the collection lists them there. Whether rpm writes tags
+    /// into them is <see cref="SettingsService.TagFilesLeftInPlace"/>.</summary>
+    KeepWhereTheyAre = 2,
 }
 
 /// <summary>
@@ -144,6 +149,7 @@ public sealed partial class SettingsService
         string? DefaultTemplateName = null,
         MultiDiscMode MultiDiscMode = MultiDiscMode.MergedAlbum,
         ImportAction ImportAction = ImportAction.Copy,
+        bool TagFilesLeftInPlace = true,
         string? FanartApiKey = null,
         bool FingerprintLibrary = true,
         bool ShareListening = true,
@@ -1260,19 +1266,42 @@ public sealed partial class SettingsService
     }
 
     /// <summary>
-    /// Whether filing the import queue MOVES the queued files into the collection (the default: one copy of
-    /// the record, in the place the library knows about), or COPIES them and leaves the source as it was.
-    /// Copying is the only thing that a read-only source can do.
+    /// Whether filing the import queue COPIES the queued files into the collection and leaves the source as
+    /// it was (the default, and the only thing a read-only source can do), MOVES them in, or keeps them where
+    /// they are.
     ///
     /// <para>This is saved quietly. Nothing in the running app reacts to it except the next import. A
-    /// global
-    /// <see cref="Changed"/> would make the shell reload its backdrop for a menu click.</para>
+    /// global <see cref="Changed"/> would make the shell reload its backdrop for a menu click. Files already
+    /// in the collection keep the way they were filed.</para>
     /// </summary>
     public ImportAction ImportAction
     {
         get => _model.ImportAction;
         set => Update(_model with { ImportAction = value }, notify: false);
     }
+
+    /// <summary>Whether rpm writes tags, edits and its id into files imported with
+    /// <see cref="ImportAction.KeepWhereTheyAre"/>. On by default. Off, nothing is written into those files
+    /// and edits are kept in the library only. Read when an import runs; saved quietly, as
+    /// <see cref="ImportAction"/> is.</summary>
+    public bool TagFilesLeftInPlace
+    {
+        get => _model.TagFilesLeftInPlace;
+        set => Update(_model with { TagFilesLeftInPlace = value }, notify: false);
+    }
+
+    /// <summary>How the next import files its files: <see cref="ImportAction"/> and
+    /// <see cref="TagFilesLeftInPlace"/> as one filing mode.</summary>
+    public OrganizeMode ImportMode => ModeFor(ImportAction, TagFilesLeftInPlace);
+
+    /// <summary>The filing mode for an import choice and the tags checkbox.</summary>
+    public static OrganizeMode ModeFor(ImportAction action, bool tagFilesLeftInPlace) => action switch
+    {
+        ImportAction.Move => OrganizeMode.Move,
+        ImportAction.Copy => OrganizeMode.Copy,
+        ImportAction.KeepWhereTheyAre => tagFilesLeftInPlace ? OrganizeMode.Leave : OrganizeMode.LeaveUntagged,
+        _ => throw new ArgumentOutOfRangeException(nameof(action), action, null),
+    };
 
     // ── file naming ──
 

@@ -236,8 +236,10 @@ public sealed partial class MainPage
         if (Model is not { } m || XamlRoot is null || _contextLibraryRow is not { } row)
             return;
 
-        // Splitting moves the album file into Originals. A kept library's files are never moved.
-        if (App.Services.GetRequiredService<LibraryService>().KeepsFiles)
+        // Splitting moves the album file into Originals. A kept library's files are never moved, and nor is
+        // a file kept outside the library folder.
+        var library = App.Services.GetRequiredService<LibraryService>();
+        if (library.KeepsFiles || (library.IsOpen && library.Db.Files.RowOf(row.FilePath) is { IsOutside: true }))
         {
             m.SetStatus(Loc.Get("Kept_Unavailable"));
             return;

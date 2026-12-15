@@ -1,3 +1,5 @@
+using RPM.Core.Models;
+
 namespace RPM.Core.Migration;
 
 /// <summary>Where an import puts the files it brings.</summary>
@@ -9,6 +11,27 @@ public enum MigrationDestination
     /// <summary>Only into the cloud: each file is downloaded, uploaded, and its copy on this computer is
     /// deleted once the cloud has confirmed it. Media servers only.</summary>
     CloudOnly = 1,
+
+    /// <summary>The files stay where they are on this computer, and their tags and rpm id are written into
+    /// them there. A media server's file that this computer cannot open at the server's path is downloaded
+    /// into the library folder, as for <see cref="ThisComputer"/>.</summary>
+    KeepWhereTheyAre = 2,
+
+    /// <summary>As <see cref="KeepWhereTheyAre"/>, and nothing is written into the files.</summary>
+    KeepWhereTheyAreUntagged = 3,
+}
+
+public static class MigrationDestinations
+{
+    /// <summary>How the import files a track that is on this computer. A download is always moved in from
+    /// the staging folder, whatever this says.</summary>
+    public static OrganizeMode Filing(this MigrationDestination destination) => destination switch
+    {
+        MigrationDestination.ThisComputer or MigrationDestination.CloudOnly => OrganizeMode.Copy,
+        MigrationDestination.KeepWhereTheyAre => OrganizeMode.Leave,
+        MigrationDestination.KeepWhereTheyAreUntagged => OrganizeMode.LeaveUntagged,
+        _ => throw new ArgumentOutOfRangeException(nameof(destination), destination, "Not a destination."),
+    };
 }
 
 /// <summary>Where one source track is in an import.</summary>

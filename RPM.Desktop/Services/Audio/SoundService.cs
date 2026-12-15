@@ -333,11 +333,7 @@ public sealed partial class SoundService : IDisposable
     /// <summary>Hears one track and stores what it found, or says why nothing was stored.</summary>
     private MeasureStep MeasureOne(LibraryDatabase db, ISoundModel model, SoundWork item, CancellationToken ct)
     {
-        var root = _library.Root;
-        if (root is null)
-            return MeasureStep.Unreachable;
-
-        var path = Path.Combine(root, item.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+        var path = db.Files.PathOf(item.RelativePath);
         if (!File.Exists(path))
             return MeasureStep.Unreachable;
 

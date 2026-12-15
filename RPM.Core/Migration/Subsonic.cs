@@ -154,7 +154,8 @@ public sealed class SubsonicServer(HttpClient http, SubsonicLogin login) : IMedi
         var size = Num(song, "size");
         return new SourceTrack(
             SourceId: id,
-            File: new RemoteFile(id, extension, size),
+            // Subsonic gives a path relative to its own music folder, which says nothing about this computer.
+            File: new RemoteFile(id, extension, size, ServerPath: null),
             Title: Str(song, "title"),
             Artist: Str(song, "artist"),
             Album: Str(song, "album"),

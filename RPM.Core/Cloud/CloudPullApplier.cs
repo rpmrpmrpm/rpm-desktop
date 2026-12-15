@@ -88,10 +88,6 @@ public sealed class CloudPullApplier
         _files = files;
     }
 
-    /// <summary>Where a relative path lands on this disk.</summary>
-    public string FullPath(string relativePath) =>
-        Path.Combine(_root, relativePath.Replace('/', Path.DirectorySeparatorChar));
-
     /// <summary>One correction: tags, then the row, then the stamps.</summary>
     /// <param name="sidecar">The track's sidecar, when the pull asked for it and the store has one. Null for
     /// a pull of the catalogue row alone.</param>
@@ -108,7 +104,7 @@ public sealed class CloudPullApplier
     {
         var row = pull.Row;
         var updated = CloudSyncPlan.Apply(row, pull.Cloud);
-        var path = FullPath(row.RelativePath);
+        var path = _db.Files.PathOf(row);
 
         // A track that is only in the cloud has no file here, so for it the row is everything. So is a file
         // in a kept folder: it is never written, and its row keeps the edit.
@@ -141,7 +137,7 @@ public sealed class CloudPullApplier
     private PullOutcome ApplyWithSidecar(CloudPull pull, SidecarStatement sidecar)
     {
         var row = pull.Row;
-        var path = FullPath(row.RelativePath);
+        var path = _db.Files.PathOf(row);
         var onDisk = File.Exists(path);
 
         TrackInfo wanted;
@@ -149,7 +145,11 @@ public sealed class CloudPullApplier
         {
             try
             {
-                var before = _files.Read(path);
+                // A file kept without tags does not hold the edits made in rpm. Its row does, so they are laid
+                // over the file's own tags first, as everything that shows the track does.
+                var before = row.KeepsEditsInRow
+                    ? LibraryDatabase.WithRowEdits(_files.Read(path), row.ToTrackInfo(_root))
+                    : _files.Read(path);
                 wanted = CloudSyncPlan.Over(sidecar.Over(before), pull.Cloud);
                 var art = sidecar.ArtOver(_files.LoadArt(path));
 

@@ -67,6 +67,11 @@ public sealed partial class WizardImportStep : UserControl
     /// plan, not counted in the queue. See <see cref="RefreshButton"/>.</summary>
     private int _unknownArtist;
 
+    /// <summary>The last plan, and the template it was made for. <see cref="ShowPlan"/> shows it again when
+    /// the move, copy or keep choice changes, which changes what the grid shows but not the plan.</summary>
+    private IReadOnlyList<RPM.Core.Models.TrackSuggestion> _plan = [];
+    private NamingTemplate _planTemplate = NamingTemplate.ArtistAlbumNumberedTitle;
+
     private MainModel? _model;
     private string? _libraryPath;
     private string? _sourcePath;
@@ -252,7 +257,42 @@ public sealed partial class WizardImportStep : UserControl
         }
     }
 
-    private void Originals_Checked(object sender, RoutedEventArgs e) => RefreshButton();
+    private void Originals_Checked(object sender, RoutedEventArgs e)
+    {
+        var keep = KeepOption.IsChecked == true;
+        LayoutCard.Visibility = keep ? Visibility.Collapsed : Visibility.Visible;
+
+        // Keep plans with the stored default layout and the other two with the picked one, so a change
+        // between them can change the plan as well as how it is shown.
+        if (LayoutFor(ChosenAction, _template, StoredLayout).Name != _planTemplate.Name)
+            RefreshPlan();
+        else
+            ShowPlan();
+        RefreshButton();
+    }
+
+    /// <summary>
+    /// The layout the plan and the import use. With keep, no file is renamed or moved, so the layout card
+    /// is not shown and the app's stored default layout is used: it decides only how the collection groups
+    /// the kept files and where their album pictures go. With move or copy it is the layout picked on this
+    /// step.
+    /// </summary>
+    internal static NamingTemplate LayoutFor(ImportAction action, NamingTemplate picked, NamingTemplate stored) =>
+        action == ImportAction.KeepWhereTheyAre ? stored : picked;
+
+    /// <summary>The name of the default layout to store when the user leaves this step. With keep the
+    /// layout card was not shown, so the stored default is kept as it is.</summary>
+    internal static string? LayoutToStore(ImportAction action, NamingTemplate picked, string? stored) =>
+        action == ImportAction.KeepWhereTheyAre ? stored : picked.Name;
+
+    private static NamingTemplate StoredLayout => App.Services.GetRequiredService<SettingsService>().DefaultTemplate;
+
+    /// <summary>The choice the three radio buttons make. Copy when none is checked, which the markup does
+    /// not allow.</summary>
+    private ImportAction ChosenAction =>
+        MoveOption.IsChecked == true ? ImportAction.Move
+        : KeepOption.IsChecked == true ? ImportAction.KeepWhereTheyAre
+        : ImportAction.Copy;
 
     /// <summary>Everything the review shows, off one read of the queue.</summary>
     private void Refresh()
@@ -291,6 +331,12 @@ public sealed partial class WizardImportStep : UserControl
         SourceText.Text = StarterChosen ? Loc.Get("Wizard_StarterSource") : _sourcePath ?? "";
         SourceChrome.Visibility = Visibility.Visible;
 
+        // The starter tracks are unpacked into a temporary folder that is emptied after the import, so
+        // they cannot be kept where they are.
+        KeepOption.Visibility = StarterChosen ? Visibility.Collapsed : Visibility.Visible;
+        if (StarterChosen && KeepOption.IsChecked == true)
+            CopyOption.IsChecked = true;
+
         RefreshPlan();
         RefreshButton();
     }
@@ -316,13 +362,14 @@ public sealed partial class WizardImportStep : UserControl
 
         if (_model is null)
         {
+            _plan = [];
             _planRows.Replace([]);
             return;
         }
 
         // The template as it is right now, captured before the hand-over. It is a field, and the point
         // of this method is that someone is changing it.
-        var template = _template;
+        var template = LayoutFor(ChosenAction, _template, StoredLayout);
         var mine = ++_planGeneration;
 
         var planned = await _model.PlanImportAsync(template);
@@ -331,24 +378,48 @@ public sealed partial class WizardImportStep : UserControl
         if (mine != _planGeneration)
             return;
 
-        var made = new List<object>(planned.Count);
+        _plan = planned;
+        _planTemplate = template;
+        ShowPlan();
+    }
+
+    /// <summary>
+    /// Shows the last plan. With move or copy, each row is where the file will land and what it will be
+    /// called. With keep, nothing is moved or renamed, so each row is where the file is now, relative to
+    /// the chosen folder, and its own name. The count of files going in as Unknown Artist is read off the
+    /// plan either way: the collection groups kept files by the plan too.
+    /// </summary>
+    private void ShowPlan()
+    {
+        if (_model is null)
+            return;
+
+        var keep = ChosenAction == ImportAction.KeepWhereTheyAre;
+        PlanHint.Text = Loc.Get(keep ? "Wizard_PlanHintKeep" : "Wizard_PlanHint");
+        Clashes.Visibility = Visibility.Collapsed;
+
+        var template = _planTemplate;
+        var made = new List<object>(_plan.Count);
         var sources = new Dictionary<string, string>(StringComparer.Ordinal);
         int clashes = 0;
         int unknown = 0;
 
-        foreach (var suggestion in planned)
+        foreach (var suggestion in _plan)
         {
             var relative = suggestion.ProposedRelativePath;
             int slash = relative.LastIndexOf('/');
             var folder = slash > 0 ? relative[..slash] : "";
+            var from = Path.GetDirectoryName(suggestion.Track.FilePath);
 
-            made.Add(new PlanRow(Folder: folder,
-                                 File: slash > 0 ? relative[(slash + 1)..] : relative));
+            var shown = keep
+                ? new PlanRow(Folder: KeptFolderShown(_sourcePath, from ?? ""), File: Path.GetFileName(suggestion.Track.FilePath))
+                : new PlanRow(Folder: folder, File: slash > 0 ? relative[(slash + 1)..] : relative);
+            made.Add(shown);
 
             // Which source folder this record's cover comes from. The first one wins. A multi-disc set
             // files two source folders into one destination, and both carry the same sleeve.
-            if (Path.GetDirectoryName(suggestion.Track.FilePath) is { Length: > 0 } from)
-                sources.TryAdd(folder, from);
+            if (from is { Length: > 0 })
+                sources.TryAdd(shown.Folder, from);
 
             // Any segment, not just the first. Which segment carries the artist is decided by the template.
             // {albumartist} templates put it in a different place from {artist} ones.
@@ -365,18 +436,35 @@ public sealed partial class WizardImportStep : UserControl
 
         _planRows.Replace(made);
         _coverOf = sources;
-        _ = ShowCoversAsync(mine, sources.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
+        _ = ShowCoversAsync(_planGeneration, sources.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToList());
 
         // The button says how many files go in as unidentified. The plan decides that, so the button
         // waits for the plan rather than asking the queue a second question.
         _unknownArtist = unknown;
         RefreshButton();
 
-        if (clashes > 0)
+        // A clash changes a name only where the file is filed under it.
+        if (clashes > 0 && !keep)
         {
             Clashes.Text = Loc.Format("Wizard_PlanClashes", clashes);
             Clashes.Visibility = Visibility.Visible;
         }
+    }
+
+    /// <summary>A file's folder as the keep plan shows it: under the name of the folder that was chosen
+    /// (<paramref name="source"/>). A folder that is not under it (which the scan does not give) is shown
+    /// in full.</summary>
+    internal static string KeptFolderShown(string? source, string folder)
+    {
+        if (source is null || folder.Length == 0)
+            return folder;
+        var chosen = Path.GetFileName(source.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var below = Path.GetRelativePath(source, folder);
+        if (below == ".")
+            return chosen;
+        return below.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(below)
+            ? folder
+            : Path.Combine(chosen, below);
     }
 
     // The covers
@@ -500,9 +588,10 @@ public sealed partial class WizardImportStep : UserControl
         _coverOf = [];
     }
 
-    /// <summary>One line of the plan: a file, and where it will land.</summary>
-    /// <param name="Folder">The destination folder, relative to the collection.</param>
-    /// <param name="File">What the file will be called once it is there.</param>
+    /// <summary>One line of the plan: a file, and where it will land (or, with keep, where it is).</summary>
+    /// <param name="Folder">The destination folder, relative to the collection. With keep, the folder the
+    /// file is in, under the name of the chosen folder.</param>
+    /// <param name="File">What the file will be called once it is there. With keep, its own name.</param>
     private sealed record PlanRow(string Folder, string File);
 
     /// <summary>
@@ -558,12 +647,16 @@ public sealed partial class WizardImportStep : UserControl
 
         var counts = _model.QueueChipCounts;
         int importable = Math.Max(0, counts.Total - counts.Unreadable);
-        bool copying = CopyOption.IsChecked == true;
+        var (plain, unknown) = ChosenAction switch
+        {
+            ImportAction.Move => ("Wizard_ImportMove", "Wizard_ImportMoveUnknown"),
+            ImportAction.KeepWhereTheyAre => ("Wizard_ImportKeep", "Wizard_ImportKeepUnknown"),
+            _ => ("Wizard_ImportCopy", "Wizard_ImportCopyUnknown"),
+        };
 
         ImportButton.Content = _unknownArtist > 0
-            ? Loc.Format(copying ? "Wizard_ImportCopyUnknown" : "Wizard_ImportMoveUnknown",
-                         importable, _unknownArtist)
-            : Loc.Format(copying ? "Wizard_ImportCopy" : "Wizard_ImportMove", importable);
+            ? Loc.Format(unknown, importable, _unknownArtist)
+            : Loc.Format(plain, importable);
 
         ImportButton.Visibility = Visibility.Visible;
         ImportButton.IsEnabled = importable > 0 && _model.CanImport;
@@ -623,7 +716,7 @@ public sealed partial class WizardImportStep : UserControl
     ///
     /// <para><b>They are the settings, not a copy of them.</b> The import reads
     /// <c>SettingsService.DefaultTemplate</c> and <c>ImportAction</c>. So does the library settings
-    /// page, which loads its radio buttons from the same two keys. The layout and the move-or-copy
+    /// page, which loads its radio buttons from the same keys. The layout and the move, copy or keep
     /// choice made here are therefore what Settings shows afterwards, and what every later import uses.
     /// A wizard that filed one way and left the app set to another would teach the listener something
     /// untrue about their own collection.</para>
@@ -636,9 +729,9 @@ public sealed partial class WizardImportStep : UserControl
     private void PersistChoices()
     {
         var settings = App.Services.GetRequiredService<SettingsService>();
-        settings.SetNaming(settings.CustomTemplates, _template.Name);
+        settings.SetNaming(settings.CustomTemplates, LayoutToStore(ChosenAction, _template, settings.DefaultTemplateName));
 
-        settings.ImportAction = CopyOption.IsChecked == true ? ImportAction.Copy : ImportAction.Move;
+        settings.ImportAction = ChosenAction;
     }
 
     private void Skip_Click(object sender, RoutedEventArgs e)

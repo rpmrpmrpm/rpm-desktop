@@ -60,7 +60,7 @@ public sealed class LibraryMove(FileCopy copy, FileRename rename)
     {
         ArgumentNullException.ThrowIfNull(journal);
         var files = Files(from);
-        var pending = files.Where(f => !journal.IsDone(f.Relative, f.Size, f.Modified) || !File.Exists(Path.Combine(to, f.Relative))).ToList();
+        var pending = files.Where(f => !journal.IsDone(f.Within, f.Size, f.Modified) || !File.Exists(Path.Combine(to, f.Within))).ToList();
         var needed = pending.Sum(f => f.Size);
         if (needed > freeBytes)
             return new MoveResult.NoRoom(needed, freeBytes);
@@ -75,8 +75,8 @@ public sealed class LibraryMove(FileCopy copy, FileRename rename)
                 return new MoveResult.Stopped(copied, files.Count);
             }
 
-            var source = Path.Combine(from, file.Relative);
-            var target = Path.Combine(to, file.Relative);
+            var source = Path.Combine(from, file.Within);
+            var target = Path.Combine(to, file.Within);
             var part = target + Temporary;
             try
             {
@@ -86,7 +86,7 @@ public sealed class LibraryMove(FileCopy copy, FileRename rename)
                 {
                     File.Delete(part);
                     journal.Save();
-                    return new MoveResult.Failed(file.Relative, "the copy does not match the original");
+                    return new MoveResult.Failed(file.Within, "the copy does not match the original");
                 }
 
                 try
@@ -103,7 +103,7 @@ public sealed class LibraryMove(FileCopy copy, FileRename rename)
                     {
                         File.Delete(target);
                         journal.Save();
-                        return new MoveResult.Failed(file.Relative, "the copy does not match the original");
+                        return new MoveResult.Failed(file.Within, "the copy does not match the original");
                     }
                 }
             }
@@ -118,11 +118,11 @@ public sealed class LibraryMove(FileCopy copy, FileRename rename)
                 // A destination that has gone (the share dropped) is a stop, not a broken file: the next
                 // run continues.
                 return Directory.Exists(to)
-                    ? new MoveResult.Failed(file.Relative, ex.Message)
+                    ? new MoveResult.Failed(file.Within, ex.Message)
                     : new MoveResult.Stopped(copied, files.Count);
             }
 
-            journal.Done(file.Relative, file.Size, file.Modified);
+            journal.Done(file.Within, file.Size, file.Modified);
             copied++;
             if (copied % 50 == 0)
                 journal.Save();
@@ -133,31 +133,33 @@ public sealed class LibraryMove(FileCopy copy, FileRename rename)
         return new MoveResult.Done(files.Count);
     }
 
-    private sealed record SourceFile(string Relative, long Size, DateTime Modified);
+    // Within: the file's path inside the folder being moved. Not a library key: this copies a folder as it
+    // is on disk, and files kept outside the library folder are not in it.
+    private sealed record SourceFile(string Within, long Size, DateTime Modified);
 
-    private static List<SourceFile> Files(string root)
+    private static List<SourceFile> Files(string folder)
     {
         var files = new List<SourceFile>();
-        foreach (var path in Directory.EnumerateFiles(root, "*", new EnumerationOptions
+        foreach (var path in Directory.EnumerateFiles(folder, "*", new EnumerationOptions
                  {
                      RecurseSubdirectories = true,
                      AttributesToSkip = FileAttributes.ReparsePoint,
                      IgnoreInaccessible = false,
                  }))
         {
-            var relative = Path.GetRelativePath(root, path);
+            var within = Path.GetRelativePath(folder, path);
             var name = Path.GetFileName(path);
             if (SystemFiles.Contains(name, StringComparer.OrdinalIgnoreCase) || name.EndsWith(Temporary, StringComparison.Ordinal))
                 continue;
-            var first = relative.Split(Path.DirectorySeparatorChar)[0];
+            var first = within.Split(Path.DirectorySeparatorChar)[0];
             if (first == ".rpm" && NotCopied.Contains(name, StringComparer.Ordinal) &&
-                Path.GetDirectoryName(relative) == ".rpm")
+                Path.GetDirectoryName(within) == ".rpm")
                 continue;
             var info = new FileInfo(path);
-            files.Add(new SourceFile(relative, info.Length, info.LastWriteTimeUtc));
+            files.Add(new SourceFile(within, info.Length, info.LastWriteTimeUtc));
         }
 
-        files.Sort((a, b) => string.CompareOrdinal(a.Relative, b.Relative));
+        files.Sort((a, b) => string.CompareOrdinal(a.Within, b.Within));
         return files;
     }
 

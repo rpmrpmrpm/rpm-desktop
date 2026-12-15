@@ -63,7 +63,7 @@ public class MigrationRunTests : IDisposable
     }
 
     private static SourceTrack Remote(string id, string album, string title, uint track = 1, int plays = 0, string artist = "Band") =>
-        new(id, new RemoteFile(id, ".wav", TestAudio.Wav(1, id.GetHashCode() & 0xff).Length), title, artist, album, artist, (int)track, 1, 0, "", 1.0,
+        new(id, new RemoteFile(id, ".wav", TestAudio.Wav(1, id.GetHashCode() & 0xff).Length, null), title, artist, album, artist, (int)track, 1, 0, "", 1.0,
             TestAudio.Wav(1, id.GetHashCode() & 0xff).Length, 0, false, plays, null, Y2015);
 
     private static SourceLibrary Library(SourceKind kind, params SourceTrack[] tracks) => new(kind, "lib-1", "MusicBee", tracks, [], []);
@@ -109,7 +109,7 @@ public class MigrationRunTests : IDisposable
     };
 
     private static SourceTrack Tagged(string title, string artist, string album, string albumArtist, int track, int disc, int year, string genre) =>
-        new("s1", new RemoteFile("s1", ".flac", 0), title, artist, album, albumArtist, track, disc, year, genre, 100, 0, 0, false, 0, null, null);
+        new("s1", new RemoteFile("s1", ".flac", 0, null), title, artist, album, albumArtist, track, disc, year, genre, 100, 0, 0, false, 0, null, null);
 
     [Fact]
     public void Source_first_tags_replace_the_file_tags()
@@ -193,6 +193,89 @@ public class MigrationRunTests : IDisposable
         Assert.Equal(Y2021.UtcTicks, row.LastPlayedUtcTicks);
         Assert.Equal(Y2015.UtcTicks, row.AddedUtcTicks);
         Assert.Equal([(library.DeviceId, 5)], _db.ImportPlaysToSend(10).Select(r => (r.Device, r.Plays)));
+    }
+
+    /// <summary>"Keep files in their current location": the track is filed where it is. The row says where
+    /// the file is, the library folder gets no copy, and the file gets its tags and rpm id.</summary>
+    [Fact]
+    public async Task Keep_where_they_are_files_the_track_in_place_and_tags_it()
+    {
+        var one = Local("s1", "Record", "One", 1, seed: 1, rating: 8);
+        var path = ((LocalFile)one.File).Path;
+        var library = Library(SourceKind.MusicBee, one);
+
+        var end = await Run(library, MigrationDestination.KeepWhereTheyAre).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(RunEnd.Finished, end);
+        Assert.Equal(new MigrationCounts(1, 1, 0, 0, 0), Record(library).Counts());
+        var row = Row("One");
+        Assert.Equal(Path.GetFullPath(path), row.OutsidePath);
+        Assert.True(row.OutsideTags);
+        Assert.Equal(8, row.Rating);
+        Assert.True(File.Exists(path));
+        Assert.False(File.Exists(Path.Combine(_root, row.RelativePath)));
+        Assert.Equal(row.RpmId, TagReader.Read(path).RpmId);
+    }
+
+    /// <summary>The same without tags: the file is filed where it is and not one byte of it changes.</summary>
+    [Fact]
+    public async Task Keep_where_they_are_without_tags_writes_nothing_into_the_file()
+    {
+        var one = Local("s1", "Record", "One", 1, seed: 1);
+        var path = ((LocalFile)one.File).Path;
+        var before = File.ReadAllBytes(path);
+        var library = Library(SourceKind.MusicBee, one);
+
+        var end = await Run(library, MigrationDestination.KeepWhereTheyAreUntagged).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(RunEnd.Finished, end);
+        var row = Row("One");
+        Assert.Equal(Path.GetFullPath(path), row.OutsidePath);
+        Assert.False(row.OutsideTags);
+        Assert.False(string.IsNullOrEmpty(row.RpmId));
+        Assert.Equal(before, File.ReadAllBytes(path));
+        Assert.False(File.Exists(Path.Combine(_root, row.RelativePath)));
+    }
+
+    /// <summary>A media server's file that this computer cannot open at the server's path is downloaded into
+    /// the library folder, even when the files are kept where they are.</summary>
+    [Fact]
+    public async Task Keep_where_they_are_downloads_a_server_file_that_is_not_here()
+    {
+        var server = new FakeServer();
+        var listed = Remote("r1", "Record", "One");
+        var track = listed with { File = (RemoteFile)listed.File with { ServerPath = Path.Combine(_top, "not-here", "01.wav") } };
+        server.Add(track);
+        var library = Library(SourceKind.Jellyfin, track);
+
+        var end = await Run(library, MigrationDestination.KeepWhereTheyAre, server).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(RunEnd.Finished, end);
+        var row = Assert.Single(_db.Query());
+        Assert.False(row.IsOutside);
+        Assert.True(File.Exists(Path.Combine(_root, row.RelativePath)));
+    }
+
+    /// <summary>A media server's file that this computer can open at the server's path is taken from there,
+    /// not downloaded.</summary>
+    [Fact]
+    public async Task Keep_where_they_are_takes_a_server_file_that_is_here()
+    {
+        var onServer = Path.Combine(_top, "server-music", "01 One.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(onServer)!);
+        File.WriteAllBytes(onServer, TestAudio.Wav(1, 7));
+        var server = new FakeServer();
+        var listed = Remote("r1", "Record", "One");
+        var track = listed with { File = (RemoteFile)listed.File with { ServerPath = onServer } };
+        server.Add(track);
+        var library = Library(SourceKind.Plex, track);
+
+        var end = await Run(library, MigrationDestination.KeepWhereTheyAreUntagged, server).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(RunEnd.Finished, end);
+        var row = Assert.Single(_db.Query());
+        Assert.Equal(Path.GetFullPath(onServer), row.OutsidePath);
+        Assert.False(File.Exists(Path.Combine(_root, row.RelativePath)));
     }
 
     [Fact]

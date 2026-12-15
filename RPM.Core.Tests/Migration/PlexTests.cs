@@ -158,7 +158,7 @@ public class PlexTests
             && FixtureHttp.Query(r, "download") == "1" ? FixtureHttp.Bytes([7, 8]) : FixtureHttp.Status(HttpStatusCode.NotFound));
 
         await using var stream = await new PlexServer(http.Client(), Choice, Connection)
-            .OpenAsync(new RemoteFile("/library/parts/9001/1500000000/file.flac", ".flac", 2), CancellationToken.None);
+            .OpenAsync(new RemoteFile("/library/parts/9001/1500000000/file.flac", ".flac", 2, null), CancellationToken.None);
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy);
 

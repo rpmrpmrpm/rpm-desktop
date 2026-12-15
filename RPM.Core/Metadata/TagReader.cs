@@ -87,6 +87,25 @@ public static class TagReader
     }
 
     /// <summary>
+    /// Reads the file's tags as <see cref="Read(string)"/> does, but throws when the file cannot be opened at
+    /// all: it is gone, rpm has no permission for it, or another program holds it. <see cref="Read(string)"/>
+    /// answers those with a track that has no tags, the same answer as for a corrupt file. A caller that
+    /// writes the answer over a row it already has uses this, because that answer would erase the row's
+    /// title, artist and album. A cloud placeholder is not opened, as in <see cref="Read(string)"/>.
+    /// </summary>
+    /// <exception cref="IOException">The file is gone or another program holds it.</exception>
+    /// <exception cref="UnauthorizedAccessException">rpm may not open the file.</exception>
+    public static TrackInfo ReadOrThrow(string path)
+    {
+        if (!Files.CloudFile.IsDataless(path))
+        {
+            using var opened = new FileStream(
+                path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, bufferSize: 1);
+        }
+        return Read(path);
+    }
+
+    /// <summary>
     /// Reads the tags of a file that is not on this disk, from any byte source TagLib can read: for
     /// example a stream over HTTP range requests. <paramref name="source"/>'s name must end in the file's
     /// extension, because TagLib chooses the format from it. The caller owns the source.

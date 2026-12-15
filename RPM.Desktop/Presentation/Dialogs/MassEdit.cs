@@ -125,29 +125,41 @@ internal static class MassEdit
         //
         // The caution band at the head of the window is raised on the condition that decides whether
         // the fields apply to several records. See MassEditDialog.UpdateCaution.
-        bool spansAlbums = AlbumFolderOf(rows) is null;
+        bool spansAlbums = AlbumFolderOf(rows, LibraryAlbumOf) is null;
         var result = await MassEditDialog.ShowAsync(
             root, rows.Count, BuildFields(rows), lookup,
             discArt: true, cover: true, spansAlbums: spansAlbums);
         return result is null ? [] : await WriteToLibraryAsync(rows, result);
     }
 
-    /// <summary>The one library folder that every row sits in, or null when the rows are spread over
-    /// more than one. A cover, a disc.png and an album name all belong to a folder. If there is no
-    /// single folder, there is nowhere to put them.</summary>
-    internal static string? AlbumFolderOf(IReadOnlyList<TrackRow> rows)
+    /// <summary>The one album folder that every row is on, or null when the rows are on more than one, or
+    /// one of them is on none. A cover, a disc.png and an album name all belong to an album folder. If there
+    /// is no single one, there is nowhere to put them.</summary>
+    /// <param name="albumOf">The album folder of a file. For a library file this is the folder part of its
+    /// row's key (<see cref="LibraryFiles.AlbumFolderOf"/>), not the folder the file is in: files kept
+    /// outside the library folder can be one album spread over several folders, or several albums in one
+    /// folder.</param>
+    internal static string? AlbumFolderOf(IReadOnlyList<TrackRow> rows, Func<string, string?> albumOf)
     {
         string? folder = null;
         foreach (var row in rows)
         {
-            if (Path.GetDirectoryName(row.FilePath) is not { Length: > 0 } dir)
+            if (albumOf(row.FilePath) is not { } album)
                 return null;
             if (folder is null)
-                folder = dir;
-            else if (!string.Equals(folder, dir, StringComparison.OrdinalIgnoreCase))
+                folder = album;
+            else if (!string.Equals(folder, album, StringComparison.OrdinalIgnoreCase))
                 return null;
         }
         return folder;
+    }
+
+    /// <summary>The album folder of a library file (<see cref="LibraryFiles.AlbumFolderOf"/>), or null when
+    /// no library is open or no row has the file.</summary>
+    internal static string? LibraryAlbumOf(string path)
+    {
+        var library = App.Services.GetRequiredService<LibraryService>();
+        return library.IsOpen ? library.Db.Files.AlbumFolderOf(path) : null;
     }
 
     private static IReadOnlyList<MassEditFieldInput> BuildFields(IReadOnlyList<TrackRow> rows)
@@ -271,19 +283,39 @@ internal static class MassEdit
         // record, so the edit is made on that row. The sync run's catalogue pass then sends it to the
         // store, and into its sidecar. A download writes the sidecar back. Without this branch, the
         // whole edit would be dropped as unreadable, and the dialog would appear to save nothing.
-        var plan = new List<(string OldRelative, TrackInfo Info, LibraryTrack? Cloud, TrackRow Row)>();
+        //
+        // A file kept outside the library folder is never moved (Outside). With tags, the edit is written into
+        // it where it is. Without, it is edited like a kept file: its row takes the edit, laid over what the
+        // row already holds, because earlier edits are in the row and not in the file.
+        var plan = new List<(string OldRelative, TrackInfo Info, LibraryTrack? Cloud, LibraryTrack? Outside, TrackRow Row)>();
         var unreadable = new List<string>();
         foreach (var row in rows)
         {
-            var relative = Relative(root, row.FilePath);
+            if (db.Files.KeyOf(row.FilePath) is not { } relative)
+            {
+                unreadable.Add($"{row.FilePath}: no library row");
+                continue;
+            }
             var cloud = File.Exists(row.FilePath) ? null : db.FindByRelativePath(relative);
             if (cloud is { IsOffloaded: false })
                 cloud = null;   // A file that is simply missing is not a cloud track
+            var outside = cloud is null && !LibraryFiles.IsInside(root, row.FilePath)
+                ? db.FindByRelativePath(relative) is { IsOutside: true } kept ? kept : null
+                : null;
 
             TrackInfo info;
             if (infoFor is not null)
             {
                 info = infoFor(row);
+            }
+            else if (outside is { KeepsEditsInRow: true })
+            {
+                var mirror = outside.ToTrackInfo(root);
+                try { info = KeepMirrorFacts(TagReader.Read(row.FilePath), mirror); }
+                catch (Exception ex) { unreadable.Add($"{row.FilePath}: {ex.Message}"); continue; }
+                info = OverlayEdits(LibraryDatabase.WithRowEdits(info, mirror), result);
+                if (perTrack is not null)
+                    info = perTrack(info);
             }
             else if (cloud is not null)
             {
@@ -304,7 +336,7 @@ internal static class MassEdit
                 if (perTrack is not null)
                     info = perTrack(info);
             }
-            plan.Add((relative, info, cloud, row));
+            plan.Add((relative, info, cloud, outside, row));
         }
         foreach (var bad in unreadable)
             log.LogWarning("[mass-edit] tags unreadable, row skipped — {Detail}", bad);
@@ -317,12 +349,15 @@ internal static class MassEdit
         var playback = App.Services.GetService<PlaybackService>();
         var heldBack = keep
             ? []
-            : plan.Where(p => p.Cloud is null && playback?.HoldsOpen(p.Row.FilePath) == true).ToList();
+            : plan.Where(p => p.Cloud is null && p.Outside is not { OutsideTags: false }
+                              && playback?.HoldsOpen(p.Row.FilePath) == true).ToList();
         if (heldBack.Count > 0)
         {
             plan.RemoveAll(heldBack.Contains);
             await Task.Run(() => db.MoveMany(
-                [.. heldBack.Select(p => (p.OldRelative, LibraryDatabase.FromTrackInfo(p.Info, root)))]));
+                [.. heldBack.Select(p => (p.OldRelative, p.Outside is not null
+                    ? LibraryDatabase.FromOutsideFile(p.Info, p.OldRelative, tags: true)
+                    : LibraryDatabase.FromTrackInfo(p.Info, root)))]));
             foreach (var p in heldBack)
                 PendingTagWrites.Hold(
                     root, p.Row.FilePath,
@@ -376,7 +411,7 @@ internal static class MassEdit
             // RenamePlanner keeps the input order. So suggestion i, and its apply result, line up with
             // plan[i]. That pairing is how a moved file's old library row is found again.
             var suggestions = RenamePlanner.Plan(
-                plan.Select(p => p.Info), template, root,
+                plan.Select(p => p.Info), template, root, db.Files.OutsideFileOf,
                 namingView: MergedDiscNaming(library, db, root, template, [.. plan.Select(p => p.Info)]));
             var applied = new List<ApplyResult>(suggestions.Count);
             bool moved = false;
@@ -425,10 +460,34 @@ internal static class MassEdit
                     var refiled = Edited(cloudRow, s.Track, s.ProposedRelativePath);
                     moves.Add((plan[i].OldRelative, refiled));
                     cloudEdits.Add((cloudRow, s.Track, refiled.RelativePath));
-                    landed.Add((plan[i].Row, Path.Combine(
-                        root, refiled.RelativePath.Replace('/', Path.DirectorySeparatorChar))));
-                    cloudFolders.Add(Path.Combine(
-                        root, refiled.Folder.Replace('/', Path.DirectorySeparatorChar)));
+                    landed.Add((plan[i].Row, LibraryFiles.PathOf(root, refiled)));
+                    cloudFolders.Add(LibraryFiles.InFolder(root, refiled.Folder));
+                    continue;
+                }
+
+                // A file kept outside the library folder stays where it is. The row takes the key the
+                // template gives it, and the album's folder in the library is made for its pictures.
+                if (plan[i].Outside is { } outsideRow)
+                {
+                    var tags = outsideRow.OutsideTags;
+                    var left = OrganizeApplier.Apply(s, root, tags ? OrganizeMode.Leave : OrganizeMode.LeaveUntagged);
+                    applied.Add(left);
+                    if (!left.Success)
+                    {
+                        refused.Add($"{plan[i].OldRelative} → {s.ProposedRelativePath}: {left.Error}");
+                        continue;
+                    }
+
+                    LibraryTrack keptRow;
+                    if (!tags)
+                        keptRow = Edited(outsideRow, s.Track, s.ProposedRelativePath);
+                    else
+                    {
+                        try { keptRow = LibraryDatabase.FromOutsideFile(TagReader.ReadOrThrow(left.FilePath), s.ProposedRelativePath, tags: true); }
+                        catch { keptRow = LibraryDatabase.FromOutsideFile(s.Track, s.ProposedRelativePath, tags: true); }
+                    }
+                    moves.Add((plan[i].OldRelative, keptRow));
+                    landed.Add((plan[i].Row, left.FilePath));
                     continue;
                 }
 
@@ -445,10 +504,10 @@ internal static class MassEdit
                     moved = true;
 
                 LibraryTrack row;
-                try { row = LibraryDatabase.FromTrackInfo(TagReader.Read(res.DestinationPath), root); }
-                catch { row = LibraryDatabase.FromTrackInfo(s.Track with { FilePath = res.DestinationPath }, root); }
+                try { row = LibraryDatabase.FromTrackInfo(TagReader.ReadOrThrow(res.FilePath), root); }
+                catch { row = LibraryDatabase.FromTrackInfo(s.Track with { FilePath = res.FilePath }, root); }
                 moves.Add((plan[i].OldRelative, row));
-                landed.Add((plan[i].Row, res.DestinationPath));
+                landed.Add((plan[i].Row, res.FilePath));
             }
 
             // Re-point each row at what actually landed on disk, keeping the row itself.
@@ -740,7 +799,7 @@ internal static class MassEdit
                     // filed under the disc, which is correct.
                     siblings.Add(new TrackInfo
                     {
-                        FilePath = Path.Combine(root, shelved.RelativePath),
+                        FilePath = LibraryFiles.PathOf(root, shelved),
                         Extension = shelved.Extension,
                         DiscNumber = shelved.DiscNumber,
                         DiscCount = shelved.DiscCount,
@@ -778,9 +837,6 @@ internal static class MassEdit
             info = info with { PendingArt = [], PendingArtMime = null };
         return info;
     }
-
-    private static string Relative(string root, string fullPath) =>
-        Path.GetRelativePath(root, fullPath).Replace(Path.DirectorySeparatorChar, '/');
 
     /// <summary>The folder part of a library-relative path. This is for a row that is filed again with
     /// no file to move. <c>FromTrackInfo</c> would read these values from the disk, and there is no

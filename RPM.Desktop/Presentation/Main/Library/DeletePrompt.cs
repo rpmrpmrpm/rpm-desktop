@@ -54,13 +54,6 @@ public static class DeletePrompt
         var leaves = reach == DeleteReach.Everywhere
             || rows.Any(r => DeletePlan.For(reach, r.State, r.Linked) == DeleteOutcome.RemoveEntirely);
 
-        var prefix = subject switch
-        {
-            DeleteSubject.Album => "AlbumDelete_",
-            DeleteSubject.Track => "TrackDelete_",
-            _ => "TrackDelete_Many",
-        };
-
         var body = reach switch
         {
             DeleteReach.Local => leaves ? "LocalLast" : "Local",
@@ -68,8 +61,33 @@ public static class DeletePrompt
             _ => "Everywhere",
         };
 
-        return new(prefix + body, ActionKey(reach), leaves);
+        return new(Prefix(subject) + body, ActionKey(reach), leaves);
     }
+
+    /// <summary>
+    /// The dialog for "Remove from collection" (<see cref="DeleteOffer.AnyKept"/>). The rows leave the
+    /// library and their files stay where they are, so <see cref="DeleteWording.LeavesLibrary"/> is true.
+    /// </summary>
+    /// <param name="subject">What is named or counted. The caller passes <see cref="DeleteSubject.Tracks"/>
+    /// for a record of which only some rows are kept files: those are the rows that go, so they are
+    /// counted, and the record is not named.</param>
+    /// <param name="anyInCloud">Some of the rows have a copy in the cloud (<see cref="DeletePlan.HasCloudCopy"/>).
+    /// That copy is deleted too, otherwise the next sync would bring the row back as a cloud track. The
+    /// dialog must say so.</param>
+    public static DeleteWording ForRemoveKept(DeleteSubject subject, bool anyInCloud)
+        => new(Prefix(subject) + (anyInCloud ? "RemoveKeptCloud" : "RemoveKept"), RemoveKeptActionKey, true);
+
+    /// <summary>The start of every body key: one per subject.</summary>
+    private static string Prefix(DeleteSubject subject) => subject switch
+    {
+        DeleteSubject.Album => "AlbumDelete_",
+        DeleteSubject.Track => "TrackDelete_",
+        _ => "TrackDelete_Many",
+    };
+
+    /// <summary>The words of "Remove from collection": the menu entry, the dialog title and the confirm
+    /// button.</summary>
+    public const string RemoveKeptActionKey = "Delete_RemoveKept";
 
     /// <summary>The three words for one reach. The menu entry, the dialog title and the confirm button
     /// are all read from this, so they name the same action.</summary>

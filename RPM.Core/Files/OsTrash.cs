@@ -22,7 +22,7 @@ public static class OsTrash
     {
         if (string.IsNullOrWhiteSpace(path))
             return false;
-        if (RPM.Core.Library.KeptFiles.Declines(path, "moved to the trash"))
+        if (RPM.Core.Library.KeptFiles.DeclinesTrash(path))
             return false;
         try
         {

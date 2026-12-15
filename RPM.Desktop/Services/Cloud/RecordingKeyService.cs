@@ -338,23 +338,16 @@ public sealed partial class RecordingKeyService : IDisposable
         }
     }
 
-    /// <summary>The path as the library stores it, or null for a file outside the root.</summary>
+    /// <summary>The key of the file's row, or null for a file outside the library folder that no row
+    /// names.</summary>
     private string? Relative(string absolutePath)
     {
-        var root = _library.Root;
-        if (string.IsNullOrEmpty(root))
+        if (!_library.IsOpen)
             return null;
 
-        try
-        {
-            var full = Path.GetFullPath(absolutePath);
-            var rooted = Path.GetFullPath(root);
-            if (!full.StartsWith(rooted, StringComparison.OrdinalIgnoreCase))
-                return null;
-
-            return Path.GetRelativePath(rooted, full).Replace(Path.DirectorySeparatorChar, '/');
-        }
-        catch { return null; }
+        // Unanswered is null too: the file is then treated as one with no row.
+        return _library.Read(_library.Db, "a file's row", db => db.Files.KeyOf(absolutePath))
+            .Match(key => key, _ => null);
     }
 
     public void Dispose()

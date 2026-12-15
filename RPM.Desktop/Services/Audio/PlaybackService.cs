@@ -601,6 +601,13 @@ public sealed partial class PlaybackService : IDisposable
     /// </summary>
     private async Task<AlbumCover?> CastCoverAsync(SinkTrack track, CancellationToken ct)
     {
+        // A file kept outside the library folder has its album's pictures in its key's folder, not beside
+        // it (LibraryFiles.PictureFolderOf). That folder holds the cover chosen in rpm, so it comes first.
+        if (App.Services.GetService<RPM.Desktop.Services.Library.LibraryService>()?.PictureFolderOf(track.Path) is { } pictures
+            && !string.Equals(pictures, Path.GetDirectoryName(track.Path), StringComparison.OrdinalIgnoreCase)
+            && AlbumArt.ForFolder(pictures) is { Bytes.Length: > 0 } kept)
+            return kept;
+
         // The album folder's picture, then the track's tags. SinkArt owns that order and why.
         if (await SinkArt.FromTheFileAlone(track, ct) is { Bytes.Length: > 0 } local)
             return local;

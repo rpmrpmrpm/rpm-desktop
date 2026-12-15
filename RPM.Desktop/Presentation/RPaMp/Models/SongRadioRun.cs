@@ -59,7 +59,7 @@ public sealed class SongRadioRun
         ArgumentNullException.ThrowIfNull(track);
         ArgumentNullException.ThrowIfNull(library);
 
-        if (TrackHome.For(track.FilePath) is not { } home || RelativeTo(home.Root, track.FilePath) is not { } origin)
+        if (TrackHome.For(track.FilePath) is not { } home || KeyIn(library, home.Shelf, track.FilePath) is not { } origin)
             return null;
 
         return new SongRadioRun(library, home, origin);
@@ -79,7 +79,7 @@ public sealed class SongRadioRun
         ArgumentNullException.ThrowIfNull(library);
 
         if (list.Count == 0 || TrackHome.For(list[^1]) is not { } home
-            || Mixtape.Seed(list.Select(path => RelativeTo(home.Root, path))) is not { } seed)
+            || Mixtape.Seed(list.Select(path => KeyIn(library, home.Shelf, path))) is not { } seed)
             return null;
 
         return new SongRadioRun(library, home, seed.Origin, seed.History, sparesHeard: true);
@@ -90,12 +90,12 @@ public sealed class SongRadioRun
 
     /// <summary>Whether this run has queued the file before, including the song it started from.</summary>
     public bool HasQueued(string filePath) =>
-        RelativeTo(_root, filePath) is { } relative && _queued.Contains(relative);
+        KeyIn(_library, _shelf, filePath) is { } relative && _queued.Contains(relative);
 
     /// <summary>Records that this run put the file in the queue.</summary>
     public void NoteQueued(string filePath)
     {
-        if (RelativeTo(_root, filePath) is { } relative)
+        if (KeyIn(_library, _shelf, filePath) is { } relative)
             Note(relative);
     }
 
@@ -115,8 +115,8 @@ public sealed class SongRadioRun
     {
         var crate = await _crate.ConfigureAwait(false);
 
-        var seed = RelativeTo(_root, playingPath) ?? _origin;
-        IReadOnlySet<string> queued = inQueue.Select(path => RelativeTo(_root, path)).OfType<string>()
+        var seed = KeyIn(_library, _shelf, playingPath) ?? _origin;
+        IReadOnlySet<string> queued = inQueue.Select(path => KeyIn(_library, _shelf, path)).OfType<string>()
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         // A mixtape after a list also leaves out what was heard lately. Read on every call, so a song heard
@@ -149,11 +149,8 @@ public sealed class SongRadioRun
         return crate;
     }
 
-    /// <summary>The path relative to the collection's root with forward slashes, as the mirror keys it, or null when
-    /// the file is not under that root.</summary>
-    private static string? RelativeTo(string root, string path)
-    {
-        var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-        return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative) ? null : relative;
-    }
+    /// <summary>The key of the file's row in the collection, as the mirror keys it, or null when the collection has
+    /// no row for the file. Unanswered is null too: the song is then not counted as queued.</summary>
+    private static string? KeyIn(LibraryService library, LibraryDatabase shelf, string path) =>
+        library.Read(shelf, "a queued song's row", db => db.Files.KeyOf(path)).Match(key => key, _ => null);
 }

@@ -152,7 +152,7 @@ public sealed partial class IBroadcastServer(HttpClient http, IBroadcastSession 
             SourceId: id,
             // The size is not known: the streamed file can differ from the size the library gives, so a
             // length check would refuse a good download.
-            File: new RemoteFile(id + "|" + stream, extension, 0),
+            File: new RemoteFile(id + "|" + stream, extension, 0, ServerPath: null),
             Title: title,
             Artist: artist,
             Album: album?.Text("name") ?? "",

@@ -123,7 +123,7 @@ public class DiscArtFinderTests : IDisposable
     }
 
     private static ApplyResult Landed(string source, string destination)
-        => new() { SourcePath = source, DestinationPath = destination, Success = true };
+        => new() { SourcePath = source, DestinationPath = destination, FilePath = destination, Success = true };
 
     [Fact]
     public void The_carry_saves_the_scan_as_the_album_folders_disc_png_through_the_cut()

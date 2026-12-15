@@ -49,7 +49,8 @@ public sealed record SyncProgress(int Processed, int Total, string CurrentFile);
 public static class LibrarySynchronizer
 {
     /// <param name="readTrack">Tag reader override for tests; defaults to
-    /// <see cref="TagReader.Read"/>.</param>
+    /// <see cref="TagReader.ReadOrThrow"/>, which throws for a file it cannot open, so that a row keeps its
+    /// tags instead of taking an empty read.</param>
     /// <param name="stampId">Stamps an RPM id into a file and returns it. When force is true, a fresh id
     /// is minted even if the file already carries one. Override for tests; defaults to
     /// <see cref="TagReader.StampRpmId"/>.
@@ -71,7 +72,7 @@ public static class LibrarySynchronizer
         bool quarantineForeign = false,
         Func<string, string, bool>? keepId = null)
     {
-        readTrack ??= TagReader.Read;
+        readTrack ??= TagReader.ReadOrThrow;
         stampId ??= TagReader.StampRpmId;
         keepId ??= TagReader.WriteRpmId;
 
@@ -96,8 +97,7 @@ public static class LibrarySynchronizer
         // like a track the user had deleted.
         var scan = AudioFileScanner.Scan(db.Root);
         var onDisk = scan.Files
-            .Where(f => !LibraryInbox.Contains(
-                Path.GetRelativePath(db.Root, f).Replace(Path.DirectorySeparatorChar, '/')))
+            .Where(f => !LibraryInbox.Contains(InFolder(db, f)))
             .ToList();
 
         // Folders the scan could not list: no permission, a share that dropped, or a folder removed during
@@ -105,7 +105,7 @@ public static class LibrarySynchronizer
         // as deleted below, and removed along with its plays, favourites and identity. The paths are in the
         // mirror's relative form so they compare with row paths. The root itself comes out as ".".
         var unlisted = scan.Unreadable
-            .Select(d => Path.GetRelativePath(db.Root, d).Replace(Path.DirectorySeparatorChar, '/'))
+            .Select(d => LibraryFiles.RelativeTo(db.Root, d) is { Length: > 0 } folder ? folder : ".")
             .ToList();
 
         bool UnderUnlisted(string relative) => unlisted.Exists(
@@ -131,9 +131,7 @@ public static class LibrarySynchronizer
         // files of one album were re-read on every launch. That re-read took 6,802 ms, against 1,038 ms for
         // the first read. All 58 of its pictures were fetched a second time, at the moment the app became
         // visible. This check does not repair the duplicate. It only stops the re-read that has nothing to do.
-        var onDiskRows = new HashSet<string>(
-            onDisk.Select(f => Path.GetRelativePath(db.Root, f).Replace(Path.DirectorySeparatorChar, '/')),
-            StringComparer.OrdinalIgnoreCase);
+        var onDiskRows = new HashSet<string>(onDisk.Select(f => InFolder(db, f)), StringComparer.OrdinalIgnoreCase);
 
         var duplicateIds = known
             .Where(kv => onDiskRows.Contains(kv.Key) && RpmTag.IsId(kv.Value.RpmId))
@@ -156,7 +154,9 @@ public static class LibrarySynchronizer
         // Offloaded rows are left out of the count, because their files are meant to be missing. A library
         // that the user has fully offloaded has no audio in it at all, and that is not a fault. Rows held
         // by another of the user's computers are left out for the same reason.
-        int expectedOnDisk = known.Count(kv => !kv.Value.Elsewhere);
+        //
+        // Rows whose file is kept outside the library folder are left out too: the folder never holds them.
+        int expectedOnDisk = known.Count(kv => !kv.Value.Elsewhere && !kv.Value.IsOutside);
         if (onDisk.Count == 0 && expectedOnDisk > 0)
             throw new InvalidOperationException(
                 $"The library folder is empty but the mirror holds {expectedOnDisk} tracks that should " +
@@ -187,7 +187,7 @@ public static class LibrarySynchronizer
         foreach (var file in onDisk)
         {
             ct.ThrowIfCancellationRequested();
-            var relative = Path.GetRelativePath(db.Root, file).Replace(Path.DirectorySeparatorChar, '/');
+            var relative = InFolder(db, file);
             seen.Add(relative);
 
             var fi = new FileInfo(file);
@@ -216,7 +216,10 @@ public static class LibrarySynchronizer
                     // And once more, for the work, the movement and the composer. null = never read. One
                     // tag read per track is enough, and then a stored number settles it.
                     && row.MovementNumber is not null
-                    && !row.Elsewhere)
+                    && !row.Elsewhere
+                    // A file in the folder at the key of a row whose file is kept outside the folder is
+                    // always read: it takes the row over, and the row becomes an ordinary row.
+                    && !row.IsOutside)
                     continue;
 
                 if (row.SizeBytes == fi.Length
@@ -225,7 +228,8 @@ public static class LibrarySynchronizer
                     && row.Channels is not null
                     && row.Advisory is not null
                     && row.MovementNumber is not null
-                    && !row.Elsewhere)
+                    && !row.Elsewhere
+                    && !row.IsOutside)
                     onlyShared.Add(relative);
 
                 // A row that comes back pending on a library where nothing has happened will come back
@@ -244,6 +248,7 @@ public static class LibrarySynchronizer
                         : row.Advisory is null ? "advisory never read"
                         : row.MovementNumber is null ? "movement never read"
                         : row.Elsewhere ? "elsewhere"
+                        : row.IsOutside ? "a file in the folder at an outside row's key"
                         : "nothing (a condition above has moved)";
 
                     RPM.Core.Diagnostics.Scope.Said("sync", $"re-reading {relative}: {why}");
@@ -252,6 +257,10 @@ public static class LibrarySynchronizer
 
             pending.Add(file);
         }
+
+        // Rows whose file is kept outside the library folder, each looked for at its own path. A row whose
+        // key the folder's scan found is not one of them any more: the file in the folder takes it over.
+        var outside = OutsidePass(db, known, seen, readTrack, stampId, keepId, ct);
 
         // Where each id sits right now. An id can still be on disk, in which case a second file that claims
         // it is a copy. An id can be orphaned, because the file that had it has vanished. A new file that
@@ -265,6 +274,14 @@ public static class LibrarySynchronizer
         {
             if (!RpmTag.IsId(row.RpmId) || duplicateIds.Contains(row.RpmId!))
                 continue;
+            // An outside file holds its id while it is there. Its row is never repointed by an id found in
+            // the folder: a file kept outside the folder does not come home by being found somewhere else.
+            if (row.IsOutside && !seen.Contains(path))
+            {
+                if (outside.Present.Contains(path))
+                    claimed[row.RpmId!] = path;
+                continue;
+            }
             if (seen.Contains(path))
                 claimed[row.RpmId!] = path;
             else if (row.Elsewhere)
@@ -279,8 +296,11 @@ public static class LibrarySynchronizer
         //
         // A row under a folder that the scan could not list is also left out. Its file was not looked for,
         // so it was not found missing either.
+        //
+        // A row whose file is kept outside the folder is not looked for here. The outside pass above has
+        // its own rule for a file that is gone.
         var missing = known
-            .Where(kv => !seen.Contains(kv.Key) && !kv.Value.Elsewhere && !UnderUnlisted(kv.Key))
+            .Where(kv => !seen.Contains(kv.Key) && !kv.Value.Elsewhere && !kv.Value.IsOutside && !UnderUnlisted(kv.Key))
             .ToList();
 
         // A row that the store is holding is never a deletion either, whatever its file did.
@@ -308,7 +328,7 @@ public static class LibrarySynchronizer
             var file = pending[i];
             progress?.Report(new SyncProgress(i, pending.Count, Path.GetFileName(file)));
 
-            var relative = Path.GetRelativePath(db.Root, file).Replace(Path.DirectorySeparatorChar, '/');
+            var relative = InFolder(db, file);
 
             TrackInfo info;
             try
@@ -443,14 +463,37 @@ public static class LibrarySynchronizer
             if (known.ContainsKey(track.RelativePath)) updated++; else added++;
         }
         db.UpsertMany(upserts);
+        // Only while each row is still at the key the pass read it under (an edit may have re-keyed it).
+        var outsideWritten = db.UpsertOutsideStillAt(outside.Upserts);
+
+        // A file in the library folder at the key of a kept row makes it an ordinary row: the upsert above
+        // wrote it with no outside path. The kept file the row named is let go by the guard. Only rows that
+        // were written: a file whose read failed was not, and its row still names the kept file.
+        KeptFiles.LetGo(db, upserts
+            .Where(t => t.OutsidePath is null)
+            .Select(t => known.TryGetValue(t.RelativePath, out var was) ? was.OutsidePath : null)
+            .OfType<string>());
 
         db.RemoveMany(gone);
+        // Only while each row still names the file the pass found gone (an edit may have re-keyed it, and
+        // another row may be at its key now).
+        var outsideGone = db.RemoveOutsideStillAt(outside.Gone);
+        db.SetOutsideMissing(outside.Hidden, missing: true);
+        db.SetOutsideMissing(outside.Found, missing: false);
+
+        // The drives of the kept files found, so that a drive mounted at any folder is known as a drive
+        // when it is unplugged later (see DriveRoots).
+        if (outside.Here.Count > 0)
+            db.RememberKeptDrives(outside.Here, DriveRoots.MountedNow());
 
         // The file is not here, and the store has it, so the row is a cloud row now. It is kept, not
         // dropped. See the note where stranded is built. MarkOffloaded is used rather than a plain state
         // write. That way the check that the store holds this track is part of the UPDATE itself.
         foreach (var (_, row) in stranded)
             db.MarkOffloaded(row.Id, row.RpmId);
+        foreach (var row in outside.Stranded)
+            db.MarkOffloaded(row.Id, row.RpmId);
+        reappeared.AddRange(outside.Reappeared);
 
         // The upsert above leaves cloud columns alone on purpose. So a row whose file came back is still
         // marked CloudOnly. It now has both copies.
@@ -473,6 +516,175 @@ public static class LibrarySynchronizer
             Import.OrganizeApplier.CleanupEmptyFolders(db.Root);
 
         progress?.Report(new SyncProgress(pending.Count, pending.Count, ""));
-        return new SyncResult(added, updated, gone.Count, moved, quarantined);
+        return new SyncResult(added, updated + outsideWritten, gone.Count + outsideGone, moved, quarantined);
+    }
+
+    /// <summary>The key of a file found by the scan of the library folder.</summary>
+    private static string InFolder(LibraryDatabase db, string file) => LibraryFiles.RelativeTo(db.Root, file)!;
+
+    /// <summary>What the outside pass found. <see cref="Present"/> holds the keys of rows whose file is
+    /// there, and <see cref="Here"/> those files; the rest are the writes to make.</summary>
+    private sealed record OutsideFindings(
+        HashSet<string> Present,
+        List<string> Here,
+        List<LibraryTrack> Upserts,
+        List<long> Reappeared,
+        List<long> Found,
+        List<long> Hidden,
+        List<SnapshotRow> Stranded,
+        List<(string Key, string OutsidePath)> Gone);
+
+    /// <summary>
+    /// Looks for each file kept outside the library folder at its own path. Only these files: the folders
+    /// they are in are not scanned, so a file added there later is not taken in.
+    ///
+    /// <list type="bullet">
+    /// <item>There and unchanged: nothing. There after it was missing: shown again. There while the row is
+    /// cloud-only: Synced again, as a library file that comes back.</item>
+    /// <item>There and changed (or never fully read): read again, at the same key. Its id is written into
+    /// the file only when rpm may write its tags; otherwise it is derived from the path.</item>
+    /// <item>Not here means gone, or there but rpm may not read it. rpm asks before it reads, because macOS
+    /// privacy protection lets rpm see a file it may not open, and a read of it gives empty tags, which must
+    /// not be written over the row. It asks once per folder (<see cref="Files.ReadAccess"/>): a refusal is
+    /// almost always about a whole folder or drive, and on a network share each question is a round trip.
+    /// When the first file of a folder is refused, each file in it is asked.</item>
+    /// <item>Not here, and the cloud holds it: cloud-only, as a library file that is deleted.</item>
+    /// <item>Not here, on a drive that is connected: the row is removed, as a library file's row is. This is
+    /// also the rule for a file that was moved (rpm does not look for it), and for a file or folder rpm may
+    /// not open.</item>
+    /// <item>Not here, on a drive that is not connected (see <see cref="DriveRoots"/>): the row is hidden
+    /// and nothing else. An unplugged drive and a share that dropped look like this, and neither is a
+    /// deletion. The row is shown again when the file is back.</item>
+    /// </list>
+    /// </summary>
+    private static OutsideFindings OutsidePass(
+        LibraryDatabase db, Dictionary<string, SnapshotRow> known, HashSet<string> seen,
+        Func<string, TrackInfo> readTrack, Func<string, bool, string?> stampId, Func<string, string, bool> keepId,
+        CancellationToken ct)
+    {
+        var found = new OutsideFindings([], [], [], [], [], [], [], []);
+        string? libraryId = null;
+        IReadOnlySet<string>? mounted = null;
+        IReadOnlySet<string>? knownDrives = null;
+        var drives = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        var readable = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var (key, row) in known)
+        {
+            if (row.OutsidePath is not { } path || seen.Contains(key))
+                continue;
+            ct.ThrowIfCancellationRequested();
+
+            // A file rpm may not read counts as not here, as a missing file does.
+            var fi = new FileInfo(path);
+            if (!fi.Exists || !MayRead(path))
+            {
+                if (row.CloudState == CloudState.CloudOnly)
+                    continue;   // gone already, and the cloud copy is what plays
+                if (row.CloudState == CloudState.Synced)
+                {
+                    // Cloud-only from now on, and it plays from the cloud, so it is shown. A row hidden
+                    // earlier, whose upload finished while it was hidden, is shown again.
+                    found.Stranded.Add(row);
+                    if (row.OutsideMissing)
+                        found.Found.Add(row.Id);
+                }
+                else if (DriveIsConnected(path))
+                    found.Gone.Add((key, path));
+                else if (!row.OutsideMissing)
+                    found.Hidden.Add(row.Id);
+                continue;
+            }
+
+            found.Present.Add(key);
+            found.Here.Add(path);
+            if (row.CloudState == CloudState.CloudOnly)
+                found.Reappeared.Add(row.Id);
+
+            // A row without tags holds its edits and the file does not, so an unchanged file is never read
+            // over it, not even to fill a column the row has never had. A changed file is read: what it says
+            // now is the newer fact.
+            if (row.SizeBytes == fi.Length
+                && row.ModifiedUtcTicks == fi.LastWriteTimeUtc.Ticks
+                && (!row.OutsideTags
+                    || (RpmTag.IsId(row.RpmId)
+                        && row.Channels is not null
+                        && row.Advisory is not null
+                        && row.MovementNumber is not null)))
+            {
+                if (row.OutsideMissing)
+                    found.Found.Add(row.Id);
+                continue;
+            }
+
+            TrackInfo info;
+            try
+            {
+                info = readTrack(path);
+            }
+            catch
+            {
+                // As for a file in the folder: a read that throws says nothing about the tags, so the row keeps
+                // what it has and the next pass reads it again.
+                if (row.OutsideMissing)
+                    found.Found.Add(row.Id);
+                continue;
+            }
+
+            if (!RpmTag.IsId(info.RpmId))
+            {
+                // A file the guard refuses (in a kept library as well) is treated as one without tags here, so
+                // the refusal does not stop the scan.
+                var writes = row.OutsideTags && !KeptFiles.Covers(path);
+                string id;
+                if (CloudName.TheStoreCallsIt(row.CloudState, row.RpmId) is { } cloudName)
+                {
+                    if (writes)
+                        keepId(path, cloudName);
+                    id = cloudName;
+                }
+                else if (!writes)
+                {
+                    id = RpmTag.IsId(row.RpmId)
+                        ? row.RpmId!
+                        : KeptIds.ForOutside(libraryId ??= MirrorLocation.LibraryId.ReadOrCreate(db.Root), path);
+                }
+                else
+                {
+                    id = stampId(path, false) ?? RpmTag.NoCarrier;
+                }
+                info = info with { RpmId = id };
+            }
+
+            found.Upserts.Add(LibraryDatabase.FromOutsideFile(info, key, row.OutsideTags));
+        }
+
+        return found;
+
+        // Whether rpm may read a kept file that is there. The first file asked in a folder answers for the
+        // folder. A folder whose first file was refused has each of its files asked.
+        bool MayRead(string path)
+        {
+            var folder = Path.GetDirectoryName(path) ?? "";
+            if (readable.TryGetValue(folder, out var all) && all)
+                return true;
+            var allowed = Files.ReadAccess.Allowed(path);
+            readable.TryAdd(folder, allowed);
+            return allowed;
+        }
+
+        // Whether the drive of a kept file that is not here is connected. On a connected drive the file is
+        // gone, or rpm may not open it, and the row goes. On a drive that is not connected the row is hidden
+        // until the drive is back. Each drive is asked once per pass.
+        bool DriveIsConnected(string path)
+        {
+            // Read once per pass, and only when a kept file is not here.
+            mounted ??= DriveRoots.MountedNow();
+            knownDrives ??= db.KeptDrives();
+            var root = DriveRoots.RootOf(path, knownDrives, mounted);
+            if (!drives.TryGetValue(root, out var connected))
+                drives[root] = connected = DriveRoots.IsConnected(root, mounted, knownDrives);
+            return connected;
+        }
     }
 }

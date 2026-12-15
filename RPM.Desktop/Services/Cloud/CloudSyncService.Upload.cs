@@ -13,10 +13,10 @@ public sealed partial class CloudSyncService
 {
     private async Task UploadOneAsync(LibraryDatabase db, LibraryTrack track, CancellationToken ct)
     {
-        // The run's own library, not whichever library is open when this track is reached. A relative
-        // path belongs to the mirror it was read from. Joining it to a root that has since changed in the
-        // settings would name a file in the wrong collection.
-        var path = Path.Combine(db.Root, track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+        // The run's own library, not whichever library is open when this track is reached. A key belongs to
+        // the mirror it was read from. Looking it up in a library that has since changed in the settings
+        // would name a file in the wrong collection.
+        var path = db.Files.PathOf(track);
 
         if (!File.Exists(path))
         {
@@ -123,10 +123,11 @@ public sealed partial class CloudSyncService
                 return;
             }
 
-            // The file's own tags, plus the one mark that the file cannot carry: whether the listener has
-            // made this song a favourite. That mark belongs to the row. The sidecar is the private part of
-            // the upload, so a library rebuilt from the cloud gets its favourites back.
-            var sidecar = TagSidecar.FromFile(path, db.Root)
+            // The file's own tags (with the row's edits, for a file rpm writes no tags into), plus the one
+            // mark that the file cannot carry: whether the listener has made this song a favourite. That
+            // mark belongs to the row. The sidecar is the private part of the upload, so a library rebuilt
+            // from the cloud gets its favourites back.
+            var sidecar = TagSidecar.FromRow(path, track, db.Root)
                 .WithFavorite(track.IsFavorite, track.FavoritedUtcTicks);
 
             _jobs.Stage(track.Id, CloudStage.Uploading, 0.55);
@@ -141,7 +142,7 @@ public sealed partial class CloudSyncService
             if (outcome.Renditions)
                 db.NoteRenditions(track.Id, DateTime.UtcNow.Ticks);
 
-            await UploadAlbumArtAsync(path, sidecar, ct);
+            await UploadAlbumArtAsync(path, PictureFolder(db, track), sidecar, ct);
 
             // What the store says it holds now. This is the number that the next track is measured against.
             _status = _status with
@@ -299,6 +300,10 @@ public sealed partial class CloudSyncService
         return true;
     }
 
+    /// <summary>The folder of a row's album pictures: its key's folder in the library folder.</summary>
+    private static string? PictureFolder(LibraryDatabase db, LibraryTrack track) =>
+        Path.GetDirectoryName(db.Files.InFolder(track.RelativePath));
+
     /// <summary>
     /// Puts the album's cover in the cloud, once per album per run.
     ///
@@ -310,7 +315,10 @@ public sealed partial class CloudSyncService
     /// <para>Best effort throughout. A sleeve that will not upload must never fail a track that did. The
     /// audio is the thing being backed up.</para>
     /// </summary>
-    private async Task UploadAlbumArtAsync(string path, TagSidecar sidecar, CancellationToken ct)
+    /// <param name="pictureFolder">The album's folder in the library folder (<see cref="PictureFolder"/>).
+    /// For a file kept outside the library folder it holds the cover chosen in rpm, and it is not the
+    /// folder the file is in.</param>
+    private async Task UploadAlbumArtAsync(string path, string? pictureFolder, TagSidecar sidecar, CancellationToken ct)
     {
         var albumKey = AlbumArt.KeyForTrack(sidecar.AlbumArtist, sidecar.Artist, sidecar.Album);
 
@@ -321,7 +329,7 @@ public sealed partial class CloudSyncService
 
         try
         {
-            if (AlbumArt.ForFile(path) is not { } cover)
+            if (AlbumArt.ForFile(path, pictureFolder) is not { } cover)
                 return;
 
             if (await _cloud.UploadAlbumArtAsync(albumKey, cover, ct))
@@ -375,7 +383,6 @@ public sealed partial class CloudSyncService
     private async Task CatchUpRenditionsAsync(LibraryDatabase db, CancellationToken ct)
     {
         if (!_auth.IsLoggedIn) return;
-        var root = db.Root;
 
         // Counted separately, because they mean different things in the log: what this run encoded, what it
         // tried and could not encode, and what turned out not to be in the cloud at all. One shared count
@@ -416,7 +423,7 @@ public sealed partial class CloudSyncService
         {
             if (ct.IsCancellationRequested || tried >= RenditionsPerRun) break;
 
-            var path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+            var path = db.Files.PathOf(relativePath);
             if (!File.Exists(path)) continue;
 
             // Named as what it is, on the track it belongs to. Transcoding is a step of putting a track in
@@ -599,10 +606,10 @@ public sealed partial class CloudSyncService
     {
         if (!_auth.IsLoggedIn) return;
 
-        IReadOnlyList<CloudTrack> cloud;
+        CloudListing listing;
         try
         {
-            cloud = await _cloud.ListAsync(CloudShelf.Own, ct);
+            listing = await CloudListing.ReadAsync(c => _cloud.ListAsync(CloudShelf.Own, c), ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -613,7 +620,7 @@ public sealed partial class CloudSyncService
         // The listing is the whole catalogue and it is in hand. The records that this machine does not have
         // are as much a part of the user's library as the ones it does. So they are adopted here, rather
         // than waiting for the mirror service's own clock to come round.
-        _mirror.Adopt(cloud, ct);
+        var cloud = _mirror.Adopt(listing, ct);
 
         await SyncMetadataAsync(db, cloud, ct);
     }
@@ -761,7 +768,7 @@ public sealed partial class CloudSyncService
         }
         LinkedPushSender.Settle(db, mine, plan.LinkedSettled, readAt);
 
-        await RefreshSidecarsAsync(db, root, plan.Sidecars, ct);
+        await RefreshSidecarsAsync(db, plan.Sidecars, ct);
 
         // Only the cloud-only rows that this run actually corrected are handled here. The pass
         // compares each sidecar with the row, which means downloading it. A sidecar is the file's whole tag
@@ -945,7 +952,7 @@ public sealed partial class CloudSyncService
     /// with the tags it had on its first day.</para>
     /// </summary>
     private async Task RefreshSidecarsAsync(
-        LibraryDatabase db, string root, IReadOnlyList<string> ids, CancellationToken ct)
+        LibraryDatabase db, IReadOnlyList<string> ids, CancellationToken ct)
     {
         if (ids.Count == 0) return;
 
@@ -958,7 +965,7 @@ public sealed partial class CloudSyncService
 
             if (track.RpmId is not { Length: > 0 } id || !byId.Contains(id)) continue;
 
-            var path = Path.Combine(root, track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var path = db.Files.PathOf(track);
 
             // Offloaded, or moved away since the mirror was last scanned. There are no tags to read.
             if (!File.Exists(path)) continue;
@@ -970,7 +977,7 @@ public sealed partial class CloudSyncService
                 // file still reads as owed. A stamp taken after the send would hide a write that was never
                 // sent.
                 var readAt = DateTime.UtcNow.Ticks;
-                var sidecar = (await Task.Run(() => TagSidecar.FromFile(path, root)))
+                var sidecar = (await Task.Run(() => TagSidecar.FromRow(path, track, db.Root)))
                     .WithFavorite(track.IsFavorite, track.FavoritedUtcTicks);
 
                 // A person edited the track here (the editors stamp the row as well as writing the file).
@@ -1000,7 +1007,7 @@ public sealed partial class CloudSyncService
 
                 // The cover that the library shows may have changed with the tags. Covers are stored per
                 // album, not per track, so this asks once per album, and the set drops the repeats.
-                await UploadAlbumArtAsync(path, sidecar, ct);
+                await UploadAlbumArtAsync(path, PictureFolder(db, track), sidecar, ct);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -1015,7 +1022,6 @@ public sealed partial class CloudSyncService
     private async Task RepairAlbumArtAsync(LibraryDatabase db, CancellationToken ct)
     {
         if (!_auth.IsLoggedIn) return;
-        var root = db.Root;
 
         Dictionary<string, long> stored;
         try
@@ -1049,8 +1055,10 @@ public sealed partial class CloudSyncService
             if (!_artDone.Add(key))
                 continue;
 
-            var path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
-            var folder = Path.GetDirectoryName(path);
+            // The track's file holds the embedded cover. The album's folder in the library holds the folder
+            // pictures. For a file kept outside the library folder these are two different places.
+            var path = db.Files.PathOf(relativePath);
+            var folder = Path.GetDirectoryName(db.Files.InFolder(relativePath));
 
             // The folder is where both pictures are read from and written to. Its cover.jpg is the only
             // record of when this end last changed. A second album in the same folder would reconcile
@@ -1064,7 +1072,7 @@ public sealed partial class CloudSyncService
             var cover = await ReconcilePictureAsync(
                 new PictureSlot(
                     key, album, "cover",
-                    () => File.Exists(path) ? AlbumArt.ForFile(path) : Local(folder, AlbumArt.ForFolder),
+                    () => File.Exists(path) ? AlbumArt.ForFile(path, folder) : Local(folder, AlbumArt.ForFolder),
                     () => folder is { Length: > 0 } && Directory.Exists(folder)
                         ? FolderArtWriter.FindFolderImage(folder) ?? path
                         : path,

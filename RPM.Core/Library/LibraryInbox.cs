@@ -75,9 +75,7 @@ public static class LibraryInbox
     {
         try
         {
-            var relative = Path.GetRelativePath(libraryRoot, fullPath)
-                .Replace(Path.DirectorySeparatorChar, '/');
-            return Contains(relative);
+            return LibraryFiles.RelativeTo(libraryRoot, fullPath) is { } relative && Contains(relative);
         }
         catch
         {
@@ -97,14 +95,13 @@ public static class LibraryInbox
         KeptFiles.Refuse(fullPath, "moved to the inbox");
         try
         {
-            var relative = Path.GetRelativePath(libraryRoot, fullPath);
             // A file from outside the root would otherwise get a path under the root built from "../..". No
             // caller passes such a file, and guessing where it belongs is worse than declining.
-            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+            if (LibraryFiles.RelativeTo(libraryRoot, fullPath) is not { Length: > 0 } relative)
                 return null;
 
             var inbox = Ensure(libraryRoot);
-            var target = Path.Combine(inbox, relative);
+            var target = LibraryFiles.InFolder(inbox, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
 
             target = FreeName(target);

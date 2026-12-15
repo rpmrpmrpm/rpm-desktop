@@ -41,7 +41,7 @@ public sealed partial class MainPage
     private async Task DeleteTracksAsync(DeleteReach reach, IReadOnlyList<string> filePaths)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (filePaths.Count == 0 || !library.IsOpen || library.Root is not { } root)
+        if (filePaths.Count == 0 || !library.IsOpen)
             return;
         var db = library.Db;
 
@@ -50,10 +50,7 @@ public sealed partial class MainPage
         var tracks = new List<LibraryTrack>();
         foreach (var path in filePaths)
         {
-            var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-            if (relative.StartsWith("..", StringComparison.Ordinal))
-                continue;
-            if (db.FindByRelativePath(relative) is { } row)
+            if (db.Files.RowOf(path) is { } row)
                 tracks.Add(row);
         }
         if (tracks.Count == 0)
@@ -93,7 +90,7 @@ public sealed partial class MainPage
 
         // Never on a borrowed shelf: those files are on another computer, and the rows belong to that
         // computer too. The menus already leave the entry out there. This check is a second guard.
-        if (library.IsPeerView || !library.IsOpen || library.Root is not { } root || XamlRoot is null)
+        if (library.IsPeerView || !library.IsOpen || XamlRoot is null)
             return;
 
         // A kept library's files are never deleted by rpm.
@@ -208,9 +205,11 @@ public sealed partial class MainPage
             {
                 foreach (var folder in wholeRecords)
                 {
-                    var full = Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar));
+                    var full = db.Files.InFolder(folder);
+                    // A file kept outside the library folder is not in the album's folder, so it does not go
+                    // with it. It is trashed on its own in the loop below.
                     var songs = trashing
-                        .Where(t => folder.Equals(t.Folder, StringComparison.OrdinalIgnoreCase))
+                        .Where(t => !t.IsOutside && folder.Equals(t.Folder, StringComparison.OrdinalIgnoreCase))
                         .ToList();
 
                     // A trash that reports false having moved the folder anyway is a move.
@@ -236,8 +235,7 @@ public sealed partial class MainPage
                     if (handledWithRecord.Contains(track.Id))
                         continue;
 
-                    var full = Path.Combine(
-                        root, track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+                    var full = db.Files.PathOf(track);
                     // A Trash that reports false having moved the file anyway is a move.
                     if (!File.Exists(full) || OsTrash.Trash(full) || !File.Exists(full))
                         moved.Add(track.Id);
@@ -265,12 +263,32 @@ public sealed partial class MainPage
         if (gone.Count > 0)
             db.RemoveMany(gone.Select(t => t.RelativePath).ToList());
 
+        await AfterRemovalAsync(library, plan.Select(p => p.Track.Folder));
+
+        if (left.Count > 0)
+            await PromptDialog.ShowAsync(
+                XamlRoot, action,
+                left.Count == 1 && trashing.Count == 1
+                    ? Loc.Get("TrackDelete_Failed")
+                    : Loc.Format("TrackDelete_FailedSome", left.Count),
+                closeText: Loc.Get("Common_OK"));
+    }
+
+    /// <summary>
+    /// The end of every delete and every "Remove from collection", once the rows that go are gone: emptied
+    /// records are cleared away, and everything on screen that shows the touched records is read again.
+    /// </summary>
+    /// <param name="touched">The album folder (row key folder) of every row the action worked on, whether
+    /// or not its row went.</param>
+    private async Task AfterRemovalAsync(LibraryService library, IEnumerable<string> touched)
+    {
+        var db = library.Db;
+
         // A record whose last song has just gone is no longer a record. Its album facts row is deleted.
         // The rest of the folder, such as a cover, a log or sleeve notes, goes to the trash too, because
         // the listener did not ask to keep a folder of leftovers. A record that only lost its local files
         // still has its rows, so its folder is not touched here.
-        var folders = plan
-            .Select(p => p.Track.Folder)
+        var folders = touched
             .Where(f => f.Length > 0)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -281,7 +299,9 @@ public sealed partial class MainPage
                 continue;
             db.DeleteAlbumMeta(folder);
             emptied.Add(folder);
-            var fullFolder = Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar));
+            // The album's folder in the library. For outside files this holds only the pictures; the folder
+            // their files are in is never trashed.
+            var fullFolder = db.Files.InFolder(folder);
             if (Directory.Exists(fullFolder))
                 await Task.Run(() => OsTrash.Trash(fullFolder));
         }
@@ -316,14 +336,116 @@ public sealed partial class MainPage
                 // because its album details have not changed.
                 AlbumDetail.Load(shown, Library.AlbumOpen.Again);
         }
+    }
 
-        if (left.Count > 0)
-            await PromptDialog.ShowAsync(
-                XamlRoot, action,
-                left.Count == 1 && trashing.Count == 1
-                    ? Loc.Get("TrackDelete_Failed")
-                    : Loc.Format("TrackDelete_FailedSome", left.Count),
-                closeText: Loc.Get("Common_OK"));
+    /// <summary>Fire-and-forget wrapper for the table's "Remove from collection". Anything that escapes is
+    /// logged.</summary>
+    private void RemoveKeptTracks(IReadOnlyList<string> filePaths) => _ = RunRemoveKeptTracksAsync(filePaths);
+
+    private async Task RunRemoveKeptTracksAsync(IReadOnlyList<string> filePaths)
+    {
+        try
+        {
+            await RemoveKeptTracksAsync(filePaths);
+        }
+        catch (Exception ex)
+        {
+            App.Services.GetRequiredService<ILogger<MainPage>>()
+                .LogError(ex, "[Delete] Remove from collection failed on {Count} track(s)", filePaths.Count);
+        }
+    }
+
+    /// <summary>"Remove from collection" for songs, by the paths the surfaces hand around.</summary>
+    private async Task RemoveKeptTracksAsync(IReadOnlyList<string> filePaths)
+    {
+        var library = App.Services.GetRequiredService<LibraryService>();
+        if (filePaths.Count == 0 || !library.IsOpen)
+            return;
+        var db = library.Db;
+        var tracks = filePaths.Select(db.Files.RowOf).OfType<LibraryTrack>().ToList();
+        if (tracks.Count == 0)
+            return;
+
+        await RemoveKeptRowsAsync(
+            tracks, tracks.Count == 1 ? DeleteSubject.Track : DeleteSubject.Tracks, TrackDisplayName(tracks[0]));
+    }
+
+    /// <summary>"Remove from collection" for a record: its rows whose files are kept in their current
+    /// location.</summary>
+    private async Task RemoveKeptAlbumAsync(string folder)
+    {
+        var library = App.Services.GetRequiredService<LibraryService>();
+        if (!library.IsOpen)
+            return;
+        var db = library.Db;
+        var tracks = db.FolderTracks(folder);
+        if (tracks.Count == 0)
+            return;
+
+        await RemoveKeptRowsAsync(tracks, DeleteSubject.Album, AlbumDisplayName(db, folder));
+    }
+
+    /// <summary>
+    /// "Remove from collection": the rows of files kept in their current location
+    /// (<see cref="DeletePlan.CanRemoveKeepingFile"/>) leave the library, and the files stay where they are.
+    /// Other rows in hand are left alone. A cloud copy goes first, as in <see cref="DeleteRowsAsync"/>: a
+    /// row whose cloud copy will not delete keeps its row, because the next sync would otherwise bring it
+    /// back as a cloud track.
+    /// </summary>
+    /// <param name="name">What to call the record or the one song in the dialog.</param>
+    private async Task RemoveKeptRowsAsync(IReadOnlyList<LibraryTrack> tracks, DeleteSubject subject, string name)
+    {
+        var library = App.Services.GetRequiredService<LibraryService>();
+        if (library.IsPeerView || !library.IsOpen || XamlRoot is null)
+            return;
+        var db = library.Db;
+
+        var kept = tracks.Where(DeletePlan.CanRemoveKeepingFile).ToList();
+        if (kept.Count == 0)
+            return;
+
+        // The dialog names or counts the rows that go. A record of which only some rows are kept files is
+        // not named, because it does not leave the library.
+        var (shown, shownName) =
+            subject == DeleteSubject.Album && kept.Count == tracks.Count ? (DeleteSubject.Album, name)
+            : kept.Count == 1 ? (DeleteSubject.Track, TrackDisplayName(kept[0]))
+            : (DeleteSubject.Tracks, "");
+        var wording = DeletePrompt.ForRemoveKept(shown, kept.Any(t => DeletePlan.HasCloudCopy(t.CloudState)));
+        var action = Loc.Get(wording.ActionKey);
+        var answer = await PromptDialog.ShowAsync(
+            XamlRoot,
+            action,
+            shown == DeleteSubject.Tracks
+                ? Loc.Format(wording.BodyKey, kept.Count)
+                : Loc.Format(wording.BodyKey, shownName),
+            primaryText: action,
+            closeText: Loc.Get("Common_Cancel"),
+            defaultButton: ContentDialogButton.Close);
+        if (answer != ContentDialogResult.Primary)
+            return;
+
+        var fromCloud = kept.Where(t => CloudRemovalPlan.IsInTheCloudsHands(t.CloudState)).ToList();
+        if (fromCloud.Count > 0)
+            await App.Services.GetRequiredService<CloudSyncService>().DeleteFromCloudAsync(fromCloud);
+
+        // The rows are read again by id after the dialog and the network. An edit can re-key a row while the
+        // dialog is open, so the key it had when the menu opened may no longer be its key. A row whose cloud
+        // copy would not delete is still in the cloud's hands and stays. DeleteFromCloudAsync clears the
+        // cloud state only of the rows whose copy went.
+        var cloudIds = fromCloud.Select(t => t.Id).ToHashSet();
+        var going = new List<LibraryTrack>(kept.Count);
+        foreach (var batch in kept.Select(t => t.Id).Chunk(500))
+        {
+            going.AddRange(db.QueryTracksByIds(batch)
+                .Where(DeletePlan.CanRemoveKeepingFile)
+                .Where(t => !(cloudIds.Contains(t.Id) && CloudRemovalPlan.IsInTheCloudsHands(t.CloudState))));
+        }
+
+        // Only the rows. Their files are not touched.
+        if (going.Count > 0)
+            db.RemoveMany(going.Select(t => t.RelativePath).ToList());
+
+        await AfterRemovalAsync(library, kept.Concat(going).Select(t => t.Folder));
     }
 
     /// <summary>What to call the song in the dialog: what it says it is, or its file name when it has

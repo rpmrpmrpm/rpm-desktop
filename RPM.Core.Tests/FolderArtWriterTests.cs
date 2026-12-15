@@ -151,6 +151,7 @@ public class FolderArtWriterTests : IDisposable
             {
                 SourcePath = Path.Combine(src, "01.flac"),
                 DestinationPath = Path.Combine(dest, "01.flac"),
+                FilePath = Path.Combine(dest, "01.flac"),
                 Success = true,
             },
         ]);
@@ -173,6 +174,7 @@ public class FolderArtWriterTests : IDisposable
             {
                 SourcePath = Path.Combine(src, "01.flac"),
                 DestinationPath = Path.Combine(dest, "01.flac"),
+                FilePath = Path.Combine(dest, "01.flac"),
                 Success = true,
             },
         ]);
@@ -250,6 +252,7 @@ public class FolderArtWriterTests : IDisposable
             {
                 SourcePath = Path.Combine(src, "01.flac"),
                 DestinationPath = Path.Combine(dest, "01.flac"),
+                FilePath = Path.Combine(dest, "01.flac"),
                 Success = true,
             },
         ]);
@@ -272,6 +275,7 @@ public class FolderArtWriterTests : IDisposable
             {
                 SourcePath = Path.Combine(src, "01.flac"),
                 DestinationPath = Path.Combine(dest, "01.flac"),
+                FilePath = Path.Combine(dest, "01.flac"),
                 Success = true,
             },
         ]);
@@ -295,6 +299,7 @@ public class FolderArtWriterTests : IDisposable
             {
                 SourcePath = Path.Combine(src, "01.flac"),
                 DestinationPath = Path.Combine(dest, "01.flac"),
+                FilePath = Path.Combine(dest, "01.flac"),
                 Success = false,
             },
         ]);
@@ -319,6 +324,7 @@ public class FolderArtWriterTests : IDisposable
             {
                 SourcePath = Path.Combine(src, "01.flac"),
                 DestinationPath = Path.Combine(dest, "01.flac"),
+                FilePath = Path.Combine(dest, "01.flac"),
                 Success = true,
             },
         ];

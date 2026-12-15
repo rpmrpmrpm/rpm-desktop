@@ -710,7 +710,7 @@ public sealed partial class MainPage
         // THEIR records. The lists worth naming under it are the ones on that shelf. If this library were
         // asked instead, the songs would be matched against playlist entries that spell a path relative to a
         // different root. The answer would be whatever happened to collide.
-        if (!library.IsOpen || library.ShelfRoot is not { } root)
+        if (!library.IsOpen || library.ShelfRoot is null)
             return [];
 
         var shelf = library.Shelf;
@@ -718,22 +718,14 @@ public sealed partial class MainPage
         var (asked, holding) = await Cancellable.RunAsync(() =>
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
             foreach (var song in songs)
             {
                 if (song.RpmId is { Length: > 0 } id)
                     ids.Add(id);
-
-                // Forward-slashed and relative to the root. That is how the mirror spells a path, and how a
-                // playlist entry stores one. See PlaylistModel.RelativeTo, which does the same two steps on
-                // the way IN.
-                paths.Add(Path.GetRelativePath(root, song.FilePath)
-                              .Replace(Path.DirectorySeparatorChar, '/'));
             }
 
             return library.Read(shelf, "the playlists holding an artist's songs",
-                mirror => mirror.PlaylistsHolding(ids, paths));
+                mirror => mirror.PlaylistsHolding(ids, SongKeys(mirror, songs)));
         }, ct);
 
         // No answer draws no lists. A refusal has already put the problem screen up over the app. A closed
@@ -758,7 +750,7 @@ public sealed partial class MainPage
         ArtistWallItem artist, IReadOnlyList<RPM.Core.Models.TrackInfo> songs, CancellationToken ct)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (Model is not { } model || !library.IsOpen || library.ShelfRoot is not { } root)
+        if (Model is not { } model || !library.IsOpen || library.ShelfRoot is null)
             return [];
 
         var walls = model.ArtistShelf;
@@ -769,16 +761,15 @@ public sealed partial class MainPage
         var (asked, answer) = await Cancellable.RunAsync(() =>
         {
             var ids = new HashSet<string>(StringComparer.Ordinal);
-            var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var song in songs)
             {
                 if (song.RpmId is { Length: > 0 } id)
                     ids.Add(id);
-                paths.Add(Path.GetRelativePath(root, song.FilePath).Replace(Path.DirectorySeparatorChar, '/'));
             }
 
             return library.Read(shelf, "the lists holding an artist's songs, for the acts related to them", mirror =>
             {
+                var paths = SongKeys(mirror, songs);
                 bool Holds(RPM.Core.Library.LibraryTrack track) =>
                     (track.RpmId is { Length: > 0 } id && ids.Contains(id)) || paths.Contains(track.RelativePath);
 
@@ -1019,5 +1010,20 @@ public sealed partial class MainPage
         return library.Read(library.Shelf, "whether a record is still on the shelf",
                 shelf => shelf.QueryFolderPage(folder, 0, 1).Count > 0)
             .Match(held => held, _ => false);
+    }
+
+    /// <summary>The keys of the songs' rows in <paramref name="mirror"/>. That is how the mirror spells a path,
+    /// and how a playlist entry stores one (see PlaylistModel.RelativeTo, which does the same on the way in).
+    /// A song with no row is left out.</summary>
+    private static HashSet<string> SongKeys(
+        RPM.Core.Library.LibraryDatabase mirror, IReadOnlyList<RPM.Core.Models.TrackInfo> songs)
+    {
+        var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var song in songs)
+        {
+            if (mirror.Files.KeyOf(song.FilePath) is { } key)
+                keys.Add(key);
+        }
+        return keys;
     }
 }

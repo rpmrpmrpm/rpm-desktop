@@ -239,7 +239,7 @@ public class TagSidecarTests : IDisposable
         var wanted = EveryField(path, RpmTag.New());
         TagReader.WriteAll(path, wanted);
 
-        var back = TagSidecar.FromFile(path, _root).ToTrackInfo(path);
+        var back = TagSidecar.FromFile(path, "Karajan/Beethoven/05 Allegro.mp3").ToTrackInfo(path);
 
         // The one carried field the fixture cannot state, because the audio decides it.
         Assert.Equal(TagReader.Read(path).DurationSeconds, back.DurationSeconds, precision: 3);
@@ -284,7 +284,7 @@ public class TagSidecarTests : IDisposable
         TagReader.WriteAll(original, FullyTagged(original, id));
 
         // Upload: the anonymous blob plus the private sidecar.
-        var sidecar = TagSidecar.FromFile(original, _root);
+        var sidecar = TagSidecar.FromFile(original, "The Verve/Urban Hymns/01 Bitter Sweet Symphony.mp3");
         var canonical = await CanonicalAudio.CreateAsync(original, _root);
 
         // The two halves cross the wire as bytes and JSON.
@@ -338,7 +338,7 @@ public class TagSidecarTests : IDisposable
         // restored file has to give the same hash the blob was stored under.
         var restored = Path.Combine(_root, "restored.mp3");
         File.Copy(canonical.Path, restored);
-        TagSidecar.FromFile(original, _root).ApplyTo(restored);
+        TagSidecar.FromFile(original, "The Verve/Urban Hymns/01 Bitter Sweet Symphony.mp3").ApplyTo(restored);
 
         var again = await CanonicalAudio.CreateAsync(restored, _root);
         Assert.Equal(canonical.Sha256, again.Sha256);
@@ -367,7 +367,7 @@ public class TagSidecarTests : IDisposable
     {
         if (!FfmpegAvailable) return;
         var path = Encode("plain.mp3")!;
-        var sidecar = TagSidecar.FromFile(path, _root);
+        var sidecar = TagSidecar.FromFile(path, "plain.mp3");
         Assert.Null(sidecar.Art);
         Assert.Null(sidecar.ArtMime);
     }

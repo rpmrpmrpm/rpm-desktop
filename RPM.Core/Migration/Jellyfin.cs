@@ -171,8 +171,9 @@ public sealed class JellyfinServer(HttpClient http, JellyfinSession session) : I
     {
         var id = Str(item, "Id");
         var source = Items(item, "MediaSources").FirstOrDefault();
+        var serverPath = Str(source, "Path") is { Length: > 0 } p ? p : Str(item, "Path");
         var extension = ExtensionOf(
-            Str(source, "Path") is { Length: > 0 } p ? p : Str(item, "Path"),
+            serverPath,
             Str(source, "Container") is { Length: > 0 } c ? c : Str(item, "Container"));
         if (extension.Length == 0)
             return null;
@@ -183,7 +184,7 @@ public sealed class JellyfinServer(HttpClient http, JellyfinSession session) : I
 
         return new SourceTrack(
             SourceId: id,
-            File: new RemoteFile(id, extension, size),
+            File: new RemoteFile(id, extension, size, serverPath.Length > 0 ? serverPath.Normalize(System.Text.NormalizationForm.FormC) : null),
             Title: Str(item, "Name"),
             Artist: artist,
             Album: Str(item, "Album"),

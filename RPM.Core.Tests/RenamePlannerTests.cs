@@ -36,7 +36,7 @@ public class RenamePlannerTests : IDisposable
         var plan = RenamePlanner.Plan(
             [Track("/src/a.mp3", "Hysteria", track: 8)],
             NamingTemplate.ArtistAlbumNumberedTitle,
-            _dest);
+            _dest, RenamePlanner.NoOutsideFiles);
 
         var s = Assert.Single(plan);
         Assert.Equal("Muse/Absolution/08 - Hysteria.mp3", s.ProposedRelativePath);
@@ -52,7 +52,7 @@ public class RenamePlannerTests : IDisposable
                 Track("/src/b.mp3", "Hysteria", track: 8),
             ],
             NamingTemplate.ArtistAlbumNumberedTitle,
-            _dest);
+            _dest, RenamePlanner.NoOutsideFiles);
 
         Assert.Equal("Muse/Absolution/08 - Hysteria.mp3", plan[0].ProposedRelativePath);
         Assert.Equal("Muse/Absolution/08 - Hysteria (2).mp3", plan[1].ProposedRelativePath);
@@ -68,7 +68,7 @@ public class RenamePlannerTests : IDisposable
         var plan = RenamePlanner.Plan(
             [Track("/src/a.mp3", "Hysteria", track: 8)],
             NamingTemplate.ArtistAlbumNumberedTitle,
-            _dest);
+            _dest, RenamePlanner.NoOutsideFiles);
 
         Assert.Equal("Muse/Absolution/08 - Hysteria (2).mp3", Assert.Single(plan).ProposedRelativePath);
     }
@@ -83,7 +83,7 @@ public class RenamePlannerTests : IDisposable
         var plan = RenamePlanner.Plan(
             [Track(inPlace, "Hysteria", track: 8)],
             NamingTemplate.ArtistAlbumNumberedTitle,
-            _dest);
+            _dest, RenamePlanner.NoOutsideFiles);
 
         var s = Assert.Single(plan);
         Assert.True(s.IsAlreadyInPlace);

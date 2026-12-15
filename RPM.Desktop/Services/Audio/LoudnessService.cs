@@ -300,11 +300,7 @@ public sealed partial class LoudnessService : IDisposable
     /// there to read, the one outcome worth trying again later rather than writing down.</summary>
     private bool MeasureOne(LibraryDatabase db, LoudnessWork item, CancellationToken ct)
     {
-        var root = _library.Root;
-        if (root is null)
-            return false;
-
-        var path = Path.Combine(root, item.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+        var path = db.Files.PathOf(item.RelativePath);
         if (!File.Exists(path))
             return false;
 

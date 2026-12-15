@@ -61,7 +61,7 @@ public class LibraryFactsTests
     [Fact]
     public void Reads_the_format_of_a_file_on_a_server_from_its_extension() =>
         Assert.Equal(["OPUS"], LibraryFacts.Of(new SourceLibrary(SourceKind.Plex, "p", "Plex",
-            [Track("1", "A", "x") with { File = new RemoteFile("k", ".opus", 5) }], [], [])).Formats);
+            [Track("1", "A", "x") with { File = new RemoteFile("k", ".opus", 5, null) }], [], [])).Formats);
 
     [Fact]
     public void Counts_what_comes_along()

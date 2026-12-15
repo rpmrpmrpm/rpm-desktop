@@ -84,6 +84,18 @@ public sealed partial class MigrationDialog : ContentDialog
     private Estimate? _estimate;
     private LibraryFacts? _facts;
     private bool _toCloud;
+
+    /// <summary>The person chose to keep the files where they are. It applies only while the files panel is
+    /// offered (see <see cref="Keeping"/>).</summary>
+    private bool _keep;
+
+    /// <summary>Whether rpm writes tags into the files it keeps where they are: the Settings choice, or the
+    /// destination of an unfinished import that is continued. This dialog does not ask.</summary>
+    private bool _tagKept = true;
+
+    /// <summary>The share of the library's files this computer can open where they are
+    /// (<see cref="FilesOnThisComputer"/>). Keeping is offered only when it is above zero.</summary>
+    private double _hereShare;
     private CancellationTokenSource? _work;
     private IReadOnlyList<PlexServerChoice> _plexServers = [];
 
@@ -732,7 +744,10 @@ public sealed partial class MigrationDialog : ContentDialog
                     ShowRun();
                 return;
             }
-            (_estimate, _facts) = await Task.Run(() => (_service.Estimate(library), LibraryFacts.Of(library)), ct);
+            (_estimate, _facts, _hereShare) = await Task.Run(
+                () => (_service.Estimate(library), LibraryFacts.Of(library), FilesOnThisComputer.Share(library)), ct);
+            _keep = _service.KeepsFilesByDefault;
+            _tagKept = _service.TagsKeptFilesByDefault;
             await ShowSummaryAsync();
         }
         catch (OperationCanceledException) { }
@@ -765,7 +780,6 @@ public sealed partial class MigrationDialog : ContentDialog
         var others = _service.OtherImportsFor(library);
         SummaryOthers.Text = Loc.Format("Migration_SummaryOtherImports", string.Join(", ", others));
         SummaryOthers.Visibility = Vis(others.Count > 0);
-        SummaryKeeps.Text = Keeps(library);
         SummaryIBroadcastFree.Visibility = Vis(_connection?.IBroadcast is { Premium: false });
         SummaryIBroadcastNotCarried.Visibility = Vis(library.Kind == SourceKind.IBroadcast);
 
@@ -781,6 +795,9 @@ public sealed partial class MigrationDialog : ContentDialog
             UnfinishedText.Text = Loc.Format("Migration_UnfinishedNote",
                 Count(counts.Imported + counts.AlreadyInRpm + counts.NotImported), Count(counts.Found));
             _toCloud = unfinished.Destination == MigrationDestination.CloudOnly;
+            _keep = unfinished.Destination is MigrationDestination.KeepWhereTheyAre or MigrationDestination.KeepWhereTheyAreUntagged;
+            if (_keep)
+                _tagKept = unfinished.Destination == MigrationDestination.KeepWhereTheyAre;
         }
         UnfinishedText.Visibility = Vis(unfinished is not null);
         if (!_service.CloudReady)
@@ -1024,8 +1041,16 @@ public sealed partial class MigrationDialog : ContentDialog
             await RenderSpaceAsync();
     }
 
-    /// <summary>The chosen place to import to has the app's accent behind it; the hint says what it
-    /// means.</summary>
+    private async void Files_Click(object sender, RoutedEventArgs e)
+    {
+        _keep = ReferenceEquals(sender, KeepFiles);
+        PaintWhere();
+        if (_face == Face.Summary)
+            await RenderSpaceAsync();
+    }
+
+    /// <summary>The chosen place to import to, and the chosen way to file, have the app's accent behind
+    /// them; the hints say what they mean.</summary>
     private void PaintWhere()
     {
         var none = new SolidColorBrush(Colors.Transparent);
@@ -1033,13 +1058,43 @@ public sealed partial class MigrationDialog : ContentDialog
         ToComputer.Foreground = new SolidColorBrush(_toCloud ? Soft : Colors.White);
         ToCloud.Background = _toCloud ? _selected : none;
         ToCloud.Foreground = new SolidColorBrush(_toCloud ? Colors.White : Soft);
-        WhereHint.Text = Loc.Get(!_service.CloudReady ? "Migration_CloudSignInNeeded"
-            : _toCloud ? "Migration_ToCloudHint" : "Migration_ToThisComputerHint");
+        // To this computer, the files row says where the files go, so the hint here is left out.
+        var filesOffered = _hereShare > 0 && !ToCloudOnly;
+        WhereHint.Text = !_service.CloudReady ? Loc.Get("Migration_CloudSignInNeeded")
+            : _toCloud ? Loc.Get("Migration_ToCloudHint")
+            : filesOffered ? ""
+            : Loc.Get("Migration_ToThisComputerHint");
+
+        FilesPanel.Visibility = Vis(filesOffered);
+        CopyFiles.Background = Keeping ? none : _selected;
+        CopyFiles.Foreground = new SolidColorBrush(Keeping ? Soft : Colors.White);
+        KeepFiles.Background = Keeping ? _selected : none;
+        KeepFiles.Foreground = new SolidColorBrush(Keeping ? Colors.White : Soft);
+        FilesHint.Text = Loc.Get(!Keeping ? "Migration_FilesCopyHint"
+            : _library is { } library && IsServer(library.Kind) ? "Migration_FilesKeepServerHint"
+            : "Migration_FilesKeepHint");
+        if (_library is { } shown)
+            SummaryKeeps.Text = Keeps(shown, Destination);
     }
 
-    private MigrationDestination Destination => _toCloud && ToCloud.IsEnabled
-        ? MigrationDestination.CloudOnly
-        : MigrationDestination.ThisComputer;
+    private bool ToCloudOnly => _toCloud && ToCloud.IsEnabled;
+
+    /// <summary>The files are kept where they are: chosen, offered, and not a cloud-only import.</summary>
+    private bool Keeping => _keep && _hereShare > 0 && !ToCloudOnly;
+
+    private MigrationDestination Destination =>
+        ToCloudOnly ? MigrationDestination.CloudOnly
+        : !Keeping ? MigrationDestination.ThisComputer
+        : _tagKept ? MigrationDestination.KeepWhereTheyAre
+        : MigrationDestination.KeepWhereTheyAreUntagged;
+
+    /// <summary>About how many bytes the import writes to this computer's disk. A kept file takes none. A
+    /// media server's file that this computer cannot open where it is is still downloaded, so for a server
+    /// the share that is not here counts.</summary>
+    private long BytesOnDisk(Estimate estimate) =>
+        !Keeping ? estimate.AboutBytesNeeded
+        : _library is { } library && IsServer(library.Kind) ? (long)(estimate.AboutBytesNeeded * (1 - _hereShare))
+        : 0;
 
     private async Task RenderSpaceAsync()
     {
@@ -1049,13 +1104,14 @@ public sealed partial class MigrationDialog : ContentDialog
         var startable = true;
         SpaceText.Style = (Style)Resources["QuietLineStyle"];
 
-        if (Destination == MigrationDestination.ThisComputer)
+        if (!ToCloudOnly)
         {
-            if (_service.FreeDiskBytes() is { } free)
+            var onDisk = BytesOnDisk(estimate);
+            if (onDisk > 0 && _service.FreeDiskBytes() is { } free)
             {
-                startable = free >= needed;
+                startable = free >= onDisk;
                 SpaceText.Text = Loc.Format(startable ? "Migration_SpaceDisk" : "Migration_SpaceDiskShort",
-                    Size(needed), Size(free));
+                    Size(onDisk), Size(free));
                 if (!startable)
                     SpaceText.Style = (Style)Resources["WarnLineStyle"];
             }
@@ -1076,7 +1132,7 @@ public sealed partial class MigrationDialog : ContentDialog
         }
         SpaceText.TextAlignment = SummaryAlready.Visibility == Visibility.Visible ? TextAlignment.Right : TextAlignment.Left;
         SpaceCard.Visibility = Vis(SummaryAlready.Visibility == Visibility.Visible || SpaceText.Text.Length > 0
-            || WherePanel.Visibility == Visibility.Visible);
+            || WherePanel.Visibility == Visibility.Visible || FilesPanel.Visibility == Visibility.Visible);
         var unfinished = _library is { } shown && _service.UnfinishedFor(shown) is not null;
         Primary(unfinished ? "Migration_ContinueStopped" : "Migration_Start", startable);
         StartOverButton.Visibility = Vis(unfinished);
@@ -1187,7 +1243,7 @@ public sealed partial class MigrationDialog : ContentDialog
             if (p.Counts.NotImported > 0)
                 CountPills.Children.Add(Pill(Loc.Format("Migration_CountNotImported", Count(p.Counts.NotImported)), NotDone));
         }
-        ProgressKeeps.Text = library is null ? "" : Keeps(library);
+        ProgressKeeps.Text = library is null ? "" : Keeps(library, _service.LastDestination);
 
         var stopped = _service.LastEnd;
         ProgressStopped.Visibility = Vis(stopped is not null && stopped != RunEnd.Finished);
@@ -1865,11 +1921,15 @@ public sealed partial class MigrationDialog : ContentDialog
     private static string Label(SourceKind kind, string name) =>
         kind != SourceKind.PlaylistFiles && name.Length > 0 ? name : Loc.Get(SourceKey(kind));
 
-    private static string Keeps(SourceLibrary library) => library.Kind switch
+    /// <summary>What the import does to the other app's files. A file kept where it is gets tags written
+    /// into it only with <see cref="MigrationDestination.KeepWhereTheyAre"/>.</summary>
+    private static string Keeps(SourceLibrary library, MigrationDestination destination) => (library.Kind, destination) switch
     {
-        SourceKind.PlaylistFiles => Loc.Get("Migration_KeepsOriginalsPlaylists"),
-        SourceKind.IBroadcast => Loc.Get("Migration_KeepsOriginalsIBroadcast"),
-        SourceKind.MusicBee or SourceKind.ITunes => Loc.Format("Migration_KeepsOriginalsFile", Label(library.Kind, library.Name)),
+        (_, MigrationDestination.KeepWhereTheyAre) => Loc.Get("Migration_KeepsOriginalsInPlace"),
+        (_, MigrationDestination.KeepWhereTheyAreUntagged) => Loc.Get("Migration_KeepsOriginalsInPlaceUntagged"),
+        (SourceKind.PlaylistFiles, _) => Loc.Get("Migration_KeepsOriginalsPlaylists"),
+        (SourceKind.IBroadcast, _) => Loc.Get("Migration_KeepsOriginalsIBroadcast"),
+        (SourceKind.MusicBee or SourceKind.ITunes, _) => Loc.Format("Migration_KeepsOriginalsFile", Label(library.Kind, library.Name)),
         _ => Loc.Format("Migration_KeepsOriginalsServer", Label(library.Kind, library.Name)),
     };
 }

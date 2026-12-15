@@ -102,7 +102,15 @@ public sealed partial class AlbumEditDialog : ContentDialog
 
     private readonly List<Field> _fields = new();
     private readonly IReadOnlyList<TrackRow> _rows;
+
+    /// <summary>The record's album folder, where its pictures are written and read first. For a record kept
+    /// outside the library folder this is not where the files are: see <see cref="_filesFolder"/>.</summary>
     private readonly string _folder;
+
+    /// <summary>The folder the record's files are in (see <see cref="FilesFolder"/>), or the album folder
+    /// when they have none in common. The footer shows it, and a cover beside the files is read from it
+    /// when the album folder has none, as the rest of the app does.</summary>
+    private readonly string _filesFolder;
     private readonly Func<ArtAsk, Task<MassEditLookup?>>? _lookup;
 
     private readonly PictureRow _cover = new();
@@ -187,13 +195,14 @@ public sealed partial class AlbumEditDialog : ContentDialog
         _knownArtists = knownArtists ?? [];
         _rows = rows;
         _folder = folder;
+        _filesFolder = FilesFolder(rows.Select(r => r.FilePath)) ?? folder;
         _lookup = lookup;
         _discArtHeld = discArtHeld;
         _normalizeSeed = normalize;
         _classicalSeed = classical;
 
-        FolderText.Text = folder;
-        ToolTipService.SetToolTip(FolderText, folder);
+        FolderText.Text = _filesFolder;
+        ToolTipService.SetToolTip(FolderText, _filesFolder);
         LookupButton.Visibility = lookup is null ? Visibility.Collapsed : Visibility.Visible;
         Shell.AttachResize(this, minWidth: 700, minHeight: 560, maxWidth: 1080, defaultHeight: 680);
 
@@ -766,12 +775,46 @@ public sealed partial class AlbumEditDialog : ContentDialog
             : Loc.Get("Edit_AlbumDisagreesMany");
     }
 
+    /// <summary>The deepest folder that holds every one of <paramref name="filePaths"/>. For a record in the
+    /// library folder that is its album folder. For a record kept outside it, it is where its files are.
+    /// Null when there are no paths or they have no folder in common (two drives).</summary>
+    internal static string? FilesFolder(IEnumerable<string> filePaths)
+    {
+        string[]? common = null;
+        foreach (var path in filePaths)
+        {
+            if (Path.GetDirectoryName(path) is not { Length: > 0 } folder)
+                return null;
+            var parts = folder.Split(Path.DirectorySeparatorChar);
+            if (common is null)
+            {
+                common = parts;
+                continue;
+            }
+            var same = 0;
+            while (same < common.Length && same < parts.Length
+                   && string.Equals(common[same], parts[same], StringComparison.OrdinalIgnoreCase))
+                same++;
+            common = common[..same];
+        }
+        // Files that have only the disk's root ("/" or "C:") in common have no folder in common.
+        if (common is null || common.Length == 0
+            || (common.Length == 1 && (common[0].Length == 0 || common[0].EndsWith(':'))))
+            return null;
+        return string.Join(Path.DirectorySeparatorChar, common);
+    }
+
     // ── pictures ──────────────────────────────────────────────────────────────
 
     private async Task LoadPicturesAsync()
     {
-        // The cover is the folder's, at full size. The copy inside a track is the scaled one.
-        if (await Task.Run(() => FolderArtWriter.FindFolderImage(_folder)) is { } cover)
+        // The cover is the folder's, at full size. The copy inside a track is the scaled one. The album
+        // folder comes first, then the folder the files are in, as for every cover the app shows
+        // (AlbumArt.ForFile).
+        if (await Task.Run(() => FolderArtWriter.FindFolderImage(_folder)
+                                 ?? (string.Equals(_filesFolder, _folder, StringComparison.OrdinalIgnoreCase)
+                                     ? null
+                                     : FolderArtWriter.FindFolderImage(_filesFolder))) is { } cover)
             _cover.Bytes = await ReadAsync(cover);
         if (await Task.Run(() => FolderArtWriter.FindDiscImage(_folder)) is { } disc)
             _discArt.Bytes = await ReadAsync(disc);

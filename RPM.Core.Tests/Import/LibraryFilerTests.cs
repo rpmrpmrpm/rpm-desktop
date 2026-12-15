@@ -117,7 +117,7 @@ public class LibraryFilerTests : IDisposable
 
         var filed = LibraryFiler.File(_db, tracks, Rules(), [], null, (_, _) => { }, CancellationToken.None, (s, root, mode) =>
             ++calls == 2
-                ? new ApplyResult { SourcePath = s.Track.FilePath, DestinationPath = "x", Success = false, Error = "No space left on device", DiskFull = true }
+                ? new ApplyResult { SourcePath = s.Track.FilePath, DestinationPath = "x", FilePath = s.Track.FilePath, Success = false, Error = "No space left on device", DiskFull = true }
                 : OrganizeApplier.Apply(s, root, mode));
 
         Assert.Equal(2, calls);

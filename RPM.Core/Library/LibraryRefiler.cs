@@ -44,7 +44,7 @@ public static class LibraryRefiler
 
         // Plan keeps input order, so suggestion i belongs to tracks[i]. That pairing is how the old row of
         // a moved file is found again.
-        var suggestions = RenamePlanner.Plan(tracks.Select(t => t.ToTrackInfo(root)), template, root);
+        var suggestions = RenamePlanner.Plan(tracks.Select(t => t.ToTrackInfo(root)), template, root, db.Files.OutsideFileOf);
 
         int moved = 0, inPlace = 0;
         var refusals = new List<string>();
@@ -69,16 +69,26 @@ public static class LibraryRefiler
                 continue;
             }
 
-            var result = OrganizeApplier.Apply(suggestion, root, OrganizeMode.Move, writeTags: false);
-            if (!result.Success)
+            string relative;
+            if (old.IsOutside)
             {
-                // A locked or clashing file keeps its place and its row. Nothing moved, so nothing needs
-                // fixing.
-                refusals.Add($"{old.RelativePath} → {suggestion.ProposedRelativePath}: {result.Error}");
-                continue;
+                // A file kept outside the library folder is never moved. Its row takes the new key, and the
+                // file stays where it is.
+                relative = suggestion.ProposedRelativePath;
             }
+            else
+            {
+                var result = OrganizeApplier.Apply(suggestion, root, OrganizeMode.Move, writeTags: false);
+                if (!result.Success)
+                {
+                    // A locked or clashing file keeps its place and its row. Nothing moved, so nothing needs
+                    // fixing.
+                    refusals.Add($"{old.RelativePath} → {suggestion.ProposedRelativePath}: {result.Error}");
+                    continue;
+                }
 
-            var relative = Relative(root, result.DestinationPath);
+                relative = LibraryFiles.RelativeTo(root, result.DestinationPath)!;
+            }
             var slash = relative.LastIndexOf('/');
             var folder = slash < 0 ? "" : relative[..slash];
 
@@ -210,11 +220,8 @@ public static class LibraryRefiler
         }
     }
 
-    private static string FullPath(string root, string relativeFolder) =>
-        relativeFolder.Length == 0
-            ? root
-            : Path.Combine(root, relativeFolder.Replace('/', Path.DirectorySeparatorChar));
-
-    private static string Relative(string root, string fullPath) =>
-        Path.GetRelativePath(root, fullPath).Replace(Path.DirectorySeparatorChar, '/');
+    // An album folder's place in the library folder. For an album kept outside the folder it holds the
+    // album's pictures and no music.
+    private static string FullPath(string root, string folder) =>
+        folder.Length == 0 ? root : LibraryFiles.InFolder(root, folder);
 }

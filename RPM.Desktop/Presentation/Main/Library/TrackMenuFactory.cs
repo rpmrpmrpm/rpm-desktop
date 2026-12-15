@@ -41,6 +41,10 @@ public enum TrackMenuCommand
     /// <summary>Both, and the row with them.</summary>
     DeleteEverywhere,
 
+    /// <summary>Remove the song from the collection and leave its file where it is. Offered only for a file
+    /// kept in its current location (<see cref="RPM.Core.Library.DeleteOffer.AnyKept"/>).</summary>
+    RemoveKept,
+
     /// <summary>Recommend the song on the reader's profile page: opens the compose step with it filled in.</summary>
     Recommend,
 }
@@ -263,7 +267,8 @@ public static class TrackMenuFactory
                 state.Delete, Loc.Get("Delete_Menu"), solid,
                 () => Invoke(TrackMenuCommand.DeleteLocal),
                 () => Invoke(TrackMenuCommand.DeleteCloud),
-                () => Invoke(TrackMenuCommand.DeleteEverywhere)));
+                () => Invoke(TrackMenuCommand.DeleteEverywhere),
+                () => Invoke(TrackMenuCommand.RemoveKept)));
         }
 
         return menu;

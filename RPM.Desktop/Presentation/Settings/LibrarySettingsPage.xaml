@@ -380,10 +380,33 @@
           </StackPanel>
           <TextBlock Text="{loc:Str Key=Settings_ImportActionHint}"
                      FontSize="12" Foreground="#88FFFFFF" TextWrapping="Wrap" />
+          <!-- The order is LibrarySettingsPage.ImportActionOrder. Change both together. -->
           <RadioButtons x:Name="ImportActionRadios" SelectionChanged="OnImportActionChanged">
             <RadioButton Content="{loc:Str Key=Settings_ImportActionMove}" />
             <RadioButton Content="{loc:Str Key=Settings_ImportActionCopy}" />
+            <RadioButton Content="{loc:Str Key=Settings_ImportActionKeep}" />
           </RadioButtons>
+          <!-- Only for the third choice: whether rpm writes into the files it leaves where they are. -->
+          <StackPanel x:Name="TagFilesLeftInPlaceRow" Spacing="4" Visibility="Collapsed">
+            <CheckBox x:Name="TagFilesLeftInPlaceCheck"
+                      Content="{loc:Str Key=Settings_ImportActionKeepTags}"
+                      Click="OnTagFilesLeftInPlaceToggled"/>
+            <TextBlock Text="{loc:Str Key=Settings_ImportActionKeepTagsHint}"
+                       FontSize="12" Foreground="#88FFFFFF" TextWrapping="Wrap"
+                       Margin="28,0,0,0"/>
+          </StackPanel>
+          <!-- Only when some tracks kept in their current location cannot be reached. Their rows are hidden
+               everywhere else, so this is where they can be removed. See ShowKeptOfflineAsync. -->
+          <StackPanel x:Name="KeptOfflineRow" Spacing="8" Visibility="Collapsed">
+            <TextBlock x:Name="KeptOfflineText" FontSize="12" Foreground="#CCFFFFFF" TextWrapping="Wrap"/>
+            <ctl:RpmButton x:Name="RemoveKeptOfflineButton" Click="OnRemoveKeptOffline"
+                           HorizontalAlignment="Left" Padding="16,0">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf056;" FontSize="11" VerticalAlignment="Center" />
+                <TextBlock Text="{loc:Str Key=Delete_RemoveKept}" VerticalAlignment="Center" />
+              </StackPanel>
+            </ctl:RpmButton>
+          </StackPanel>
         </StackPanel>
       </Border>
 

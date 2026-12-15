@@ -121,6 +121,13 @@ public sealed partial class MigrationService : IDisposable
 
     public MigrationDestination LastDestination { get; private set; }
 
+    /// <summary>Whether the summary starts with "keep files in their current location" chosen: when the
+    /// import queue keeps files there too (Settings, Library).</summary>
+    public bool KeepsFilesByDefault => _settings.ImportAction == ImportAction.KeepWhereTheyAre;
+
+    /// <summary>Whether the summary's "write tags into these files" starts checked, as in Settings.</summary>
+    public bool TagsKeptFilesByDefault => _settings.TagFilesLeftInPlace;
+
     /// <summary>Whether "Cloud only" can work: signed in, and cloud upload on (the uploads it waits for
     /// run only then).</summary>
     public bool CloudReady => _auth.IsLoggedIn && _settings.CloudMode != CloudSyncMode.None;
@@ -350,9 +357,9 @@ public sealed partial class MigrationService : IDisposable
             return false;
 
         var db = _library.Db;
-        var rules = new FilingRules(
-            _settings.DefaultTemplate, OrganizeMode.Copy, _settings.MultiDiscMode == MultiDiscMode.MergedAlbum, root);
         var record = db.OpenMigration(library, destination);
+        var rules = new FilingRules(
+            _settings.DefaultTemplate, destination.Filing(), _settings.MultiDiscMode == MultiDiscMode.MergedAlbum, root);
         if (how == ImportStart.StartOver)
             record.StartOver();
         // The kept copy takes the live tokens inside the keychain lock (see MigrationSecrets.Keep).
@@ -407,7 +414,7 @@ public sealed partial class MigrationService : IDisposable
                 // The live iBroadcast session stays while the report lists tracks that "Try again" can import.
                 if (end == RunEnd.Finished && connection.IBroadcast is { } account && LastReport.NotImported.Count == 0)
                     EndIBroadcast(account.UserId, kept: null);
-                if (destination == MigrationDestination.ThisComputer || CloudReady)
+                if (destination != MigrationDestination.CloudOnly || CloudReady)
                     _ = _cloudSync.KickAsync();
             }
             catch (Exception e)

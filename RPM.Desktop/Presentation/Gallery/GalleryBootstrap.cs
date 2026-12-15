@@ -167,7 +167,7 @@ internal static class GalleryBootstrap
                 continue;
             }
 
-            var path = Path.Combine(root, row.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+            var path = LibraryFiles.InFolder(root, row.RelativePath);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
             // The shoot's clip, shortened. It is written for a spectrum, not for an ear, so every band

@@ -659,13 +659,14 @@ public sealed partial class SharingService : IDisposable
     {
         _ = peer;
 
-        if (!_library.IsOpen || _library.Root is not { } root)
+        if (!_library.IsOpen)
             return null;
 
-        if (_library.Db.FindByRpmId(rpmId) is not { } track || track.PeerAdopted)
+        var db = _library.Db;
+        if (db.FindByRpmId(rpmId) is not { } track || track.PeerAdopted)
             return null;
 
-        var path = Path.Combine(root, track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+        var path = db.Files.PathOf(track);
         if (File.Exists(path))
             return new TrackBytes(path, null);
 
@@ -698,20 +699,19 @@ public sealed partial class SharingService : IDisposable
     {
         _ = peer;
 
-        if (!_library.IsOpen || _library.Root is not { } root)
+        if (!_library.IsOpen)
             return Asked.Failed<(byte[], string)?>("no library is open");
-        if (_library.Db.FindByRpmId(rpmId) is not { } track || track.PeerAdopted)
+        var db = _library.Db;
+        if (db.FindByRpmId(rpmId) is not { } track || track.PeerAdopted)
             return Asked.Answer<(byte[], string)?>(null);
 
-        string Absolute(string relative) =>
-            Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
-
-        var path = Absolute(track.RelativePath);
+        var path = db.Files.PathOf(track);
 
         // The folder comes first. A cover chosen in the album editor is written there, and this machine
         // draws the record with it. The file's own picture comes next. That is what a folder with no
-        // cover from an import is left with.
-        var folder = Path.GetDirectoryName(path);
+        // cover from an import is left with. The folder is the album's folder in the library, which for a
+        // file kept outside it is not the folder the file is in.
+        var folder = Path.GetDirectoryName(db.Files.InFolder(track.RelativePath));
         var cover = (folder is { Length: > 0 } ? AlbumArt.ForFolder(folder) : null)
                     ?? (File.Exists(path) ? AlbumArt.ForFile(path) : null);
 
@@ -719,12 +719,12 @@ public sealed partial class SharingService : IDisposable
         // artwork. That is ordinary. The borrower asked about the album, not about that one file.
         if (cover is null)
         {
-            foreach (var sibling in _library.Db.FolderTracks(track.Folder))
+            foreach (var sibling in db.FolderTracks(track.Folder))
             {
                 if (ct.IsCancellationRequested)
                     return Asked.Failed<(byte[], string)?>("cancelled");
 
-                var siblingPath = Absolute(sibling.RelativePath);
+                var siblingPath = db.Files.PathOf(sibling);
                 if (siblingPath == path || !File.Exists(siblingPath))
                     continue;
 
@@ -767,12 +767,11 @@ public sealed partial class SharingService : IDisposable
     {
         _ = peer;
 
-        if (!_library.IsOpen || _library.Root is not { } root ||
-            _library.Db.FindByRpmId(rpmId) is not { } track || track.PeerAdopted)
+        if (!_library.IsOpen || _library.Db.FindByRpmId(rpmId) is not { } track || track.PeerAdopted)
             return null;
 
-        var path = Path.Combine(root, track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-        if (Path.GetDirectoryName(path) is not { Length: > 0 } folder ||
+        // The album's folder in the library, where its pictures are, also for a file kept outside it.
+        if (Path.GetDirectoryName(_library.Db.Files.InFolder(track.RelativePath)) is not { Length: > 0 } folder ||
             FolderArtWriter.FindDiscImage(folder) is not { } image)
             return null;
 

@@ -1,4 +1,6 @@
 using System.Xml.Linq;
+using RPM.Desktop.Presentation.Setup.Steps;
+using RPM.Desktop.Services.Shell;
 
 namespace RPM.Desktop.Tests;
 
@@ -32,7 +34,7 @@ public class ImportActionDefaultTests
         var radios = page.Descendants()
             .Where(e => e.Name.LocalName == "RadioButton" && (string?)e.Attribute("GroupName") == "Originals")
             .ToList();
-        Assert.Equal(2, radios.Count);
+        Assert.Equal(3, radios.Count);
 
         var isChecked = radios.Where(r => (string?)r.Attribute("IsChecked") == "True").ToList();
         Assert.Single(isChecked);
@@ -45,5 +47,65 @@ public class ImportActionDefaultTests
         var code = Read("Services", "Shell", "SettingsService.cs");
 
         Assert.Contains("ImportAction ImportAction = ImportAction.Copy,", code);
+    }
+
+    /// <summary>With keep, the wizard's plan shows each file in the folder it is in now, under the name of
+    /// the folder that was chosen.</summary>
+    [Fact]
+    public void TheKeepPlanShowsWhereEachFileIs()
+    {
+        var chosen = Path.Combine(Path.GetTempPath(), "Music");
+        Assert.Equal("Music", Presentation.Setup.Steps.WizardImportStep.KeptFolderShown(chosen, chosen));
+        Assert.Equal(Path.Combine("Music", "Band", "Record"),
+            Presentation.Setup.Steps.WizardImportStep.KeptFolderShown(chosen, Path.Combine(chosen, "Band", "Record")));
+        Assert.Equal(Path.Combine("Music", "Band"),
+            Presentation.Setup.Steps.WizardImportStep.KeptFolderShown(chosen + Path.DirectorySeparatorChar, Path.Combine(chosen, "Band")));
+
+        var elsewhere = Path.Combine(Path.GetTempPath(), "Other");
+        Assert.Equal(elsewhere, Presentation.Setup.Steps.WizardImportStep.KeptFolderShown(chosen, elsewhere));
+    }
+
+    /// <summary>The starter tracks are unpacked into a temporary folder that is emptied after the import, so
+    /// the keep choice is not offered for them.</summary>
+    [Fact]
+    public void TheStarterTracksAreNotKeptWhereTheyAre()
+    {
+        var code = Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml.cs");
+        Assert.Contains("KeepOption.Visibility = StarterChosen ? Visibility.Collapsed : Visibility.Visible;", code);
+        Assert.Contains("if (StarterChosen && KeepOption.IsChecked == true)", code);
+    }
+
+    /// <summary>With keep, no file is renamed, so the wizard does not show the layout choice: the plan and
+    /// the import use the stored default layout, and leaving the step does not store the hidden choice.
+    /// With move or copy, the picked layout is used and stored.</summary>
+    [Fact]
+    public void KeepUsesTheStoredLayoutAndDoesNotShowTheChoice()
+    {
+        var picked = RPM.Core.Import.NamingTemplate.ArtistAlbumWorkMovement;
+        var stored = RPM.Core.Import.NamingTemplate.ArtistAlbumNumberedTitle;
+        Assert.NotEqual(picked.Name, stored.Name);
+
+        Assert.Same(stored, WizardImportStep.LayoutFor(ImportAction.KeepWhereTheyAre, picked, stored));
+        Assert.Same(picked, WizardImportStep.LayoutFor(ImportAction.Copy, picked, stored));
+        Assert.Same(picked, WizardImportStep.LayoutFor(ImportAction.Move, picked, stored));
+
+        Assert.Equal(stored.Name, WizardImportStep.LayoutToStore(ImportAction.KeepWhereTheyAre, picked, stored.Name));
+        Assert.Null(WizardImportStep.LayoutToStore(ImportAction.KeepWhereTheyAre, picked, null));
+        Assert.Equal(picked.Name, WizardImportStep.LayoutToStore(ImportAction.Copy, picked, stored.Name));
+
+        var code = Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml.cs");
+        Assert.Contains("LayoutCard.Visibility = keep ? Visibility.Collapsed : Visibility.Visible;", code);
+        Assert.Contains("x:Name=\"LayoutCard\"", Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml"));
+    }
+
+    /// <summary>Tags are written into files kept where they are unless the person turns it off in
+    /// Settings. A settings file that does not say writes them. The wizard and the import from another
+    /// app do not ask, so they leave the setting as it is.</summary>
+    [Fact]
+    public void TagsAreWrittenIntoKeptFilesByDefault()
+    {
+        Assert.Contains("bool TagFilesLeftInPlace = true,", Read("Services", "Shell", "SettingsService.cs"));
+        Assert.DoesNotContain("TagFilesLeftInPlace", Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml.cs"));
+        Assert.DoesNotContain("CheckBox", Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml"));
     }
 }

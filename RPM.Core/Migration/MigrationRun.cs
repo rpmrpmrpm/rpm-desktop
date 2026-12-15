@@ -121,9 +121,9 @@ public sealed record LandedAlbum(string Title, string Artist, string Folder);
 ///
 /// <para>For each track: get the file (it is on this computer, or it is downloaded into the staging
 /// folder); see whether rpm has the same song already (<see cref="Match"/>); if so, merge the details
-/// (<see cref="MigrationMerge"/>); if not, file it (<see cref="LibraryFiler"/>, always a copy of a file
-/// on this computer) and write its details. Every outcome is written to the record at once, so a stop
-/// at any point continues where it was.</para>
+/// (<see cref="MigrationMerge"/>); if not, file it (<see cref="LibraryFiler"/>: a copy of a file on this
+/// computer, or the file itself where it is, as the record's destination says) and write its details.
+/// Every outcome is written to the record at once, so a stop at any point continues where it was.</para>
 ///
 /// <para>Cloud only (media servers): a downloaded file is filed into the library, chosen for the cloud,
 /// and noted as <see cref="MigrationTrackState.Downloaded"/>. The cloud upload workers send it. A sweep
@@ -132,7 +132,8 @@ public sealed record LandedAlbum(string Title, string Artist, string Folder);
 /// once, so the disk never holds the library.</para>
 ///
 /// <para>The run never moves, renames or deletes a file of the other app. The only file it deletes is a
-/// copy it downloaded itself.</para>
+/// copy it downloaded itself. A file kept where it is gets tags written into it only with
+/// <see cref="MigrationDestination.KeepWhereTheyAre"/>.</para>
 /// </summary>
 public sealed class MigrationRun(
     LibraryDatabase db,
@@ -172,6 +173,10 @@ public sealed class MigrationRun(
 
     /// <summary>The error that ended the run as <see cref="RunEnd.Failed"/>; null otherwise.</summary>
     public Exception? Failure { get; private set; }
+
+    /// <summary>How a file on this computer is filed: copied, or kept where it is. Read from the record, so
+    /// an import that is continued later files the same way; the mode in <c>rules</c> is not used.</summary>
+    private OrganizeMode Filing => record.Destination.Filing();
 
     private readonly Dictionary<string, SourceTrack> _bySource = library.Tracks
         .GroupBy(t => t.SourceId, StringComparer.Ordinal)
@@ -456,6 +461,12 @@ public sealed class MigrationRun(
                 path = onDisk;
                 break;
 
+            // A media server's file that this computer can read where it is, imported with "keep files in their
+            // current location": taken from there, not downloaded.
+            case RemoteFile { ServerPath: { } serverPath } when Filing.LeavesFile() && LocalPaths.Find(serverPath) is { } onServer:
+                path = onServer;
+                break;
+
             case RemoteFile remote:
                 if (record.Destination == MigrationDestination.CloudOnly && await WaitForRoomAsync(ct) is { } blocked)
                     return blocked;
@@ -511,13 +522,14 @@ public sealed class MigrationRun(
                 // its plays and details apply on this run.
                 TagReader.StampRpmId(path);
                 db.Upsert(LibraryDatabase.FromTrackInfo(TagReader.Read(path), rules.Root));
-                row = db.FindByRelativePath(Path.GetRelativePath(rules.Root, path).Replace('\\', '/'))
-                    ?? db.FindByRelativePath(Path.GetRelativePath(rules.Root, path))
+                row = db.FindByRelativePath(LibraryFiles.RelativeTo(rules.Root, path)!)
                     ?? throw new InvalidOperationException("The row was not written.");
             }
             else
             {
-                var filing = rules with { Mode = staged ? OrganizeMode.Move : OrganizeMode.Copy };
+                // A download is moved in from the staging folder. Anything else is filed as the person chose:
+                // copied, or kept where it is.
+                var filing = rules with { Mode = staged ? OrganizeMode.Move : Filing };
                 var filed = LibraryFiler.File(db, [info], filing, staged ? [stagingRoot] : [], null, (_, _) => { }, ct)[0];
                 if (!filed.Result.Success || filed.Row is null)
                 {
@@ -581,8 +593,8 @@ public sealed class MigrationRun(
     /// </summary>
     private async Task<LibraryTrack?> Match(TrackInfo info, string path, CancellationToken ct)
     {
-        if (IsUnder(rules.Root, path)
-            && db.FindByRelativePath(Path.GetRelativePath(rules.Root, path).Replace('\\', '/')) is { } here)
+        // A file inside the library folder, or one kept outside it that an earlier import took in.
+        if (db.Files.RowOf(path) is { } here)
             return here;
 
         if (_index.SameSong(info) is { } song)
@@ -747,7 +759,18 @@ public sealed class MigrationRun(
                 record.Note(waiting.SourceId, MigrationTrackState.NotImported, reason: MigrationReason.UploadFailed, detail: row.CloudError);
                 Settle(waiting.SourceId);
                 db.Remove(row.RelativePath);
-                TryDelete(Path.Combine(rules.Root, row.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+                TryDeleteDownload(row);
+                continue;
+            }
+
+            // A file kept where it is stays on this computer: it is imported once the cloud holds it, and it is
+            // not made cloud-only, because that would only last until the next scan finds the file.
+            if (row.IsOutside)
+            {
+                if (row.CloudState != CloudState.Synced)
+                    continue;
+                record.Note(waiting.SourceId, MigrationTrackState.Imported, row.Id);
+                Settle(waiting.SourceId);
                 continue;
             }
 
@@ -756,7 +779,7 @@ public sealed class MigrationRun(
             if ((db.FindById(row.Id)?.CloudState ?? row.CloudState) != CloudState.CloudOnly)
                 continue;
 
-            TryDelete(Path.Combine(rules.Root, row.RelativePath.Replace('/', Path.DirectorySeparatorChar)));
+            TryDeleteDownload(row);
             record.Note(waiting.SourceId, MigrationTrackState.Imported, row.Id);
             Settle(waiting.SourceId);
         }
@@ -867,10 +890,15 @@ public sealed class MigrationRun(
             || ext is ".m4a" && (codec ?? "").Contains("alac", StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool IsUnder(string root, string path)
+    private static bool IsUnder(string root, string path) => LibraryFiles.IsInside(root, path);
+
+    /// <summary>Deletes the copy a cloud-only import downloaded into the library folder, once the cloud
+    /// holds it. Only that copy: a file kept outside the library folder is never deleted by rpm.</summary>
+    private void TryDeleteDownload(LibraryTrack row)
     {
-        var relative = Path.GetRelativePath(root, path);
-        return relative != path && !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative);
+        if (row.IsOutside)
+            return;
+        TryDelete(db.Files.InFolder(row.RelativePath));
     }
 
     private static string StagedName(string sourceId) =>

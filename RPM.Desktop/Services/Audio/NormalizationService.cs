@@ -169,19 +169,15 @@ public sealed class NormalizationService
             new Level(double.IsFinite(lufs) ? lufs : null, peak > 0 ? peak : null));
     });
 
-    /// <summary>The path as the library stores it. This is null for a file outside the collection. Such
-    /// a file has no row, no album, and so no gain.</summary>
+    /// <summary>The key of the file's row. This is null for a file outside the collection that no row
+    /// names. Such a file has no row, no album, and so no gain.</summary>
     private string? Relative(string absolutePath)
     {
-        var root = _library.Root;
-        if (string.IsNullOrEmpty(root))
+        if (!_library.IsOpen)
             return null;
 
-        var full = Path.GetFullPath(absolutePath);
-        var rooted = Path.GetFullPath(root);
-        if (!full.StartsWith(rooted, StringComparison.OrdinalIgnoreCase))
-            return null;
-
-        return Path.GetRelativePath(rooted, full).Replace(Path.DirectorySeparatorChar, '/');
+        // Unanswered is null too: the file is then treated as one with no row.
+        return _library.Read(_library.Db, "a file's row", db => db.Files.KeyOf(absolutePath))
+            .Match(key => key, _ => null);
     }
 }

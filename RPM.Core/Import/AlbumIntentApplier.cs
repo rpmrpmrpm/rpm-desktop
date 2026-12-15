@@ -40,7 +40,9 @@ public static class AlbumIntentApplier
         if (intent.DiscArt is not { Length: > 0 } && !intent.RemoveDiscArt)
             return;
 
-        var folder = Path.Combine(root, relativeFolder.Replace('/', Path.DirectorySeparatorChar));
+        // The album folder under the library folder. For an album kept outside the folder this is where
+        // its pictures are kept, and the files are elsewhere.
+        var folder = LibraryFiles.InFolder(root, relativeFolder);
         if (!Directory.Exists(folder))
             return;
 

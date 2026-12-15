@@ -275,7 +275,7 @@ public class TagReaderExtendedTests : IDisposable
 
         var written = FolderArtWriter.WriteCovers(new[]
         {
-            new ApplyResult { SourcePath = track, DestinationPath = track, Success = true },
+            new ApplyResult { SourcePath = track, DestinationPath = track, FilePath = track, Success = true },
         });
 
         Assert.Equal(1, written);
@@ -284,7 +284,7 @@ public class TagReaderExtendedTests : IDisposable
         // Second run: cover exists, nothing rewritten
         Assert.Equal(0, FolderArtWriter.WriteCovers(new[]
         {
-            new ApplyResult { SourcePath = track, DestinationPath = track, Success = true },
+            new ApplyResult { SourcePath = track, DestinationPath = track, FilePath = track, Success = true },
         }));
     }
 

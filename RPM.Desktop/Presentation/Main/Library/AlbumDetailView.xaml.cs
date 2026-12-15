@@ -1273,8 +1273,7 @@ public sealed partial class AlbumDetailView : UserControl
         // been offloaded. An album sitting here with no cover.jpg in its folder simply has no artwork. Asking the
         // network about each of six of those on every page opened would be six round trips for nothing. This is the
         // same test the page's own cover makes.
-        var file = Path.Combine(library.ShelfRoot ?? "", row.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-        if (File.Exists(file))
+        if (File.Exists(library.Shelf.Files.PathOf(row)))
             return Asked.Answer<byte[]?>(null);
 
         return await RemoteSleeve.ForAsync(row, artist, title, ct);

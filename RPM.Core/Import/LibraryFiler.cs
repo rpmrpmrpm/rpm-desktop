@@ -5,13 +5,30 @@ using RPM.Core.Models;
 
 namespace RPM.Core.Import;
 
-/// <summary>How a batch of tracks is filed: the naming template, copy or move, how multi-disc records
-/// are filed (merged into one album folder, or a folder per disc), and the library folder.</summary>
+/// <summary>How a batch of tracks is filed: the naming template, copy, move or leave where they are, how
+/// multi-disc records are filed (merged into one album folder, or a folder per disc), and the library
+/// folder. <see cref="LibraryFiler"/> decides each file's own mode from this one (see ModeFor).</summary>
 public sealed record FilingRules(NamingTemplate Template, OrganizeMode Mode, bool MergedDiscs, string Root);
 
 /// <summary>What happened to one track of a batch: the file's outcome, and the library row it became
 /// (null when it did not land).</summary>
-public sealed record Filed(ApplyResult Result, LibraryTrack? Row);
+public sealed record Filed(ApplyResult Result, LibraryTrack? Row)
+{
+    /// <summary>
+    /// The tags the import gave this file, as they are after the filing. A file kept where it is without
+    /// tags holds none of them: only its row does, so they are <paramref name="asked"/>. Every other file
+    /// that landed holds them, and they are read from it. Code that reads the tags back after an import
+    /// reads them here, not from the file.
+    /// </summary>
+    /// <param name="asked">The tags the import was given for this file.</param>
+    /// <param name="read">Reads a file's tags.</param>
+    public TrackInfo TagsAsFiled(TrackInfo asked, Func<string, TrackInfo> read)
+    {
+        ArgumentNullException.ThrowIfNull(asked);
+        ArgumentNullException.ThrowIfNull(read);
+        return Row is { KeepsEditsInRow: true } ? asked : read(Result.FilePath);
+    }
+}
 
 /// <summary>Where a batch is: files done out of the total, and the file being filed now.</summary>
 public readonly record struct FilingProgress(int Done, int Total, string FileName);
@@ -66,6 +83,7 @@ public static class LibraryFiler
 
         var byPath = new Dictionary<string, Filed>(StringComparer.OrdinalIgnoreCase);
         var mirrored = new List<LibraryTrack>(suggestions.Count);
+        string? libraryId = null;
         var done = 0;
         var diskFull = false;
         var lastReport = System.Diagnostics.Stopwatch.StartNew();
@@ -81,10 +99,7 @@ public static class LibraryFiler
                     continue;
                 }
 
-                // A file waiting in the inbox is always moved, whatever the copy setting says. The inbox
-                // is a staging area inside the library, not a source worth keeping: a copy would leave
-                // the album there, to be offered again on every launch.
-                var mode = LibraryInbox.IsInside(rules.Root, s.Track.FilePath) ? OrganizeMode.Move : rules.Mode;
+                var mode = ModeFor(db, s.Track.FilePath, rules);
                 var result = apply(s, rules.Root, mode);
                 done++;
                 if (lastReport.ElapsedMilliseconds >= 60 || done == suggestions.Count)
@@ -100,17 +115,7 @@ public static class LibraryFiler
                     continue;
                 }
 
-                // The row is read from the file that landed, with the tags just written, so the library
-                // holds the file's truth and not the plan's.
-                LibraryTrack row;
-                try
-                {
-                    row = LibraryDatabase.FromTrackInfo(TagReader.Read(result.DestinationPath), rules.Root);
-                }
-                catch
-                {
-                    row = LibraryDatabase.FromTrackInfo(s.Track with { FilePath = result.DestinationPath }, rules.Root);
-                }
+                var row = RowFor(db, rules.Root, s, result, mode, ref libraryId);
                 mirrored.Add(row);
                 var filed = new Filed(result, row);
                 byPath[s.Track.FilePath] = filed;
@@ -120,7 +125,42 @@ public static class LibraryFiler
         }
         finally
         {
-            db.UpsertMany(mirrored);
+            // The files left where they are go to the guard before their rows are written. A row can be
+            // read as soon as it is written (by the analysis passes that write tags, for one), so its file
+            // must be guarded by then. If the write fails, the guard holds files no row has, which only
+            // refuses more.
+            var keptFiles = mirrored
+                .Where(r => r.OutsidePath is not null)
+                .Select(r => (r.OutsidePath!, r.OutsideTags))
+                .ToList();
+            KeptFiles.HoldOutside(db, keptFiles);
+
+            // A kept file filed again under a new key (its tags changed in the queue, or the template did)
+            // takes its row with it, as an edit does: the row keeps its id, its plays and its date. An
+            // upsert at the new key would be dropped, because the old key still holds the file. Every
+            // other row is upserted, which is what sets the cloud state of a file that came back.
+            var moves = new List<(string From, LibraryTrack Track)>();
+            var upserts = new List<LibraryTrack>(mirrored.Count);
+            foreach (var row in mirrored)
+            {
+                if (row.OutsidePath is { } kept && db.Files.KeyOf(kept) is { } held
+                    && !string.Equals(held, row.RelativePath, StringComparison.Ordinal))
+                    moves.Add((held, row));
+                else
+                    upserts.Add(row);
+            }
+            db.MoveMany(moves);
+            db.UpsertMany(upserts);
+
+            // And again after. A removal of the earlier row of one of these files (Remove from collection,
+            // or the sync finding it gone) can come between the first hold and the write, and lets the file
+            // go. The row written above names the file again, so the guard must hold it again.
+            KeptFiles.HoldOutside(db, keptFiles);
+
+            // The drives the kept files are on, so that an unplugged drive is told from a deleted file even
+            // before the first scan has seen them (see DriveRoots).
+            if (keptFiles.Count > 0)
+                db.RememberKeptDrives(keptFiles.Select(k => k.Item1), DriveRoots.MountedNow());
         }
 
         var results = byPath.Values.Select(f => f.Result).ToList();
@@ -141,7 +181,84 @@ public static class LibraryFiler
 
         return [.. tracks.Select(t => byPath.TryGetValue(t.FilePath, out var filed)
             ? filed
-            : new Filed(new ApplyResult { SourcePath = t.FilePath, DestinationPath = "", Success = false, Error = "not planned" }, null))];
+            : new Filed(new ApplyResult
+            {
+                SourcePath = t.FilePath, DestinationPath = "", FilePath = t.FilePath, Success = false, Error = "not planned",
+            }, null))];
+    }
+
+    /// <summary>
+    /// How one file is filed. The batch's mode, except:
+    /// <list type="bullet">
+    /// <item>A file waiting in the inbox is always moved. The inbox is a staging area inside the library,
+    /// not a source worth keeping: a copy would leave the album there, to be offered again on every
+    /// launch.</item>
+    /// <item>A file that is already kept outside the library folder stays where it is, with its row's own
+    /// tags choice. A change of the setting applies only to files added after it.</item>
+    /// <item>A file in a folder of files kept outside the library folder is never moved away: a move becomes
+    /// leave, with that folder's tags choice.</item>
+    /// <item>A file already in the library folder is part of the library. It is not left where it is as an
+    /// outside file, because the scan of the folder would also find it; it is filed by a move.</item>
+    /// <item>Tags are never written in a folder registered without them.</item>
+    /// </list>
+    /// </summary>
+    private static OrganizeMode ModeFor(LibraryDatabase db, string path, FilingRules rules)
+    {
+        if (LibraryInbox.IsInside(rules.Root, path))
+            return OrganizeMode.Move;
+
+        // The database is read before the guard is asked. When the library is closed (another one is
+        // opened while this import runs), this read throws, so no mode is decided after the guard has
+        // released this library's folders (KeptFiles.ReleaseOutside). Keep it first.
+        if (db.Files.RowOf(path) is { IsOutside: true } row)
+            return Untagged(row.OutsideTags ? OrganizeMode.Leave : OrganizeMode.LeaveUntagged);
+
+        var folderTags = KeptFiles.OutsideTagsAt(path);
+        if (rules.Mode == OrganizeMode.Move && folderTags is { } tags)
+            return tags ? OrganizeMode.Leave : OrganizeMode.LeaveUntagged;
+
+        if (rules.Mode.LeavesFile() && LibraryFiles.IsInside(rules.Root, path))
+            return OrganizeMode.Move;
+
+        return Untagged(rules.Mode);
+
+        OrganizeMode Untagged(OrganizeMode mode) =>
+            mode == OrganizeMode.Leave && KeptFiles.Covers(path) ? OrganizeMode.LeaveUntagged : mode;
+    }
+
+    /// <summary>
+    /// The library row for a file that landed. A moved or copied file's row, and a file left where it is
+    /// with its tags written, is read from the file, with the tags just written, so the library holds the
+    /// file's truth and not the plan's. A file left where it is without tags holds none of the plan, so its
+    /// row is the plan: the tags the queue wanted, and an id derived from its path (or the one its row
+    /// already has).
+    /// </summary>
+    private static LibraryTrack RowFor(
+        LibraryDatabase db, string root, TrackSuggestion s, ApplyResult result, OrganizeMode mode, ref string? libraryId)
+    {
+        if (mode == OrganizeMode.LeaveUntagged)
+        {
+            var id = db.Files.RowOf(result.FilePath) is { IsOutside: true, RpmId: { } kept } && RpmTag.IsId(kept)
+                ? kept
+                : KeptIds.ForOutside(libraryId ??= MirrorLocation.LibraryId.ReadOrCreate(root),
+                    Path.GetFullPath(result.FilePath));
+            return LibraryDatabase.FromOutsideFile(
+                s.Track with { FilePath = result.FilePath, RpmId = id }, s.ProposedRelativePath, tags: false);
+        }
+
+        TrackInfo info;
+        try
+        {
+            info = TagReader.Read(result.FilePath);
+        }
+        catch
+        {
+            info = s.Track with { FilePath = result.FilePath };
+        }
+
+        return mode == OrganizeMode.Leave
+            ? LibraryDatabase.FromOutsideFile(info, s.ProposedRelativePath, tags: true)
+            : LibraryDatabase.FromTrackInfo(info, root);
     }
 
     /// <summary>Where each track would land, without filing anything. This is the same preparation
@@ -154,6 +271,7 @@ public static class LibraryFiler
     {
         SourcePath = s.Track.FilePath,
         DestinationPath = "",
+        FilePath = s.Track.FilePath,
         Success = false,
         Error = diskFull ? "The disk is full." : "Stopped.",
         DiskFull = diskFull,
@@ -183,7 +301,7 @@ public static class LibraryFiler
                 ? MultiDiscImport.NamedInMergedAlbum(t, siblings, template)
                 : t;
 
-        return (prepared, RenamePlanner.Plan(prepared, template, root, albumFolderOverride, namingView));
+        return (prepared, RenamePlanner.Plan(prepared, template, root, db.Files.OutsideFileOf, albumFolderOverride, namingView));
     }
 
     /// <summary>What a track on a numbered disc is called for filing. Merged removes a disc marker the
@@ -233,7 +351,7 @@ public static class LibraryFiler
                 // row has no track count; DiscNumbering falls back to the highest number filed.
                 members.Add(new TrackInfo
                 {
-                    FilePath = Path.Combine(root, shelved.RelativePath),
+                    FilePath = db.Files.PathOf(shelved),
                     Extension = shelved.Extension,
                     DiscNumber = shelved.DiscNumber,
                     DiscCount = shelved.DiscCount,
@@ -266,9 +384,21 @@ public static class LibraryFiler
             var updated = new List<LibraryTrack>();
             foreach (var existing in db.QueryUnderFolder(folder))
             {
-                var abs = Path.Combine(root, existing.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+                var abs = db.Files.PathOf(existing);
+                // A file kept outside the library folder without its tags is never written. Its row holds
+                // its tags, so the row takes the disc count.
+                if (existing is { IsOutside: true, OutsideTags: false })
+                {
+                    var onDisc = existing.DiscNumber > 0 ? existing.DiscNumber : 1;
+                    if (existing.DiscCount != discCount || existing.DiscNumber != onDisc)
+                        updated.Add(existing with { DiscNumber = onDisc, DiscCount = discCount });
+                    continue;
+                }
+                if (KeptFiles.Covers(abs))
+                    continue;
                 TrackInfo info;
-                try { info = TagReader.Read(abs); }
+                // A file that cannot be opened must not be written back from an empty read.
+                try { info = TagReader.ReadOrThrow(abs); }
                 catch { continue; }
 
                 uint disc = info.DiscNumber > 0 ? info.DiscNumber : 1;
@@ -278,7 +408,7 @@ public static class LibraryFiler
                 try
                 {
                     TagReader.WriteAll(abs, info with { DiscNumber = disc, DiscCount = discCount });
-                    updated.Add(LibraryDatabase.FromTrackInfo(TagReader.Read(abs), root));
+                    updated.Add(db.Files.RowFromFile(existing, TagReader.ReadOrThrow(abs)));
                 }
                 catch { /* leave this file as it was */ }
             }

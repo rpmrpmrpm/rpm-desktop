@@ -763,7 +763,7 @@ public sealed partial class PegasusChrome
     private static async void TickPlaylistsHoldingAsync(TrackInfo song, Dictionary<long, ToggleMenuFlyoutItem> byId)
     {
         var library = Library;
-        if (!library.IsOpen || library.Root is not { } root)
+        if (!library.IsOpen)
             return;
 
         var db = library.Db;
@@ -771,16 +771,14 @@ public sealed partial class PegasusChrome
         if (song.RpmId is { Length: > 0 } rpmId)
             ids.Add(rpmId);
 
-        // Forward-slashed and relative to the root, which is how a playlist entry stores a path.
-        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            Path.GetRelativePath(root, song.FilePath).Replace(Path.DirectorySeparatorChar, '/'),
-        };
-
         try
         {
+            // The key of the song's row, which is how a playlist entry stores a path.
             var asked = await Task.Run(() => library.Read(db, "the playlists holding a song, for Pegasus's menu",
-                                                           mirror => mirror.PlaylistsHolding(ids, paths)));
+                mirror => mirror.PlaylistsHolding(ids,
+                    mirror.Files.KeyOf(song.FilePath) is { } key
+                        ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) { key }
+                        : new HashSet<string>(StringComparer.OrdinalIgnoreCase))));
             if (!asked.Answers(out var holding, out _))
                 return;
 

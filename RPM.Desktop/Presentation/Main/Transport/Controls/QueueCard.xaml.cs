@@ -100,7 +100,9 @@ public sealed partial class QueueCard : UserControl
     /// a row is drawn at once with its placeholder.</summary>
     private ImageSource CoverFor(PlaylistTrack track)
     {
-        var folder = Path.GetDirectoryName(track.FilePath) ?? track.FilePath;
+        // The album's picture folder, not the file's folder: two albums kept in one folder outside the
+        // library folder each have their own cover.
+        var folder = App.Services.GetRequiredService<RPM.Desktop.Services.Library.LibraryService>().PictureFolderOf(track.FilePath) ?? track.FilePath;
         if (_covers.TryGetValue(folder, out var cover))
             return cover;
         cover = new BitmapImage();

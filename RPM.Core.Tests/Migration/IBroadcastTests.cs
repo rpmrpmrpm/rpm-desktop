@@ -36,7 +36,7 @@ public class IBroadcastTests
     private static Task<SourceLibrary> ReadAsync(FixtureHttp http, IBroadcastAccount account) =>
         Server(http, account).Server.ReadAsync(new Progress<int>(), CancellationToken.None);
 
-    private static readonly RemoteFile Opening = new("101|/orig/a1b/c2d/101", ".flac", 0);
+    private static readonly RemoteFile Opening = new("101|/orig/a1b/c2d/101", ".flac", 0, null);
 
     private static bool Streaming((HttpRequestMessage Request, string? Body) x) => x.Request.RequestUri!.Host == "streaming.ibroadcast.com";
 
@@ -254,7 +254,7 @@ public class IBroadcastTests
 
         var track = Assert.Single((await ReadAsync(http, Premium)).Tracks);
 
-        Assert.Equal(new SourceTrack("5", new RemoteFile("5|/orig/x/5", ".flac", 0), "Song", "Singer", "Album", "Singer", 2, 1, 1990, "Pop",
+        Assert.Equal(new SourceTrack("5", new RemoteFile("5|/orig/x/5", ".flac", 0, null), "Song", "Singer", "Album", "Singer", 2, 1, 1990, "Pop",
             100, 1000, 0, true, 4, null, new DateTimeOffset(2020, 2, 3, 4, 5, 6, TimeSpan.Zero)), track);
     }
 }

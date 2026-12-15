@@ -100,15 +100,13 @@ public sealed class PlayCounter
     /// </summary>
     private void Settle(ListenTally.Listened listen)
     {
-        if (!_library.IsOpen || _library.Root is not { } root)
+        if (!_library.IsOpen)
             return;
 
         try
         {
-            var relative = Path.GetRelativePath(root, listen.Path).Replace(Path.DirectorySeparatorChar, '/');
-            // A file played from outside the library has no row to count against. Path.GetRelativePath
-            // returns a path that climbs out of the root, and does not report an error.
-            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
+            // A file played from outside the library that no row names has no row to count against.
+            if (_library.Db.Files.KeyOf(listen.Path) is not { } relative)
                 return;
 
             if (ListenEntry.At(DateTimeOffset.Now, relative, listen.HeardSeconds, listen.LengthSeconds) is not { } entry)

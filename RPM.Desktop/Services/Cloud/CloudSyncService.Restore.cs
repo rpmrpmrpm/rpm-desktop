@@ -143,10 +143,15 @@ public sealed partial class CloudSyncService
         // afterwards. If the library were read twice, a change made in settings during the download would
         // put the file in one place and the row in another.
         var db = _library.Db;
-        var path = Path.Combine(db.Root, track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+
+        // Always into the library folder. A file kept outside it is never replaced or created by rpm, so a
+        // track whose outside file has gone comes back as an ordinary library file, and its row says so.
+        var path = db.Files.InFolder(track.RelativePath);
         await _cloud.RestoreAsync(track.RpmId!, path, ct);
 
         db.SetCloudState(track.Id, CloudState.Synced);
+        if (track.IsOutside)
+            db.ClearOutside(track.Id);
 
         // The file is on this disk now, so the row belongs to this library. It no longer lives and dies
         // with the cloud listing that put it here. See LibraryDatabase.MirrorCloudLibrary.
@@ -223,6 +228,7 @@ public sealed partial class CloudSyncService
 
             _jobs.Stage(track.Id, CloudStage.Removing, 0.7);
             await _cloud.DeleteAsync(track.RpmId!, ct);
+            _mirror.NoteDeleted(track);
 
             db.ForgetCloud(track.Id);
             _jobs.Complete(track.Id, track.CanonicalSizeBytes);
@@ -316,6 +322,7 @@ public sealed partial class CloudSyncService
                 try
                 {
                     await _cloud.DeleteAsync(track.RpmId!, ct);
+                    _mirror.NoteDeleted(track);
                     db.ForgetCloud(track.Id);
                     _jobs.Complete(track.Id, track.CanonicalSizeBytes);
                 }

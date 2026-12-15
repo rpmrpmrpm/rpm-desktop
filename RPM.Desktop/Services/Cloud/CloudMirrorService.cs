@@ -129,6 +129,23 @@ public sealed partial class CloudMirrorService : IDisposable
     /// </summary>
     public event Action<IReadOnlyList<CloudTrack>>? CatalogRead;
 
+    /// <summary>The tracks whose cloud copy this app deleted. Every listing is read through it
+    /// (<see cref="Fresh"/>), so a track deleted while a listing was on its way is not added back.</summary>
+    private readonly CloudDeletions _deletions = new();
+
+    /// <summary>Notes a track whose cloud copy was just deleted (<see cref="CloudDeletions.Deleted"/>). Call it
+    /// when the delete has returned, with the row as it was read before its cloud state was cleared.</summary>
+    public void NoteDeleted(RPM.Core.Library.LibraryTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        if (track.RpmId is { Length: > 0 } id)
+            _deletions.Deleted(id, track.CloudUpdatedAt);
+    }
+
+    /// <summary>A listing without the tracks this app has deleted. Everything that acts on a listing of the
+    /// account's own catalogue reads it through this.</summary>
+    public IReadOnlyList<CloudTrack> Fresh(CloudListing listing) => _deletions.Fresh(listing);
+
     /// <summary>
     /// Reads the catalogue and brings the mirror in line with it.
     ///
@@ -161,7 +178,7 @@ public sealed partial class CloudMirrorService : IDisposable
             IReadOnlyList<CloudTrack> catalog;
             try
             {
-                catalog = await _cloud.ListAsync(CloudShelf.Own, ct);
+                catalog = Fresh(await CloudListing.ReadAsync(c => _cloud.ListAsync(CloudShelf.Own, c), ct));
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -184,7 +201,7 @@ public sealed partial class CloudMirrorService : IDisposable
                 // this library now, not at the next tick.
                 try
                 {
-                    var again = await _cloud.ListAsync(CloudShelf.Own, ct);
+                    var again = Fresh(await CloudListing.ReadAsync(c => _cloud.ListAsync(CloudShelf.Own, c), ct));
                     ct.ThrowIfCancellationRequested();
                     Apply(again, ct);
                 }
@@ -242,16 +259,20 @@ public sealed partial class CloudMirrorService : IDisposable
     /// The same pass, over a catalogue that somebody else has already fetched. This is the sync run's own
     /// listing, which is the whole thing and at most a few minutes old. One listing does for both.
     /// </summary>
-    /// <param name="catalog">The whole catalogue.</param>
+    /// <param name="listing">The whole catalogue.</param>
     /// <param name="ct">The caller's stop. The write stops at its next batch of albums when it is
     /// cancelled.</param>
-    public void Adopt(IReadOnlyList<CloudTrack> catalog, CancellationToken ct)
+    /// <returns>The listing without the tracks this app has deleted (<see cref="Fresh"/>), for the caller's
+    /// own use of it.</returns>
+    public IReadOnlyList<CloudTrack> Adopt(CloudListing listing, CancellationToken ct)
     {
-        if (GalleryMode.Active) return;
-        if (!_auth.IsLoggedIn || !_library.IsOpen) return;
+        var catalog = Fresh(listing);
+        if (GalleryMode.Active) return catalog;
+        if (!_auth.IsLoggedIn || !_library.IsOpen) return catalog;
 
         _lastPass = DateTime.UtcNow;
         Apply(catalog, ct);
+        return catalog;
     }
 
     /// <summary>
@@ -294,7 +315,7 @@ public sealed partial class CloudMirrorService : IDisposable
     internal Func<CancellationToken, ValueTask<bool>> NetworkAllows { get; init; } =
         ct => RPM.Core.Net.NetworkReach.Shared.AllowAsync(ct);
 
-    /// <param name="catalog">The whole catalogue.</param>
+    /// <param name="catalog">The whole catalogue, read through <see cref="Fresh"/>.</param>
     /// <param name="ct">Stops the write at its next batch of albums. A stop is not a failure: it is thrown
     /// on, not logged.</param>
     private void Apply(IReadOnlyList<CloudTrack> catalog, CancellationToken ct)

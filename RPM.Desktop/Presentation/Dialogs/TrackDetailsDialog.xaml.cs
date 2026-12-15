@@ -65,10 +65,6 @@ public sealed partial class TrackDetailsDialog : ContentDialog
     private bool _saved;
     private byte[]? _folderArtBytes;   // Full-size scan for the album folder, if the lookup found one
 
-    /// <summary>The album folder, when this file has one. It is null for a queue row. A queue row is
-    /// not filed yet, so it has no siblings to disagree with it, and no album markers appear.</summary>
-    private readonly string? _albumFolder;
-
     /// <summary>The analysis of this track, when it has been analysed and the reading still describes
     /// the file on disk. Otherwise it is null, and the Sound tab says so instead of showing a column of
     /// dashes.
@@ -131,18 +127,16 @@ public sealed partial class TrackDetailsDialog : ContentDialog
         TagFieldKind.ArtistId, TagFieldKind.ReleaseArtistId,
     ];
 
-    /// <param name="albumFolder">Where this file lives, when it is already filed. If it is null, the
-    /// disc-art half of the artwork tab is hidden. A disc.png belongs to an album folder, and a queue
-    /// row has no folder until it is imported.</param>
+    /// <param name="filed">True when this file is a library track. A queue row is not filed yet, so it has
+    /// no album siblings to disagree with it, and no album markers appear.</param>
     public TrackDetailsDialog(
-        TrackRow row, Func<ArtAsk, Task<MassEditLookup?>>? lookup = null, string? albumFolder = null,
+        TrackRow row, Func<ArtAsk, Task<MassEditLookup?>>? lookup = null, bool filed = false,
         Func<ArtAsk, Task<MassEditLookup?>>? pickAlbum = null)
     {
         _row = row;
         _lookup = lookup;
         _pickAlbum = pickAlbum;
-        _albumFolder = albumFolder;
-        _siblings = LoadSiblings(row, albumFolder);
+        _siblings = filed ? LoadSiblings(row) : [];
         InitializeComponent();
         LookupButton.Visibility = lookup is null && pickAlbum is null ? Visibility.Collapsed : Visibility.Visible;
         FileNameText.Text = Path.GetFileName(row.FilePath);
@@ -244,11 +238,7 @@ public sealed partial class TrackDetailsDialog : ContentDialog
     private static TrackAnalysis? LoadAnalysis(string filePath)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (!library.IsOpen || library.Root is not { } root || !File.Exists(filePath))
-            return null;
-
-        var relative = Path.GetRelativePath(root, filePath).Replace(Path.DirectorySeparatorChar, '/');
-        if (relative.StartsWith("..", StringComparison.Ordinal))
+        if (!library.IsOpen || !File.Exists(filePath))
             return null;
 
         long length, modified;
@@ -266,22 +256,18 @@ public sealed partial class TrackDetailsDialog : ContentDialog
         // If the question is not answered, the boxes stay empty. A refusal has shown the problem screen
         // over the app.
         return library.Read(library.Db, "a track's stored analysis",
-                db => db.GetTrackAnalysis(relative, length, modified, filePath))
+                db => db.Files.KeyOf(filePath) is { } key ? db.GetTrackAnalysis(key, length, modified, filePath) : null)
             .Match(found => found, _ => null);
     }
 
-    /// <summary>Where a file sits under the library root, in the form the mirror uses for its row keys.
-    /// It is null when there is no open library, or when the file is outside it.</summary>
+    /// <summary>The key of the file's row in the mirror. It is null when there is no open library, or
+    /// when no row has this file.</summary>
     private static string? RelativePathOf(string filePath)
     {
         try
         {
             var library = App.Services.GetRequiredService<LibraryService>();
-            if (!library.IsOpen || library.Root is not { } root)
-                return null;
-
-            var relative = Path.GetRelativePath(root, filePath).Replace(Path.DirectorySeparatorChar, '/');
-            return relative.StartsWith("..", StringComparison.Ordinal) ? null : relative;
+            return library.IsOpen ? library.Db.Files.KeyOf(filePath) : null;
         }
         catch
         {
@@ -311,16 +297,12 @@ public sealed partial class TrackDetailsDialog : ContentDialog
     private static LibraryTrack? LoadMirrorRow(string filePath)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (!library.IsOpen || library.Root is not { } root)
-            return null;
-
-        var relative = Path.GetRelativePath(root, filePath).Replace(Path.DirectorySeparatorChar, '/');
-        if (relative.StartsWith("..", StringComparison.Ordinal))
+        if (!library.IsOpen)
             return null;
 
         // If the question is not answered, no mirror facts are shown. A refusal has shown the problem
         // screen over the app.
-        return library.Read(library.Db, "a track's row", db => db.FindByRelativePath(relative))
+        return library.Read(library.Db, "a track's row", db => db.Files.RowOf(filePath))
             .Match(row => row, _ => null);
     }
 
@@ -328,21 +310,17 @@ public sealed partial class TrackDetailsDialog : ContentDialog
     /// cheap, because it covers one folder's rows. It is what makes a split album visible. Without
     /// these rows, the window has nothing to compare an album name with, and every field looks equally
     /// fine.</summary>
-    private static IReadOnlyList<TrackRow> LoadSiblings(TrackRow row, string? albumFolder)
+    private static IReadOnlyList<TrackRow> LoadSiblings(TrackRow row)
     {
-        if (albumFolder is null)
-            return [];
         var library = App.Services.GetRequiredService<LibraryService>();
         if (!library.IsOpen || library.Root is not { } root)
             return [];
 
-        var relative = Path.GetRelativePath(root, albumFolder).Replace(Path.DirectorySeparatorChar, '/');
-        if (relative.StartsWith("..", StringComparison.Ordinal))
-            return [];
-
-        // If the question is not answered, the markers stay off. A refusal has shown the problem screen
-        // over the app.
-        return library.Read(library.Db, "a track's album siblings", db => db.FolderTracks(relative))
+        // The album folder of the row's key, which for a file kept outside the library folder is not the
+        // folder the file is in. If the question is not answered, the markers stay off. A refusal has shown
+        // the problem screen over the app.
+        return library.Read(library.Db, "a track's album siblings",
+                db => db.Files.AlbumFolderOf(row.FilePath) is { } folder ? db.FolderTracks(folder) : [])
             .Match<IReadOnlyList<TrackRow>>(
                 tracks => [.. tracks
                     .Select(t => t.ToTrackInfo(root))
@@ -1200,9 +1178,9 @@ public sealed partial class TrackDetailsDialog : ContentDialog
     /// happens for a queue row with nothing to search on, or for a caller with no catalogue.</param>
     public static async Task<TrackDetailsResult?> ShowAsync(
         XamlRoot xamlRoot, TrackRow row, Func<ArtAsk, Task<MassEditLookup?>>? lookup = null,
-        string? albumFolder = null, Func<ArtAsk, Task<MassEditLookup?>>? pickAlbum = null)
+        bool filed = false, Func<ArtAsk, Task<MassEditLookup?>>? pickAlbum = null)
     {
-        var dialog = new TrackDetailsDialog(row, lookup, albumFolder, pickAlbum) { XamlRoot = xamlRoot };
+        var dialog = new TrackDetailsDialog(row, lookup, filed, pickAlbum) { XamlRoot = xamlRoot };
         await DialogHost.ShowAsync(dialog);
         if (!dialog._saved)
             return null;

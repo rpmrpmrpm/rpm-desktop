@@ -21,8 +21,8 @@ public static class StagingLayout
     public static string ResolvePath(string stagingRoot, NamingTemplate template, TrackInfo track,
         ISet<string> claimed)
     {
-        string relative = template.Render(track).Replace('/', Path.DirectorySeparatorChar);
-        string full = Path.GetFullPath(Path.Combine(stagingRoot, relative));
+        string named = template.Render(track).Replace('/', Path.DirectorySeparatorChar);
+        string full = Path.GetFullPath(Path.Combine(stagingRoot, named));
 
         if (IsFree(full, claimed))
         {

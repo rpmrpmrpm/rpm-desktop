@@ -245,7 +245,8 @@ public sealed partial class CloudSyncService : IDisposable
                     // so the catalogue is read again, and the pass sends the row's own tags to it.
                     var current = catalog;
                     if (await MakeListingsForCopiesAsync(db, _closing.Token) > 0)
-                        current = await _cloud.ListAsync(CloudShelf.Own, _closing.Token);
+                        current = _mirror.Fresh(await CloudListing.ReadAsync(
+                            c => _cloud.ListAsync(CloudShelf.Own, c), _closing.Token));
 
                     await SyncMetadataAsync(db, current, _closing.Token);
                 }

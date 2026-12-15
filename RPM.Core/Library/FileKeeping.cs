@@ -97,6 +97,21 @@ public sealed class KeptFileException(string path, string action)
 /// names (<c>.rpm-copy-*</c>, <c>.rpm-part-*</c>) that a new file is written under before it is renamed
 /// into place. Creating a file where none exists is also allowed, through <see cref="RefuseReplace"/>.</para>
 ///
+/// <para>The folders that hold files kept outside the library folder (<see cref="LibraryTrack.OutsidePath"/>)
+/// are registered too, each folder on its own and not with the folders under it. rpm never creates, moves,
+/// renames, replaces or splits a file in one (<see cref="Fixes"/>). A file registered without tags is not
+/// written either (<see cref="Covers"/>). Moving a file to the operating system's trash is allowed there,
+/// because the person asked for it; in a kept library it is not.</para>
+///
+/// <para>Outside files are registered for one library, and a folder is an outside folder while at least one
+/// registered file is in it. A file is let go when its row stops naming it (<see cref="LetGo"/>: the row was
+/// removed, or a download made it an ordinary row), so its folder stops ruling later imports once the last
+/// such file is gone. All of a library's files are let go when its database is disposed, so a library
+/// opened later is not ruled by the folders of one that is closed. A closed library cannot register files
+/// again. A file registered without tags stays in <see cref="Covers"/> until the app quits, also after it is
+/// let go: a pass that read its row earlier may still be on its way to write it, and such a file is never
+/// written.</para>
+///
 /// <para>Paths are compared without regard to case, on every system. On a case-sensitive disk this can
 /// refuse a change outside the kept folder whose path differs only in case. That direction is safe.</para>
 /// </summary>
@@ -104,6 +119,144 @@ public static class KeptFiles
 {
     private static readonly object Gate = new();
     private static string[] _roots = [];
+
+    /// <summary>The outside folders (normalised, ending with a separator), each with whether every outside
+    /// file registered in it takes tags, over every library that has registered files. Replaced whole on
+    /// each change, so a reader never sees it half changed.</summary>
+    private static Dictionary<string, bool> _outside = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Each library's own outside files (full paths), each with whether rpm may write its tags. The
+    /// folders in <see cref="_outside"/> are worked out from these. Read and written under
+    /// <see cref="Gate"/>.</summary>
+    private static readonly Dictionary<LibraryDatabase, Dictionary<string, bool>> OutsideByLibrary =
+        new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The outside files rpm may not write (full paths). Replaced whole, as above.</summary>
+    private static HashSet<string> _untagged = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Registers files of <paramref name="library"/> kept outside the library folder, which makes
+    /// the folders they are in outside folders: when the library opens (<c>LibraryDatabase.OutsideFiles</c>),
+    /// before an import writes the rows of files it left where they are, and after each scan for the kept
+    /// files it found. A file registered without tags is never written (<see cref="Covers"/>). A folder takes
+    /// tags only if every file registered in it, by any library, does. Nothing is registered for a library
+    /// whose database is closed: its folders were let go when it closed, and must not come back.</summary>
+    public static void HoldOutside(LibraryDatabase library, IEnumerable<(string File, bool Tags)> files)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(files);
+        lock (Gate)
+        {
+            // Read under the lock. Dispose closes the gates before it calls ReleaseOutside, which takes this
+            // lock, so either this sees the library closed or ReleaseOutside comes after it.
+            if (library.IsClosed)
+                return;
+            var mine = OutsideByLibrary.TryGetValue(library, out var had)
+                ? new Dictionary<string, bool>(had, StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+            var untagged = new HashSet<string>(_untagged, StringComparer.OrdinalIgnoreCase);
+            foreach (var (file, tags) in files)
+            {
+                var full = Path.GetFullPath(file);
+                if (Path.GetDirectoryName(full) is not { Length: > 0 })
+                    continue;
+                mine[full] = tags;
+                if (!tags)
+                    untagged.Add(full);
+            }
+            OutsideByLibrary[library] = mine;
+            _outside = AllOutsideFolders();
+            _untagged = untagged;
+        }
+    }
+
+    /// <summary>Lets go of files of <paramref name="library"/> whose rows no longer name them: the row was
+    /// removed, or it became an ordinary row. A folder stops being an outside folder when its last file is
+    /// let go. Files registered without tags stay in <see cref="Covers"/> (see the class remarks).</summary>
+    public static void LetGo(LibraryDatabase library, IEnumerable<string> files)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        ArgumentNullException.ThrowIfNull(files);
+        lock (Gate)
+        {
+            if (!OutsideByLibrary.TryGetValue(library, out var had))
+                return;
+            var mine = new Dictionary<string, bool>(had, StringComparer.OrdinalIgnoreCase);
+            var changed = false;
+            foreach (var file in files)
+                changed |= mine.Remove(Path.GetFullPath(file));
+            if (!changed)
+                return;
+            OutsideByLibrary[library] = mine;
+            _outside = AllOutsideFolders();
+        }
+    }
+
+    /// <summary>Lets go of every file of <paramref name="library"/>. Called when its database is disposed.
+    /// Its files registered without tags stay in <see cref="Covers"/> (see the class remarks).</summary>
+    public static void ReleaseOutside(LibraryDatabase library)
+    {
+        ArgumentNullException.ThrowIfNull(library);
+        lock (Gate)
+        {
+            if (OutsideByLibrary.Remove(library))
+                _outside = AllOutsideFolders();
+        }
+    }
+
+    /// <summary>Every library's outside folders in one map, from their files. A folder takes tags only if
+    /// every file registered in it does, for every library. Called under <see cref="Gate"/>.</summary>
+    private static Dictionary<string, bool> AllOutsideFolders()
+    {
+        var all = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase);
+        foreach (var files in OutsideByLibrary.Values)
+            foreach (var (file, tags) in files)
+            {
+                var folder = Normal(Path.GetDirectoryName(file)!);
+                all[folder] = all.TryGetValue(folder, out var before) ? before && tags : tags;
+            }
+        return all;
+    }
+
+    /// <summary>Whether the outside folder that holds <paramref name="path"/> (a file directly in it, or the
+    /// folder itself) takes tags: true when every outside file registered in it does. Null when it is not an
+    /// outside folder. For a file that is not in the library yet, this is how its folder's files are kept.</summary>
+    public static bool? OutsideTagsAt(string path)
+    {
+        var outside = _outside;
+        if (outside.Count == 0)
+            return null;
+        var full = Normal(path);
+        if (outside.TryGetValue(full, out var folderItself))
+            return folderItself;
+        return Path.GetDirectoryName(full.TrimEnd(Path.DirectorySeparatorChar)) is { } parent
+               && outside.TryGetValue(Normal(parent), out var tags)
+            ? tags
+            : null;
+    }
+
+    /// <summary>Whether rpm must not create, move, rename, replace or split anything at
+    /// <paramref name="path"/>: it is in a kept library (<see cref="Covers"/>) or in an outside folder.</summary>
+    public static bool Fixes(string path) => Covers(path) || OutsideTagsAt(path) is not null;
+
+    /// <summary>Throws <see cref="KeptFileException"/> when <paramref name="path"/> is <see cref="Fixes"/>.
+    /// Call it before creating, moving, renaming or splitting a file at the path.</summary>
+    public static void RefuseFixed(string path, string action)
+    {
+        if (!Fixes(path))
+            return;
+        Said.Line("kept", $"refused: {action} {path}");
+        throw new KeptFileException(path, action);
+    }
+
+    /// <summary>For the trash: true, and a log line, when the path is in a kept library. A file in an
+    /// outside folder may be trashed, because the person asked for it.</summary>
+    public static bool DeclinesTrash(string path)
+    {
+        if (!InKeptLibrary(path))
+            return false;
+        Said.Line("kept", $"declined: moved to the trash {path}");
+        return true;
+    }
 
     /// <summary>Registers a kept library root. Called when the library is opened.</summary>
     public static void Open(string libraryRoot)
@@ -124,8 +277,12 @@ public static class KeptFiles
             _roots = [.. _roots.Where(r => !string.Equals(r, root, StringComparison.OrdinalIgnoreCase))];
     }
 
-    /// <summary>Whether the path is inside a kept library and is not rpm's own data.</summary>
-    public static bool Covers(string path)
+    /// <summary>Whether rpm must not write the file or folder at the path: it is inside a kept library and is
+    /// not rpm's own data, or it is a file kept outside the library folder without tags.</summary>
+    public static bool Covers(string path) =>
+        InKeptLibrary(path) || (_untagged is { Count: > 0 } untagged && untagged.Contains(Path.GetFullPath(path)));
+
+    private static bool InKeptLibrary(string path)
     {
         var full = Normal(path);
         foreach (var root in _roots)
@@ -159,11 +316,11 @@ public static class KeptFiles
         {
             if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase))
                 continue;
-            var relative = full[root.Length..].TrimEnd(Path.DirectorySeparatorChar);
-            if (relative.Split(Path.DirectorySeparatorChar)[0]
+            var inside = full[root.Length..].TrimEnd(Path.DirectorySeparatorChar);
+            if (inside.Split(Path.DirectorySeparatorChar)[0]
                 .Equals(LibraryDatabase.DataFolderName, StringComparison.OrdinalIgnoreCase))
                 return null;
-            return Path.Combine(root, LibraryDatabase.DataFolderName, ArtFolderName, relative);
+            return Path.Combine(root, LibraryDatabase.DataFolderName, ArtFolderName, inside);
         }
 
         return null;
@@ -180,16 +337,6 @@ public static class KeptFiles
             return;
         Said.Line("kept", $"refused: {action} {path}");
         throw new KeptFileException(path, action);
-    }
-
-    /// <summary>For the best-effort primitives that answer false instead of throwing: true, and a log
-    /// line, when the path is in a kept folder. The caller then returns its failure without writing.</summary>
-    public static bool Declines(string path, string action)
-    {
-        if (!Covers(path))
-            return false;
-        Said.Line("kept", $"declined: {action} {path}");
-        return true;
     }
 
     /// <summary>Like <see cref="Refuse"/>, but only when something is already at the path. A new file
@@ -221,7 +368,21 @@ public static class KeptIds
     public static string For(string libraryId, string relativePath)
     {
         var path = relativePath.Replace('\\', '/').Normalize(NormalizationForm.FormC);
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes($"rpm-kept-track\n{libraryId}\n{path}"));
+        return Named($"rpm-kept-track\n{libraryId}\n{path}");
+    }
+
+    /// <summary>
+    /// The id of a file kept outside the library folder whose tags rpm does not write
+    /// (<see cref="LibraryTrack.OutsideTags"/> false): from SHA-256 of
+    /// <c>rpm-outside-track\n&lt;library id&gt;\n&lt;absolute path&gt;</c>, in Unicode form C. The path is
+    /// this computer's, so the id is the same on every scan here and changes when the file is moved.
+    /// </summary>
+    public static string ForOutside(string libraryId, string absolutePath) =>
+        Named($"rpm-outside-track\n{libraryId}\n{absolutePath.Normalize(NormalizationForm.FormC)}");
+
+    private static string Named(string name)
+    {
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(name));
         var bytes = hash.AsSpan(0, 16).ToArray();
         bytes[6] = (byte)((bytes[6] & 0x0F) | 0x80);
         bytes[8] = (byte)((bytes[8] & 0x3F) | 0x80);

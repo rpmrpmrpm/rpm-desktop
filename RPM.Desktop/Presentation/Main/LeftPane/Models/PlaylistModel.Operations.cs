@@ -387,16 +387,15 @@ public sealed partial class PlaylistModel
     }
 
     /// <summary>Appends tracks to a playlist (the "Add to playlist" target). Each track is keyed by its rpm
-    /// id, with its library-relative path as the fallback. It takes the tracks as they come off the grid
+    /// id, with the key of its library row as the fallback. It takes the tracks as they come off the grid
     /// rows.</summary>
     /// <param name="whenAlreadyThere">What a track that the playlist already holds gets. See
     /// <see cref="AlreadyIn(long, IEnumerable{TrackInfo})"/> for the count that the question is asked
     /// with.</param>
     public void AddTracksToPlaylist(long playlistId, IEnumerable<TrackInfo> tracks, AlreadyInPlaylist whenAlreadyThere)
     {
-        if (Mine is not { } db || _library.Root is not { } root) return;
-        db.AddSongsToPlaylist(playlistId,
-            tracks.Select(t => ((string?)t.RpmId, RelativeTo(root, t.FilePath))), whenAlreadyThere);
+        if (Mine is not { } db) return;
+        db.AddSongsToPlaylist(playlistId, Entries(db, tracks), whenAlreadyThere);
         Reload();
     }
 
@@ -404,10 +403,7 @@ public sealed partial class PlaylistModel
     /// when no library is open. <see cref="AddTracksToPlaylist"/> writes nothing in those cases
     /// either.</summary>
     public int AlreadyIn(long playlistId, IEnumerable<TrackInfo> tracks) =>
-        Mine is { } db && _library.Root is { } root
-            ? db.CountAlreadyInPlaylist(playlistId,
-                tracks.Select(t => ((string?)t.RpmId, RelativeTo(root, t.FilePath))))
-            : 0;
+        Mine is { } db ? db.CountAlreadyInPlaylist(playlistId, Entries(db, tracks)) : 0;
 
     /// <summary>How many of these library rows the playlist already holds. It is 0 on a borrowed shelf,
     /// where <see cref="AddLibraryTracks"/> writes nothing either.</summary>
@@ -435,7 +431,7 @@ public sealed partial class PlaylistModel
     public long? SaveAsPlaylist(string name, IEnumerable<TrackInfo> tracks)
     {
         ArgumentNullException.ThrowIfNull(tracks);
-        if (Mine is not { } db || _library.Root is not { } root || string.IsNullOrWhiteSpace(name))
+        if (Mine is not { } db || string.IsNullOrWhiteSpace(name))
             return null;
 
         var songs = tracks.ToList();
@@ -445,8 +441,7 @@ public sealed partial class PlaylistModel
         var id = db.CreatePlaylist(null, name.Trim());
         // AddAnother is used because the playlist was just created and holds nothing. What is written is
         // the list as shown.
-        db.AddSongsToPlaylist(id, songs.Select(t => ((string?)t.RpmId, RelativeTo(root, t.FilePath))),
-            AlreadyInPlaylist.AddAnother);
+        db.AddSongsToPlaylist(id, Entries(db, songs), AlreadyInPlaylist.AddAnother);
 
         // One reload for both writes. Reloading after the create as well would rebuild the whole tree just
         // to draw an empty playlist, which is about to have fifty songs in it.
@@ -454,8 +449,16 @@ public sealed partial class PlaylistModel
         return id;
     }
 
-    private static string RelativeTo(string root, string fullPath) =>
-        System.IO.Path.GetRelativePath(root, fullPath).Replace(System.IO.Path.DirectorySeparatorChar, '/');
+    /// <summary>Each track's rpm id and the key of its row, as a playlist entry stores them. A track with no
+    /// row in the library is left out, because a playlist entry names a library row.</summary>
+    private static IEnumerable<(string? RpmId, string RelPath)> Entries(LibraryDatabase db, IEnumerable<TrackInfo> tracks)
+    {
+        foreach (var track in tracks)
+        {
+            if (db.Files.KeyOf(track.FilePath) is { } key)
+                yield return (track.RpmId, key);
+        }
+    }
 
     /// <summary>Appends library rows to a playlist, keyed by rpm id with the stored relative path as the
     /// fallback. This is the "add this album" path, where the rows already carry both.</summary>

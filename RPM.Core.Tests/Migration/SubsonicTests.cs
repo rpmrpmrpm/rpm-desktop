@@ -127,7 +127,7 @@ public class SubsonicTests
         var http = new FixtureHttp(_ => FixtureHttp.Sample("subsonic", "error-40.json"));
 
         await Assert.ThrowsAsync<MediaServerSignInExpired>(() =>
-            new SubsonicServer(http.Client(), Login).OpenAsync(new RemoteFile("s1", ".flac", 3), CancellationToken.None));
+            new SubsonicServer(http.Client(), Login).OpenAsync(new RemoteFile("s1", ".flac", 3, null), CancellationToken.None));
     }
 
     [Fact]
@@ -139,7 +139,7 @@ public class SubsonicTests
         });
 
         var refused = await Assert.ThrowsAsync<IOException>(() =>
-            new SubsonicServer(http.Client(), Login).OpenAsync(new RemoteFile("s1", ".flac", 3), CancellationToken.None));
+            new SubsonicServer(http.Client(), Login).OpenAsync(new RemoteFile("s1", ".flac", 3, null), CancellationToken.None));
         Assert.Contains("Song not found", refused.Message);
     }
 
@@ -149,7 +149,7 @@ public class SubsonicTests
         var http = new FixtureHttp(r => r.RequestUri!.AbsolutePath == "/rest/download" && FixtureHttp.Query(r, "id") == "s1"
             ? FixtureHttp.Bytes([4, 5, 6]) : FixtureHttp.Status(HttpStatusCode.NotFound));
 
-        await using var stream = await new SubsonicServer(http.Client(), Login).OpenAsync(new RemoteFile("s1", ".flac", 3), CancellationToken.None);
+        await using var stream = await new SubsonicServer(http.Client(), Login).OpenAsync(new RemoteFile("s1", ".flac", 3, null), CancellationToken.None);
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy);
 

@@ -198,22 +198,16 @@ public sealed class NowPlayingService
         });
     }
 
-    /// <summary>The track's folder, as the mirror names it: relative to the collection's root, with forward
-    /// slashes. Null for a file played from outside the collection, which has no album folder to read a
-    /// cover from.</summary>
+    /// <summary>The album folder of the track's row, as the mirror names it. Null for a file played from
+    /// outside the collection, which has no album folder to read a cover from.</summary>
     private string? FolderOf(string path)
     {
         try
         {
-            if (_library is not { IsOpen: true } library || library.Root is not { } root)
+            if (_library is not { IsOpen: true } library)
                 return null;
 
-            var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
-                return null;
-
-            var cut = relative.LastIndexOf('/');
-            return cut < 0 ? "" : relative[..cut];
+            return library.Db.Files.AlbumFolderOf(path);
         }
         catch
         {

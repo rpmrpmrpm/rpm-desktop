@@ -16,6 +16,11 @@ namespace RPM.Desktop.Presentation.Main.Library;
 ///
 /// <para>One builder serves the record's menu, the song's menu and the library table. The promise covers
 /// all three: the same three words, in the same order, do the same thing to one file or to twelve.</para>
+///
+/// <para>A fourth entry, "Remove from collection", is added below a rule only when some of the rows are
+/// files kept in their current location (<see cref="DeleteOffer.AnyKept"/>). It removes the rows and
+/// leaves those files where they are. It is left out, not greyed, for every other row: for a file in the
+/// library folder it could never be live.</para>
 /// </summary>
 public static class DeleteMenu
 {
@@ -30,13 +35,17 @@ public static class DeleteMenu
     private const string CloudGlyph = "\uf0c2";
     private const string BothGlyph = "\uf1f8";
 
+    /// <summary>A circle with a minus sign for "Remove from collection": the row goes, the file does
+    /// not.</summary>
+    private const string RemoveKeptGlyph = "\uf056";
+
     /// <summary>A new submenu, for the menus that are built in code.</summary>
     public static MenuFlyoutSubItem Build(
         DeleteOffer offer, string label, FontFamily solid,
-        Action onLocal, Action onCloud, Action onEverywhere)
+        Action onLocal, Action onCloud, Action onEverywhere, Action onRemoveKept)
     {
         var item = new MenuFlyoutSubItem();
-        Fill(item, offer, label, solid, onLocal, onCloud, onEverywhere);
+        Fill(item, offer, label, solid, onLocal, onCloud, onEverywhere, onRemoveKept);
         return item;
     }
 
@@ -50,7 +59,7 @@ public static class DeleteMenu
     /// </summary>
     public static void Fill(
         MenuFlyoutSubItem item, DeleteOffer offer, string label, FontFamily solid,
-        Action onLocal, Action onCloud, Action onEverywhere)
+        Action onLocal, Action onCloud, Action onEverywhere, Action onRemoveKept)
     {
         ArgumentNullException.ThrowIfNull(item);
 
@@ -65,6 +74,11 @@ public static class DeleteMenu
         item.Items.Add(Entry(DeletePrompt.ActionKey(DeleteReach.Cloud), CloudGlyph, offer.Cloud, onCloud));
         item.Items.Add(
             Entry(DeletePrompt.ActionKey(DeleteReach.Everywhere), BothGlyph, offer.Everywhere, onEverywhere));
+        if (offer.AnyKept)
+        {
+            item.Items.Add(new MenuFlyoutSeparator());
+            item.Items.Add(Entry(DeletePrompt.RemoveKeptActionKey, RemoveKeptGlyph, true, onRemoveKept));
+        }
 
         MenuFlyoutItem Entry(string locKey, string glyph, bool enabled, Action onClick)
         {

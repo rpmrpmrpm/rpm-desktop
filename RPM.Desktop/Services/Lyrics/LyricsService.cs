@@ -211,20 +211,14 @@ public sealed class LyricsService
         }
     }
 
-    /// <summary>The file's path inside the user's own open library, as the library stores it, or null for
-    /// no file, no open library, or a file outside it.</summary>
+    /// <summary>The key of the file's row in the user's own open library, or null for no file, no open
+    /// library, or a file outside it that no row names.</summary>
     private string? InLibrary(string? filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !_library.IsOpen)
             return null;
 
-        if (_library.Root is not { Length: > 0 } root)
-            return null;
-
-        var relative = Path.GetRelativePath(root, filePath).Replace(Path.DirectorySeparatorChar, '/');
-        return relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative)
-            ? null
-            : relative;
+        return _library.Db.Files.KeyOf(filePath);
     }
 
     /// <summary>

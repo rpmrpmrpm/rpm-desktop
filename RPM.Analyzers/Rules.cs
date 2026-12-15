@@ -296,4 +296,21 @@ internal static class Rules
                    + "not run. The crash report then has only the error code. UiTimer writes the "
                    + "exception to the crash file before the process ends, so the report names the "
                    + "handler.");
+
+    /// <summary>A library row's file found by joining the library folder and its key, or a key taken
+    /// from a path relative to the library folder.</summary>
+    public static readonly DiagnosticDescriptor LibraryPath = new(
+        id: "RPM020",
+        title: "Find a row's file with LibraryFiles",
+        messageFormat: "{0}. A file imported with \"Keep files in their current location\" is not in the "
+                     + "library folder, and its key is not its path there. Use db.Files (RPM.Core.Library."
+                     + "LibraryFiles): PathOf for the file of a row or key, KeyOf or RowOf for the row of a "
+                     + "file, InFolder for a place in the folder that a file is written to.",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "A row's key is a path under the library folder, and for most rows the file is "
+                   + "there. For an outside row it is not: joining the folder and the key opens a file "
+                   + "that does not exist, and a path made relative to the folder gives \"../..\". "
+                   + "LibraryFiles is the one place that knows which rows are outside.");
 }

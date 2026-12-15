@@ -793,7 +793,8 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
             MenuFa,
             () => DeleteTracks(DeleteReach.Local, LibraryActionRows().Select(r => r.FilePath).ToList()),
             () => DeleteTracks(DeleteReach.Cloud, LibraryActionRows().Select(r => r.FilePath).ToList()),
-            () => DeleteTracks(DeleteReach.Everywhere, LibraryActionRows().Select(r => r.FilePath).ToList()));
+            () => DeleteTracks(DeleteReach.Everywhere, LibraryActionRows().Select(r => r.FilePath).ToList()),
+            () => RemoveKeptTracks(LibraryActionRows().Select(r => r.FilePath).ToList()));
 
         // Folders act on everything under them, so both actions stay enabled either way.
         if (!borrowed)
@@ -830,20 +831,29 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
     private static DeleteOffer DeleteOfferFor(IReadOnlyList<TrackRow> rows)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (rows.Count == 0 || !library.IsOpen || library.IsPeerView || library.Root is not { } root)
+        if (rows.Count == 0 || !library.IsOpen || library.IsPeerView)
             return DeleteOffer.None;
 
+        var files = library.Db.Files;
         var relative = new List<string>(rows.Count);
+        var anyKept = false;
         foreach (var row in rows)
         {
-            var path = Path.GetRelativePath(root, row.FilePath).Replace(Path.DirectorySeparatorChar, '/');
-            if (!path.StartsWith("..", StringComparison.Ordinal))
-                relative.Add(path);
+            if (files.KeyOf(row.FilePath) is not { } key)
+                continue;
+            relative.Add(key);
+            // Only a file outside the library folder can be a kept file, so only those rows are read in full.
+            // A selection of the library's own files costs no extra read.
+            if (!anyKept && !LibraryFiles.IsInside(files.Root, row.FilePath))
+                anyKept = library.Db.FindByRelativePath(key) is { } held && DeletePlan.CanRemoveKeepingFile(held);
         }
 
         var (anyLocal, anyCloud) = library.Db.CloudSpread(relative);
-        return new(anyLocal, anyCloud,
-            App.Services.GetRequiredService<SettingsService>().CloudMode == CloudSyncMode.All);
+        return new DeleteOffer(anyLocal, anyCloud,
+            App.Services.GetRequiredService<SettingsService>().CloudMode == CloudSyncMode.All)
+        {
+            AnyKept = anyKept,
+        };
     }
 
     /// <summary>
@@ -880,17 +890,14 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
     private static string? WholeAlbumSelected(IReadOnlyList<TrackRow> rows)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (rows.Count == 0 || !library.IsOpen || library.Root is not { } root)
+        if (rows.Count == 0 || !library.IsOpen)
             return null;
 
         string? folder = null;
         foreach (var row in rows)
         {
-            if (Path.GetDirectoryName(row.FilePath) is not { Length: > 0 } dir)
-                return null;
-            var relative = Path.GetRelativePath(root, dir).Replace(Path.DirectorySeparatorChar, '/');
-            if (relative.StartsWith("..", StringComparison.Ordinal))
-                return null;   // outside the library: not a folder the mirror knows
+            if (library.Db.Files.AlbumFolderOf(row.FilePath) is not { } relative)
+                return null;   // no row has this file: not a folder the mirror knows
             if (folder is null)
                 folder = relative;
             else if (!string.Equals(folder, relative, StringComparison.OrdinalIgnoreCase))
@@ -974,7 +981,7 @@ public sealed partial class MainPage : Microsoft.UI.Xaml.Controls.Page, Presenta
                 XamlRoot, row,
                 // No track step: one file is what this window edits, field by field.
                 wantArt => LookUpReleaseForRowsAsync([row], wantArt, Dialogs.Models.TrackMetadataStep.None),
-                albumFolder: Path.GetDirectoryName(row.FilePath),
+                filed: true,
                 // The second source: a stray file usually belongs to a record already on the shelf.
                 pickAlbum: wantArt => PickLibraryAlbumAsync(SeedFor(row), wantArt)) is not { } picked)
             return;

@@ -61,18 +61,15 @@ public sealed partial class ArtDisplay
                 : bytes);
     }
 
-    /// <summary>The track's own cover: the embedded art first, then the folder's cover image. Import writes
-    /// cover.jpg into each album folder.</summary>
+    /// <summary>The track's own cover: the embedded art first, then the album folder's cover image. Import
+    /// writes cover.jpg into each album folder. For a file kept outside the library folder the album folder
+    /// is not the file's folder, and it is read first (see <see cref="RPM.Core.Cloud.AlbumArt.ForFile(string, string?)"/>).</summary>
     private static byte[]? LoadLocalCover(string filePath)
     {
         try
         {
-            if (RPM.Core.Metadata.TagReader.LoadArt(filePath) is { } art)
-                return art.Bytes;
-            if (Path.GetDirectoryName(filePath) is { } folder
-                && RPM.Core.Import.FolderArtWriter.FindFolderImage(folder) is { } image)
-                return File.ReadAllBytes(image);
-            return null;
+            var pictures = App.Services.GetRequiredService<RPM.Desktop.Services.Library.LibraryService>().PictureFolderOf(filePath);
+            return RPM.Core.Cloud.AlbumArt.ForFile(filePath, pictures)?.Bytes;
         }
         catch
         {
@@ -613,13 +610,13 @@ public sealed partial class ArtDisplay
     }
 
     /// <summary>The album folder's disc art (disc.png), read off the UI thread. It is not embedded. The
-    /// disc is a file in the folder, written at import. Most albums have none, and then the drawn record is
-    /// used.</summary>
+    /// disc is a file in the album folder (<see cref="RPM.Desktop.Services.Library.LibraryService.PictureFolderOf"/>),
+    /// written at import. Most albums have none, and then the drawn record is used.</summary>
     private static byte[]? LoadLocalDiscBytes(string filePath)
     {
         try
         {
-            if (Path.GetDirectoryName(filePath) is { } folder
+            if (App.Services.GetRequiredService<RPM.Desktop.Services.Library.LibraryService>().PictureFolderOf(filePath) is { } folder
                 && RPM.Core.Import.FolderArtWriter.FindDiscImage(folder) is { } image)
                 return File.ReadAllBytes(image);
             return null;

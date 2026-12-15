@@ -201,8 +201,7 @@ public sealed partial class AnalysisTagService : IDisposable
                         if (token.IsCancellationRequested)
                             return;
 
-                        var path = Path.Combine(
-                            _library.Root ?? "", item.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+                        var path = db.Files.PathOf(item.RelativePath);
 
                         switch (WriteOne(path, overwrite))
                         {
@@ -269,19 +268,18 @@ public sealed partial class AnalysisTagService : IDisposable
 
     private TagOutcome WriteOne(string absolutePath, bool overwrite)
     {
-        if (_library.Root is not { } root || !File.Exists(absolutePath) || KeptFiles.Covers(absolutePath))
+        if (!_library.IsOpen || !File.Exists(absolutePath) || KeptFiles.Covers(absolutePath))
             return TagOutcome.Skipped;
 
-        var relative = Path.GetRelativePath(root, absolutePath).Replace(Path.DirectorySeparatorChar, '/');
-        if (relative.StartsWith("..", StringComparison.Ordinal))
-            return TagOutcome.Skipped;   // outside the library, so there is no row to mark
+        var db = _library.Db;
+        if (db.Files.KeyOf(absolutePath) is not { } relative)
+            return TagOutcome.Skipped;   // no row has this file, so there is no row to mark
 
         // The track on the deck is the one most likely to have just been analysed, and it is open.
         // It is skipped, not forced: the backfill and the next launch will write it.
         if (App.Services.GetService<PlaybackService>() is { } playback && playback.HoldsOpen(absolutePath))
             return TagOutcome.Skipped;
 
-        var db = _library.Db;
         var file = new FileInfo(absolutePath);
 
         // Read the row back through the cache's own check instead of trusting the caller. The row must

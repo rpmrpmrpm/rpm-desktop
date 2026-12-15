@@ -36,6 +36,8 @@ public sealed partial class LibraryDatabase
     /// </remarks>
     public CloudAccountForgotten ForgetCloudAccount()
     {
+        var outsideDropped = new List<string>();
+        CloudAccountForgotten forgotten;
         using (_gate.Take())
         {
             using var tx = _connection.BeginTransaction();
@@ -51,8 +53,22 @@ public sealed partial class LibraryDatabase
             // No file on this disk, and the cloud copy is being erased: offloaded here and never
             // brought back, or adopted from the account's catalogue. Sign-out drops the adopted rows too
             // (ForgetAdopted), but this method does not rely on sign-out having run first.
-            var dropped = Run(
-                $"DELETE FROM tracks WHERE cloud_state = {(int)CloudState.CloudOnly} OR cloud_adopted = 1");
+            // A cloud-only row can be a file kept outside the library folder whose file was deleted. The
+            // guard lets go of those files after the commit (see RemoveMany).
+            var dropped = 0;
+            using (var drop = _connection.CreateCommand())
+            {
+                drop.Transaction = tx;
+                drop.CommandText =
+                    $"DELETE FROM tracks WHERE cloud_state = {(int)CloudState.CloudOnly} OR cloud_adopted = 1 RETURNING outside_path";
+                using var reader = drop.ExecuteReader();
+                while (reader.Read())
+                {
+                    dropped++;
+                    if (!reader.IsDBNull(0))
+                        outsideDropped.Add(reader.GetString(0));
+                }
+            }
 
             var reset = Run(
                 $"""
@@ -95,7 +111,10 @@ public sealed partial class LibraryDatabase
             Run("DELETE FROM cloud_activity");
 
             tx.Commit();
-            return new CloudAccountForgotten(reset, dropped);
+            forgotten = new CloudAccountForgotten(reset, dropped);
         }
+        if (outsideDropped.Count > 0)
+            KeptFiles.LetGo(this, outsideDropped);
+        return forgotten;
     }
 }

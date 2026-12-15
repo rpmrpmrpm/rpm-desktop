@@ -219,11 +219,7 @@ public sealed partial class FingerprintService : IDisposable
     /// read. That is the one outcome worth retrying later, rather than remembering.</summary>
     private bool FingerprintOne(LibraryDatabase db, FingerprintWork item)
     {
-        var root = _library.Root;
-        if (root is null)
-            return false;
-
-        var path = Path.Combine(root, item.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+        var path = db.Files.PathOf(item.RelativePath);
         if (!File.Exists(path))
             return false;
 
@@ -283,7 +279,7 @@ public sealed partial class FingerprintService : IDisposable
     {
         if (!_settings.FingerprintLibrary)
             return 0;                       // The listener turned this off. It is not turned back on here.
-        if (!_library.IsOpen || _library.Root is not { Length: > 0 } root)
+        if (!_library.IsOpen)
             return 0;
         if (!_auth.IsLoggedIn || _identification.Backend is not LambdaIdentificationBackend lambda)
             return 0;
@@ -291,14 +287,15 @@ public sealed partial class FingerprintService : IDisposable
         var db = _library.Db;
 
         // Already named, by the background pass or by an earlier set.
+        string path;
         try
         {
             if (db.RecordingKeysFor(relativePath).SongId is > 0 and var already)
                 return already;
+            path = db.Files.PathOf(relativePath);
         }
         catch { return 0; }
 
-        var path = Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
         if (!File.Exists(path))
             return 0;
 

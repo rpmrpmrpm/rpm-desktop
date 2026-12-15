@@ -172,6 +172,9 @@ public static partial class AdvisoryFill
     /// <para>A file is skipped when <paramref name="busy"/> says it is in use, when it is missing, when it is in a
     /// kept library (rpm never writes into those files), or when its flag is no longer the one the plan was made
     /// from. Best effort per file: one that refuses the write is left as it was.</para>
+    ///
+    /// <para>A file kept outside the library folder without tags is never written. Its row holds its edits, so
+    /// the flag is written into the row only, as an edit in the app does.</para>
     /// </summary>
     /// <returns>How many files were changed.</returns>
     public static int Write(LibraryDatabase db, string root, IReadOnlyList<Change> changes, Func<string, bool>? busy = null)
@@ -186,14 +189,22 @@ public static partial class AdvisoryFill
         {
             if (change.Row.IsOffloaded)
                 continue;
-            var path = Path.Combine(root, change.Row.RelativePath.Replace('/', Path.DirectorySeparatorChar));
-            if (!File.Exists(path) || busy?.Invoke(path) == true)
+            var path = db.Files.PathOf(change.Row);
+            if (change.Row.KeepsEditsInRow)
+            {
+                if (db.Files.RowOf(path) is { KeepsEditsInRow: true } now
+                    && (now.Advisory ?? ContentAdvisory.Unknown) == change.Was)
+                    rows.Add(now with { Advisory = change.Becomes });
+                continue;
+            }
+            // Any other file the guard covers is not written, and has no row edits to take the flag.
+            if (!File.Exists(path) || KeptFiles.Covers(path) || busy?.Invoke(path) == true)
                 continue;
             try
             {
                 if (!TagReader.WriteAdvisory(path, change.Was, change.Becomes))
                     continue;
-                rows.Add(LibraryDatabase.FromTrackInfo(TagReader.Read(path), root));
+                rows.Add(db.Files.RowFromFile(change.Row, TagReader.ReadOrThrow(path)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TagLib.CorruptFileException
                                            or TagLib.UnsupportedFormatException or InvalidOperationException)
@@ -204,9 +215,13 @@ public static partial class AdvisoryFill
 
         if (rows.Count == 0)
             return 0;
-        db.UpsertMany(rows);
+        // A kept file's row is written only while it is still the row of that file at that key: an edit can
+        // move it to another key while the store is asked (see LibraryDatabase.UpsertOutsideStillAt).
+        var outside = rows.Where(r => r.IsOutside).ToList();
+        db.UpsertMany(rows.Where(r => !r.IsOutside));
+        var written = db.UpsertOutsideStillAt(outside) + rows.Count - outside.Count;
         db.NoteMetadataEdited(rows.Select(r => r.RelativePath), DateTime.UtcNow.Ticks);
-        return rows.Count;
+        return written;
     }
 
     /// <summary>A trailing note in brackets: "(Remastered 2011)", "[Explicit]".</summary>

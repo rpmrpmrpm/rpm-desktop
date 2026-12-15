@@ -4085,7 +4085,7 @@ public sealed partial class PegasusChrome : UserControl
                 CornerRadius = row.CornerRadius,
             };
 
-            ShowCoverAsync(art, Path.GetDirectoryName(track.FilePath) ?? "", track.FilePath);
+            ShowCoverAsync(art, Library.PictureFolderOf(track.FilePath) ?? "", track.FilePath);
 
             row.PointerEntered += QueueRow_PointerEntered;
             row.PointerExited += QueueRow_PointerExited;

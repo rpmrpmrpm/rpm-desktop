@@ -60,7 +60,8 @@ public sealed partial class MainPage
             // Which of the three Delete entries are live. This is read from the record's own rows: where its
             // copies are, and whether this machine is set to put a deleted cloud copy straight back.
             Delete: DeleteOffer.For(
-                tracks.Select(t => (t.CloudState, t.IsLinked)), settings.CloudMode == CloudSyncMode.All),
+                    tracks.Select(t => (t.CloudState, t.IsLinked)), settings.CloudMode == CloudSyncMode.All)
+                with { AnyKept = tracks.Any(DeletePlan.CanRemoveKeepingFile) },
             // Any track with no local copy is enough to offer bringing the record down. A partly restored
             // album is the case where this offer is most useful.
             CanBringHome: MenuCloudEntries.CanBringHome(tracks),
@@ -207,6 +208,10 @@ public sealed partial class MainPage
 
             case AlbumMenuCommand.DeleteEverywhere:
                 await DeleteAlbumAsync(folder, DeleteReach.Everywhere);
+                break;
+
+            case AlbumMenuCommand.RemoveKept:
+                await RemoveKeptAlbumAsync(folder);
                 break;
 
             case AlbumMenuCommand.Recommend:

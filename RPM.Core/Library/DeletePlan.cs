@@ -63,6 +63,19 @@ public static class DeletePlan
     /// it for exactly that case.</summary>
     public static bool HasLocalFile(CloudState state) => state != CloudState.CloudOnly;
 
+    /// <summary>
+    /// Whether "Remove from collection" applies to the row: its file is kept outside the library folder
+    /// (<see cref="LibraryTrack.IsOutside"/>), it is on this disk, and it is not in linked storage. Such a
+    /// row can leave the library while its file stays where it is, because no scan looks for that file
+    /// again. A file in the library folder cannot: the next scan would add it back. A kept row with no file
+    /// here has nothing to keep; "Delete from cloud" already removes it.
+    /// </summary>
+    public static bool CanRemoveKeepingFile(LibraryTrack track)
+    {
+        ArgumentNullException.ThrowIfNull(track);
+        return track.IsOutside && !track.IsLinked && HasLocalFile(track.CloudState);
+    }
+
     /// <param name="linked">Whether the row's file is in the person's linked storage
     /// (<see cref="LibraryTrack.IsLinked"/>). rpm deletes nothing there, so such a row always gives
     /// <see cref="DeleteOutcome.Nothing"/>.</param>
@@ -151,6 +164,11 @@ public readonly record struct DeleteOffer(
 
     /// <summary>Whether the submenu has anything live in it.</summary>
     public bool Any => Local || Cloud || Everywhere;
+
+    /// <summary>At least one of the rows passes <see cref="DeletePlan.CanRemoveKeepingFile"/>. Only then is
+    /// "Remove from collection" offered below the three entries. Each menu sets it from its rows. Left
+    /// false, the entry is not shown and nothing else changes.</summary>
+    public bool AnyKept { get; init; }
 
     /// <summary>Nothing is offered. This is for a borrowed shelf, or a file the library does not
     /// hold.</summary>

@@ -114,7 +114,7 @@ public class MultiDiscImportTests
 
         // The album is already here (imported earlier); the new disc must go next to it.
         string existing = "Pink Floyd/The Wall";
-        var plan = RenamePlanner.Plan([track], template, "/library", _ => existing);
+        var plan = RenamePlanner.Plan([track], template, "/library", RenamePlanner.NoOutsideFiles, albumFolderOverride: _ => existing);
 
         // The folder is forced to the existing one; the template still names the file.
         Assert.Equal("Pink Floyd/The Wall/01 - t1.flac", Assert.Single(plan).ProposedRelativePath);
@@ -123,7 +123,7 @@ public class MultiDiscImportTests
     [Fact]
     public void No_override_leaves_the_template_folder_alone()
     {
-        var plan = RenamePlanner.Plan([Track(2, 1)], NamingTemplate.ArtistAlbumNumberedTitle, "/library", _ => null);
+        var plan = RenamePlanner.Plan([Track(2, 1)], NamingTemplate.ArtistAlbumNumberedTitle, "/library", RenamePlanner.NoOutsideFiles, albumFolderOverride: _ => null);
         Assert.Equal("Pink Floyd/The Wall/01 - t1.flac", Assert.Single(plan).ProposedRelativePath);
     }
 
@@ -132,7 +132,7 @@ public class MultiDiscImportTests
     {
         var template = NamingTemplate.ArtistAlbumNumberedTitle;
         var tracks = new[] { Track(1, 1), Track(2, 1) };   // both are track 1, different discs
-        var plan = RenamePlanner.Plan(tracks, template, "/library", _ => "Pink Floyd/The Wall");
+        var plan = RenamePlanner.Plan(tracks, template, "/library", RenamePlanner.NoOutsideFiles, albumFolderOverride: _ => "Pink Floyd/The Wall");
 
         // Same folder, and the collision resolver keeps the second file distinct.
         Assert.All(plan, s => Assert.StartsWith("Pink Floyd/The Wall/", s.ProposedRelativePath));
@@ -173,7 +173,7 @@ public class MultiDiscImportTests
         Assert.Equal(26, set.Count);
 
         var plan = RenamePlanner.Plan(
-            tracks, template, "/library",
+            tracks, template, "/library", RenamePlanner.NoOutsideFiles,
             albumFolderOverride: _ => null,
             namingView: t => MultiDiscImport.NamedInMergedAlbum(t, set, template));
 

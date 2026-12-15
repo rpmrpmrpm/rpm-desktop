@@ -158,4 +158,52 @@ public class DeletePromptTests
             Assert.Equal(removes, wording.LeavesLibrary);
         }
     }
+
+    // ── remove from collection ────────────────────────────────────────────────────────────────────
+
+    /// <summary>"Remove from collection" has its own sentence per subject, and a second one when a cloud
+    /// copy is deleted with the row. It shares no key with the three reaches, and every key is in the
+    /// string table: a missing key is shown in the interface as the key name itself.</summary>
+    [Fact]
+    public void Remove_from_collection_reaches_its_own_strings()
+    {
+        var table = File.ReadAllText(Path.Combine(RepoRoot(), "RPM.Desktop", "Strings", "en", "Resources.resw"));
+        var reaches = new HashSet<string>();
+        foreach (var reach in Enum.GetValues<DeleteReach>())
+        foreach (var subject in Enum.GetValues<DeleteSubject>())
+        foreach (var state in Enum.GetValues<CloudState>())
+            reaches.Add(DeletePrompt.For(reach, subject, Own(state)).BodyKey);
+
+        var keys = new HashSet<string>();
+        foreach (var subject in Enum.GetValues<DeleteSubject>())
+        foreach (var inCloud in new[] { false, true })
+        {
+            var wording = DeletePrompt.ForRemoveKept(subject, inCloud);
+            Assert.Equal("Delete_RemoveKept", wording.ActionKey);
+            Assert.True(wording.LeavesLibrary);
+            Assert.DoesNotContain(wording.BodyKey, reaches);
+            Assert.Contains($"name=\"{wording.BodyKey}\"", table);
+            keys.Add(wording.BodyKey);
+        }
+
+        Assert.Equal(6, keys.Count);
+        Assert.Contains($"name=\"{DeletePrompt.RemoveKeptActionKey}\"", table);
+    }
+
+    /// <summary>The sentence that says the cloud copy is deleted is chosen when there is one.</summary>
+    [Theory]
+    [InlineData(DeleteSubject.Album, false, "AlbumDelete_RemoveKept")]
+    [InlineData(DeleteSubject.Album, true, "AlbumDelete_RemoveKeptCloud")]
+    [InlineData(DeleteSubject.Track, true, "TrackDelete_RemoveKeptCloud")]
+    [InlineData(DeleteSubject.Tracks, false, "TrackDelete_ManyRemoveKept")]
+    public void Remove_from_collection_says_when_the_cloud_copy_goes(DeleteSubject subject, bool inCloud, string key)
+        => Assert.Equal(key, DeletePrompt.ForRemoveKept(subject, inCloud).BodyKey);
+
+    private static string RepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "RPM.sln")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new DirectoryNotFoundException("RPM.sln not found above the test output");
+    }
 }

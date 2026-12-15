@@ -1996,6 +1996,50 @@
     <value>Supprimer la sélection</value>
     <comment>Label of the Delete submenu in the library table when more than one row is selected.</comment>
   </data>
+  <data name="Delete_RemoveKept" xml:space="preserve">
+    <value>Retirer de la collection</value>
+    <comment>Delete submenu entry, dialog title and confirm button, shown only for files kept in their current location (outside the library folder): remove the tracks from the collection and leave the files where they are.</comment>
+  </data>
+  <data name="TrackDelete_RemoveKept" xml:space="preserve">
+    <value>Retirer « {0} » de votre collection ? Le fichier reste à son emplacement sur cet ordinateur.</value>
+    <comment>Confirmation for "Remove from collection" on one track kept in its current location, with no copy in rpm cloud. {0} is the track title.</comment>
+  </data>
+  <data name="TrackDelete_RemoveKeptCloud" xml:space="preserve">
+    <value>Retirer « {0} » de votre collection ? Le fichier reste à son emplacement sur cet ordinateur, et la copie dans le cloud rpm est supprimée de tous les appareils connectés à ce compte.</value>
+    <comment>Confirmation for "Remove from collection" on one track kept in its current location that is also in rpm cloud. {0} is the track title.</comment>
+  </data>
+  <data name="AlbumDelete_RemoveKept" xml:space="preserve">
+    <value>Retirer « {0} » de votre collection ? Les fichiers restent à leur emplacement sur cet ordinateur.</value>
+    <comment>Confirmation for "Remove from collection" on an album whose files are kept in their current location, with no copy in rpm cloud. {0} is the album name.</comment>
+  </data>
+  <data name="AlbumDelete_RemoveKeptCloud" xml:space="preserve">
+    <value>Retirer « {0} » de votre collection ? Les fichiers restent à leur emplacement sur cet ordinateur, et la copie dans le cloud rpm est supprimée de tous les appareils connectés à ce compte.</value>
+    <comment>Confirmation for "Remove from collection" on an album whose files are kept in their current location and that is also in rpm cloud. {0} is the album name.</comment>
+  </data>
+  <data name="TrackDelete_ManyRemoveKept" xml:space="preserve">
+    <value>Retirer {0} morceaux de votre collection ? Les fichiers restent à leur emplacement sur cet ordinateur.</value>
+    <comment>Confirmation for "Remove from collection" on several tracks kept in their current location, none of them in rpm cloud. {0} is the number of tracks.</comment>
+  </data>
+  <data name="TrackDelete_ManyRemoveKeptCloud" xml:space="preserve">
+    <value>Retirer {0} morceaux de votre collection ? Les fichiers restent à leur emplacement sur cet ordinateur, et leurs copies dans le cloud rpm sont supprimées de tous les appareils connectés à ce compte.</value>
+    <comment>Confirmation for "Remove from collection" on several tracks kept in their current location, some of them in rpm cloud. {0} is the number of tracks.</comment>
+  </data>
+  <data name="Settings_KeptOffline" xml:space="preserve">
+    <value>{0} morceaux gardés à leur emplacement actuel ne sont pas affichés, car leur disque n’est pas connecté. Ils réapparaissent quand le disque est connecté.</value>
+    <comment>Library settings, import card: shown when some tracks kept in their current location (outside the library folder) are hidden because their drive is not connected. {0} is the number of tracks, 2 or more. A "Remove from collection" button follows.</comment>
+  </data>
+  <data name="Settings_KeptOfflineOne" xml:space="preserve">
+    <value>1 morceau gardé à son emplacement actuel n’est pas affiché, car son disque n’est pas connecté. Il réapparaît quand le disque est connecté.</value>
+    <comment>The same line as Settings_KeptOffline, for exactly one track.</comment>
+  </data>
+  <data name="Settings_KeptOfflineRemove" xml:space="preserve">
+    <value>Retirer de votre collection {0} morceaux auxquels rpm ne peut pas accéder ? Les fichiers ne sont pas modifiés.</value>
+    <comment>Confirmation after "Remove from collection" under Settings_KeptOffline. {0} is the number of tracks, 2 or more.</comment>
+  </data>
+  <data name="Settings_KeptOfflineRemoveOne" xml:space="preserve">
+    <value>Retirer de votre collection 1 morceau auquel rpm ne peut pas accéder ? Le fichier n’est pas modifié.</value>
+    <comment>The same confirmation as Settings_KeptOfflineRemove, for exactly one track.</comment>
+  </data>
   <data name="Delete_Local" xml:space="preserve">
     <value>Supprimer les fichiers locaux</value>
     <comment>Delete submenu entry, dialog title and confirm button: move the files on this computer to the Trash and leave the cloud copy alone.</comment>
@@ -4808,7 +4852,8 @@
     <value>Données de l'application</value>
   </data>
   <data name="Profile_DataFolderDetail" xml:space="preserve">
-    <value>Vos réglages, le cache des pochettes et votre connexion se trouvent ici. Pas votre musique : elle reste dans votre dossier de musique.</value>
+    <value>Vos réglages, le cache des pochettes et votre connexion se trouvent ici. Votre musique n'y est pas stockée.</value>
+    <comment>Settings &gt; Profile &gt; App data: line under the heading, above the folder path. The music can be in the music folder or kept in its own location, so the line does not say where it is.</comment>
   </data>
   <data name="Profile_ShowFolder" xml:space="preserve">
     <value>Afficher le dossier</value>
@@ -6156,21 +6201,37 @@
     <value>Copie des fichiers sélectionnés vers votre collection</value>
     <comment>Import pane: caption under the animation while a copy-import is running.</comment>
   </data>
+  <data name="Queue_ImportingKeep" xml:space="preserve">
+    <value>Ajout des fichiers sélectionnés à votre collection</value>
+    <comment>Import pane: caption under the animation while an import that keeps the files in their current location is running.</comment>
+  </data>
   <data name="Settings_ImportAction" xml:space="preserve">
     <value>Import des fichiers</value>
     <comment>Settings &gt; Collection: title of the card choosing move vs copy on import.</comment>
   </data>
   <data name="Settings_ImportActionHint" xml:space="preserve">
-    <value>Ce qui arrive à vos fichiers d’origine quand la file d’importation est ajoutée à votre collection.</value>
+    <value>Ce qui arrive à vos fichiers d’origine quand la file d’importation est ajoutée à votre collection. Un changement ne s’applique qu’à la musique ajoutée ensuite.</value>
     <comment>Settings &gt; Collection: hint under the import-action picker.</comment>
   </data>
   <data name="Settings_ImportActionMove" xml:space="preserve">
-    <value>Les déplacer dans la collection</value>
+    <value>Les déplacer dans le dossier de la collection</value>
     <comment>Settings &gt; Collection: import-action option, the default.</comment>
   </data>
   <data name="Settings_ImportActionCopy" xml:space="preserve">
     <value>Les copier, en laissant les originaux à leur place</value>
     <comment>Settings &gt; Collection: import-action option for read-only sources.</comment>
+  </data>
+  <data name="Settings_ImportActionKeep" xml:space="preserve">
+    <value>Les garder à leur emplacement actuel</value>
+    <comment>Settings &gt; Collection: import-action option. The files are added to the collection where they are and are never moved.</comment>
+  </data>
+  <data name="Settings_ImportActionKeepTags" xml:space="preserve">
+    <value>Écrire les tags dans ces fichiers</value>
+    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. On by default.</comment>
+  </data>
+  <data name="Settings_ImportActionKeepTagsHint" xml:space="preserve">
+    <value>Quand cette option est désactivée, rpm n'écrit rien dans ces fichiers. Vos modifications sont gardées dans rpm.</value>
+    <comment>Settings &gt; Collection: hint under 'Write tags into these files'.</comment>
   </data>
   <data name="Edit_ApplyToAlbum" xml:space="preserve">
     <value>Appliquer à tout l'album</value>
@@ -10934,11 +10995,11 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <comment>Setup wizard step 2: leave without importing anything.</comment>
   </data>
   <data name="Wizard_FolderTitle" xml:space="preserve">
-    <value>Où votre musique doit-elle être rangée ?</value>
+    <value>Où votre collection doit-elle être rangée ?</value>
     <comment>Setup wizard step 1 heading.</comment>
   </data>
   <data name="Wizard_FolderBody" xml:space="preserve">
-    <value>Choisissez un dossier vide, et rpm s'occupe du reste. Tout ce que vous importez y est nommé et organisé, pour que votre collection reste toujours en ordre.</value>
+    <value>Choisissez un dossier vide. C’est là que rpm garde la base de données de votre musique et, si vous le souhaitez, là où vos fichiers musicaux sont nommés et organisés.</value>
     <comment>Setup wizard step 1, line under the heading.</comment>
   </data>
   <data name="Wizard_NoFolderChosen" xml:space="preserve">
@@ -10950,7 +11011,7 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <comment>Setup wizard step 2 heading.</comment>
   </data>
   <data name="Wizard_ImportBody" xml:space="preserve">
-    <value>Votre musique se trouve déjà ailleurs ? Pas de souci ! Choisissez son dossier, et rpm la lit, la vérifie et la range soigneusement dans votre collection.</value>
+    <value>Votre musique se trouve déjà ailleurs ? Pas de souci ! Choisissez son dossier, et rpm la lit, la vérifie et l'ajoute à votre collection.</value>
     <comment>Setup wizard step 2, line under the heading, before a source is chosen.</comment>
   </data>
   <data name="Wizard_ScanSummary" xml:space="preserve">
@@ -10970,12 +11031,16 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <comment>Setup wizard step 2, heading over the move/copy choice.</comment>
   </data>
   <data name="Wizard_OriginalsMove" xml:space="preserve">
-    <value>Les déplacer dans la collection</value>
+    <value>Les déplacer dans le dossier de la collection</value>
     <comment>Setup wizard step 2, move option. One copy of every record, in the collection.</comment>
   </data>
   <data name="Wizard_OriginalsCopy" xml:space="preserve">
     <value>Copier, en laissant les originaux en place</value>
     <comment>Setup wizard step 2, copy option.</comment>
+  </data>
+  <data name="Wizard_OriginalsKeep" xml:space="preserve">
+    <value>Les garder à leur emplacement actuel</value>
+    <comment>Setup wizard step 2, keep option. The files are added to the collection where they are and are never moved.</comment>
   </data>
   <data name="Wizard_PlanHeading" xml:space="preserve">
     <value>Collection musicale</value>
@@ -11111,7 +11176,7 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   </data>
   <data name="Wizard_PlanFolder" xml:space="preserve">
     <value>Dossier</value>
-    <comment>Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection.</comment>
+    <comment>Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection. With the keep option, the folder the file is in now.</comment>
   </data>
   <data name="Wizard_PlanFile" xml:space="preserve">
     <value>Fichier</value>
@@ -11133,6 +11198,14 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Copier {0} fichiers vers la collection ({1} en Artiste inconnu)</value>
     <comment>Setup wizard step 2 press button, Copy, when some files are not identified.</comment>
   </data>
+  <data name="Wizard_ImportKeep" xml:space="preserve">
+    <value>Ajouter {0} fichiers à la collection</value>
+    <comment>Setup wizard step 2 press button when Keep is chosen.</comment>
+  </data>
+  <data name="Wizard_ImportKeepUnknown" xml:space="preserve">
+    <value>Ajouter {0} fichiers à la collection ({1} en Artiste inconnu)</value>
+    <comment>Setup wizard step 2 press button, Keep, when some files are not identified.</comment>
+  </data>
   <data name="Wizard_LayoutHint" xml:space="preserve">
     <value>Comment souhaitez-vous organiser votre collection ? Choisissez la structure de dossiers qui vous convient le mieux.</value>
     <comment>Setup wizard step 2, under the Folder layout heading, above the template choices.</comment>
@@ -11144,6 +11217,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Wizard_PlanHint" xml:space="preserve">
     <value>Voici un aperçu de votre collection musicale à ses débuts.</value>
     <comment>Setup wizard step 2, under the Music collection heading, above the destination grid.</comment>
+  </data>
+  <data name="Wizard_PlanHintKeep" xml:space="preserve">
+    <value>Vos fichiers restent là où ils sont. Voici les fichiers qui seront ajoutés à votre collection.</value>
+    <comment>Setup wizard step 2, under the Music collection heading, when Keep them in their current location is chosen. The grid then shows each file where it is now.</comment>
   </data>
   <data name="QueueDup_InCloud" xml:space="preserve">
     <value>Dans votre cloud rpm, sans fichier sur cet ordinateur. L'importer place le fichier ici.</value>
@@ -13314,6 +13391,14 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>rpm copie la musique et laisse les originaux et les fichiers de playlist à leur place.</value>
     <comment>Import from another app: shown on the summary and while importing playlist files.</comment>
   </data>
+  <data name="Migration_KeepsOriginalsInPlace" xml:space="preserve">
+    <value>rpm ajoute votre musique là où elle est et écrit les tags dans les fichiers. Rien n'est déplacé ni supprimé.</value>
+    <comment>Import from another app: shown on the summary and while importing, when the files are kept in their current location and tags are written into them.</comment>
+  </data>
+  <data name="Migration_KeepsOriginalsInPlaceUntagged" xml:space="preserve">
+    <value>rpm ajoute votre musique là où elle est. Rien n'est modifié, déplacé ni supprimé.</value>
+    <comment>Import from another app: shown on the summary and while importing, when the files are kept in their current location and nothing is written into them.</comment>
+  </data>
   <data name="Migration_WhereKicker" xml:space="preserve">
     <value>Destination</value>
     <comment>Import from another app: heading above the choice of this computer or the cloud.</comment>
@@ -13353,6 +13438,30 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Migration_CloudSignInNeeded" xml:space="preserve">
     <value>Connectez-vous à votre compte rpm pour importer dans le cloud rpm.</value>
     <comment>Import from another app: shown under 'Cloud only' when not signed in.</comment>
+  </data>
+  <data name="Migration_FilesKicker" xml:space="preserve">
+    <value>Fichiers</value>
+    <comment>Import from another app: heading before the choice to copy the files or keep them in their current location.</comment>
+  </data>
+  <data name="Migration_FilesCopy" xml:space="preserve">
+    <value>Copier</value>
+    <comment>Import from another app: files choice. The files are copied into the rpm library folder.</comment>
+  </data>
+  <data name="Migration_FilesKeep" xml:space="preserve">
+    <value>Garder à leur emplacement</value>
+    <comment>Import from another app: files choice. The files are added where they are and are never moved.</comment>
+  </data>
+  <data name="Migration_FilesCopyHint" xml:space="preserve">
+    <value>Les copies sont enregistrées dans votre dossier rpm</value>
+    <comment>Import from another app: line beside the files choice when Copy is chosen.</comment>
+  </data>
+  <data name="Migration_FilesKeepHint" xml:space="preserve">
+    <value>Les fichiers sont ajoutés là où ils sont et jamais déplacés</value>
+    <comment>Import from another app: line beside the files choice when 'Keep in current location' is chosen for a library file or playlist files.</comment>
+  </data>
+  <data name="Migration_FilesKeepServerHint" xml:space="preserve">
+    <value>Les fichiers que cet ordinateur peut ouvrir sont ajoutés là où ils sont. Les autres sont enregistrés dans votre dossier rpm.</value>
+    <comment>Import from another app: line beside the files choice when 'Keep in current location' is chosen for a media server. The server's files that are on this computer stay where they are; the others are downloaded.</comment>
   </data>
   <data name="Migration_Start" xml:space="preserve">
     <value>Lancer l'import</value>
@@ -13839,7 +13948,7 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <comment>Existing music dialog: second choice. Also the button in Library settings for a kept library.</comment>
   </data>
   <data name="ExistingMusic_OrganiseBody" xml:space="preserve">
-    <value>rpm lit votre musique, puis la nomme et la range dans ses propres dossiers, comme tout ce que vous importez. Les tags que vous modifiez sont écrits dans les fichiers.</value>
+    <value>rpm lit votre musique, puis la nomme et la range dans ses propres dossiers. Les tags que vous modifiez sont écrits dans les fichiers.</value>
     <comment>Existing music dialog: explanation under the second choice.</comment>
   </data>
   <data name="Setup_HasMusicKept" xml:space="preserve">
@@ -14405,5 +14514,13 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Linked_PlayMissing" xml:space="preserve">
     <value>Ce fichier n'est plus dans {0}.</value>
     <comment>Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_PlayNeedsSigninElsewhere" xml:space="preserve">
+    <value>Reconnectez-vous à {0} dans rpm sur un ordinateur ou sur le web pour lire ce morceau.</value>
+    <comment>Playback message on the phone and TV apps for a linked track: the provider refused rpm's sign-in. Linking is not in these apps, so the text points to the desktop app or the web app. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_PlayNotHere" xml:space="preserve">
+    <value>Ce format de fichier ne peut pas être lu sur cet appareil.</value>
+    <comment>Playback message on the phone and TV apps for a linked track whose file format the device does not decode (for example WMA). rpm has no other copy of a linked file to play instead.</comment>
   </data>
 </root>

@@ -36,8 +36,9 @@ public sealed partial class LibraryTableRow : INotifyPropertyChanged
     public long Id => Track.Id;
     public string RelativePath => Track.RelativePath;
 
-    public string FilePath =>
-        Path.Combine(LibraryRoot, Track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+    /// <summary>The track's file, as <see cref="Row"/> names it: where it is kept when it is outside the
+    /// library folder, its place in the folder otherwise.</summary>
+    public string FilePath => LibraryFiles.PathOf(LibraryRoot, Track);
 
     /// <summary>The editable row the track dialogs use. It is built the first time a dialog opens. The
     /// table itself is read-only: it reports what is in the mirror, and the edit windows change it. So

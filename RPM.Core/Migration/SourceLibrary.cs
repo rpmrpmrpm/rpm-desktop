@@ -33,8 +33,11 @@ public sealed record LocalFile(string Path) : SourceFile;
 
 /// <summary>A file on a media server. <paramref name="Key"/> is what the server's reader needs to
 /// download it (an item id, or a part path for Plex). <paramref name="Extension"/> starts with a dot.
-/// <paramref name="Size"/> is in bytes, or 0 when the server does not say.</summary>
-public sealed record RemoteFile(string Key, string Extension, long Size) : SourceFile;
+/// <paramref name="Size"/> is in bytes, or 0 when the server does not say. <paramref name="ServerPath"/> is
+/// where the server says the file is on its own disk, or null when it does not say. When the server runs on
+/// this computer, or its music folder is shared to it under the same path, the file can be read there
+/// without a download.</summary>
+public sealed record RemoteFile(string Key, string Extension, long Size, string? ServerPath) : SourceFile;
 
 /// <summary>
 /// One track as the other app knows it. The tags here are what the other app shows, used for the

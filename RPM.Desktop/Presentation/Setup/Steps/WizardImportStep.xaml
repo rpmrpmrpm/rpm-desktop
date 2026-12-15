@@ -146,14 +146,17 @@
         </Grid.ColumnDefinitions>
 
         <!-- left: the two decisions -->
-        <Grid Grid.Column="0" RowSpacing="12">
+        <Grid Grid.Column="0">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
           </Grid.RowDefinitions>
 
-          <Border Grid.Row="0" CornerRadius="12" Padding="15,13"
+          <!-- Collapsed when the files are kept where they are: nothing is renamed, so there is no layout to
+               choose. See LayoutFor in the code. The gap below it is its own margin and not RowSpacing,
+               which would stay above the next card when this one is collapsed. -->
+          <Border x:Name="LayoutCard" Grid.Row="0" Margin="0,0,0,12" CornerRadius="12" Padding="15,13"
                   Background="#13FFFFFF" BorderThickness="1" BorderBrush="#2BFFFFFF">
             <StackPanel Spacing="9">
               <TextBlock Text="{loc:Str Key=Wizard_LayoutHeading}" FontSize="11"
@@ -171,14 +174,16 @@
                          Foreground="#6BFFFFFF" CharacterSpacing="220"/>
               <TextBlock Text="{loc:Str Key=Wizard_OriginalsHint}" FontSize="12.5" LineHeight="18"
                          Foreground="#99FFFFFF" TextWrapping="Wrap" Margin="0,-2,0,3"/>
-              <!-- One of the two is always checked. With neither checked, the Import button was
-                   disabled and gave no visible reason. Copy is the default, so a first run does not
-                   move files out of a folder before the person knows the app. -->
+              <!-- One of the three is always checked. With none checked, the Import button is disabled
+                   and gives no visible reason. Copy is the default, so a first run does not move files
+                   out of a folder before the person knows the app. -->
               <RadioButton x:Name="MoveOption" GroupName="Originals" Checked="Originals_Checked"
                            Content="{loc:Str Key=Wizard_OriginalsMove}" FontSize="13"/>
               <RadioButton x:Name="CopyOption" GroupName="Originals" Checked="Originals_Checked"
                            IsChecked="True"
                            Content="{loc:Str Key=Wizard_OriginalsCopy}" FontSize="13"/>
+              <RadioButton x:Name="KeepOption" GroupName="Originals" Checked="Originals_Checked"
+                           Content="{loc:Str Key=Wizard_OriginalsKeep}" FontSize="13"/>
             </StackPanel>
           </Border>
         </Grid>
@@ -195,7 +200,8 @@
             <StackPanel Grid.Row="0">
               <TextBlock Text="{loc:Str Key=Wizard_PlanHeading}" FontSize="11"
                          Foreground="#6BFFFFFF" CharacterSpacing="220"/>
-              <TextBlock Text="{loc:Str Key=Wizard_PlanHint}" FontSize="12.5" LineHeight="18"
+              <!-- The text depends on the move, copy or keep choice: see ShowPlan. -->
+              <TextBlock x:Name="PlanHint" Text="{loc:Str Key=Wizard_PlanHint}" FontSize="12.5" LineHeight="18"
                          Foreground="#99FFFFFF" TextWrapping="Wrap" Margin="0,4,0,0"/>
             </StackPanel>
 

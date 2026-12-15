@@ -180,14 +180,39 @@ public sealed partial record TagSidecar
     /// the only expensive part. That is why this does not just copy from a TrackInfo that was already
     /// read.
     /// </summary>
-    public static TagSidecar FromFile(string path, string libraryRoot)
+    /// <param name="path">The file: <c>LibraryFiles.PathOf</c> of the row.</param>
+    /// <param name="relativePath">The row's key, which the store files the track under. For a file kept
+    /// outside the library folder it is not a path relative to the file.</param>
+    public static TagSidecar FromFile(string path, string relativePath) =>
+        FromTags(TagReader.Read(path), path, relativePath);
+
+    /// <summary>
+    /// The sidecar of a library row's file: <see cref="FromFile"/>, keyed by the row. For a file kept
+    /// outside the library folder without tags (<see cref="Library.LibraryTrack.KeepsEditsInRow"/>), the
+    /// edits the row holds and its rpm id are laid over the file's tags
+    /// (<see cref="Library.LibraryDatabase.WithRowEdits"/>). rpm writes neither into such a file, and the
+    /// cloud copy must carry what the library shows: a restore writes it into the restored file.
+    /// </summary>
+    /// <param name="path">The file: <c>LibraryFiles.PathOf</c> of the row.</param>
+    /// <param name="root">The library folder of the row's library.</param>
+    public static TagSidecar FromRow(string path, Library.LibraryTrack row, string root)
     {
+        ArgumentNullException.ThrowIfNull(row);
         var info = TagReader.Read(path);
+        if (row.KeepsEditsInRow)
+            info = Library.LibraryDatabase.WithRowEdits(info, row.ToTrackInfo(root));
+        return FromTags(info, path, row.RelativePath);
+    }
+
+    /// <summary>A sidecar from tags already read from the file at <paramref name="path"/>. The embedded art
+    /// is read from the file here.</summary>
+    private static TagSidecar FromTags(TrackInfo info, string path, string relativePath)
+    {
         var art = info.HasArt ? TagReader.LoadArt(path) : null;
 
         return new TagSidecar
         {
-            RelativePath = Path.GetRelativePath(libraryRoot, path).Replace(Path.DirectorySeparatorChar, '/'),
+            RelativePath = relativePath,
             Extension = info.Extension,
             RpmId = info.RpmId,
             DurationSeconds = info.DurationSeconds,

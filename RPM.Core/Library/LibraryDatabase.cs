@@ -245,6 +245,33 @@ public sealed record LibraryTrack
     /// of it, so it cannot be downloaded, deleted from the cloud or uploaded.</summary>
     public bool IsLinked => CloudProvider is not null;
 
+    /// <summary>
+    /// Where the file is, when it was imported with "Keep files in their current location": an absolute
+    /// path on this computer, outside the library folder. Null for every file in the library folder.
+    ///
+    /// <para>The row's <see cref="RelativePath"/> is then the path the naming template gives the track, as
+    /// if it had been filed. Every view, the cloud and sharing see an ordinary album. Only code that opens
+    /// the file asks where it is, through <see cref="LibraryFiles"/>.</para>
+    /// </summary>
+    public string? OutsidePath { get; init; }
+
+    /// <summary>rpm may write tags and its id into the file at <see cref="OutsidePath"/>. Chosen when the
+    /// file was imported, and kept for that file when the setting changes.</summary>
+    public bool OutsideTags { get; init; }
+
+    /// <summary>The last library scan did not find the file at <see cref="OutsidePath"/>. The row is not
+    /// shown until the file is back, and it is never removed because of this.</summary>
+    public bool OutsideMissing { get; init; }
+
+    /// <summary>The file is kept outside the library folder (<see cref="OutsidePath"/>).</summary>
+    public bool IsOutside => OutsidePath is not null;
+
+    /// <summary>The row's edits are kept in the row and never written into its file: a file kept outside the
+    /// library folder without tags. Code that reads the file's tags lays the row's over them
+    /// (<see cref="LibraryDatabase.WithRowEdits"/>), and an edit does not change the file's modified
+    /// time.</summary>
+    public bool KeepsEditsInRow => IsOutside && !OutsideTags;
+
     /// <summary>The id to read this row's sidecar under (<c>cloud/sidecar/{rpmId}</c>), or null when the
     /// store keeps none: a linked row has no sidecar, because its file is not in rpm's storage.</summary>
     public string? SidecarRpmId => IsLinked ? null : RpmId;
@@ -277,11 +304,12 @@ public sealed record LibraryTrack
     /// </summary>
     public long CloudUpdatedAt { get; init; }
 
-    /// <summary>The row as a TrackInfo (absolute path under <paramref name="libraryRoot"/>). It feeds
+    /// <summary>The row as a TrackInfo. Its path is the row's file: <see cref="OutsidePath"/> for a file kept
+    /// outside the library folder, and its place under <paramref name="libraryRoot"/> otherwise. It feeds
     /// playback and the tree grid.</summary>
     public TrackInfo ToTrackInfo(string libraryRoot) => new()
     {
-        FilePath = Path.Combine(libraryRoot, RelativePath.Replace('/', Path.DirectorySeparatorChar)),
+        FilePath = LibraryFiles.PathOf(libraryRoot, this),
         Extension = Extension,
         DurationSeconds = DurationSeconds,
         Title = Title,
@@ -343,8 +371,15 @@ public readonly record struct SnapshotRow(
     int? Channels,
     int? Advisory,
     int? MovementNumber,
-    bool PeerAdopted = false)
+    bool PeerAdopted,
+    string? OutsidePath,
+    bool OutsideTags,
+    bool OutsideMissing)
 {
+    /// <summary>The file is kept outside the library folder (<see cref="LibraryTrack.OutsidePath"/>). The
+    /// scan of the library folder never finds it there, and is not meant to.</summary>
+    public bool IsOutside => OutsidePath is not null;
+
     /// <summary>
     /// The row's file is somewhere other than this disk, and is meant to be.
     ///
@@ -646,6 +681,12 @@ public sealed partial class LibraryDatabase : IDisposable
     ///      stamps as the album favourite (v33), so the phone can draw a classical record as works and
     ///      movements. Zero on every existing row. Marks made before this version are still sent: the
     ///      sync sends any record that is classical here and has no answer in the store.
+    /// v69 = + tracks.outside_path / outside_tags / outside_missing: files imported with "Keep files in
+    ///      their current location" (see LibraryTrack.OutsidePath). A version step and not a column added
+    ///      on every open, so a build that does not know these rows refuses the library
+    ///      (LibraryTooNewException). Such a build looks for each row's file in the library folder, does
+    ///      not find a kept file there, and removes its row, and with it the edits of a file kept without
+    ///      tags.
     /// v62 = + track_verdict: a listener's verdict is about a LIST and not about a song, so it is
     ///      keyed by the track AND the kind of list it was made in. Two stamps on the track row can
     ///      only say "everywhere": turning a song down in Chill would take it out of Dancefloor,
@@ -678,7 +719,7 @@ public sealed partial class LibraryDatabase : IDisposable
     /// once more at the top, where no database has been yet. A migration is a record of what HAS
     /// happened, so anything added after the fact needs a version of its own, however small.</para>
     /// </summary>
-    private const int SchemaVersion = 68;
+    private const int SchemaVersion = 69;
 
     /// <summary>The connection that every change to a row goes through, and the only one that ever
     /// opens a transaction. Held under <see cref="_gate"/>.</summary>
@@ -1990,6 +2031,20 @@ public sealed partial class LibraryDatabase : IDisposable
         AddColumnIfMissing("tracks", "cloud_copy_from", "TEXT");
         AddColumnIfMissing("tracks", "cloud_copy_to", "TEXT");
 
+        // v69: files imported with "Keep files in their current location" (see LibraryTrack.OutsidePath):
+        // where the file is, whether rpm may write tags into it, and whether the last scan found it. Behind a
+        // version step, unlike release_type above, so that an older build refuses this library and does not
+        // remove these rows (see SchemaVersion). The defaults are right for every existing row: all of them
+        // are in the library folder. AddColumnIfMissing, because a build made before the step added the
+        // columns on every open.
+        if (version < 69)
+        {
+            AddColumnIfMissing("tracks", "outside_path", "TEXT");
+            AddColumnIfMissing("tracks", "outside_tags", "INTEGER NOT NULL DEFAULT 0");
+            AddColumnIfMissing("tracks", "outside_missing", "INTEGER NOT NULL DEFAULT 0");
+            Execute("CREATE INDEX IF NOT EXISTS idx_tracks_outside_path ON tracks(outside_path COLLATE NOCASE) WHERE outside_path IS NOT NULL");
+        }
+
         // Which listens travel between the listener's devices (see LibraryDatabase.SharedListens). Added on
         // every open and not behind a version step, for the same reason as release_type above. An older build
         // writes a listen with none of these, and that is a listen of this library's own that has not been
@@ -2295,9 +2350,19 @@ public sealed partial class LibraryDatabase : IDisposable
     /// and never written again by an upsert. A caller that holds a freshly read file has nothing to
     /// say about either, and if it could write them, an album's history would be reset every time a
     /// tag was corrected. See <see cref="NoteListen"/> and <see cref="MoveMany"/>.</para>
+    ///
+    /// <para>A file kept outside the library folder has one row. A row for such a file is not written
+    /// while another key holds the file. A writer that read the row before an edit moved it to another key
+    /// would otherwise write a second row for the same file at the old key, and the scan would keep both,
+    /// because the file is there. The row at the other key is the file's row, so the write is dropped.
+    /// Code that files a kept file under a new key moves its row there first (<see cref="MoveMany"/>).</para>
     /// </summary>
-    private void UpsertLocked(LibraryTrack t)
+    /// <returns>False when the write was dropped.</returns>
+    private bool UpsertLocked(LibraryTrack t)
     {
+        if (t.OutsidePath is { } outside && OutsideFileHeldElsewhereLocked(outside, t.RelativePath))
+            return false;
+
         using var cmd = _connection.CreateCommand();
         cmd.CommandText =
             $"""
@@ -2310,15 +2375,17 @@ public sealed partial class LibraryDatabase : IDisposable
                                 codec_description, loudness_lufs, true_peak, tag_bpm, tag_key, release_type,
                                 rpm_id, content_hash, cloud_state, cloud_selected, cloud_pinned,
                                 canonical_size_bytes, cloud_synced_utc_ticks, cloud_error,
-                                added_utc_ticks)
+                                added_utc_ticks, outside_path, outside_tags, outside_missing)
             VALUES ($path, $folder, $name, $ext, $size, $mtime, $dur, $title, $artist,
                     $albumartist, $album, $genre, $subgenre, $advisory, $track, $disc, $disccount, $discsub,
                     $work, $movement, $movementno, $composer, $year,
                     $chan, $rate, $bits, $kbps, $codec, $lufs, $peak, $tagbpm, $tagkey, $releasetype,
                     $gid, $hash, $cstate, $csel, $cpin, $csize, $cticks, $cerr,
-                    $added)
+                    $added, $outside, $outsidetags, $outsidemissing)
             ON CONFLICT(relative_path) DO UPDATE SET
                 folder = $folder, file_name = $name, extension = $ext, size_bytes = $size,
+                -- Where the file is now, as the caller read it (see BindTrack).
+                outside_path = $outside, outside_tags = $outsidetags, outside_missing = $outsidemissing,
                 modified_utc_ticks = $mtime, duration_seconds = $dur, title = $title,
                 artist = $artist, album_artist = $albumartist, album = $album,
                 genre = $genre, subgenre = $subgenre, advisory = $advisory, track_number = $track, disc_number = $disc,
@@ -2414,6 +2481,19 @@ public sealed partial class LibraryDatabase : IDisposable
         cmd.Parameters.AddWithValue("$synced", (int)CloudState.Synced);
         cmd.Parameters.AddWithValue("$local", (int)CloudState.Local);
         cmd.ExecuteNonQuery();
+        return true;
+    }
+
+    /// <summary>Whether a row at a key other than <paramref name="relativePath"/> has its file at
+    /// <paramref name="outsidePath"/>. Called under the write lock.</summary>
+    private bool OutsideFileHeldElsewhereLocked(string outsidePath, string relativePath)
+    {
+        using var cmd = _connection.CreateCommand();
+        cmd.CommandText =
+            "SELECT 1 FROM tracks WHERE outside_path = $p COLLATE NOCASE AND relative_path <> $key LIMIT 1";
+        cmd.Parameters.AddWithValue("$p", outsidePath);
+        cmd.Parameters.AddWithValue("$key", relativePath);
+        return cmd.ExecuteScalar() is not null;
     }
 
     /// <summary>
@@ -2455,7 +2535,10 @@ public sealed partial class LibraryDatabase : IDisposable
                     -- file carries a ReplayGain tag of its own.
                     loudness_lufs = COALESCE($lufs, loudness_lufs),
                     true_peak = COALESCE($peak, true_peak),
-                    rpm_id = $gid
+                    rpm_id = $gid,
+                    -- Where the file is now (see BindTrack). A file kept outside the library folder keeps
+                    -- its place when its row is re-filed: only the key changes.
+                    outside_path = $outside, outside_tags = $outsidetags, outside_missing = $outsidemissing
                 WHERE relative_path = $from
                 """;
             BindTrack(cmd, track);
@@ -2583,6 +2666,13 @@ public sealed partial class LibraryDatabase : IDisposable
         cmd.Parameters.AddWithValue("$composer", (object?)t.Composer ?? DBNull.Value);
         cmd.Parameters.AddWithValue("$year", t.Year);
         cmd.Parameters.AddWithValue("$gid", (object?)t.RpmId ?? DBNull.Value);
+        // Where the file is, for a file kept outside the library folder. Written by every insert, update
+        // and move: the row being written says where its file is now. A row built from a file in the
+        // library folder says null, so a file that arrives in the folder at an outside row's path takes
+        // the row over and it becomes an ordinary row.
+        cmd.Parameters.AddWithValue("$outside", (object?)t.OutsidePath ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("$outsidetags", t.OutsideTags ? 1 : 0);
+        cmd.Parameters.AddWithValue("$outsidemissing", t.OutsideMissing ? 1 : 0);
         // Bound for the INSERT half of the upsert. Move's statement names none of these, and
         // SQLite ignores parameters that a statement does not use.
         cmd.Parameters.AddWithValue("$hash", (object?)t.ContentHash ?? DBNull.Value);
@@ -2594,31 +2684,31 @@ public sealed partial class LibraryDatabase : IDisposable
         cmd.Parameters.AddWithValue("$cerr", (object?)t.CloudError ?? DBNull.Value);
     }
 
-    public void Remove(string relativePath)
-    {
-        using (_gate.Take())
-        {
-            using var cmd = _connection.CreateCommand();
-            cmd.CommandText = "DELETE FROM tracks WHERE relative_path = $path";
-            cmd.Parameters.AddWithValue("$path", relativePath);
-            cmd.ExecuteNonQuery();
-        }
-    }
+    public void Remove(string relativePath) => RemoveMany([relativePath]);
 
+    /// <summary>Removes the rows at these keys. The files kept outside the library folder that the removed
+    /// rows named are let go by the guard afterwards (<see cref="KeptFiles.LetGo"/>), so their folders stop
+    /// being kept once no row names a file in them.</summary>
     public void RemoveMany(IEnumerable<string> relativePaths)
     {
+        var outside = new List<string>();
         using (_gate.Take())
         {
             using var tx = _connection.BeginTransaction();
             foreach (var path in relativePaths)
             {
                 using var cmd = _connection.CreateCommand();
-                cmd.CommandText = "DELETE FROM tracks WHERE relative_path = $path";
+                cmd.CommandText = "DELETE FROM tracks WHERE relative_path = $path RETURNING outside_path";
                 cmd.Parameters.AddWithValue("$path", path);
-                cmd.ExecuteNonQuery();
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                    if (!reader.IsDBNull(0))
+                        outside.Add(reader.GetString(0));
             }
             tx.Commit();
         }
+        if (outside.Count > 0)
+            KeptFiles.LetGo(this, outside);
     }
 
     /// <summary>
@@ -3252,7 +3342,8 @@ public sealed partial class LibraryDatabase : IDisposable
 
     /// <summary>
     /// Which rows this mirror may show at all, as a SQL term. It always hides linked rows whose file is
-    /// missing (<see cref="LinkedState.Missing"/>), and adds the two narrowings when they are set.
+    /// missing (<see cref="LinkedState.Missing"/>) and outside rows whose file is missing
+    /// (<see cref="LibraryTrack.OutsideMissing"/>), and adds the two narrowings when they are set.
     ///
     /// <para>One expression for both narrowings, so that a read cannot honour one and forget the other.
     /// When both are set, the answer is nothing, which is correct: a borrowed library whose owner has
@@ -3268,10 +3359,14 @@ public sealed partial class LibraryDatabase : IDisposable
         // narrowing. The row stays, and shows again when the file is back. Its column is in the same
         // table as cloud_state, so it takes the same qualifier.
         var linked = column.Replace("cloud_state", "cloud_linked_state", StringComparison.Ordinal);
-        var terms = new List<string>(3) { $"{linked} <> {(int)LinkedState.Missing}" };
+
+        // The same rule for a file kept outside the library folder that the last scan did not find: the
+        // row stays, is not shown, and shows again when the file is back (see LibrarySynchronizer).
+        var outside = column.Replace("cloud_state", "outside_missing", StringComparison.Ordinal);
+        var terms = new List<string>(4) { $"{linked} <> {(int)LinkedState.Missing}", $"{outside} = 0" };
         if (CloudRowsOnly) terms.Add($"{column} = {(int)CloudState.CloudOnly}");
         if (LocalRowsOnly) terms.Add($"{column} <> {(int)CloudState.CloudOnly}");
-        return terms.Count == 1 ? terms[0] : "(" + string.Join(" AND ", terms) + ")";
+        return "(" + string.Join(" AND ", terms) + ")";
     }
 
     /// <summary>The same rule asked about one row and not about a statement, for the reads that
@@ -3279,6 +3374,7 @@ public sealed partial class LibraryDatabase : IDisposable
     /// holds the two together.</summary>
     private bool Reaches(LibraryTrack track) =>
         track.LinkedState != LinkedState.Missing
+        && !track.OutsideMissing
         && (!CloudRowsOnly || track.CloudState == CloudState.CloudOnly)
         && (!LocalRowsOnly || track.CloudState != CloudState.CloudOnly);
 
@@ -3316,7 +3412,8 @@ public sealed partial class LibraryDatabase : IDisposable
             cmd.CommandText =
                 """
                 SELECT relative_path, id, size_bytes, modified_utc_ticks, rpm_id, cloud_state,
-                       channels, advisory, movement_no, peer_adopted
+                       channels, advisory, movement_no, peer_adopted,
+                       outside_path, outside_tags, outside_missing
                 FROM tracks
                 """;
             using var reader = cmd.ExecuteReader();
@@ -3331,7 +3428,10 @@ public sealed partial class LibraryDatabase : IDisposable
                     reader.IsDBNull(6) ? null : (int)reader.GetInt64(6),
                     reader.IsDBNull(7) ? null : (int)reader.GetInt64(7),
                     reader.IsDBNull(8) ? null : (int)reader.GetInt64(8),
-                    reader.GetInt64(9) != 0);
+                    reader.GetInt64(9) != 0,
+                    reader.IsDBNull(10) ? null : reader.GetString(10),
+                    reader.GetInt64(11) != 0,
+                    reader.GetInt64(12) != 0);
             return map;
         }
     }
@@ -4359,10 +4459,38 @@ public sealed partial class LibraryDatabase : IDisposable
 
     /// <summary>Builds the mirror row for a file that lives in the library, from its analysed
     /// tags and current on-disk size and mtime.</summary>
+    /// <exception cref="ArgumentException">The file is not in <paramref name="libraryRoot"/>. A file kept
+    /// outside the library folder has no path in it to be keyed by; its row is made with
+    /// <see cref="FromOutsideFile"/>.</exception>
     public static LibraryTrack FromTrackInfo(TrackInfo info, string libraryRoot)
     {
-        var relative = Path.GetRelativePath(libraryRoot, info.FilePath)
-            .Replace(Path.DirectorySeparatorChar, '/');
+        ArgumentNullException.ThrowIfNull(info);
+        var relative = LibraryFiles.RelativeTo(libraryRoot, info.FilePath) is { Length: > 0 } inside
+            ? inside
+            : throw new ArgumentException(
+                $"{info.FilePath} is not in the library folder {libraryRoot}.", nameof(info));
+        return FromFile(info, relative);
+    }
+
+    /// <summary>
+    /// The row for a file kept outside the library folder: keyed by <paramref name="relativePath"/> (the
+    /// path the naming template gives it), with <see cref="LibraryTrack.OutsidePath"/> set to the file.
+    /// </summary>
+    /// <param name="tags">Whether rpm may write tags into the file. Stated by every caller: it is the
+    /// choice that was made when the file was imported.</param>
+    public static LibraryTrack FromOutsideFile(TrackInfo info, string relativePath, bool tags)
+    {
+        ArgumentNullException.ThrowIfNull(info);
+        return FromFile(info, relativePath) with
+        {
+            OutsidePath = Path.GetFullPath(info.FilePath),
+            OutsideTags = tags,
+            OutsideMissing = false,
+        };
+    }
+
+    private static LibraryTrack FromFile(TrackInfo info, string relative)
+    {
         var fileInfo = new FileInfo(info.FilePath);
         var slash = relative.LastIndexOf('/');
         return new LibraryTrack
@@ -4475,6 +4603,9 @@ public sealed partial class LibraryDatabase : IDisposable
         PeerDeviceId = NullableString(r, "peer_device_id"),
         CloudProvider = NullableString(r, "cloud_provider"),
         LinkedState = (LinkedState)r.GetInt64(r.GetOrdinal("cloud_linked_state")),
+        OutsidePath = NullableString(r, "outside_path"),
+        OutsideTags = r.GetInt64(r.GetOrdinal("outside_tags")) != 0,
+        OutsideMissing = r.GetInt64(r.GetOrdinal("outside_missing")) != 0,
     };
 
     /// <summary>Null means the column was never filled in; see the v12 note on the schema.</summary>
@@ -4587,11 +4718,18 @@ public sealed partial class LibraryDatabase : IDisposable
     /// go and its last few writes land in the database they were always about. Waiting longer is not
     /// possible: this runs when the window closes.</para>
     /// </summary>
+    /// <summary>Whether <see cref="Dispose"/> has begun. From then on every hold of the write gate throws,
+    /// and the guard registers nothing more for this library (<see cref="KeptFiles.HoldOutside"/>).</summary>
+    internal bool IsClosed => _gate.IsClosed;
+
     public void Dispose()
     {
         var readIdle = _readGate.Close(CloseWait);
         var interfaceReadIdle = _interfaceReadGate.Close(CloseWait);
         var writeIdle = _gate.Close(CloseWait);
+
+        // After the gates are closed, so no pass of this library can read a row and then act on its folder.
+        KeptFiles.ReleaseOutside(this);
 
         if (readIdle)
             _read.Dispose();

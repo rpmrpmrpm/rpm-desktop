@@ -777,6 +777,11 @@ public enum AlbumMenuCommand
     /// out of the library.</summary>
     DeleteEverywhere,
 
+    /// <summary>Remove the record's files that are kept in their current location from the collection, and
+    /// leave the files where they are. Offered only when it has such files
+    /// (<see cref="RPM.Core.Library.DeleteOffer.AnyKept"/>).</summary>
+    RemoveKept,
+
     /// <summary>Recommend the record on the reader's profile page: opens the compose step with it filled in.
     /// Offered while signed in (<see cref="AlbumMenuState.CanRecommend"/>).</summary>
     Recommend,

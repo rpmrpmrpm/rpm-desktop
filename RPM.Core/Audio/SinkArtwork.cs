@@ -28,7 +28,7 @@ public static class SinkArt
     /// <summary>The file's own picture, and nothing else: the album folder's image, or failing that, the
     /// art in the track's tags.
     ///
-    /// <para>The folder comes first. That is not the order <see cref="AlbumArt.ForFile"/> uses. A cover
+    /// <para>The folder comes first. That is not the order <see cref="AlbumArt.ForFile(string)"/> uses. A cover
     /// chosen in the album editor is saved to the folder beside the tracks, and it is the cover this
     /// machine draws the record with. The tags keep whatever the rip put there. If the tags were read
     /// first, the television would show the old picture, not the one the user chose.

@@ -1996,6 +1996,50 @@
     <value>删除所选</value>
     <comment>Label of the Delete submenu in the library table when more than one row is selected.</comment>
   </data>
+  <data name="Delete_RemoveKept" xml:space="preserve">
+    <value>从收藏中移除</value>
+    <comment>Delete submenu entry, dialog title and confirm button, shown only for files kept in their current location (outside the library folder): remove the tracks from the collection and leave the files where they are.</comment>
+  </data>
+  <data name="TrackDelete_RemoveKept" xml:space="preserve">
+    <value>从你的收藏中移除“{0}”？文件会保留在此电脑上的原位置。</value>
+    <comment>Confirmation for "Remove from collection" on one track kept in its current location, with no copy in rpm cloud. {0} is the track title.</comment>
+  </data>
+  <data name="TrackDelete_RemoveKeptCloud" xml:space="preserve">
+    <value>从你的收藏中移除“{0}”？文件会保留在此电脑上的原位置，rpm 云端副本会从登录此账户的所有设备中删除。</value>
+    <comment>Confirmation for "Remove from collection" on one track kept in its current location that is also in rpm cloud. {0} is the track title.</comment>
+  </data>
+  <data name="AlbumDelete_RemoveKept" xml:space="preserve">
+    <value>从你的收藏中移除“{0}”？文件会保留在此电脑上的原位置。</value>
+    <comment>Confirmation for "Remove from collection" on an album whose files are kept in their current location, with no copy in rpm cloud. {0} is the album name.</comment>
+  </data>
+  <data name="AlbumDelete_RemoveKeptCloud" xml:space="preserve">
+    <value>从你的收藏中移除“{0}”？文件会保留在此电脑上的原位置，rpm 云端副本会从登录此账户的所有设备中删除。</value>
+    <comment>Confirmation for "Remove from collection" on an album whose files are kept in their current location and that is also in rpm cloud. {0} is the album name.</comment>
+  </data>
+  <data name="TrackDelete_ManyRemoveKept" xml:space="preserve">
+    <value>从你的收藏中移除 {0} 首曲目？文件会保留在此电脑上的原位置。</value>
+    <comment>Confirmation for "Remove from collection" on several tracks kept in their current location, none of them in rpm cloud. {0} is the number of tracks.</comment>
+  </data>
+  <data name="TrackDelete_ManyRemoveKeptCloud" xml:space="preserve">
+    <value>从你的收藏中移除 {0} 首曲目？文件会保留在此电脑上的原位置，其 rpm 云端副本会从登录此账户的所有设备中删除。</value>
+    <comment>Confirmation for "Remove from collection" on several tracks kept in their current location, some of them in rpm cloud. {0} is the number of tracks.</comment>
+  </data>
+  <data name="Settings_KeptOffline" xml:space="preserve">
+    <value>{0} 首保留在当前位置的曲目未显示，因为它们所在的磁盘未连接。磁盘连接后会重新显示。</value>
+    <comment>Library settings, import card: shown when some tracks kept in their current location (outside the library folder) are hidden because their drive is not connected. {0} is the number of tracks, 2 or more. A "Remove from collection" button follows.</comment>
+  </data>
+  <data name="Settings_KeptOfflineOne" xml:space="preserve">
+    <value>1 首保留在当前位置的曲目未显示，因为它所在的磁盘未连接。磁盘连接后会重新显示。</value>
+    <comment>The same line as Settings_KeptOffline, for exactly one track.</comment>
+  </data>
+  <data name="Settings_KeptOfflineRemove" xml:space="preserve">
+    <value>要从你的收藏中移除 rpm 无法访问的 {0} 首曲目吗？文件不会被更改。</value>
+    <comment>Confirmation after "Remove from collection" under Settings_KeptOffline. {0} is the number of tracks, 2 or more.</comment>
+  </data>
+  <data name="Settings_KeptOfflineRemoveOne" xml:space="preserve">
+    <value>要从你的收藏中移除 rpm 无法访问的 1 首曲目吗？文件不会被更改。</value>
+    <comment>The same confirmation as Settings_KeptOfflineRemove, for exactly one track.</comment>
+  </data>
   <data name="Delete_Local" xml:space="preserve">
     <value>删除本地文件</value>
     <comment>Delete submenu entry, dialog title and confirm button: move the files on this computer to the Trash and leave the cloud copy alone.</comment>
@@ -4808,7 +4852,8 @@
     <value>应用数据</value>
   </data>
   <data name="Profile_DataFolderDetail" xml:space="preserve">
-    <value>你的设置、封面缓存和登录信息都在这里。音乐不在这里，它们留在你的音乐文件夹里。</value>
+    <value>你的设置、封面缓存和登录信息都在这里。你的音乐不存放在这里。</value>
+    <comment>Settings &gt; Profile &gt; App data: line under the heading, above the folder path. The music can be in the music folder or kept in its own location, so the line does not say where it is.</comment>
   </data>
   <data name="Profile_ShowFolder" xml:space="preserve">
     <value>显示文件夹</value>
@@ -6156,21 +6201,37 @@
     <value>正在将所选文件复制到你的收藏</value>
     <comment>Import pane: caption under the animation while a copy-import is running.</comment>
   </data>
+  <data name="Queue_ImportingKeep" xml:space="preserve">
+    <value>正在将所选文件添加到你的收藏</value>
+    <comment>Import pane: caption under the animation while an import that keeps the files in their current location is running.</comment>
+  </data>
   <data name="Settings_ImportAction" xml:space="preserve">
     <value>导入文件</value>
     <comment>Settings &gt; Collection: title of the card choosing move vs copy on import.</comment>
   </data>
   <data name="Settings_ImportActionHint" xml:space="preserve">
-    <value>导入队列加入收藏时，你的原始文件会怎样处理。</value>
+    <value>导入队列加入收藏时，你的原始文件会怎样处理。更改只对之后添加的音乐生效。</value>
     <comment>Settings &gt; Collection: hint under the import-action picker.</comment>
   </data>
   <data name="Settings_ImportActionMove" xml:space="preserve">
-    <value>移动到收藏中</value>
+    <value>移动到收藏文件夹中</value>
     <comment>Settings &gt; Collection: import-action option, the default.</comment>
   </data>
   <data name="Settings_ImportActionCopy" xml:space="preserve">
     <value>复制一份，原始文件保持不动</value>
     <comment>Settings &gt; Collection: import-action option for read-only sources.</comment>
+  </data>
+  <data name="Settings_ImportActionKeep" xml:space="preserve">
+    <value>保留在当前位置</value>
+    <comment>Settings &gt; Collection: import-action option. The files are added to the collection where they are and are never moved.</comment>
+  </data>
+  <data name="Settings_ImportActionKeepTags" xml:space="preserve">
+    <value>将标签写入这些文件</value>
+    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. On by default.</comment>
+  </data>
+  <data name="Settings_ImportActionKeepTagsHint" xml:space="preserve">
+    <value>关闭后，rpm 不会向这些文件写入任何内容。你的编辑保存在 rpm 中。</value>
+    <comment>Settings &gt; Collection: hint under 'Write tags into these files'.</comment>
   </data>
   <data name="Edit_ApplyToAlbum" xml:space="preserve">
     <value>应用到整张专辑</value>
@@ -10934,11 +10995,11 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Setup wizard step 2: leave without importing anything.</comment>
   </data>
   <data name="Wizard_FolderTitle" xml:space="preserve">
-    <value>你的音乐放在哪里？</value>
+    <value>你的收藏放在哪里？</value>
     <comment>Setup wizard step 1 heading.</comment>
   </data>
   <data name="Wizard_FolderBody" xml:space="preserve">
-    <value>选择一个空文件夹，其余的交给 rpm。你导入的所有音乐都会在其中命名整理，让你的收藏始终井井有条。</value>
+    <value>选择一个空文件夹。rpm 会在这里保存你的音乐数据库；如果你愿意，你的音乐文件也会在这里命名整理。</value>
     <comment>Setup wizard step 1, line under the heading.</comment>
   </data>
   <data name="Wizard_NoFolderChosen" xml:space="preserve">
@@ -10950,7 +11011,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Setup wizard step 2 heading.</comment>
   </data>
   <data name="Wizard_ImportBody" xml:space="preserve">
-    <value>音乐已经放在别处了？没问题！选择它所在的文件夹，rpm 会读取、检查，并将其整齐地归入你的收藏。</value>
+    <value>音乐已经放在别处了？没问题！选择它所在的文件夹，rpm 会读取、检查，并将其添加到你的收藏中。</value>
     <comment>Setup wizard step 2, line under the heading, before a source is chosen.</comment>
   </data>
   <data name="Wizard_ScanSummary" xml:space="preserve">
@@ -10970,12 +11031,16 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Setup wizard step 2, heading over the move/copy choice.</comment>
   </data>
   <data name="Wizard_OriginalsMove" xml:space="preserve">
-    <value>移动到收藏中</value>
+    <value>移动到收藏文件夹中</value>
     <comment>Setup wizard step 2, move option. One copy of every record, in the collection.</comment>
   </data>
   <data name="Wizard_OriginalsCopy" xml:space="preserve">
     <value>复制，原文件保持不动</value>
     <comment>Setup wizard step 2, copy option.</comment>
+  </data>
+  <data name="Wizard_OriginalsKeep" xml:space="preserve">
+    <value>保留在当前位置</value>
+    <comment>Setup wizard step 2, keep option. The files are added to the collection where they are and are never moved.</comment>
   </data>
   <data name="Wizard_PlanHeading" xml:space="preserve">
     <value>音乐收藏</value>
@@ -11111,7 +11176,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   </data>
   <data name="Wizard_PlanFolder" xml:space="preserve">
     <value>文件夹</value>
-    <comment>Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection.</comment>
+    <comment>Setup wizard step 2, destination grid: the folder a file lands in, relative to the collection. With the keep option, the folder the file is in now.</comment>
   </data>
   <data name="Wizard_PlanFile" xml:space="preserve">
     <value>文件</value>
@@ -11133,6 +11198,14 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>将 {0} 个文件复制到收藏（{1} 个归为未知艺人）</value>
     <comment>Setup wizard step 2 press button, Copy, when some files are not identified.</comment>
   </data>
+  <data name="Wizard_ImportKeep" xml:space="preserve">
+    <value>将 {0} 个文件添加到收藏</value>
+    <comment>Setup wizard step 2 press button when Keep is chosen.</comment>
+  </data>
+  <data name="Wizard_ImportKeepUnknown" xml:space="preserve">
+    <value>将 {0} 个文件添加到收藏（{1} 个归为未知艺人）</value>
+    <comment>Setup wizard step 2 press button, Keep, when some files are not identified.</comment>
+  </data>
   <data name="Wizard_LayoutHint" xml:space="preserve">
     <value>你希望收藏如何排列？选择最适合你的文件夹结构。</value>
     <comment>Setup wizard step 2, under the Folder layout heading, above the template choices.</comment>
@@ -11144,6 +11217,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Wizard_PlanHint" xml:space="preserve">
     <value>这是你的音乐收藏最初的样子预览。</value>
     <comment>Setup wizard step 2, under the Music collection heading, above the destination grid.</comment>
+  </data>
+  <data name="Wizard_PlanHintKeep" xml:space="preserve">
+    <value>你的文件保留在原处。以下是将添加到你的收藏中的文件。</value>
+    <comment>Setup wizard step 2, under the Music collection heading, when Keep them in their current location is chosen. The grid then shows each file where it is now.</comment>
   </data>
   <data name="QueueDup_InCloud" xml:space="preserve">
     <value>已在你的 rpm 云端，但此电脑上没有文件。导入后文件就会在本机。</value>
@@ -13314,6 +13391,14 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>rpm 会复制音乐，原文件和播放列表文件保留在原处。</value>
     <comment>Import from another app: shown on the summary and while importing playlist files.</comment>
   </data>
+  <data name="Migration_KeepsOriginalsInPlace" xml:space="preserve">
+    <value>rpm 在原位置添加你的音乐，并将标签写入文件。不会移动或删除任何内容。</value>
+    <comment>Import from another app: shown on the summary and while importing, when the files are kept in their current location and tags are written into them.</comment>
+  </data>
+  <data name="Migration_KeepsOriginalsInPlaceUntagged" xml:space="preserve">
+    <value>rpm 在原位置添加你的音乐。不会更改、移动或删除任何内容。</value>
+    <comment>Import from another app: shown on the summary and while importing, when the files are kept in their current location and nothing is written into them.</comment>
+  </data>
   <data name="Migration_WhereKicker" xml:space="preserve">
     <value>导入到</value>
     <comment>Import from another app: heading above the choice of this computer or the cloud.</comment>
@@ -13353,6 +13438,30 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Migration_CloudSignInNeeded" xml:space="preserve">
     <value>登录你的 rpm 帐户才能导入到 rpm 云端。</value>
     <comment>Import from another app: shown under 'Cloud only' when not signed in.</comment>
+  </data>
+  <data name="Migration_FilesKicker" xml:space="preserve">
+    <value>文件</value>
+    <comment>Import from another app: heading before the choice to copy the files or keep them in their current location.</comment>
+  </data>
+  <data name="Migration_FilesCopy" xml:space="preserve">
+    <value>复制</value>
+    <comment>Import from another app: files choice. The files are copied into the rpm library folder.</comment>
+  </data>
+  <data name="Migration_FilesKeep" xml:space="preserve">
+    <value>保留在当前位置</value>
+    <comment>Import from another app: files choice. The files are added where they are and are never moved.</comment>
+  </data>
+  <data name="Migration_FilesCopyHint" xml:space="preserve">
+    <value>副本保存在你的 rpm 资料库文件夹中</value>
+    <comment>Import from another app: line beside the files choice when Copy is chosen.</comment>
+  </data>
+  <data name="Migration_FilesKeepHint" xml:space="preserve">
+    <value>文件在原位置添加，从不移动</value>
+    <comment>Import from another app: line beside the files choice when 'Keep in current location' is chosen for a library file or playlist files.</comment>
+  </data>
+  <data name="Migration_FilesKeepServerHint" xml:space="preserve">
+    <value>这台电脑能打开的文件在原位置添加，其他文件保存在你的 rpm 资料库文件夹中。</value>
+    <comment>Import from another app: line beside the files choice when 'Keep in current location' is chosen for a media server. The server's files that are on this computer stay where they are; the others are downloaded.</comment>
   </data>
   <data name="Migration_Start" xml:space="preserve">
     <value>开始导入</value>
@@ -13839,7 +13948,7 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <comment>Existing music dialog: second choice. Also the button in Library settings for a kept library.</comment>
   </data>
   <data name="ExistingMusic_OrganiseBody" xml:space="preserve">
-    <value>rpm 读取你的音乐，然后像导入的所有内容一样命名并归入自己的文件夹。你修改的标签会写入文件。</value>
+    <value>rpm 读取你的音乐，然后命名并归入自己的文件夹。你修改的标签会写入文件。</value>
     <comment>Existing music dialog: explanation under the second choice.</comment>
   </data>
   <data name="Setup_HasMusicKept" xml:space="preserve">
@@ -14405,5 +14514,13 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Linked_PlayMissing" xml:space="preserve">
     <value>此文件已不在 {0} 中。</value>
     <comment>Playback message for a linked track: the file was deleted or moved out of the chosen folders. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_PlayNeedsSigninElsewhere" xml:space="preserve">
+    <value>请在电脑上的 rpm 或网页版中重新登录 {0}，以播放此曲目。</value>
+    <comment>Playback message on the phone and TV apps for a linked track: the provider refused rpm's sign-in. Linking is not in these apps, so the text points to the desktop app or the web app. {0} is the provider name.</comment>
+  </data>
+  <data name="Linked_PlayNotHere" xml:space="preserve">
+    <value>此设备无法播放这种文件格式。</value>
+    <comment>Playback message on the phone and TV apps for a linked track whose file format the device does not decode (for example WMA). rpm has no other copy of a linked file to play instead.</comment>
   </data>
 </root>

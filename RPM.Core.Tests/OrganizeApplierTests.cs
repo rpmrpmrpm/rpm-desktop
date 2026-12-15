@@ -47,6 +47,50 @@ public class OrganizeApplierTests : IDisposable
         Assert.True(File.Exists(Path.Combine(_dest, "Muse", "Absolution", "08 - Hysteria.mp3")));
     }
 
+    /// <summary>A file filed where it is: it stays, unchanged, and the result names both its place by the
+    /// naming template (for the album's pictures) and where the file is.</summary>
+    [Fact]
+    public void Leave_keeps_the_file_where_it_is()
+    {
+        var s = Suggestion("a.mp3", "Muse/Absolution/08 - Hysteria.mp3");
+        var result = OrganizeApplier.Apply(s, _dest, OrganizeMode.LeaveUntagged);
+
+        Assert.True(result.Success, result.Error);
+        Assert.Equal(s.Track.FilePath, result.FilePath);
+        Assert.Equal("audio-bytes", File.ReadAllText(s.Track.FilePath));
+        Assert.Equal(Path.Combine(_dest, "Muse", "Absolution", "08 - Hysteria.mp3"), result.DestinationPath);
+        Assert.False(File.Exists(result.DestinationPath));
+        Assert.True(Directory.Exists(Path.GetDirectoryName(result.DestinationPath)));
+    }
+
+    /// <summary>A library file at the key would be read as the row's file by the next scan, so a file is
+    /// not filed where it is under a key that a library file holds.</summary>
+    [Fact]
+    public void Leave_refuses_a_key_that_a_library_file_holds()
+    {
+        var s = Suggestion("a.mp3", "Muse/x.mp3");
+        Directory.CreateDirectory(Path.Combine(_dest, "Muse"));
+        File.WriteAllText(Path.Combine(_dest, "Muse", "x.mp3"), "other");
+
+        var result = OrganizeApplier.Apply(s, _dest, OrganizeMode.Leave);
+
+        Assert.False(result.Success);
+        Assert.Equal("audio-bytes", File.ReadAllText(s.Track.FilePath));
+        Assert.Equal("other", File.ReadAllText(Path.Combine(_dest, "Muse", "x.mp3")));
+    }
+
+    [Fact]
+    public void Leave_fails_for_a_file_that_is_not_there()
+    {
+        var s = Suggestion("a.mp3", "Muse/x.mp3");
+        File.Delete(s.Track.FilePath);
+
+        var result = OrganizeApplier.Apply(s, _dest, OrganizeMode.LeaveUntagged);
+
+        Assert.False(result.Success);
+        Assert.Equal(s.Track.FilePath, result.FilePath);
+    }
+
     [Fact]
     public void Copy_keeps_original()
     {

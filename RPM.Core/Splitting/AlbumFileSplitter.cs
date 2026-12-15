@@ -122,7 +122,7 @@ public static class AlbumFileSplitter
     {
         if (plan.Tracks.Count < 2)
             throw new InvalidOperationException("split plan has fewer than two tracks");
-        RPM.Core.Library.KeptFiles.Refuse(plan.SourcePath, "split");
+        RPM.Core.Library.KeptFiles.RefuseFixed(plan.SourcePath, "split");
 
         string sourceDir = Path.GetDirectoryName(plan.SourcePath)
             ?? throw new InvalidOperationException("source file has no parent folder");

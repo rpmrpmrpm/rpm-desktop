@@ -201,7 +201,8 @@ public static class AlbumMenuFactory
             state.Delete, Loc.Get("Delete_Menu"), solid,
             () => Invoke(AlbumMenuCommand.DeleteLocal),
             () => Invoke(AlbumMenuCommand.DeleteCloud),
-            () => Invoke(AlbumMenuCommand.DeleteEverywhere)));
+            () => Invoke(AlbumMenuCommand.DeleteEverywhere),
+            () => Invoke(AlbumMenuCommand.RemoveKept)));
 
         return menu;
 

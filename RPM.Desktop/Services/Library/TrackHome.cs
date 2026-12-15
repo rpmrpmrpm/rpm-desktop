@@ -20,7 +20,8 @@ public static class TrackHome
     /// <param name="Shelf">The collection to read the row from. Read only. A borrowed shelf belongs to
     /// another computer, and nothing writes to it.</param>
     /// <param name="Root">The folder that collection's relative paths are against.</param>
-    /// <param name="Folder">Where in it this file is filed, "" for a record in the root.</param>
+    /// <param name="Folder">The album folder of the file's row (the folder part of its key), "" for a
+    /// record in the root.</param>
     /// <param name="OnScreen">Whether this is the collection the user is currently looking at.</param>
     public sealed record Home(LibraryDatabase Shelf, string Root, string Folder, bool OnScreen);
 
@@ -33,10 +34,10 @@ public static class TrackHome
         if (!library.IsOpen)
             return null;
 
-        if (library.ShelfRoot is { } shelfRoot && FolderIn(shelfRoot, path) is { } onScreen)
+        if (library.ShelfRoot is { } shelfRoot && FolderIn(library, library.Shelf, path) is { } onScreen)
             return new Home(library.Shelf, shelfRoot, onScreen, true);
 
-        if (library.Root is { } root && FolderIn(root, path) is { } own)
+        if (library.Root is { } root && FolderIn(library, library.Db, path) is { } own)
             return new Home(library.Db, root, own, false);
 
         // A shelf that is not on screen. Its rows are the only record of this file here. The file is not
@@ -44,10 +45,9 @@ public static class TrackHome
         if (PeerLibraryStore.DeviceIdFor(path) is { } deviceId
             && PeerLibraryStore.Exists(deviceId)
             && App.Services.GetService<PeerLibraryStore>() is { } guests
-            && PeerLibraryStore.RootFor(deviceId) is { } theirRoot
-            && FolderIn(theirRoot, path) is { } theirs
-            && guests.Opened(deviceId) is { } shelf)
-            return new Home(shelf, theirRoot, theirs, false);
+            && guests.Opened(deviceId) is { } shelf
+            && FolderIn(library, shelf, path) is { } theirs)
+            return new Home(shelf, PeerLibraryStore.RootFor(deviceId), theirs, false);
 
         return null;
     }
@@ -63,28 +63,20 @@ public static class TrackHome
     {
         ArgumentNullException.ThrowIfNull(home);
 
-        var fileName = Path.GetFileName(path);
-
         // An unanswered read gives no row, and the caller's own fallbacks still apply. A refusal from the
         // user's own mirror has shown the problem screen over the app (see LibraryService.Read).
         return App.Services.GetRequiredService<LibraryService>()
-            .Read(home.Shelf, "a playing file's row", mirror => mirror.FolderTracks(home.Folder))
-            .Match(rows => rows.FirstOrDefault(t => string.Equals(t.FileName, fileName, StringComparison.Ordinal)),
-                _ => null);
+            .Read(home.Shelf, "a playing file's row", mirror =>
+                mirror.Files.KeyOf(path) is { } key
+                    ? mirror.FolderTracks(home.Folder)
+                        .FirstOrDefault(t => string.Equals(t.RelativePath, key, StringComparison.Ordinal))
+                    : null)
+            .Match(row => row, _ => null);
     }
 
-    /// <summary>The album folder a file sits in, relative to a collection's root, or null when the file
-    /// is not under that root at all.</summary>
-    private static string? FolderIn(string root, string path)
-    {
-        var directory = Path.GetDirectoryName(path);
-        if (string.IsNullOrEmpty(directory))
-            return null;
-
-        var relative = Path.GetRelativePath(root, directory).Replace(Path.DirectorySeparatorChar, '/');
-        if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
-            return null;
-
-        return relative == "." ? "" : relative;
-    }
+    /// <summary>The album folder of the file's row in <paramref name="shelf"/>, or null when the file is not
+    /// under that collection's root and no row of it names the file.</summary>
+    private static string? FolderIn(LibraryService library, LibraryDatabase shelf, string path) =>
+        library.Read(shelf, "a playing file's album folder", mirror => mirror.Files.AlbumFolderOf(path))
+            .Match(folder => folder, _ => null);
 }

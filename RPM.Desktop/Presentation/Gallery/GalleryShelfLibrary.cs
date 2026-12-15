@@ -494,7 +494,7 @@ internal static class GalleryShelfLibrary
 
             var fileName = Path.ChangeExtension(row.FileName, ".wav");
             var relative = $"{row.Folder}/{fileName}";
-            var path = Path.Combine(root, relative.Replace('/', Path.DirectorySeparatorChar));
+            var path = LibraryFiles.InFolder(root, relative);
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
 
             // Three minutes of stereo PCM is thirty megabytes, and it is the same thirty megabytes on

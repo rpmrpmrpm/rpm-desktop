@@ -99,9 +99,12 @@ public sealed record AmpResult(
 /// the collection.</param>
 /// <param name="Folder">The folder it sits in, relative to the root. Which album it is, as far as the
 /// covers are concerned: that is the name they are filed under.</param>
+/// <param name="OutsidePath">Where its file is when it is kept outside the library folder
+/// (<see cref="LibraryTrack.OutsidePath"/>), or null.</param>
 public sealed record LibraryRow(
     string Path,
     string Folder,
+    string? OutsidePath,
     string Title,
     string Artist,
     string Album,
@@ -339,6 +342,7 @@ public static class AmpLibrary
     private static LibraryRow Row(LibraryTrack track) => new(
         track.RelativePath,
         track.Folder,
+        track.OutsidePath,
         track.Title is { Length: > 0 } title ? title : track.FileName,
         track.Artist is { Length: > 0 } artist ? artist : ArtistOf(track),
         track.Album ?? string.Empty,

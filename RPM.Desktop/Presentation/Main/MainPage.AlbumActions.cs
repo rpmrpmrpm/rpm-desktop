@@ -406,10 +406,7 @@ public sealed partial class MainPage
             return await Task.Run(() => WithFileTags(track));
 
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (!library.IsOpen || library.ShelfRoot is not { } root)
-            return track;
-        var relative = Path.GetRelativePath(root, track.FilePath).Replace(Path.DirectorySeparatorChar, '/');
-        if (relative.StartsWith("..", StringComparison.Ordinal) || library.Shelf.FindByRelativePath(relative) is not { } row)
+        if (!library.IsOpen || library.ShelfRoot is null || library.Shelf.Files.RowOf(track.FilePath) is not { } row)
             return track;
 
         return await Services.Cloud.RemoteTags.ForAsync(row, track.FilePath) is { } stored
@@ -501,16 +498,12 @@ public sealed partial class MainPage
     private static string? PlayingFolder()
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (library.Root is not { } root) return null;
+        if (!library.IsOpen) return null;
         if (App.Services.GetRequiredService<PlaybackService>().NowPlaying?.Path is not { Length: > 0 } path)
             return null;
-        if (Path.GetDirectoryName(path) is not { Length: > 0 } dir) return null;
 
-        var relative = Path.GetRelativePath(root, dir).Replace(Path.DirectorySeparatorChar, '/');
-        if (relative.StartsWith("..", StringComparison.Ordinal)) return null;
-
-        // A file sitting in the library root is the mirror's empty folder, not ".".
-        return relative == "." ? "" : relative;
+        // The folder part of the row's key. A file at the top of the library folder gives "".
+        return library.Db.Files.AlbumFolderOf(path);
     }
 
     /// <summary>The other way to answer "what record is this": point at one the library already holds.
@@ -859,32 +852,11 @@ public sealed partial class MainPage
         return picked.Fill;
     }
 
-    /// <summary>The one library folder every row is in, or null when they are spread across more than one.
-    /// A disc.png and a Discogs id belong to an album. With no single album, there is nothing to give them
-    /// to.</summary>
-    private static string? AlbumFolderOf(IReadOnlyList<TrackRow> rows)
-    {
-        var library = App.Services.GetRequiredService<LibraryService>();
-        if (library.Root is not { } root)
-            return null;
-
-        string? folder = null;
-        foreach (var row in rows)
-        {
-            if (Path.GetDirectoryName(row.FilePath) is not { Length: > 0 } dir)
-                return null;
-
-            var relative = Path.GetRelativePath(root, dir).Replace(Path.DirectorySeparatorChar, '/');
-            if (relative.StartsWith("..", StringComparison.Ordinal))
-                return null;   // outside the library: not a folder the mirror knows
-
-            if (folder is null)
-                folder = relative;
-            else if (!string.Equals(folder, relative, StringComparison.OrdinalIgnoreCase))
-                return null;
-        }
-        return folder;
-    }
+    /// <summary>The one album folder (the folder part of the rows' keys) every row is on, or null when they
+    /// are on more than one. A disc.png and a Discogs id belong to an album. With no single album, there is
+    /// nothing to give them to.</summary>
+    private static string? AlbumFolderOf(IReadOnlyList<TrackRow> rows) =>
+        Dialogs.MassEdit.AlbumFolderOf(rows, Dialogs.MassEdit.LibraryAlbumOf);
 
     /// <summary>The value every row gives, or null when they disagree or none has one.</summary>
     private static string? Agreed(IEnumerable<string?> values)

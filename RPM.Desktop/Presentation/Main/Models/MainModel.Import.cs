@@ -115,10 +115,14 @@ public sealed partial class MainModel
     public Visibility ImportingVisibility => _importing ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>What is being done to the files, in the words that the setting uses: moving them into the
-    /// collection, or copying them there and leaving the source alone.</summary>
-    public string ImportCaption => _settings.ImportAction == ImportAction.Copy
-        ? Loc.Get("Queue_ImportingCopy")
-        : Loc.Get("Queue_ImportingMove");
+    /// collection, copying them there and leaving the source alone, or adding them where they are.</summary>
+    public string ImportCaption => Loc.Get(_settings.ImportAction switch
+    {
+        ImportAction.Move => "Queue_ImportingMove",
+        ImportAction.Copy => "Queue_ImportingCopy",
+        ImportAction.KeepWhereTheyAre => "Queue_ImportingKeep",
+        _ => throw new ArgumentOutOfRangeException(nameof(ImportAction), _settings.ImportAction, null),
+    });
 
     /// <summary>The running tally under the animation. It is the same "n / total files" line that a scan
     /// shows.</summary>
@@ -165,7 +169,7 @@ public sealed partial class MainModel
             return;
 
         var template = _settings.DefaultTemplate;
-        var mode = _settings.ImportAction == ImportAction.Copy ? OrganizeMode.Copy : OrganizeMode.Move;
+        var mode = _settings.ImportMode;
         bool merged = _settings.MultiDiscMode == MultiDiscMode.MergedAlbum;
         var root = _library.Root!;
 
@@ -279,6 +283,8 @@ public sealed partial class MainModel
         // MainModel.ImportFollowUp): whether the fill answered for its record in the queue, and which songs had
         // their explicit flag set in the queue, which the follow-up leaves alone.
         var followUp = new Dictionary<string, (bool Answered, HashSet<string> Leave)>(StringComparer.OrdinalIgnoreCase);
+        // Each file that landed, with the tags the queue gave it, for RememberPressings.
+        var landedFiles = new List<(Filed Done, TrackInfo Asked)>();
         IReadOnlyList<Filed> filed;
         try
         {
@@ -291,6 +297,7 @@ public sealed partial class MainModel
                     if (!byPath.TryGetValue(input.FilePath, out var queued))
                         return;
                     importedIds.Add(queued.Id);
+                    landedFiles.Add((done, input));
                     // The record's answers are applied to the folders that these files landed in, and to
                     // no others (see AlbumIntentApplier). A run can only touch what the run filed.
                     if (queued.AlbumIntentId != 0)
@@ -320,7 +327,7 @@ public sealed partial class MainModel
 
         // The import already has in hand what the CATALOGUE said about each record. It is kept here, and it
         // is not thrown away once the tags are written.
-        RememberPressings(list, root);
+        RememberPressings(landedFiles, root);
 
         return list;
     }
@@ -328,7 +335,8 @@ public sealed partial class MainModel
     /// <summary>Writes down which pressing each imported album was identified as.
     ///
     /// <para>The identification has already happened. Whatever the user accepted in the queue is in the
-    /// tags of the files that just landed. That includes the catalogue number, the barcode and the
+    /// tags of the files that just landed, or in the row of a file kept where it is without tags (see
+    /// <see cref="Filed.TagsAsFiled"/>). That includes the catalogue number, the barcode and the
     /// MusicBrainz release. What did not happen was any of that reaching <c>album_meta</c>. So an album
     /// imported from files was unlinked, however well it had been identified. The only route to a pressing
     /// was to pick a Discogs release by hand afterwards. This method makes that route automatic.</para>
@@ -336,22 +344,22 @@ public sealed partial class MainModel
     /// <para>Nothing already written is overwritten. An album that the user linked themselves keeps their
     /// link. A tag is what a file says about itself, and the user's own answer outranks it.</para>
     /// </summary>
-    private void RememberPressings(IReadOnlyList<ApplyResult> results, string root)
+    private void RememberPressings(IReadOnlyList<(Filed Done, TrackInfo Asked)> landed, string root)
     {
         var db = _library.Db;
 
         // The first writer wins within the run too. An album's tracks all carry the same release. The
         // tracks that carry nothing must not blank what a sibling supplied.
-        foreach (var group in results
-            .Where(r => r.Success)
-            .GroupBy(r => AlbumIntentApplier.RelativeFolder(r.DestinationPath, root),
+        foreach (var group in landed
+            .Where(l => l.Done.Result.Success)
+            .GroupBy(l => AlbumIntentApplier.RelativeFolder(l.Done.Result.DestinationPath, root),
                 StringComparer.OrdinalIgnoreCase))
         {
             if (string.IsNullOrEmpty(group.Key))
                 continue;
 
             var tags = group
-                .Select(r => TryRead(r.DestinationPath))
+                .Select(l => TryRead(l.Done, l.Asked))
                 .Where(t => t is not null)
                 .ToList();
 
@@ -381,11 +389,11 @@ public sealed partial class MainModel
                 db.SetAlbumReleaseGroup(group.Key, releaseGroup);
         }
 
-        static TrackInfo? TryRead(string path)
+        static TrackInfo? TryRead(Filed done, TrackInfo asked)
         {
             try
             {
-                return TagReader.Read(path);
+                return done.TagsAsFiled(asked, TagReader.Read);
             }
             catch
             {

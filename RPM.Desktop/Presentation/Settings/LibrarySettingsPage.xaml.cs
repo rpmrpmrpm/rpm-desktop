@@ -37,7 +37,9 @@ public sealed partial class LibrarySettingsPage : Page
 
         _loading = true;
         PathText.Text = _settings.LibraryPath ?? "";
-        ImportActionRadios.SelectedIndex = (int)_settings.ImportAction;
+        ImportActionRadios.SelectedIndex = Array.IndexOf(ImportActionOrder, _settings.ImportAction);
+        TagFilesLeftInPlaceCheck.IsChecked = _settings.TagFilesLeftInPlace;
+        ShowTagFilesLeftInPlace();
         MultiDiscRadios.SelectedIndex = (int)_settings.MultiDiscMode;
         FingerprintToggle.IsOn = _settings.FingerprintLibrary;
         ShareListeningToggle.IsOn = _settings.ShareListening;
@@ -222,14 +224,35 @@ public sealed partial class LibrarySettingsPage : Page
             _settings.LibraryView = view;
     }
 
-    /// <summary>Move or copy on import. Each import reads it fresh, so a change here needs only the write.
-    /// There is no live state to push it into.</summary>
+    /// <summary>The import choices in the order of the radio buttons in the markup.</summary>
+    private static readonly ImportAction[] ImportActionOrder =
+        [ImportAction.Move, ImportAction.Copy, ImportAction.KeepWhereTheyAre];
+
+    /// <summary>Move, copy or keep on import. Each import reads it fresh, so a change here needs only the
+    /// write. There is no live state to push it into, and files already in the collection keep the way they
+    /// were filed.</summary>
     private void OnImportActionChanged(object sender, SelectionChangedEventArgs e)
     {
+        ShowTagFilesLeftInPlace();
         if (_loading || ImportActionRadios.SelectedIndex < 0)
             return;
 
-        _settings.ImportAction = (ImportAction)ImportActionRadios.SelectedIndex;
+        _settings.ImportAction = ImportActionOrder[ImportActionRadios.SelectedIndex];
+    }
+
+    /// <summary>The tags checkbox belongs to the third choice and is shown only with it.</summary>
+    private void ShowTagFilesLeftInPlace() =>
+        TagFilesLeftInPlaceRow.Visibility = ImportActionRadios.SelectedIndex >= 0
+            && ImportActionOrder[ImportActionRadios.SelectedIndex] == ImportAction.KeepWhereTheyAre
+                ? Visibility.Visible
+                : Visibility.Collapsed;
+
+    private void OnTagFilesLeftInPlaceToggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading)
+            return;
+
+        _settings.TagFilesLeftInPlace = TagFilesLeftInPlaceCheck.IsChecked == true;
     }
 
     private void OnMultiDiscModeChanged(object sender, SelectionChangedEventArgs e)

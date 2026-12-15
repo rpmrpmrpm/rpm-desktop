@@ -95,6 +95,29 @@ public sealed partial class LibraryService : IDisposable
         _db ?? throw new InvalidOperationException("Library not opened yet.");
 
     /// <summary>
+    /// The folder where the album pictures of the played file at <paramref name="path"/> are kept
+    /// (<see cref="LibraryFiles.PictureFolderOf"/>): its album's folder in the library folder, which for a
+    /// file kept outside the library folder is not the folder the file is in. The file's own folder when no
+    /// library is open or the file is not in it. Safe on any thread.
+    /// </summary>
+    public string? PictureFolderOf(string path)
+    {
+        if (_db is { } db)
+        {
+            try
+            {
+                return db.Files.PictureFolderOf(path);
+            }
+            catch (Exception e) when (e is Microsoft.Data.Sqlite.SqliteException or ObjectDisposedException or InvalidOperationException)
+            {
+                // The library closed or changed under the read. The file's own folder is the answer for a
+                // file no open library has.
+            }
+        }
+        return Path.GetDirectoryName(path);
+    }
+
+    /// <summary>
     /// The collection on screen: a borrowed one while one is open, the user's own otherwise.
     ///
     /// <para>This is the read side only. A shelf is something to look at, such as the wall, the track list
@@ -339,7 +362,11 @@ public sealed partial class LibraryService : IDisposable
                 foreach (var track in db.Query())
                 {
                     ct.ThrowIfCancellationRequested();
-                    var path = Path.Combine(root, track.RelativePath.Replace('/', Path.DirectorySeparatorChar));
+                    // A file kept outside the library folder without tags is never written, and keeps the id
+                    // derived from its path.
+                    if (track.IsOutside && !track.OutsideTags)
+                        continue;
+                    var path = db.Files.PathOf(track);
                     if (!RpmTag.IsId(track.RpmId) || !File.Exists(path))
                         continue;
                     if (TagReader.Read(path).RpmId != track.RpmId && !TagReader.WriteRpmId(path, track.RpmId!))
@@ -384,6 +411,10 @@ public sealed partial class LibraryService : IDisposable
             if (opened.GetMeta(FileKeeping.MetaKey) is null)
                 opened.SetMeta(FileKeeping.MetaKey, "kept");
         }
+
+        // The same for the files kept outside the library folder, and their folders. The folders of the
+        // library open before are released when its database is disposed (see KeptFiles).
+        KeptFiles.HoldOutside(opened, opened.OutsideFiles());
         Watch(opened);
 
         LibraryDatabase? previous;
@@ -738,24 +769,10 @@ public sealed partial class LibraryService : IDisposable
         if (!IsOpen || string.IsNullOrEmpty(filePath))
             return null;
 
-        if (_shelf is { } shelf && Under(shelf.Root, filePath) is { } borrowed)
+        if (_shelf is { } shelf && shelf.Files.KeyOf(filePath) is { } borrowed)
             return (shelf, borrowed);
 
-        return Root is { } root && Under(root, filePath) is { } own ? (Db, own) : null;
-    }
-
-    /// <summary>A song's path as a mirror keys it: relative to that mirror's root, forward slashes.
-    /// Null for anything outside it.</summary>
-    private static string? Under(string? root, string filePath)
-    {
-        if (string.IsNullOrEmpty(root))
-            return null;
-
-        var relative = System.IO.Path.GetRelativePath(root, filePath)
-                             .Replace(System.IO.Path.DirectorySeparatorChar, '/');
-        return relative.StartsWith("..", StringComparison.Ordinal) || System.IO.Path.IsPathRooted(relative)
-            ? null
-            : relative;
+        return Db.Files.KeyOf(filePath) is { } own ? (Db, own) : null;
     }
 
     // ── a whole record's heart ──

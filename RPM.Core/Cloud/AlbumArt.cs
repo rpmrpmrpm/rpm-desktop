@@ -120,8 +120,24 @@ public static class AlbumArt
         }
     }
 
+    /// <summary>
+    /// The cover of a library file whose album pictures are kept in <paramref name="pictureFolder"/>
+    /// (<see cref="Library.LibraryFiles.PictureFolderOf"/>). For a file in the library folder that is its
+    /// own folder, and this is <see cref="ForFile(string)"/>. For a file kept outside the library folder the
+    /// picture folder is read first: rpm keeps the album's cover there, and a file that rpm writes no tags
+    /// into still holds its old embedded art.
+    /// </summary>
+    public static AlbumCover? ForFile(string filePath, string? pictureFolder)
+    {
+        if (pictureFolder is { Length: > 0 }
+            && !string.Equals(Path.GetDirectoryName(filePath), pictureFolder, StringComparison.OrdinalIgnoreCase)
+            && ForFolder(pictureFolder) is { } kept)
+            return kept;
+        return ForFile(filePath);
+    }
+
     /// <summary>The cover that an album folder keeps beside its tracks. This is the second half of
-    /// <see cref="ForFile"/>, on its own.
+    /// <see cref="ForFile(string)"/>, on its own.
     ///
     /// <para>A record whose bytes are all in the cloud has no file to read art from. It can still have a
     /// picture. The editor writes the sleeve it was given into the album's folder, and this machine shows

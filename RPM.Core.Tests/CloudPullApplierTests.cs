@@ -370,6 +370,44 @@ public class CloudPullApplierTests : IDisposable
         Assert.Equal("New Title", written.Title);
     }
 
+    /// <summary>A file kept outside the library folder without tags holds none of the edits made in rpm.
+    /// A pull starts from the row's edits, not from the file's own tags, and writes nothing into the file.</summary>
+    [Fact]
+    public void A_pull_keeps_the_row_edits_of_a_file_kept_without_tags()
+    {
+        var outside = Path.Combine(_root, "..", $"kept-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(outside);
+        var file = Path.GetFullPath(Path.Combine(outside, "song.flac"));
+        File.WriteAllText(file, "audio");
+        try
+        {
+            KeptFiles.HoldOutside(_db, [(file, false)]);
+            var relativePath = "Band/Record/01 - Song.flac";
+            _db.Upsert(new LibraryTrack
+            {
+                RelativePath = relativePath, Folder = "Band/Record", FileName = "01 - Song.flac", Extension = ".flac",
+                SizeBytes = new FileInfo(file).Length, ModifiedUtcTicks = File.GetLastWriteTimeUtc(file).Ticks,
+                RpmId = "id-1", Title = "Old Title", Artist = "Band", Album = "Record", Genre = "Edited in rpm",
+                CloudState = CloudState.Synced, OutsidePath = file, OutsideTags = false,
+            });
+            var row = Reread(relativePath);
+            _tags[file] = new TrackInfo { FilePath = file, Extension = ".flac", Title = "Old Title", Genre = "The file's own" };
+
+            Applier().Apply(
+                new CloudPull(Cloud("id-1", relativePath), row, true),
+                Said("""{"RelativePath":"x","Extension":".flac","Title":"New Title"}"""));
+
+            var after = Reread(relativePath);
+            Assert.Equal(("New Title", "Edited in rpm"), (after.Title, after.Genre));
+            Assert.Empty(_writtenWhole);
+            Assert.Empty(_written);
+        }
+        finally
+        {
+            try { Directory.Delete(outside, recursive: true); } catch { }
+        }
+    }
+
     /// <summary>The catalogue row can be written again after the sidecar, so its values go over the
     /// sidecar's.</summary>
     [Fact]

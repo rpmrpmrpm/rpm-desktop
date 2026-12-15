@@ -146,7 +146,7 @@ public static partial class DiscArtFinder
 
             var found = ForRecord(
                 group.Select(r => Path.GetDirectoryName(r.SourcePath)).Where(d => !string.IsNullOrEmpty(d)).Select(d => d!),
-                group.Select(r => r.DestinationPath));
+                group.Select(r => r.FilePath));
             if (found is null)
                 continue;
 

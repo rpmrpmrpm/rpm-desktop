@@ -96,6 +96,10 @@ public sealed partial class MainPage
                 await DeleteTracksAsync(DeleteReach.Everywhere, [track.FilePath]);
                 break;
 
+            case TrackMenuCommand.RemoveKept:
+                await RemoveKeptTracksAsync([track.FilePath]);
+                break;
+
             case TrackMenuCommand.Recommend:
                 if (LeftPane.FeedRecommend.Of(track) is { } song)
                     LeftPane.FeedRecommend.ComposeOver(this, song);
@@ -160,7 +164,8 @@ public sealed partial class MainPage
             CanAddToCloud: !inSet,
             CanEdit: EditOffer.For(borrowed: false, [row.IsLinked]),
             // Which of the three Delete entries are live, off this one row.
-            Delete: DeleteOffer.For([(row.CloudState, row.IsLinked)], settings.CloudMode == CloudSyncMode.All),
+            Delete: DeleteOffer.For([(row.CloudState, row.IsLinked)], settings.CloudMode == CloudSyncMode.All)
+                with { AnyKept = DeletePlan.CanRemoveKeepingFile(row) },
             CanUpload: App.Services.GetRequiredService<CloudSyncService>().CanUpload,
             // Read from the mirror, for the same reason as the cloud state. The line was built when its
             // record was drawn, and the heart may have been clicked in another view of the same song
@@ -211,8 +216,8 @@ public sealed partial class MainPage
         _playlistModel?.MarksChanged();
     }
 
-    /// <summary>The mirror row for a listed song, or null when the file is not under the library root. A
-    /// file previewed from somewhere else has no row to act on.</summary>
+    /// <summary>The mirror row for a listed song, or null when no row has its file. A file previewed from
+    /// somewhere else has no row to act on.</summary>
     private static LibraryTrack? LibraryRowOf(TrackInfo track)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
@@ -220,13 +225,10 @@ public sealed partial class MainPage
         // The shelf is this library's own, unless a borrowed one is open. A borrowed song has a row, in
         // the mirror held for that computer, and that is the row the heart is written on. Looked up
         // against this collection's root, no row would be found, and the menu would offer nothing.
-        if (!library.IsOpen || library.ShelfRoot is not { } root)
+        if (!library.IsOpen || library.ShelfRoot is null)
             return null;
 
-        var relative = Path.GetRelativePath(root, track.FilePath).Replace(Path.DirectorySeparatorChar, '/');
-        return relative.StartsWith("..", StringComparison.Ordinal)
-            ? null
-            : library.Shelf.FindByRelativePath(relative);
+        return library.Shelf.Files.RowOf(track.FilePath);
     }
 
     /// <summary>The per-file editor for a track picked from a list rather than from the table. It uses
@@ -245,7 +247,7 @@ public sealed partial class MainPage
                 XamlRoot, row,
                 // No track step: one file is what this window edits, field by field.
                 wantArt => LookUpReleaseForRowsAsync([row], wantArt, Dialogs.Models.TrackMetadataStep.None),
-                albumFolder: Path.GetDirectoryName(track.FilePath),
+                filed: true,
                 pickAlbum: wantArt => PickLibraryAlbumAsync(SeedFor(row), wantArt)) is not { } picked)
             return;
 
@@ -300,18 +302,12 @@ public sealed partial class MainPage
         return await MassEdit.WriteToLibraryAsync(siblings, new Dialogs.MassEditResult(fields, null, null));
     }
 
-    /// <summary>The library-relative folder a track is in, or null when it is not under the library root.
-    /// That happens for a cloud-only row, or for a file previewed from somewhere else.</summary>
+    /// <summary>The album folder of a track's row (the folder part of its key), or null when no row has
+    /// its file. That happens for a file previewed from somewhere else.</summary>
     internal static string? LibraryFolderOf(TrackInfo track)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (!library.IsOpen || library.Root is not { } root)
-            return null;
-        if (Path.GetDirectoryName(track.FilePath) is not { Length: > 0 } dir)
-            return null;
-
-        var relative = Path.GetRelativePath(root, dir).Replace(Path.DirectorySeparatorChar, '/');
-        return relative.StartsWith("..", StringComparison.Ordinal) ? null : relative;
+        return library.IsOpen ? library.Db.Files.AlbumFolderOf(track.FilePath) : null;
     }
 
     /// <summary>Adds one song to a saved playlist. The album menu's version takes a whole record. This
@@ -320,11 +316,10 @@ public sealed partial class MainPage
     private async Task AddTrackToPlaylistAsync(TrackInfo track, long playlistId)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (!library.IsOpen || library.Root is not { } root || _playlistModel is null)
+        if (!library.IsOpen || _playlistModel is null)
             return;
 
-        var relative = Path.GetRelativePath(root, track.FilePath).Replace(Path.DirectorySeparatorChar, '/');
-        if (library.Db.FindByRelativePath(relative) is not { } row)
+        if (library.Db.Files.RowOf(track.FilePath) is not { } row)
             return;
 
         var answer = await Dialogs.AlreadyInPlaylistPrompt.AskAsync(XamlRoot, PlaylistNameOf(playlistId),
@@ -345,11 +340,10 @@ public sealed partial class MainPage
     private async Task NewPlaylistFromTrackAsync(TrackInfo track)
     {
         var library = App.Services.GetRequiredService<LibraryService>();
-        if (!library.IsOpen || library.Root is not { } root || _playlistModel is null || XamlRoot is null)
+        if (!library.IsOpen || _playlistModel is null || XamlRoot is null)
             return;
 
-        var relative = Path.GetRelativePath(root, track.FilePath).Replace(Path.DirectorySeparatorChar, '/');
-        if (library.Db.FindByRelativePath(relative) is not { } row)
+        if (library.Db.Files.RowOf(track.FilePath) is not { } row)
             return;
 
         if (await PromptPlaylistNameAsync() is not { } name)

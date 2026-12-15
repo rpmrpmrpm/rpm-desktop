@@ -340,24 +340,18 @@ public sealed partial class PlaylistModel
     }
 
     /// <summary>
-    /// The folder of a track, relative to the library, or null if the track is not under the shelf that
-    /// is being read.
+    /// The album folder of a track's row in the shelf that is being read, or null if the shelf has no row
+    /// for it.
     ///
-    /// <para>This uses the root of the shelf and not the root of this library. A generated list on a
-    /// borrowed collection is drawn from the mirror of that computer. A refusal stored with a path
-    /// relative to the wrong root would name a record that does not exist. <see cref="BuildDetail"/>
-    /// makes the same join.</para>
+    /// <para>This asks the shelf's mirror and not this library's. A generated list on a borrowed collection
+    /// is drawn from the mirror of that computer. A refusal stored with a folder from the wrong mirror would
+    /// name a record that does not exist. <see cref="BuildDetail"/> reads the same mirror.</para>
     /// </summary>
     private string? ShelfFolderOf(TrackInfo track)
     {
-        if (_library.ShelfRoot is not { } root)
+        if (!_library.IsOpen || _library.ShelfRoot is null)
             return null;
-        if (System.IO.Path.GetDirectoryName(track.FilePath) is not { Length: > 0 } dir)
-            return null;
-
-        var relative = System.IO.Path.GetRelativePath(root, dir)
-            .Replace(System.IO.Path.DirectorySeparatorChar, '/');
-        return relative.StartsWith("..", StringComparison.Ordinal) ? null : relative;
+        return _library.Shelf.Files.AlbumFolderOf(track.FilePath);
     }
 
     /// <summary>Gives each row its position, counting from one. This is done here and not in the row
@@ -370,9 +364,14 @@ public sealed partial class PlaylistModel
         return rows;
     }
 
+    /// <summary>The folder of a track's album pictures. For a file kept outside the library folder this is
+    /// not the folder the file is in (see <see cref="LibraryFiles.PictureFolderOf"/>).</summary>
+    private static string? PictureFolderOf(string filePath) =>
+        App.Services.GetRequiredService<RPM.Desktop.Services.Library.LibraryService>().PictureFolderOf(filePath);
+
     private static PlaylistTrackRow MakeDetailRow(TrackInfo t, long? itemId)
     {
-        var dir = System.IO.Path.GetDirectoryName(t.FilePath);
+        var dir = PictureFolderOf(t.FilePath);
         var art = dir is not null ? FolderArtWriter.FindFolderImage(dir) : null;
         return new PlaylistTrackRow
         {
@@ -390,7 +389,7 @@ public sealed partial class PlaylistModel
 
     private static PlaylistTrackRow MakeQueueRow(RPaMp.Models.PlaylistTrack t, int queueIndex)
     {
-        var dir = System.IO.Path.GetDirectoryName(t.FilePath);
+        var dir = PictureFolderOf(t.FilePath);
         var art = dir is not null ? FolderArtWriter.FindFolderImage(dir) : null;
         // The queue item does not keep its full TrackInfo. This builds just enough to play the row.
         var info = new TrackInfo

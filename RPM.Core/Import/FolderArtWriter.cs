@@ -34,26 +34,31 @@ public static class FolderArtWriter
     /// there is no name to go on.</summary>
     private static readonly string[] ImageExtensions = [".jpg", ".jpeg", ".png", ".webp"];
 
-    /// <summary>Runs over the folders that received files in this apply run. Returns folders written.</summary>
+    /// <summary>Runs over the album folders that received files in this apply run. Returns folders written.
+    /// The picture is read from the album's tracks: the files in its folder, and the files of this run that
+    /// were left where they are, which are not in it.</summary>
     public static int WriteCovers(IEnumerable<ApplyResult> results)
     {
         var folders = results
             .Where(r => r.Success)
-            .Select(r => Path.GetDirectoryName(r.DestinationPath))
-            .Where(d => !string.IsNullOrEmpty(d))
-            .Select(d => d!)
-            .Distinct(StringComparer.OrdinalIgnoreCase);
+            .GroupBy(r => Path.GetDirectoryName(r.DestinationPath), StringComparer.OrdinalIgnoreCase)
+            .Where(g => !string.IsNullOrEmpty(g.Key));
 
         var written = 0;
-        foreach (var folder in folders)
+        foreach (var group in folders)
         {
+            var folder = group.Key!;
             try
             {
                 if (!Directory.Exists(folder) || HasFolderImage(folder))
                     continue;
 
+                var leftWhereTheyAre = group
+                    .Where(r => !string.Equals(r.FilePath, r.DestinationPath, StringComparison.OrdinalIgnoreCase))
+                    .Select(r => r.FilePath);
                 foreach (var audio in Directory.EnumerateFiles(folder)
                              .Where(f => AudioFileScanner.AudioExtensions.Contains(Path.GetExtension(f)))
+                             .Concat(leftWhereTheyAre)
                              .OrderBy(f => f, StringComparer.OrdinalIgnoreCase))
                 {
                     if (TagReader.LoadArt(audio) is not { } art)

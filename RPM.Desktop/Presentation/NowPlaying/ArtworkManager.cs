@@ -1320,29 +1320,30 @@ internal sealed class ArtworkManager : IArtController
     /// track whose sidecar still carries the picture.</summary>
     private LibraryTrack? CloudRowFor(string path)
     {
-        if (_library is not { IsOpen: true } lib || lib.Root is not { } root) return null;
+        if (_library is not { IsOpen: true } lib) return null;
 
         // The user's own collection, and then a borrowed one if there is one on screen. A record put on
         // from a friend's shelf goes on playing after the user has switched back to their own, so neither
         // on its own is the whole answer.
-        return Row(lib.Db, root) ?? (lib.ShelfRoot is { } shelfRoot ? Row(lib.Shelf, shelfRoot) : null);
+        return Row(lib.Db) ?? (lib.ShelfRoot is not null ? Row(lib.Shelf) : null);
 
-        LibraryTrack? Row(LibraryDatabase db, string root)
+        LibraryTrack? Row(LibraryDatabase db)
         {
-            var relative = Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
-            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
-                return null;   // playing from outside the library, a radio stream, a dragged-in file
-
-            var cut = relative.LastIndexOf('/');
-            var folder = cut < 0 ? "" : relative[..cut];
-            var fileName = cut < 0 ? relative : relative[(cut + 1)..];
-
             // A failed read gives no row, and the tags on the deck still name the record. A refusal has put
             // the problem screen up over the app.
-            return lib.Read(db, "the playing track's row", mirror => mirror.FolderTracks(folder))
-                .Match(rows => rows.FirstOrDefault(
-                        t => string.Equals(t.FileName, fileName, StringComparison.OrdinalIgnoreCase)),
-                    _ => null);
+            return lib.Read(db, "the playing track's row", mirror =>
+                {
+                    // No key: playing from outside the library, a radio stream, a dragged-in file.
+                    if (mirror.Files.KeyOf(path) is not { } relative)
+                        return null;
+
+                    var cut = relative.LastIndexOf('/');
+                    var folder = cut < 0 ? "" : relative[..cut];
+                    var fileName = cut < 0 ? relative : relative[(cut + 1)..];
+                    return mirror.FolderTracks(folder).FirstOrDefault(
+                        t => string.Equals(t.FileName, fileName, StringComparison.OrdinalIgnoreCase));
+                })
+                .Match(row => row, _ => null);
         }
     }
 

@@ -2080,19 +2080,15 @@ public sealed partial class TrackInfoView : UserControl
     /// keep it. Written only in PaintHero, where the square is written.</summary>
     private readonly PaneSleeve _sleeve = new();
 
-    /// <summary>The track's own art off this disk: embedded first, then the album folder's cover image.
+    /// <summary>The track's own art off this disk: embedded first, then the album folder's cover image, as
+    /// the now playing cover reads it (for a file kept outside the library folder, the album folder first).
     /// Null for a record whose file is not here.</summary>
     private static byte[]? LocalCover(string path)
     {
         try
         {
-            if (TagReader.LoadArt(path) is { } embedded)
-                return embedded.Bytes;
-
-            return System.IO.Path.GetDirectoryName(path) is { Length: > 0 } directory
-                && FolderArtWriter.FindFolderImage(directory) is { } image
-                    ? File.ReadAllBytes(image)
-                    : null;
+            var pictures = App.Services.GetRequiredService<RPM.Desktop.Services.Library.LibraryService>().PictureFolderOf(path);
+            return RPM.Core.Cloud.AlbumArt.ForFile(path, pictures)?.Bytes;
         }
         catch
         {

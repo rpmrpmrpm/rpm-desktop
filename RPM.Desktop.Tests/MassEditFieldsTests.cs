@@ -62,19 +62,68 @@ public class MassEditFieldsTests
     /// field will land on more than one record.
     /// </summary>
     [Fact]
-    public void A_sweep_across_folders_is_what_raises_the_caution()
+    public void A_sweep_across_albums_is_what_raises_the_caution()
     {
         Assert.Equal(
             Path.Combine("Library", "Oasis", "Definitely Maybe"),
             MassEdit.AlbumFolderOf([
                 Row(Path.Combine("Library", "Oasis", "Definitely Maybe", "01.mp3")),
                 Row(Path.Combine("Library", "Oasis", "Definitely Maybe", "02.mp3")),
-            ]));
+            ], Path.GetDirectoryName));
 
         Assert.Null(MassEdit.AlbumFolderOf([
             Row(Path.Combine("Library", "Oasis", "Definitely Maybe", "01.mp3")),
             Row(Path.Combine("Library", "Blur", "Parklife", "01.mp3")),
-        ]));
+        ], Path.GetDirectoryName));
+    }
+
+    /// <summary>Files kept outside the library folder: the album is the folder of each row's key, not the
+    /// folder the file is in. One album over two folders is one album, and two albums in one folder are
+    /// two.</summary>
+    /// <summary>The album editor's footer shows where the record's files are: the album folder for a record
+    /// in the library folder, and the files' own folder for one kept outside it.</summary>
+    [Fact]
+    public void The_album_editor_shows_the_folder_the_files_are_in()
+    {
+        var music = Path.Combine(Path.GetTempPath(), "Music");
+        var band = Path.Combine(music, "Band");
+
+        Assert.Equal(band, Presentation.Dialogs.AlbumEditDialog.FilesFolder(
+            [Path.Combine(band, "01.flac"), Path.Combine(band, "02.flac")]));
+        Assert.Equal(band, Presentation.Dialogs.AlbumEditDialog.FilesFolder(
+            [Path.Combine(band, "CD1", "01.flac"), Path.Combine(band, "CD2", "01.flac")]));
+        Assert.Null(Presentation.Dialogs.AlbumEditDialog.FilesFolder([]));
+        Assert.Null(Presentation.Dialogs.AlbumEditDialog.FilesFolder(
+            [Path.Combine(Path.GetPathRoot(music)!, "a", "01.flac"), Path.Combine(Path.GetPathRoot(music)!, "b", "01.flac")]));
+    }
+
+    [Fact]
+    public void The_album_is_the_key_folder_not_the_folder_the_file_is_in()
+    {
+        var keys = new Dictionary<string, string>
+        {
+            [Path.Combine("Music", "cd1", "01.flac")] = "Oasis/Be Here Now",
+            [Path.Combine("Music", "cd2", "01.flac")] = "Oasis/Be Here Now",
+            [Path.Combine("Downloads", "a.mp3")] = "Oasis/Definitely Maybe",
+            [Path.Combine("Downloads", "b.mp3")] = "Blur/Parklife",
+        };
+        string? AlbumOf(string path) => keys.TryGetValue(path, out var album) ? album : null;
+
+        Assert.Equal("Oasis/Be Here Now", MassEdit.AlbumFolderOf([
+            Row(Path.Combine("Music", "cd1", "01.flac")),
+            Row(Path.Combine("Music", "cd2", "01.flac")),
+        ], AlbumOf));
+
+        Assert.Null(MassEdit.AlbumFolderOf([
+            Row(Path.Combine("Downloads", "a.mp3")),
+            Row(Path.Combine("Downloads", "b.mp3")),
+        ], AlbumOf));
+
+        // A file that no row has is on no album, so the rows are not one album.
+        Assert.Null(MassEdit.AlbumFolderOf([
+            Row(Path.Combine("Music", "cd1", "01.flac")),
+            Row(Path.Combine("Elsewhere", "x.mp3")),
+        ], AlbumOf));
     }
 
     private static TrackRow Row(string path) =>

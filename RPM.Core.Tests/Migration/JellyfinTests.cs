@@ -98,7 +98,7 @@ public class JellyfinTests
         });
 
         await using var stream = await new JellyfinServer(http.Client(), Session)
-            .OpenAsync(new RemoteFile("j1", ".flac", 3), CancellationToken.None);
+            .OpenAsync(new RemoteFile("j1", ".flac", 3, null), CancellationToken.None);
         using var copy = new MemoryStream();
         await stream.CopyToAsync(copy);
 
@@ -112,7 +112,7 @@ public class JellyfinTests
         var server = new JellyfinServer(http.Client(), Session);
 
         await Assert.ThrowsAsync<MediaServerSignInExpired>(() => server.ReadAsync(new Progress<int>(), CancellationToken.None));
-        await Assert.ThrowsAsync<MediaServerSignInExpired>(() => server.OpenAsync(new RemoteFile("j1", ".flac", 3), CancellationToken.None));
+        await Assert.ThrowsAsync<MediaServerSignInExpired>(() => server.OpenAsync(new RemoteFile("j1", ".flac", 3, null), CancellationToken.None));
     }
 
     [Fact]

@@ -274,7 +274,7 @@ public partial class RPaMpModel
         if (Deck is not { } deck || _library.ShelfRoot is not { } root)
             return false;
 
-        return string.Equals(deck.FilePath, FullPath(root, row.Path), StringComparison.OrdinalIgnoreCase);
+        return string.Equals(deck.FilePath, FileOf(root, row), StringComparison.OrdinalIgnoreCase);
     }
 
     /// <summary>
@@ -290,7 +290,7 @@ public partial class RPaMpModel
 
         // The row is looked up in the list that will become the queue, not in the rows on screen. A row whose file the
         // collection no longer holds is not in the queue at all. An index taken from the rows would start the wrong song.
-        var wanted = FullPath(root, row.Path);
+        var wanted = FileOf(root, row);
         var tracks = Listed();
         var start = tracks.FindIndex(t => string.Equals(t.FilePath, wanted, StringComparison.OrdinalIgnoreCase));
 
@@ -424,6 +424,8 @@ public partial class RPaMpModel
                 _ => null);
     }
 
-    private static string FullPath(string root, string relativePath) =>
-        Path.Combine(root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+    /// <summary>The row's file, as ToTrackInfo names it for the queue. Read from
+    /// the row and not from the database, because it is asked for each row as it is drawn.</summary>
+    private static string FileOf(string root, LibraryRow row) =>
+        row.OutsidePath ?? LibraryFiles.InFolder(root, row.Path);
 }

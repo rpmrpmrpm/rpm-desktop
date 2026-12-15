@@ -243,7 +243,8 @@ public static class CloudSyncPlan
 
     /// <summary>
     /// Whether the store's sidecar is older than this row: the file was written after the sidecar was
-    /// last sent, or, for a track with no file here, the row was edited after it was last sent.
+    /// last sent, or, for a track with no file here or one whose edits are kept in the row, the row was
+    /// edited after it was last sent.
     ///
     /// <para><b>The catalogue push must not clear this.</b> A push sends up to 500 rows per run and the
     /// sidecar passes send 40 and 20. If a push marked every row it sent as in step, it would erase the
@@ -257,7 +258,10 @@ public static class CloudSyncPlan
 
         return row.CloudState switch
         {
-            CloudState.Synced => row.ModifiedUtcTicks > row.CloudSyncedUtcTicks,
+            // An edit of a row that keeps its edits (a file kept outside the library folder without tags)
+            // does not touch the file, so the row's own edit time counts as well.
+            CloudState.Synced => row.ModifiedUtcTicks > row.CloudSyncedUtcTicks
+                || (row.KeepsEditsInRow && row.MetadataEditedUtcTicks > row.CloudSyncedUtcTicks),
             CloudState.CloudOnly => row.MetadataEditedUtcTicks > row.CloudSyncedUtcTicks,
             _ => false,
         };

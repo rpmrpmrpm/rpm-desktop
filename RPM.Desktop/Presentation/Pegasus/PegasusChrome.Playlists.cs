@@ -206,13 +206,18 @@ public sealed partial class PegasusChrome
             return;
 
         var library = Library;
-        if (!library.IsOpen || library.Root is not { } root)
+        if (!library.IsOpen)
             return;
 
         // Taken before the question: the drawer can move to another record while the dialog is up.
         var track = _albumTracks[index];
         var db = library.Db;
-        (string? RpmId, string RelPath) song = (track.RpmId, Relative(root, track.FilePath));
+
+        // The key of the song's row, which is how a playlist entry names it. A song with no row is not added.
+        if (!library.Read(db, "a song's row, for a playlist", mirror => mirror.Files.KeyOf(track.FilePath))
+                .Answers(out var key, out _) || key is null)
+            return;
+        (string? RpmId, string RelPath) song = (track.RpmId, key);
 
         // Unanswered writes nothing and says nothing: a refusal has put the problem screen up over the
         // app, and a closed mirror is a library that has gone.
@@ -253,11 +258,6 @@ public sealed partial class PegasusChrome
         Announced?.Invoke(string.Format(
             Strings.Loc.Get("Viz_PlaylistAdded"), TitleOf(track), name ?? ""));
     }
-
-    /// <summary>A file where the collection keeps it: relative to the root, forward slashes, which is the
-    /// shape every row in the database is written in.</summary>
-    private static string Relative(string root, string path) =>
-        Path.GetRelativePath(root, path).Replace(Path.DirectorySeparatorChar, '/');
 
     /// <summary>Takes the sheet down and forgets what it was about.</summary>
     private void CloseSheet()

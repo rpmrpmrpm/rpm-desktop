@@ -450,6 +450,27 @@
               </Border>
               <TextBlock x:Name="WhereHint" Grid.Column="2" Style="{StaticResource QuietLineStyle}" FontSize="11" VerticalAlignment="Center"/>
             </Grid>
+            <!-- Copy the files into the library folder, or keep them where they are. Shown when this computer
+                 can open some of the files where they are, and the import is not to the cloud only. -->
+            <StackPanel x:Name="FilesPanel" Spacing="6" Visibility="Collapsed">
+              <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{loc:Str Key=Migration_FilesKicker}" Style="{StaticResource QuietLineStyle}" VerticalAlignment="Center"/>
+                <Border Grid.Column="1" Padding="2" CornerRadius="6" Background="#4D000000" BorderBrush="#1FFFFFFF" BorderThickness="1">
+                  <StackPanel Orientation="Horizontal">
+                    <Button x:Name="CopyFiles" Click="Files_Click" Style="{StaticResource SegmentStyle}"
+                            Content="{loc:Str Key=Migration_FilesCopy}"/>
+                    <Button x:Name="KeepFiles" Click="Files_Click" Style="{StaticResource SegmentStyle}"
+                            Content="{loc:Str Key=Migration_FilesKeep}"/>
+                  </StackPanel>
+                </Border>
+                <TextBlock x:Name="FilesHint" Grid.Column="2" Style="{StaticResource QuietLineStyle}" FontSize="11" VerticalAlignment="Center"/>
+              </Grid>
+            </StackPanel>
           </StackPanel>
         </Border>
 

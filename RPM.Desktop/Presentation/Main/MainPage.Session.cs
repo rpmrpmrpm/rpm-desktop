@@ -423,13 +423,9 @@ public sealed partial class MainPage
             if (string.IsNullOrEmpty(absolute))
                 return null;   // a saved entry with no path is a track that does not come back
 
-            var relative = Path.GetRelativePath(root, absolute).Replace(Path.DirectorySeparatorChar, '/');
-            if (relative.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relative))
-                return null;   // outside the library this machine is pointed at
-
-            // A failed read is a track that does not come back. A refusal has put the problem screen up
-            // over the app (LibraryService.Read).
-            return library.Read(library.Db, "a saved queue's track", db => db.FindByRelativePath(relative))
+            // A file with no row in the open library does not come back, and neither does a track whose read
+            // failed. A refusal has put the problem screen up over the app (LibraryService.Read).
+            return library.Read(library.Db, "a saved queue's track", db => db.Files.RowOf(absolute))
                 .Match(row => row?.ToTrackInfo(root), _ => null);
         }
     }

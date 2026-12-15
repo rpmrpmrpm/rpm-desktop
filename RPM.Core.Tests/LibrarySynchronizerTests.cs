@@ -196,6 +196,37 @@ public class LibrarySynchronizerTests : IDisposable
         Assert.Null(row.Title);
     }
 
+    /// <summary>A changed file that rpm cannot open says nothing about its tags, so its row keeps what it has,
+    /// id included. An empty read written over the row would erase its title, artist and album. The real tag
+    /// reader is used here, because it is the one that must not answer with an empty track.</summary>
+    [Fact]
+    public void A_changed_file_that_cannot_be_opened_keeps_its_row()
+    {
+        if (OperatingSystem.IsWindows())
+            return;   // The permission below is a Unix file mode.
+
+        var path = Path.Combine(_root, "A", "B", "01.wav");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllBytes(path, TestAudio.Wav(1, 1));
+        LibrarySynchronizer.Sync(_db);
+        var row = _db.FindByRelativePath("A/B/01.wav")!;
+        _db.Upsert(row with { Title = "Kept title" });
+
+        File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(5));
+        File.SetUnixFileMode(path, UnixFileMode.None);
+        try
+        {
+            LibrarySynchronizer.Sync(_db);
+            var after = _db.FindByRelativePath("A/B/01.wav")!;
+            Assert.Equal("Kept title", after.Title);
+            Assert.Equal(row.RpmId, after.RpmId);
+        }
+        finally
+        {
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+    }
+
     [Fact]
     public void Data_folder_itself_is_never_ingested()
     {
