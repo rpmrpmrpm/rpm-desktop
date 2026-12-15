@@ -23,7 +23,7 @@ namespace RPM.Desktop.Services.Diagnostics;
 /// <para>The activity log is read here rather than in the window, because reading the ring is file
 /// work and the window is on the UI thread.</para>
 /// </summary>
-public sealed class FeedbackService(SettingsService settings, RpmCloudClient cloud)
+public sealed partial class FeedbackService(SettingsService settings, RpmCloudClient cloud)
 {
     /// <summary>The page of a ticket on the website. The ticket id is the secret part of the address,
     /// so the page opens without signing in.</summary>
@@ -82,13 +82,18 @@ public sealed class FeedbackService(SettingsService settings, RpmCloudClient clo
     /// the window shows as such and never as "no tickets".</summary>
     public Task<IReadOnlyList<TicketSummary>?> TicketsAsync(CancellationToken ct) => cloud.GetTicketsAsync(ct);
 
-    /// <summary>True when the text is a mail address the server keeps for an answer. The server checks
-    /// it again and drops anything else.</summary>
+    /// <summary>True when the text is a mail address the server keeps for an answer: the same rule as
+    /// the server's, which checks it again and drops anything else.</summary>
     public static bool IsAddress(string? typed) =>
         typed?.Trim() is { Length: > 0 and <= 254 } text
-        && text.Contains('@', StringComparison.Ordinal)
+        && AddressShape().IsMatch(text)
         && System.Net.Mail.MailAddress.TryCreate(text, out var parsed)
         && parsed.Address == text;
+
+    // An address SES accepts as a destination: something, @, a domain with a dot and a two-letter or
+    // longer end. MailAddress checks the rest.
+    [System.Text.RegularExpressions.GeneratedRegex(@"^[^\s@]+@[^\s@]+\.[^\s@]{2,}$")]
+    private static partial System.Text.RegularExpressions.Regex AddressShape();
 }
 
 /// <summary>The string key for the status of a ticket in Your tickets, or null for a status this
