@@ -360,27 +360,6 @@ public class MigrationRunTests : IDisposable
     }
 
     [Fact]
-    public async Task Twenty_thousand_tracks_run_without_slowing_down_and_count_their_bytes()
-    {
-        // Every file is missing, so each track is one quick note: what is measured is the run's own work
-        // per track, which must not grow with the size of the library.
-        var tracks = Enumerable.Range(0, 20_000)
-            .Select(i => Local($"m{i}", $"Album {i / 100}", $"Song {i}", (uint)(i % 100 + 1), write: false))
-            .ToArray();
-        var library = Library(SourceKind.MusicBee, tracks);
-        MigrationProgress? last = null;
-        // About two seconds here; reading every row after each track took more than thirty.
-        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(20));
-
-        var end = await Run(library, MigrationDestination.ThisComputer)
-            .RunAsync(new SyncProgress(p => { if (p.Stage == MigrationStage.Tracks) last = p; }), limit.Token);
-
-        Assert.Equal(RunEnd.Finished, end);
-        Assert.Equal(20_000, Record(library).Counts().NotImported);
-        Assert.Equal(tracks.Sum(t => t.SizeBytes), last!.BytesDone);
-    }
-
-    [Fact]
     public async Task The_library_hears_of_the_new_tracks_at_most_every_few_seconds_and_at_the_end()
     {
         var tracks = Enumerable.Range(0, 6).Select(i => Local($"m{i}", $"Album {i}", $"Song {i}", 1, seed: i)).ToArray();
@@ -917,12 +896,12 @@ public class MigrationRunTests : IDisposable
 
     // ── fakes ──
 
-    private sealed class SyncProgress(Action<MigrationProgress> report) : IProgress<MigrationProgress>
+    internal sealed class SyncProgress(Action<MigrationProgress> report) : IProgress<MigrationProgress>
     {
         public void Report(MigrationProgress value) => report(value);
     }
 
-    private sealed class FakeCloud : IMigrationCloud
+    internal sealed class FakeCloud : IMigrationCloud
     {
         public (long Used, long Quota, bool Unlimited) Quota { get; set; } = (0, 0, true);
         public int QuotaFailures { get; set; }

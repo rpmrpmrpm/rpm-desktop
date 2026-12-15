@@ -154,33 +154,32 @@ public class LibraryDatabaseConcurrencyTests : IDisposable
                     "the cut only came back after the write finished — it is queued behind it");
     }
 
-    /// <summary>The same for the full set of published lists, which a peer's catalogue is built from.
-    /// It can be built while somebody on this machine is looking at a borrowed shelf.</summary>
+    /// <summary>
+    /// The same for the full set of published lists, which a peer's catalogue is built from. It can be
+    /// built while somebody on this machine is looking at a borrowed shelf.
+    ///
+    /// <para>The test holds the write gate, as a sync does for its whole batch, and builds the lists
+    /// meanwhile. No speed is measured: building them reads every offered list, which is slow on a slow
+    /// machine. A build that needs the gate cannot finish before it is released, however long it is given.</para>
+    /// </summary>
     [Fact]
     public void The_published_lists_can_be_built_while_a_sync_writes()
     {
         using var db = new LibraryDatabase(MirrorLocation.InFolder(_root));
-        var rows = Rows(40_000);
-        db.UpsertMany(rows);
+        db.UpsertMany(Rows(1_000));
 
-        var writing = Task.Run(() => db.UpsertMany(rows));
+        using var hold = HoldGate(db, "_gate");
 
-        var spin = Stopwatch.StartNew();
-        while (spin.ElapsedMilliseconds < 150 && !writing.IsCompleted)
-            Thread.Sleep(10);
+        object? lists = null;
+        var builder = new Thread(() => lists = db.SessionMoodLists);
+        builder.Start();
+        var builtWhileHeld = builder.Join(TimeSpan.FromSeconds(30));
 
-        var built = Stopwatch.StartNew();
-        var lists = db.SessionMoodLists;
-        built.Stop();
+        hold.Dispose();
+        builder.Join();
 
-        var builtFinishedFirst = !writing.IsCompleted;
-        writing.Wait();
-
+        Assert.True(builtWhileHeld, "the published lists waited for the write gate");
         Assert.NotNull(lists);
-        Assert.True(built.ElapsedMilliseconds < 500,
-                    $"the published cut waited {built.ElapsedMilliseconds}ms behind the writer");
-        Assert.True(builtFinishedFirst,
-                    "the cut only came back after the write finished — it is queued behind it");
     }
 
     /// <summary>The same for the total that a tree row and a genre page show.</summary>
@@ -222,7 +221,7 @@ public class LibraryDatabaseConcurrencyTests : IDisposable
         using var db = new LibraryDatabase(MirrorLocation.InFolder(_root));
         db.UpsertMany(Rows(100));
 
-        using var hold = HoldBackgroundReader(db);
+        using var hold = HoldGate(db, "_readGate");
 
         var count = -1;
         var ui = new Thread(() =>
@@ -248,7 +247,7 @@ public class LibraryDatabaseConcurrencyTests : IDisposable
         using var db = new LibraryDatabase(MirrorLocation.InFolder(_root));
         db.UpsertMany(Rows(100));
 
-        using var hold = HoldBackgroundReader(db);
+        using var hold = HoldGate(db, "_readGate");
 
         var worker = new Thread(() => _ = db.QueryFolderTrackCounts(null));
         worker.Start();
@@ -259,12 +258,12 @@ public class LibraryDatabaseConcurrencyTests : IDisposable
         Assert.False(finishedWhileHeld, "a background read did not wait for the background reader");
     }
 
-    /// <summary>Holds the background reading gate on a thread of its own until the result is disposed, as a
-    /// long background question does.</summary>
-    private static IDisposable HoldBackgroundReader(LibraryDatabase db)
+    /// <summary>Holds one of the database's gates on a thread of its own until the result is disposed:
+    /// <c>_readGate</c> as a long background question does, <c>_gate</c> as a sync's write does.</summary>
+    private static IDisposable HoldGate(LibraryDatabase db, string field)
     {
         var gate = (Gate)typeof(LibraryDatabase)
-            .GetField("_readGate", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+            .GetField(field, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
             .GetValue(db)!;
 
         var taken = new ManualResetEventSlim();
