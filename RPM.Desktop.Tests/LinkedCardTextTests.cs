@@ -169,6 +169,27 @@ public class LinkedCardTextTests
     }
 
     [Fact]
+    public void A_scan_that_ends_is_seen_once()
+    {
+        LinkedCardState Read(params LinkedSourceEntry[] sources) => new LinkedCardState.Ready(sources, LinkAccess.Allowed);
+
+        var scanning = Read(Entry(), Entry(provider: "onedrive", scanning: true));
+        var done = Read(Entry(), Entry(provider: "onedrive"));
+
+        Assert.True(LinkedCardText.ScanEnded(scanning, done));
+        Assert.False(LinkedCardText.ScanEnded(done, done));
+        Assert.False(LinkedCardText.ScanEnded(scanning, scanning));
+        Assert.False(LinkedCardText.ScanEnded(done, scanning));
+
+        // The first read, and a read that failed, say nothing about a scan.
+        Assert.False(LinkedCardText.ScanEnded(null, done));
+        Assert.False(LinkedCardText.ScanEnded(scanning, new LinkedCardState.Failed()));
+
+        // An account that went away while it was scanning is not a scan that finished.
+        Assert.False(LinkedCardText.ScanEnded(scanning, Read(Entry())));
+    }
+
+    [Fact]
     public void Rows_take_each_provider_s_held_count()
     {
         var rows = LinkedCardText.Rows(

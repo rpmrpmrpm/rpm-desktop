@@ -182,6 +182,17 @@ public static class LinkedCardText
         }
     }
 
+    /// <summary>
+    /// True when a provider that was scanning in <paramref name="before"/> is not scanning in
+    /// <paramref name="after"/>, so its tracks have changed in the catalogue. The library reads the
+    /// catalogue on a slow timer, so the page asks for a read at once and the tracks, their covers and the
+    /// line about tracks already on this computer appear without waiting for it.
+    /// </summary>
+    public static bool ScanEnded(LinkedCardState? before, LinkedCardState? after) =>
+        before is LinkedCardState.Ready { Sources: var was }
+        && after is LinkedCardState.Ready { Sources: var now }
+        && was.Any(w => w.Scanning && EntryFor(now, w.Provider) is { Scanning: false, State: not "removing" });
+
     /// <summary>"12 tracks", or "1 track".</summary>
     public static Sentence TrackCount(int count) =>
         count == 1 ? Sentence.Of("Linked_TrackCountOne") : Sentence.Of("Linked_TrackCount", count);

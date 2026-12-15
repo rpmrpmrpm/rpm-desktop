@@ -117,6 +117,8 @@ public sealed partial class CloudSettingsPage
                 return;
             var before = _linkedShown.Account == account ? _linkedShown.Access : null;
             _linkedShown = (account, LinkedCardText.ShownWith(state, before));
+            if (LinkedCardText.ScanEnded(_linkedState, state))
+                RPM.Desktop.Services.Shell.Background.Run(() => _mirror.RefreshAsync(force: true));
             _linkedState = state;
             RenderLinked();
         }
