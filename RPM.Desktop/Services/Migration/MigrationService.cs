@@ -125,7 +125,8 @@ public sealed partial class MigrationService : IDisposable
     /// import queue keeps files there too (Settings, Library).</summary>
     public bool KeepsFilesByDefault => _settings.ImportAction == ImportAction.KeepWhereTheyAre;
 
-    /// <summary>Whether the summary's "write tags into these files" starts checked, as in Settings.</summary>
+    /// <summary>Whether files kept where they are get tags written into them: the Settings choice. The import from
+    /// another app does not ask.</summary>
     public bool TagsKeptFilesByDefault => _settings.TagFilesLeftInPlace;
 
     /// <summary>Whether "Cloud only" can work: signed in, and cloud upload on (the uploads it waits for

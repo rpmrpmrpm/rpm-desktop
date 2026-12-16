@@ -98,13 +98,19 @@ public class ImportActionDefaultTests
         Assert.Contains("x:Name=\"LayoutCard\"", Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml"));
     }
 
-    /// <summary>Tags are written into files kept where they are unless the person turns it off in
-    /// Settings. A settings file that does not say writes them. The wizard and the import from another
-    /// app do not ask, so they leave the setting as it is.</summary>
+    /// <summary>Nothing is written into files kept where they are unless the person turns it on in
+    /// Settings. A settings file that does not say writes nothing. The wizard and the import from another
+    /// app do not ask, so choosing keep there leaves the files as they are.</summary>
     [Fact]
-    public void TagsAreWrittenIntoKeptFilesByDefault()
+    public void KeptFilesAreNotWrittenByDefault()
     {
-        Assert.Contains("bool TagFilesLeftInPlace = true,", Read("Services", "Shell", "SettingsService.cs"));
+        // A new SettingsService holds the record's defaults, which are also what Load gives a settings file
+        // that has no value for this. Only getters are used, so the real settings file is not written.
+        var settings = new SettingsService();
+        Assert.False(settings.TagFilesLeftInPlace);
+        Assert.Equal(RPM.Core.Models.OrganizeMode.LeaveUntagged,
+            SettingsService.ModeFor(ImportAction.KeepWhereTheyAre, settings.TagFilesLeftInPlace));
+
         Assert.DoesNotContain("TagFilesLeftInPlace", Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml.cs"));
         Assert.DoesNotContain("CheckBox", Read("Presentation", "Setup", "Steps", "WizardImportStep.xaml"));
     }

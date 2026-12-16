@@ -6259,11 +6259,11 @@
   </data>
   <data name="Settings_ImportActionMove" xml:space="preserve">
     <value>Move them into the collection folder</value>
-    <comment>Settings &gt; Collection: import-action option, the default.</comment>
+    <comment>Settings &gt; Collection: import-action option. The files are moved into the collection folder.</comment>
   </data>
   <data name="Settings_ImportActionCopy" xml:space="preserve">
     <value>Copy them, leaving the originals where they are</value>
-    <comment>Settings &gt; Collection: import-action option for read-only sources.</comment>
+    <comment>Settings &gt; Collection: import-action option, the default. Also the right choice for read-only sources.</comment>
   </data>
   <data name="Settings_ImportActionKeep" xml:space="preserve">
     <value>Keep them in their current location</value>
@@ -6271,7 +6271,7 @@
   </data>
   <data name="Settings_ImportActionKeepTags" xml:space="preserve">
     <value>Write tags into these files</value>
-    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. On by default.</comment>
+    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. Off by default.</comment>
   </data>
   <data name="Settings_ImportActionKeepTagsHint" xml:space="preserve">
     <value>When this is off, rpm writes nothing into these files. Your edits are kept in rpm.</value>

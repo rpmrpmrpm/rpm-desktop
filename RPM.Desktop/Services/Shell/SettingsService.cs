@@ -149,7 +149,7 @@ public sealed partial class SettingsService
         string? DefaultTemplateName = null,
         MultiDiscMode MultiDiscMode = MultiDiscMode.MergedAlbum,
         ImportAction ImportAction = ImportAction.Copy,
-        bool TagFilesLeftInPlace = true,
+        bool TagFilesLeftInPlace = false,
         string? FanartApiKey = null,
         bool FingerprintLibrary = true,
         bool ShareListening = true,
@@ -1276,9 +1276,9 @@ public sealed partial class SettingsService
     }
 
     /// <summary>Whether rpm writes tags, edits and its id into files imported with
-    /// <see cref="ImportAction.KeepWhereTheyAre"/>. On by default. Off, nothing is written into those files
-    /// and edits are kept in the library only. Read when an import runs; saved quietly, as
-    /// <see cref="ImportAction"/> is.</summary>
+    /// <see cref="ImportAction.KeepWhereTheyAre"/>. Off by default: a person who keeps their files where they
+    /// are has not asked rpm to change them, so nothing is written into those files and edits are kept in the
+    /// library only. Read when an import runs; saved quietly, as <see cref="ImportAction"/> is.</summary>
     public bool TagFilesLeftInPlace
     {
         get => _model.TagFilesLeftInPlace;

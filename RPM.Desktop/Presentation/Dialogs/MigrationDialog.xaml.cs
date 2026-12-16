@@ -91,7 +91,7 @@ public sealed partial class MigrationDialog : ContentDialog
 
     /// <summary>Whether rpm writes tags into the files it keeps where they are: the Settings choice, or the
     /// destination of an unfinished import that is continued. This dialog does not ask.</summary>
-    private bool _tagKept = true;
+    private bool _tagKept;
 
     /// <summary>The share of the library's files this computer can open where they are
     /// (<see cref="FilesOnThisComputer"/>). Keeping is offered only when it is above zero.</summary>

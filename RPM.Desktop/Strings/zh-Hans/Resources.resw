@@ -6259,11 +6259,11 @@
   </data>
   <data name="Settings_ImportActionMove" xml:space="preserve">
     <value>移动到收藏文件夹中</value>
-    <comment>Settings &gt; Collection: import-action option, the default.</comment>
+    <comment>Settings &gt; Collection: import-action option. The files are moved into the collection folder.</comment>
   </data>
   <data name="Settings_ImportActionCopy" xml:space="preserve">
     <value>复制一份，原始文件保持不动</value>
-    <comment>Settings &gt; Collection: import-action option for read-only sources.</comment>
+    <comment>Settings &gt; Collection: import-action option, the default. Also the right choice for read-only sources.</comment>
   </data>
   <data name="Settings_ImportActionKeep" xml:space="preserve">
     <value>保留在当前位置</value>
@@ -6271,7 +6271,7 @@
   </data>
   <data name="Settings_ImportActionKeepTags" xml:space="preserve">
     <value>将标签写入这些文件</value>
-    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. On by default.</comment>
+    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. Off by default.</comment>
   </data>
   <data name="Settings_ImportActionKeepTagsHint" xml:space="preserve">
     <value>关闭后，rpm 不会向这些文件写入任何内容。你的编辑保存在 rpm 中。</value>

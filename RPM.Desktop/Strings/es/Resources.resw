@@ -6259,11 +6259,11 @@
   </data>
   <data name="Settings_ImportActionMove" xml:space="preserve">
     <value>Moverlos a la carpeta de la colección</value>
-    <comment>Settings &gt; Collection: import-action option, the default.</comment>
+    <comment>Settings &gt; Collection: import-action option. The files are moved into the collection folder.</comment>
   </data>
   <data name="Settings_ImportActionCopy" xml:space="preserve">
     <value>Copiarlos y dejar los originales donde están</value>
-    <comment>Settings &gt; Collection: import-action option for read-only sources.</comment>
+    <comment>Settings &gt; Collection: import-action option, the default. Also the right choice for read-only sources.</comment>
   </data>
   <data name="Settings_ImportActionKeep" xml:space="preserve">
     <value>Mantenerlos en su ubicación actual</value>
@@ -6271,7 +6271,7 @@
   </data>
   <data name="Settings_ImportActionKeepTags" xml:space="preserve">
     <value>Escribir las etiquetas en estos archivos</value>
-    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. On by default.</comment>
+    <comment>Settings &gt; Collection: checkbox under 'Keep them in their current location'. Off by default.</comment>
   </data>
   <data name="Settings_ImportActionKeepTagsHint" xml:space="preserve">
     <value>Si está desactivado, rpm no escribe nada en estos archivos. Tus cambios se guardan en rpm.</value>
