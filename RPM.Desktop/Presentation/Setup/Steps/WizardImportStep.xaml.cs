@@ -259,6 +259,12 @@ public sealed partial class WizardImportStep : UserControl
 
     private void Originals_Checked(object sender, RoutedEventArgs e)
     {
+        // The markup checks Copy, which raises this while the page is still being loaded: the parts
+        // declared after it do not exist yet, and there is no plan to show. Refresh shows the choice once
+        // the step has begun.
+        if (_model is null)
+            return;
+
         var keep = KeepOption.IsChecked == true;
         LayoutCard.Visibility = keep ? Visibility.Collapsed : Visibility.Visible;
 
