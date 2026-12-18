@@ -11,6 +11,14 @@
     <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" />
   </ItemGroup>
 
+  <!-- The repo's own rules, as compile errors, with only RPM021 (JSON numbers) turned on. The rest stay
+       off: the rpm API builds this project and is the one process allowed to reach a catalogue, so
+       RPM002 would be wrong here. Rpm021Only.globalconfig says which rules apply. -->
+  <ItemGroup>
+    <ProjectReference Include="..\\RPM.Analyzers\\RPM.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <GlobalAnalyzerConfigFiles Include="..\\RPM.Analyzers\\Rpm021Only.globalconfig" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- FpcalcRunner.Classify decides whether a failed run gets remembered against a file for good.
          Worth pinning down in tests without making it part of the assembly's face. -->

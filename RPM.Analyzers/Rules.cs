@@ -313,4 +313,17 @@ internal static class Rules
                    + "there. For an outside row it is not: joining the folder and the key opens a file "
                    + "that does not exist, and a path made relative to the folder gives \"../..\". "
                    + "LibraryFiles is the one place that knows which rows are outside.");
+
+    /// <summary>A number read from a JsonElement outside JsonNumber.</summary>
+    public static readonly DiagnosticDescriptor JsonNumber = new(
+        id: "RPM021",
+        title: "Read JSON numbers with JsonNumber",
+        messageFormat: "JsonElement.{0} throws when the value is null or is not a number. It does not "
+                     + "return false. Use RPM.Fingerprint.JsonNumber, which returns null for those values.",
+        category: Category,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true,
+        description: "Services send null for numbers they do not know, such as a length or a score. A "
+                   + "direct read of one such field throws, and the whole answer is lost. JsonNumber "
+                   + "checks the kind of the value before it reads the number.");
 }

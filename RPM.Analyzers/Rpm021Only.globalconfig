@@ -1,0 +1,6 @@
+# For projects that take only rule RPM021 (read JSON numbers with JsonNumber) from RPM.Analyzers:
+# RPM.Fingerprint, and the server projects that build next to it. The other rules are for the app.
+is_global = true
+
+dotnet_analyzer_diagnostic.category-RPM.severity = none
+dotnet_diagnostic.RPM021.severity = error

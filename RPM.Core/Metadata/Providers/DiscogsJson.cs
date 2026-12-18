@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using RPM.Fingerprint;
 using System.Text.RegularExpressions;
 
 namespace RPM.Core.Metadata.Providers;
@@ -483,7 +484,7 @@ public static class DiscogsJson
     /// <summary>An id is a number on a release and a string in some answers.</summary>
     private static string? IdOf(JsonElement e) => e.ValueKind switch
     {
-        JsonValueKind.Number => e.GetInt64().ToString(CultureInfo.InvariantCulture),
+        JsonValueKind.Number => JsonNumber.Int64(e)?.ToString(CultureInfo.InvariantCulture),
         JsonValueKind.String => Blank(e.GetString()),
         _ => null,
     };
@@ -493,7 +494,7 @@ public static class DiscogsJson
     {
         if (!e.TryGetProperty("year", out var y))
             return 0;
-        if (y.ValueKind == JsonValueKind.Number && y.TryGetInt32(out var n))
+        if (JsonNumber.Int32(y) is { } n)
             return n > 0 ? (uint)n : 0;
         var s = y.ValueKind == JsonValueKind.String ? y.GetString() : null;
         return s is { Length: >= 4 } && uint.TryParse(s.AsSpan(0, 4), out var parsed) ? parsed : 0;

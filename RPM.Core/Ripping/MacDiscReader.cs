@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
+using RPM.Fingerprint;
 
 namespace RPM.Core.Ripping;
 
@@ -375,9 +376,7 @@ public sealed class MacDiscReader : IDiscReader
     }
 
     private static int GetInt(JsonElement element, int fallback, params string[] names) =>
-        TryGetProperty(element, out var value, names) && value.ValueKind == JsonValueKind.Number
-            ? value.GetInt32()
-            : fallback;
+        TryGetProperty(element, out var value, names) && JsonNumber.Int32(value) is { } n ? n : fallback;
 
     private static async Task<string> RunAsync(string command, string[] arguments, CancellationToken ct)
     {

@@ -4,6 +4,7 @@ using Microsoft.ML.OnnxRuntime.Tensors;
 using RPM.Core.Analysis;
 using RPM.Core.Lyrics;
 using RPM.Core.Diagnostics;
+using RPM.Fingerprint;
 
 namespace RPM.Onnx;
 
@@ -109,11 +110,11 @@ public sealed class OnnxAligner : IDisposable
                     // One character each. The model's special tokens (<pad>, <s>, <unk>) are longer
                     // than one character and are not sung letters, so they are left out of the
                     // alphabet: a lyric never needs one, and the blank is used by its id instead.
-                    if (token.Name.Length == 1)
-                        tokens[token.Name[0]] = token.Value.GetInt32();
+                    if (token.Name.Length == 1 && JsonNumber.Int32(token.Value) is { } id)
+                        tokens[token.Name[0]] = id;
                 }
 
-                var blank = root.TryGetProperty("blank", out var b) ? b.GetInt32() : 0;
+                var blank = JsonNumber.Int32(root, "blank") ?? 0;
                 var delimiter = root.TryGetProperty("delimiter", out var d)
                                 && d.GetString() is { Length: 1 } text
                     ? text[0]

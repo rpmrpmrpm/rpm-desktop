@@ -397,7 +397,7 @@ public sealed partial class SupporterService
                 if (!StorageStops.IsPaid(stop)) return new Failed();
                 if (up.ValueKind == System.Text.Json.JsonValueKind.True) return new Up(stop);
                 return up.ValueKind == System.Text.Json.JsonValueKind.False
-                    && root.TryGetProperty("keepsUntil", out var until) && until.TryGetInt64(out var seconds)
+                    && RPM.Fingerprint.JsonNumber.Int64(root, "keepsUntil") is { } seconds
                         ? new Down(stop, DateTimeOffset.FromUnixTimeSeconds(seconds))
                         : new Failed();
             }

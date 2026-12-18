@@ -396,11 +396,9 @@ public static class TrackPopularity
     private static string? Text(JsonElement e, string name) =>
         e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
 
-    private static int Count(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : 0;
+    private static int Count(JsonElement e, string name) => JsonNumber.Int32(e, name) ?? 0;
 
-    private static long Number(JsonElement e, string name) =>
-        e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt64() : 0;
+    private static long Number(JsonElement e, string name) => JsonNumber.Int64(e, name) ?? 0;
 
     /// <summary>The whole credit, joined as it is written: "Calvin Harris feat. Ellie Goulding" is one
     /// name for the purpose of asking whether this release is the record we asked for.</summary>

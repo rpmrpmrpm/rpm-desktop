@@ -152,7 +152,7 @@ internal static class MusicBrainzRelations
                 movement = title;
                 if (Str(partOf, "ordering-key") is { } key && uint.TryParse(key, out var n))
                     movementNumber = n;
-                else if (partOf.TryGetProperty("ordering-key", out var ok) && ok.TryGetUInt32(out var nn))
+                else if (JsonNumber.UInt32(partOf, "ordering-key") is { } nn)
                     movementNumber = nn;
                 break;
             }
@@ -259,7 +259,7 @@ internal static class MusicBrainzRelations
 
             foreach (var genre in genres.EnumerateArray())
             {
-                int count = genre.TryGetProperty("count", out var c) && c.TryGetInt32(out var ci) ? ci : 0;
+                int count = JsonNumber.Int32(genre, "count") ?? 0;
                 if (Str(genre, "name") is { } name && count > bestCount)
                     (best, bestCount) = (Capitalise(name), count);
             }
@@ -296,7 +296,7 @@ internal static class MusicBrainzRelations
             {
                 if (Str(genre, "name") is not { } raw || raw.Trim() is not { Length: > 0 } name)
                     continue;
-                int count = genre.TryGetProperty("count", out var c) && c.TryGetInt32(out var ci) ? ci : 0;
+                int count = JsonNumber.Int32(genre, "count") ?? 0;
                 votes[name] = votes.TryGetValue(name, out var had)
                     ? had with { Count = had.Count + count }
                     : (Capitalise(name), count, votes.Count);

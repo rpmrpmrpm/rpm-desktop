@@ -3,6 +3,7 @@ using RPM.Core.Scanning;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using RPM.Fingerprint;
 
 namespace RPM.Core.Migration;
 
@@ -104,14 +105,13 @@ internal static class MediaServerHttp
             return 0;
         return v.ValueKind switch
         {
-            JsonValueKind.Number => v.TryGetInt64(out var n) ? n : (long)v.GetDouble(),
+            JsonValueKind.Number => JsonNumber.WholeInt64(v) ?? 0,
             JsonValueKind.String => long.TryParse(v.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var s) ? s : 0,
             _ => 0,
         };
     }
 
-    public static double Real(JsonElement e, string name) =>
-        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+    public static double Real(JsonElement e, string name) => JsonNumber.Double(e, name) ?? 0;
 
     public static bool Flag(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.True;

@@ -87,7 +87,7 @@ public sealed class ITunesAdvisoryClient
                     continue;
                 if (trackCount > 0 && Int(candidate, "trackCount") is { } count && count != trackCount)
                     continue;
-                if (candidate.TryGetProperty("collectionId", out var id) && id.TryGetInt64(out var value))
+                if (JsonNumber.Int64(candidate, "collectionId") is { } value)
                 {
                     collectionId = value;
                     break;
@@ -176,5 +176,5 @@ public sealed class ITunesAdvisoryClient
             : null;
 
     private static int? Int(JsonElement element, string property)
-        => element.TryGetProperty(property, out var value) && value.TryGetInt32(out var n) ? n : null;
+        => JsonNumber.Int32(element, property);
 }

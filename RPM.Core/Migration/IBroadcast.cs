@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using RPM.Fingerprint;
 using static RPM.Core.Migration.MediaServerHttp;
 
 namespace RPM.Core.Migration;
@@ -219,7 +220,7 @@ public sealed partial class IBroadcastServer(HttpClient http, IBroadcastSession 
             var columns = new Dictionary<string, int>(StringComparer.Ordinal);
             if (Child(table, "map") is { ValueKind: JsonValueKind.Object } map)
                 foreach (var field in map.EnumerateObject())
-                    if (field.Value.ValueKind == JsonValueKind.Number && field.Value.TryGetInt32(out var column))
+                    if (JsonNumber.Int32(field.Value) is { } column)
                         columns[field.Name] = column;
 
             var rows = new List<Row>();
@@ -250,7 +251,7 @@ public sealed partial class IBroadcastServer(HttpClient http, IBroadcastSession 
 
         public long Number(string name) => Field(name) switch
         {
-            { ValueKind: JsonValueKind.Number } n => n.TryGetInt64(out var whole) ? whole : (long)n.GetDouble(),
+            { ValueKind: JsonValueKind.Number } n => JsonNumber.WholeInt64(n) ?? 0,
             { ValueKind: JsonValueKind.String } s => long.TryParse(s.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed) ? parsed : 0,
             _ => 0,
         };
@@ -261,7 +262,7 @@ public sealed partial class IBroadcastServer(HttpClient http, IBroadcastSession 
         public int Count(string name) => Field(name) is { ValueKind: JsonValueKind.Array } list ? list.GetArrayLength() : 0;
 
         public IEnumerable<long> Ids(string name) => Field(name) is { ValueKind: JsonValueKind.Array } list
-            ? list.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.Number && e.TryGetInt64(out _)).Select(e => e.GetInt64())
+            ? list.EnumerateArray().Select(e => JsonNumber.Int64(e)).OfType<long>()
             : [];
     }
 }

@@ -2,6 +2,7 @@ using RPM.Fingerprint.External;
 using System.Net.Http;
 using System.Linq;
 using System.Text.Json;
+using RPM.Fingerprint;
 using RPM.Core.Metadata.Providers;
 
 namespace RPM.Core.Lyrics;
@@ -135,9 +136,7 @@ public sealed class LrcLibLookup(FetchJson fetch)
     /// line up. A candidate that does not state a length, or a recording with no known length, fits.</summary>
     private static bool FitsLength(JsonElement candidate, double duration)
         => !(duration > 0
-             && candidate.ValueKind == JsonValueKind.Object
-             && candidate.TryGetProperty("duration", out var d)
-             && d.TryGetDouble(out var seconds)
+             && JsonNumber.Double(candidate, "duration") is { } seconds
              && Math.Abs(seconds - duration) > DurationSlackSeconds);
 
     /// <summary>
@@ -204,10 +203,7 @@ public sealed class LrcLibLookup(FetchJson fetch)
     /// makes such a candidate sort last.
     /// </summary>
     private static double Distance(JsonElement candidate, double duration)
-        => duration > 0
-           && candidate.ValueKind == JsonValueKind.Object
-           && candidate.TryGetProperty("duration", out var d)
-           && d.TryGetDouble(out var seconds)
+        => duration > 0 && JsonNumber.Double(candidate, "duration") is { } seconds
             ? Math.Abs(seconds - duration)
             : double.MaxValue;
 
@@ -249,10 +245,7 @@ public sealed class LrcLibLookup(FetchJson fetch)
 
         foreach (var candidate in doc.RootElement.EnumerateArray())
         {
-            if (duration > 0
-                && candidate.TryGetProperty("duration", out var d)
-                && d.TryGetDouble(out var seconds)
-                && Math.Abs(seconds - duration) > DurationSlackSeconds)
+            if (!FitsLength(candidate, duration))
                 continue;
 
             var sheet = Read(candidate);

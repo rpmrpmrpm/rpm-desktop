@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using RPM.Fingerprint;
 
 namespace RPM.Core.Crashes;
 
@@ -81,7 +82,7 @@ public sealed class MacCrashReports(string directory) : ISystemCrashReports
         {
             using var body = JsonDocument.Parse(text[(newline + 1)..]);
             var root = body.RootElement;
-            if (!root.TryGetProperty("pid", out var p) || p.ValueKind != JsonValueKind.Number || p.GetInt32() != pid)
+            if (JsonNumber.Int32(root, "pid") != pid)
                 return false;
             if (!root.TryGetProperty("captureTime", out var c) || ParseTime(c.GetString()) is not { } at)
                 return false;

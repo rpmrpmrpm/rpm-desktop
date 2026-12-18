@@ -341,25 +341,19 @@ public sealed class MusicBrainzClient
         if (root.TryGetProperty("media", out var media))
         {
             foreach (var medium in media.EnumerateArray()
-                         .OrderBy(m => m.TryGetProperty("position", out var mp) ? mp.GetInt32() : 0))
+                         .OrderBy(m => JsonNumber.Int32(m, "position") ?? 0))
             {
-                uint mediumPos = medium.TryGetProperty("position", out var mpos) && mpos.TryGetUInt32(out var mpv)
-                    ? mpv : (uint)(mediaList.Count + 1);
+                uint mediumPos = JsonNumber.UInt32(medium, "position") ?? (uint)(mediaList.Count + 1);
                 var mediumTracks = new List<ReleaseTrack>();
                 if (medium.TryGetProperty("tracks", out var mTracks))
                 {
                     foreach (var trk in mTracks.EnumerateArray()
-                                 .OrderBy(x => x.TryGetProperty("position", out var tp) ? tp.GetInt32() : 0))
+                                 .OrderBy(x => JsonNumber.Int32(x, "position") ?? 0))
                     {
                         string trkTitle = trk.TryGetProperty("title", out var tt) ? tt.GetString() ?? "" : "";
                         var recording = trk.TryGetProperty("recording", out var rec) ? rec : default;
 
-                        double? lengthSec = null;
-                        if (trk.TryGetProperty("length", out var len) && len.ValueKind == JsonValueKind.Number)
-                            lengthSec = len.GetDouble() / 1000.0;
-                        else if (recording.ValueKind == JsonValueKind.Object &&
-                                 recording.TryGetProperty("length", out var rlen) && rlen.ValueKind == JsonValueKind.Number)
-                            lengthSec = rlen.GetDouble() / 1000.0;
+                        double? lengthSec = (JsonNumber.Double(trk, "length") ?? JsonNumber.Double(recording, "length")) / 1000.0;
 
                         // The track's own credit first, the recording's second, the release's last. On a
                         // compilation the first two differ from the third on every row, which is why the
@@ -570,10 +564,8 @@ public sealed class MusicBrainzClient
             if (format is null || !format.Contains("DVD", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            int trackCount = medium.TryGetProperty("track-count", out var tc) && tc.TryGetInt32(out var tcv)
-                ? tcv : 0;
-            uint position = medium.TryGetProperty("position", out var mp) && mp.TryGetUInt32(out var mpv)
-                ? mpv : 1;
+            int trackCount = JsonNumber.Int32(medium, "track-count") ?? 0;
+            uint position = JsonNumber.UInt32(medium, "position") ?? 1;
 
             found.Add(new DvdCandidate(id, title, artist, year, format, position, trackCount));
         }
@@ -724,8 +716,7 @@ public sealed class MusicBrainzClient
         string? country = release.TryGetProperty("country", out var c) ? c.GetString() : null;
         string? disambiguation = release.TryGetProperty("disambiguation", out var dis)
             ? Blank(dis.GetString()) : null;
-        double score = release.TryGetProperty("score", out var sc) && sc.TryGetDouble(out var scv)
-            ? scv : 0;
+        double score = JsonNumber.Double(release, "score") ?? 0;
 
         var (label, catalogNumber) = ReadLabel(release);
 
@@ -739,10 +730,8 @@ public sealed class MusicBrainzClient
         foreach (var medium in media.EnumerateArray())
         {
             string? format = medium.TryGetProperty("format", out var mf) ? mf.GetString() : null;
-            int trackCount = medium.TryGetProperty("track-count", out var tc) && tc.TryGetInt32(out var tcv)
-                ? tcv : 0;
-            uint position = medium.TryGetProperty("position", out var mp) && mp.TryGetUInt32(out var mpv)
-                ? mpv : 1;
+            int trackCount = JsonNumber.Int32(medium, "track-count") ?? 0;
+            uint position = JsonNumber.UInt32(medium, "position") ?? 1;
 
             found.Add(new ReleaseCandidate(
                 id, title, credited, year, date, country, format, position, trackCount,
@@ -929,24 +918,19 @@ public sealed class MusicBrainzClient
         if (medium.ValueKind != JsonValueKind.Object)
             medium = media[0];
 
-        uint discNumber = medium.TryGetProperty("position", out var pos) && pos.TryGetUInt32(out var pv) ? pv : 1;
+        uint discNumber = JsonNumber.UInt32(medium, "position") ?? 1;
         uint discCount = (uint)media.GetArrayLength();
 
         var tracks = new List<ReleaseTrack>();
         if (medium.TryGetProperty("tracks", out var mediumTracks) && mediumTracks.ValueKind == JsonValueKind.Array)
         {
             foreach (var track in mediumTracks.EnumerateArray()
-                         .OrderBy(t => t.TryGetProperty("position", out var tp) ? tp.GetInt32() : 0))
+                         .OrderBy(t => JsonNumber.Int32(t, "position") ?? 0))
             {
                 string trackTitle = track.TryGetProperty("title", out var tt) ? tt.GetString() ?? "" : "";
                 var recording = track.TryGetProperty("recording", out var rec) ? rec : default;
 
-                double? lengthSeconds = null;
-                if (track.TryGetProperty("length", out var len) && len.ValueKind == JsonValueKind.Number)
-                    lengthSeconds = len.GetDouble() / 1000.0;
-                else if (recording.ValueKind == JsonValueKind.Object &&
-                         recording.TryGetProperty("length", out var rlen) && rlen.ValueKind == JsonValueKind.Number)
-                    lengthSeconds = rlen.GetDouble() / 1000.0;
+                double? lengthSeconds = (JsonNumber.Double(track, "length") ?? JsonNumber.Double(recording, "length")) / 1000.0;
 
                 var trackCredit = MusicBrainzRelations.ArtistCredit(track);
                 if (trackCredit.IsEmpty)
@@ -955,8 +939,7 @@ public sealed class MusicBrainzClient
                 var performers = MusicBrainzRelations.Recording(recording);
                 var work = MusicBrainzRelations.Work(recording);
 
-                uint position = track.TryGetProperty("position", out var p) && p.TryGetUInt32(out var pv2)
-                    ? pv2 : (uint)(tracks.Count + 1);
+                uint position = JsonNumber.UInt32(track, "position") ?? (uint)(tracks.Count + 1);
 
                 tracks.Add(new ReleaseTrack(
                     position,

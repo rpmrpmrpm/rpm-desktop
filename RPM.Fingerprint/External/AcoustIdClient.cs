@@ -72,7 +72,7 @@ public sealed class AcoustIdClient
         RecordingMatch? best = null;
         foreach (var r in results.EnumerateArray())
         {
-            double score = r.TryGetProperty("score", out var s) ? s.GetDouble() : 0.0;
+            double score = JsonNumber.Double(r, "score") ?? 0.0;
             if (!r.TryGetProperty("recordings", out var recs) || recs.GetArrayLength() == 0)
                 continue;
             foreach (var rec in recs.EnumerateArray())
@@ -162,7 +162,7 @@ public sealed class AcoustIdClient
         DetailedMatch? best = null;
         foreach (var r in results.EnumerateArray())
         {
-            double score = r.TryGetProperty("score", out var s) ? s.GetDouble() : 0.0;
+            double score = JsonNumber.Double(r, "score") ?? 0.0;
             if (!r.TryGetProperty("recordings", out var recs) || recs.GetArrayLength() == 0)
                 continue;
             foreach (var rec in recs.EnumerateArray())
@@ -225,7 +225,7 @@ public sealed class AcoustIdClient
             string? relTitle = rel.TryGetProperty("title", out var rt) ? rt.GetString() : null;
 
             if (rel.TryGetProperty("date", out var date) && date.ValueKind == JsonValueKind.Object
-                && date.TryGetProperty("year", out var y) && y.TryGetUInt32(out var yv) && yv > 0
+                && JsonNumber.UInt32(date, "year") is { } yv && yv > 0
                 && (earliest == 0 || yv < earliest))
                 earliest = yv;
 
@@ -234,12 +234,12 @@ public sealed class AcoustIdClient
             {
                 foreach (var med in mediums.EnumerateArray())
                 {
-                    if (med.TryGetProperty("track_count", out var tc) && tc.TryGetUInt32(out var tcv))
+                    if (JsonNumber.UInt32(med, "track_count") is { } tcv)
                         trackCount = tcv;
                     if (med.TryGetProperty("tracks", out var tracks))
                     {
                         foreach (var trk in tracks.EnumerateArray())
-                            if (trk.TryGetProperty("position", out var tp) && tp.TryGetUInt32(out var tpv))
+                            if (JsonNumber.UInt32(trk, "position") is { } tpv)
                             { trackPos = tpv; break; }
                     }
                     if (trackPos != 0) break;

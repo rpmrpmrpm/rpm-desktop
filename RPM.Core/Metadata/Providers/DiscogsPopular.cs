@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RPM.Fingerprint;
 
 namespace RPM.Core.Metadata.Providers;
 
@@ -206,9 +207,5 @@ public static class DiscogsPopular
             ? value.GetString()
             : null;
 
-    private static long Number(JsonElement e, string name)
-        => e.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.Number
-           && value.TryGetInt64(out var number)
-            ? number
-            : 0;
+    private static long Number(JsonElement e, string name) => JsonNumber.Int64(e, name) ?? 0;
 }

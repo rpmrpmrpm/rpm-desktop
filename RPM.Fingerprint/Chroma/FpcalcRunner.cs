@@ -165,10 +165,11 @@ public static class FpcalcRunner
             {
                 // Chromaprint sub-fingerprints are uint32, but JSON numbers may parse as int64.
                 // Cast safely. Chromaprint fingerprints span the full uint32 range.
-                long v = element.GetInt64();
+                if (JsonNumber.Int64(element) is not { } v)
+                    return null;
                 subFps[i++] = unchecked((uint)v);
             }
-            return new Result(durationEl.GetDouble(), subFps);
+            return JsonNumber.Double(durationEl) is { } duration ? new Result(duration, subFps) : null;
         }
         catch (JsonException)
         {
@@ -190,7 +191,7 @@ public static class FpcalcRunner
                 !root.TryGetProperty("fingerprint", out var fpEl) ||
                 fpEl.GetString() is not { Length: > 0 } fingerprint)
                 return null;
-            return new CompressedResult(durationEl.GetDouble(), fingerprint);
+            return JsonNumber.Double(durationEl) is { } duration ? new CompressedResult(duration, fingerprint) : null;
         }
         catch (JsonException)
         {

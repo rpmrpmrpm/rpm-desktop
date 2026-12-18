@@ -1,4 +1,5 @@
 using System.Text.Json;
+using RPM.Fingerprint;
 
 namespace RPM.Core.Metadata.Providers;
 
@@ -29,7 +30,7 @@ public static class MusicBrainzJson
         var found = new List<(double Score, ArtistProfile Artist)>();
         foreach (var artist in artists.EnumerateArray())
         {
-            var score = artist.TryGetProperty("score", out var s) && s.TryGetDouble(out var sv) ? sv : 0;
+            var score = JsonNumber.Double(artist, "score") ?? 0;
             found.Add((score, ReadArtist(artist)));
         }
 
@@ -170,7 +171,7 @@ public static class MusicBrainzJson
         var found = new List<(double Score, AlbumProfile Album)>();
         foreach (var group in groups.EnumerateArray())
         {
-            var score = group.TryGetProperty("score", out var s) && s.TryGetDouble(out var sv) ? sv : 0;
+            var score = JsonNumber.Double(group, "score") ?? 0;
             found.Add((score, ReadReleaseGroup(group)));
         }
 
@@ -234,7 +235,7 @@ public static class MusicBrainzJson
             root = named.ValueKind == JsonValueKind.Object
                 ? named
                 : groups.EnumerateArray()
-                    .OrderByDescending(g => g.TryGetProperty("score", out var s) && s.TryGetDouble(out var v) ? v : 0)
+                    .OrderByDescending(g => JsonNumber.Double(g, "score") ?? 0)
                     .First();
         }
 
@@ -266,7 +267,7 @@ public static class MusicBrainzJson
         {
             if (Text(genre, "name") is not { Length: > 0 } name)
                 continue;
-            var count = genre.TryGetProperty("count", out var c) && c.TryGetInt32(out var cv) ? cv : 0;
+            var count = JsonNumber.Int32(genre, "count") ?? 0;
             scored.Add((count, name));
         }
 
