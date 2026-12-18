@@ -226,7 +226,7 @@ public sealed partial class LinkedStorageCard : UserControl
 
         Visibility = _shown.Access is null ? Visibility.Collapsed : Visibility.Visible;
         var waiting = _state is null && _shown.Access is not null;
-        Loading.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
+        LoadingPanel.Visibility = waiting ? Visibility.Visible : Visibility.Collapsed;
         Loader.Spinning = waiting;
 
         switch (_state)

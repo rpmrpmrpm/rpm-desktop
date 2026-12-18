@@ -21,7 +21,7 @@
                  FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap" />
 
       <!-- Until the first list arrives. It is about as high as the three rows that take its place. -->
-      <Grid x:Name="Loading" Height="148" Visibility="Collapsed">
+      <Grid x:Name="LoadingPanel" Height="148" Visibility="Collapsed">
         <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
           <ctl:RecordSpinner x:Name="Loader" Width="44" Height="44" HorizontalAlignment="Center" />
           <TextBlock Text="{loc:Str Key=Linked_Loading}" FontSize="12" Foreground="#99FFFFFF"
