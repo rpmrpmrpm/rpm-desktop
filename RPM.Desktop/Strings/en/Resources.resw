@@ -13187,14 +13187,6 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>Install the rpm app on your iPhone or Android phone and sign in with this account. The music you upload here plays there too.</value>
     <comment>Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes.</comment>
   </data>
-  <data name="Web_SetupPhonesIos" xml:space="preserve">
-    <value>For iPhone</value>
-    <comment>Web app setup, the phone step: under the App Store button.</comment>
-  </data>
-  <data name="Web_SetupPhonesAndroid" xml:space="preserve">
-    <value>For Android</value>
-    <comment>Web app setup, the phone step: under the Google Play button.</comment>
-  </data>
   <data name="Web_SetupPhonesScan" xml:space="preserve">
     <value>Scan the code with your phone's camera to open the store.</value>
     <comment>Web app setup, the phone step: under the QR code of the phone that is picked. Hidden on a phone screen, where only the store buttons show.</comment>
@@ -13206,6 +13198,14 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
   <data name="Web_SetupPhonesPickAndroid" xml:space="preserve">
     <value>Android</value>
     <comment>Web app setup, the phone step on a computer: the switch that shows the Google Play code.</comment>
+  </data>
+  <data name="Web_SetupPhonesOnAppStore" xml:space="preserve">
+    <value>Download on the</value>
+    <comment>Web app setup, the phone step: the small line over "App Store" on the store button, as on Apple's own badge.</comment>
+  </data>
+  <data name="Web_SetupPhonesOnGooglePlay" xml:space="preserve">
+    <value>Get it on</value>
+    <comment>Web app setup, the phone step: the small line over "Google Play" on the store button, as on Google's own badge.</comment>
   </data>
   <data name="AddMusic_OtherApp" xml:space="preserve">
     <value>From another app</value>

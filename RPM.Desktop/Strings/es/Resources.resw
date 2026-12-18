@@ -13187,14 +13187,6 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>Instala la app de rpm en tu iPhone o tu teléfono Android e inicia sesión con esta cuenta. La música que subes aquí también se escucha allí.</value>
     <comment>Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes.</comment>
   </data>
-  <data name="Web_SetupPhonesIos" xml:space="preserve">
-    <value>Para iPhone</value>
-    <comment>Web app setup, the phone step: under the App Store button.</comment>
-  </data>
-  <data name="Web_SetupPhonesAndroid" xml:space="preserve">
-    <value>Para Android</value>
-    <comment>Web app setup, the phone step: under the Google Play button.</comment>
-  </data>
   <data name="Web_SetupPhonesScan" xml:space="preserve">
     <value>Escanea el código con la cámara de tu teléfono para abrir la tienda de aplicaciones.</value>
     <comment>Web app setup, the phone step: under the QR code of the phone that is picked. Hidden on a phone screen, where only the store buttons show.</comment>
@@ -13206,6 +13198,14 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
   <data name="Web_SetupPhonesPickAndroid" xml:space="preserve">
     <value>Android</value>
     <comment>Web app setup, the phone step on a computer: the switch that shows the Google Play code.</comment>
+  </data>
+  <data name="Web_SetupPhonesOnAppStore" xml:space="preserve">
+    <value>Descárgalo en el</value>
+    <comment>Web app setup, the phone step: the small line over "App Store" on the store button, as on Apple's own badge.</comment>
+  </data>
+  <data name="Web_SetupPhonesOnGooglePlay" xml:space="preserve">
+    <value>Disponible en</value>
+    <comment>Web app setup, the phone step: the small line over "Google Play" on the store button, as on Google's own badge.</comment>
   </data>
   <data name="AddMusic_OtherApp" xml:space="preserve">
     <value>Desde otra app</value>
