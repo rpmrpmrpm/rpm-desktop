@@ -110,6 +110,24 @@ public sealed class CloudGrant
     public string GranteeName { get; }
 }
 
+/// <summary>A cloud share that this install has to take back: the account that made it, and the account it was made
+/// for. It is written when a computer is removed from the book (<see cref="PeerTrust.RevocationFor"/>), and kept
+/// until it is sent or is no longer wanted (<see cref="PeerTrust.NextStep"/>).</summary>
+public sealed record OwedRevocation(string Mine, string Theirs);
+
+/// <summary>What to do now with a revocation that is owed.</summary>
+public enum RevocationStep
+{
+    /// <summary>Send it. The account that made the share is signed in, and no pairing in the book wants it.</summary>
+    Send,
+
+    /// <summary>Keep it for later. The account signed in here is not the one that made the share.</summary>
+    Wait,
+
+    /// <summary>Forget it. A pairing in the book still shares between the same two accounts.</summary>
+    Drop,
+}
+
 /// <summary>Why an attempt to trust a peer did not simply happen.</summary>
 public enum PeerTrustOutcome
 {
@@ -223,6 +241,52 @@ public static class PeerTrust
             return null;
 
         return SameAccount(myAccount, theirAccount) ? null : new CloudGrant(theirAccount, peer.Name);
+    }
+
+    /// <summary>
+    /// The cloud share to take back when <paramref name="removed"/> leaves the book, or null when it holds none.
+    ///
+    /// <para>Taking back too much is safe, and taking back too little is not. A share that another pairing still
+    /// needs is granted again by the computer that holds that pairing, on its next round. A share that is left
+    /// behind lets the friend's phone keep the collection, and their computer keep playing its cloud copies, after
+    /// "Stop sharing". So a pairing written before the accounts were recorded takes back the share of the account
+    /// signed in now, made for the account the peer last proved.</para>
+    /// </summary>
+    /// <param name="myAccount">The account signed in here now. Used only for a record without
+    /// <see cref="TrustedPeer.PairedAs"/>.</param>
+    public static OwedRevocation? RevocationFor(TrustedPeer removed, string myAccount)
+    {
+        ArgumentNullException.ThrowIfNull(removed);
+
+        if (removed.Kind is not PeerKind.Guest)
+            return null;
+
+        var (mine, theirs) = removed.PairedAs is { } paired
+            ? (paired.Mine, paired.Theirs)
+            : (myAccount, removed.AccountUserId);
+
+        return string.IsNullOrEmpty(mine) || string.IsNullOrEmpty(theirs) || SameAccount(mine, theirs)
+            ? null
+            : new OwedRevocation(mine, theirs);
+    }
+
+    /// <summary>
+    /// What to do now with a revocation that is owed.
+    ///
+    /// <para>It is dropped while a pairing in <paramref name="peers"/> still shares between the same two accounts:
+    /// the friend's second computer, or the same computer paired again. It waits while another account, or nobody,
+    /// is signed in, because the request carries the token of whoever is signed in and would take back that
+    /// account's share instead.</para>
+    /// </summary>
+    public static RevocationStep NextStep(OwedRevocation owed, string myAccount, IReadOnlyList<TrustedPeer> peers)
+    {
+        ArgumentNullException.ThrowIfNull(owed);
+        ArgumentNullException.ThrowIfNull(peers);
+
+        if (peers.Any(p => GrantFor(p, owed.Mine, owed.Theirs) is not null))
+            return RevocationStep.Drop;
+
+        return SameAccount(myAccount, owed.Mine) ? RevocationStep.Send : RevocationStep.Wait;
     }
 
     private static bool SameAccount(string? a, string? b) =>

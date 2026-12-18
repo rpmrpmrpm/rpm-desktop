@@ -45,6 +45,14 @@ public sealed partial class SharingService : IDisposable
     private readonly CloudStreamService? _stream;
     private readonly RpmCloudClient? _cloud;
 
+    /// <summary>The cloud shares still to be taken back. See <see cref="ShareDesk"/>.</summary>
+    private readonly OwedRevocations _owed = new();
+
+    /// <summary>The lane every cloud grant and revocation goes through, or null without the cloud. Every call to
+    /// <see cref="RpmCloudClient.GrantShareAsync"/> and <see cref="RpmCloudClient.RevokeShareAsync"/> in this
+    /// service goes through it.</summary>
+    private readonly ShareDesk? _desk;
+
     /// <summary>This machine's own album art in the cloud store. It is the last place where a cover for
     /// a borrowed record is looked for. See <see cref="CoverFor"/>.</summary>
     private readonly CloudArtService? _art;
@@ -132,6 +140,9 @@ public sealed partial class SharingService : IDisposable
         _nas.Changed += OnNasChanged;
         _stream = stream;
         _cloud = cloud;
+        _desk = cloud is null
+            ? null
+            : new ShareDesk(cloud.GrantShareAsync, cloud.RevokeShareAsync, () => book.Peers, () => _owed.All, _owed.Remove, MyAccount);
 
         _account = AccountRegistry.Read();
 
@@ -1220,11 +1231,23 @@ public sealed partial class SharingService : IDisposable
     public void CloseLibrary() => _library.ViewOwn();
 
     /// <summary>Stops sharing with one computer: it can no longer read this library, and its music
-    /// leaves this one.</summary>
+    /// leaves this one. A friend's account also loses the cloud share it was given at pairing, so their
+    /// phone and computer stop playing this collection's cloud copies.</summary>
     public void Forget(string deviceId)
     {
+        // Read before the removal: the record says which two accounts the share is between.
+        var removed = _book.Find(deviceId);
+
+        // The removal comes before the revocation is written. A grant that gets its turn on the desk after
+        // this finds the peer gone and is not made (see ShareDesk).
         _book.Remove(deviceId);
         _server?.Revoke(deviceId);
+
+        if (removed is not null && PeerTrust.RevocationFor(removed, MyAccount()) is { } owed)
+        {
+            _owed.Add(owed);
+            Shell.Background.Run(() => SettleRevocationsAsync(CancellationToken.None));
+        }
 
         lock (_gate)
         {
@@ -1822,6 +1845,10 @@ public sealed partial class SharingService : IDisposable
             {
                 await Task.WhenAll(_book.Peers.Select(peer => PullOnceAsync(peer, cancellation)));
 
+                // Shares to take back first, then shares to make. A revocation that failed when the computer
+                // was removed is sent again here.
+                await SettleRevocationsAsync(cancellation);
+
                 // This runs in the same round. It fails for the same reasons, and it is worth the same
                 // one retry. A grant that was not made on the day of pairing means a peer's cloud album
                 // will not play the first time they are away from home.
@@ -2393,7 +2420,7 @@ public sealed partial class SharingService : IDisposable
     /// </summary>
     private async Task EnsureGrantsAsync(CancellationToken cancellation = default)
     {
-        if (_cloud is null || !_auth.IsLoggedIn)
+        if (_cloud is null || _desk is null || !_auth.IsLoggedIn)
             return;
 
         var guests = _book.Peers.Where(p => p.Kind is PeerKind.Guest).ToList();
@@ -2437,10 +2464,15 @@ public sealed partial class SharingService : IDisposable
                 if (PeerTrust.GrantFor(peer, MyAccount(), theirs) is not { } grant)
                     continue;
 
-                if (await _cloud.GrantShareAsync(grant, cancellation))
-                    Said.Line("sharing", $"{Who(peer.DeviceId)} may now hear this collection's cloud copies");
-                else
-                    Said.Line("sharing", "This collection already reaches five places");
+                switch (await _desk.GrantAsync(peer.DeviceId, grant, cancellation))
+                {
+                    case true:
+                        Said.Line("sharing", $"{Who(peer.DeviceId)} may now hear this collection's cloud copies");
+                        break;
+                    case false:
+                        Said.Line("sharing", "This collection already reaches five places");
+                        break;
+                }
             }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -2458,7 +2490,7 @@ public sealed partial class SharingService : IDisposable
     /// </summary>
     private async Task GrantAsync(string deviceId)
     {
-        if (_cloud is null || !_auth.IsLoggedIn)
+        if (_desk is null || !_auth.IsLoggedIn)
             return;
 
         using var borrowed = Borrow(deviceId);
@@ -2489,7 +2521,7 @@ public sealed partial class SharingService : IDisposable
             if (PeerTrust.GrantFor(peer, MyAccount(), theirs.UserId) is not { } grant)
                 return;
 
-            if (!await _cloud.GrantShareAsync(grant))
+            if (await _desk.GrantAsync(deviceId, grant, CancellationToken.None) is false)
                 Said.Line("sharing", "This collection already reaches five places");
         }
         catch (Exception ex)
@@ -2500,6 +2532,23 @@ public sealed partial class SharingService : IDisposable
             // machine that was asked reaches this line before the machine that asked has written it into
             // its book. So there is no token to ask whose account it is. A few seconds later there is.
             Shell.Background.Run(() => RetryGrantsAsync());
+        }
+    }
+
+    /// <summary>The shares to take back: each is sent, kept for later, or dropped (see <see cref="ShareDesk"/>).
+    /// A failure is noted, and the revocation stays owed for the next round.</summary>
+    private async Task SettleRevocationsAsync(CancellationToken cancellation)
+    {
+        if (_desk is null)
+            return;
+        try
+        {
+            if (await _desk.SettleAsync(cancellation) is > 0 and var sent)
+                Said.Line("sharing", $"Took back {sent} cloud share(s)");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Said.Line("sharing", $"Could not take back a cloud share yet: {ex.Message}");
         }
     }
 
