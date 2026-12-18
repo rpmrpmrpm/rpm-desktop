@@ -12,9 +12,9 @@ namespace RPM.Desktop.Presentation.Setup.Steps;
 internal static class WizardSteps
 {
     /// <summary>The number of steps, for the kicker over each heading and the dots at the foot.</summary>
-    public const int Count = 7;
+    public const int Count = 8;
 
-    /// <summary>"Step 2 of 7".</summary>
+    /// <summary>"Step 2 of 8".</summary>
     public static string Kicker(int step) => Loc.Format("Wizard_StepOf", step, Count);
 
     /// <summary>

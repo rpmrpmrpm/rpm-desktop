@@ -12778,6 +12778,18 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>所有歌曲以行列呈现，便于排序和编辑。</value>
     <comment>Setup wizard step 5, under the Data table picture.</comment>
   </data>
+  <data name="Wizard_CloudTitle" xml:space="preserve">
+    <value>把音乐放到云端</value>
+    <comment>Setup wizard, the cloud step heading. The step after the import, shown only to a signed-in account: the sync mode and linked storage.</comment>
+  </data>
+  <data name="Wizard_CloudBody" xml:space="preserve">
+    <value>把音乐上传到 rpm 云端，就能在手机、电视和浏览器上播放。存放在 Dropbox 或 OneDrive 中的音乐可以关联，rpm 会直接从原处播放。你可以随时在设置中更改。</value>
+    <comment>Setup wizard, the cloud step: the line under the heading, over the rpm cloud card and the Linked storage card.</comment>
+  </data>
+  <data name="Wizard_CloudSyncHint" xml:space="preserve">
+    <value>选择 rpm 从这台电脑上传哪些音乐。</value>
+    <comment>Setup wizard, the cloud step: the line under the rpm cloud storage heading, over the three sync choices (Cloud_ModeNone, Cloud_ModeSelected, Cloud_ModeAll).</comment>
+  </data>
   <data name="Wizard_RoomOriginalDesc" xml:space="preserve">
     <value>柔和的光随音乐飘动、律动。</value>
     <comment>Pegasus's Original room animation, one line under its name (setup wizard and Display settings).</comment>
@@ -13166,6 +13178,26 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Web_QualityDetail" xml:space="preserve">
     <value>原始文件与上传时完全相同。较低的比特率使用更少的数据。</value>
     <comment>Web app, Settings, Sound: under Streaming quality, what the choices do.</comment>
+  </data>
+  <data name="Web_SetupPhonesTitle" xml:space="preserve">
+    <value>在手机上安装 rpm</value>
+    <comment>Web app setup, the phone step after the import: heading.</comment>
+  </data>
+  <data name="Web_SetupPhonesBody" xml:space="preserve">
+    <value>在 iPhone 或安卓手机上安装 rpm 应用，并用这个账户登录。你在这里上传的音乐，在手机上也能播放。</value>
+    <comment>Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes.</comment>
+  </data>
+  <data name="Web_SetupPhonesIos" xml:space="preserve">
+    <value>适用于 iPhone</value>
+    <comment>Web app setup, the phone step: under the App Store button.</comment>
+  </data>
+  <data name="Web_SetupPhonesAndroid" xml:space="preserve">
+    <value>适用于安卓</value>
+    <comment>Web app setup, the phone step: under the Google Play button.</comment>
+  </data>
+  <data name="Web_SetupPhonesScan" xml:space="preserve">
+    <value>用手机相机扫描二维码，即可打开应用商店。</value>
+    <comment>Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show.</comment>
   </data>
   <data name="AddMusic_OtherApp" xml:space="preserve">
     <value>从其他应用导入</value>

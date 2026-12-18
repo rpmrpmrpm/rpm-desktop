@@ -33,8 +33,6 @@ public sealed partial class CloudSettingsPage : Page
         _library = services.GetRequiredService<LibraryService>();
         _jobs = services.GetRequiredService<CloudJobService>();
         _supporter = services.GetRequiredService<SupporterService>();
-        _linkedService = services.GetRequiredService<LinkedStorageService>();
-        _mirror = services.GetRequiredService<CloudMirrorService>();
 
         InitializeComponent();
 
@@ -68,7 +66,7 @@ public sealed partial class CloudSettingsPage : Page
         _ = _supporter.GetAsync();
 
         ShowPretend();
-        StartLinked();
+        LinkedCard.Start();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -78,7 +76,7 @@ public sealed partial class CloudSettingsPage : Page
         _jobs.Changed -= OnJobsChanged;
         _supporter.Changed -= OnSupporterChanged;
         _settings.Changed -= OnSettingsChanged;
-        StopLinked();
+        LinkedCard.Stop();
     }
 
     /// <summary>Any setting. The radio is re-read from what is stored. This is cheap, and without it
@@ -126,7 +124,6 @@ public sealed partial class CloudSettingsPage : Page
         Load();
         RenderSupporter();
         _ = _supporter.GetAsync();
-        _ = RefreshLinkedAsync();
     });
 
     private void OnSupporterChanged() => DispatcherQueue.TryEnqueue(RenderSupporter);
@@ -317,16 +314,12 @@ public sealed partial class CloudSettingsPage : Page
     {
         if (_loading || sender is not RadioButton { Tag: string tag }) return;
 
-        // The user has changed the mode. What the full store did to it is not undone later. A mode the
-        // user chose is theirs, and nothing may put it back on their behalf.
-        _settings.SyncAllPausedByFull = false;
-
-        _settings.CloudMode = tag switch
+        _settings.ChooseCloudMode(tag switch
         {
             "All" => CloudSyncMode.All,
             "Selected" => CloudSyncMode.Selected,
             _ => CloudSyncMode.None,
-        };
+        });
 
         Render(_cloud.Status);
     }

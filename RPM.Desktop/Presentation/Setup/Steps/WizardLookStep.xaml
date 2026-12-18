@@ -4,7 +4,7 @@
              xmlns:ctl="using:RPM.Desktop.Presentation.Controls"
              xmlns:loc="using:RPM.Desktop.Strings">
 
-  <!-- Step four: how rpm looks, and when it opens by itself.
+  <!-- The look step: how rpm looks, and when it opens by itself.
 
        Centred, as the other steps are: the heading and the sections are one group in the middle of the
        window, each section a heading, a line and its choice, all on the centre line. The pictures are

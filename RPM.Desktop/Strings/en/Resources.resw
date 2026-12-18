@@ -12778,6 +12778,18 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>Every song in rows and columns, to sort and edit.</value>
     <comment>Setup wizard step 5, under the Data table picture.</comment>
   </data>
+  <data name="Wizard_CloudTitle" xml:space="preserve">
+    <value>Your music in the cloud</value>
+    <comment>Setup wizard, the cloud step heading. The step after the import, shown only to a signed-in account: the sync mode and linked storage.</comment>
+  </data>
+  <data name="Wizard_CloudBody" xml:space="preserve">
+    <value>Upload your music to rpm cloud to play it on your phone, your TV and in your browser. Music you keep in Dropbox or OneDrive can be linked, and rpm plays it from where it is. You can change this any time in Settings.</value>
+    <comment>Setup wizard, the cloud step: the line under the heading, over the rpm cloud card and the Linked storage card.</comment>
+  </data>
+  <data name="Wizard_CloudSyncHint" xml:space="preserve">
+    <value>Choose which music rpm uploads from this computer.</value>
+    <comment>Setup wizard, the cloud step: the line under the rpm cloud storage heading, over the three sync choices (Cloud_ModeNone, Cloud_ModeSelected, Cloud_ModeAll).</comment>
+  </data>
   <data name="Wizard_RoomOriginalDesc" xml:space="preserve">
     <value>Soft lights that drift and pulse with the music.</value>
     <comment>Pegasus's Original room animation, one line under its name (setup wizard and Display settings).</comment>
@@ -13166,6 +13178,26 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
   <data name="Web_QualityDetail" xml:space="preserve">
     <value>The original is exactly as it was uploaded. A lower bitrate uses less data.</value>
     <comment>Web app, Settings, Sound: under Streaming quality, what the choices do.</comment>
+  </data>
+  <data name="Web_SetupPhonesTitle" xml:space="preserve">
+    <value>Get rpm on your phone</value>
+    <comment>Web app setup, the phone step after the import: heading.</comment>
+  </data>
+  <data name="Web_SetupPhonesBody" xml:space="preserve">
+    <value>Install the rpm app on your iPhone or Android phone and sign in with this account. The music you upload here plays there too.</value>
+    <comment>Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes.</comment>
+  </data>
+  <data name="Web_SetupPhonesIos" xml:space="preserve">
+    <value>For iPhone</value>
+    <comment>Web app setup, the phone step: under the App Store button.</comment>
+  </data>
+  <data name="Web_SetupPhonesAndroid" xml:space="preserve">
+    <value>For Android</value>
+    <comment>Web app setup, the phone step: under the Google Play button.</comment>
+  </data>
+  <data name="Web_SetupPhonesScan" xml:space="preserve">
+    <value>Scan a code with your phone's camera to open the store.</value>
+    <comment>Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show.</comment>
   </data>
   <data name="AddMusic_OtherApp" xml:space="preserve">
     <value>From another app</value>

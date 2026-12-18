@@ -7,7 +7,7 @@ using RPM.Desktop.Strings;
 namespace RPM.Desktop.Presentation.Setup.Steps;
 
 /// <summary>
-/// Step four: the background, Pegasus's visualizer, the spinning record, and whether rpm opens by itself
+/// The look step: the background, Pegasus's visualizer, the spinning record, and whether rpm opens by itself
 /// for a CD or a music file.
 ///
 /// <para><b>Written once, on Next.</b> Each setting that notifies wakes the shell's listeners, so the
@@ -33,7 +33,7 @@ public sealed partial class WizardLookStep : UserControl
     public WizardLookStep()
     {
         InitializeComponent();
-        Kicker.Text = WizardSteps.Kicker(5);
+        Kicker.Text = WizardSteps.Kicker(6);
 
         // The backdrops anyone can have. The supporters' one is on the Settings page, where the ask
         // that goes with it is.

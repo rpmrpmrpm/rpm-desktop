@@ -211,16 +211,9 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             head.GradientStops.Add(new GradientStop { Color = stop.Colour, Offset = stop.Offset });
         Shell.HeaderTint = head;
 
-        FrameworkElement? logo = _brand.Logo switch
+        if (_brand.Logo != LinkedLogo.None)
         {
-            LinkedLogo.Dropbox => DropboxLogo,
-            LinkedLogo.OneDrive => OneDriveLogo,
-            LinkedLogo.GoogleDrive => GoogleDriveLogo,
-            _ => null,
-        };
-        if (logo is not null)
-        {
-            logo.Visibility = Visibility.Visible;
+            BrandLogo.Logo = _brand.Logo;
         }
         else
         {

@@ -196,47 +196,10 @@
           </StackPanel>
         </Border>
 
-        <!-- Linked storage: Dropbox and OneDrive accounts whose music rpm plays from where it is. One row
-             per provider, made in CloudSettingsPage.Linked.cs from what the cloud lists. The server decides
-             who may link, so the card is collapsed until its answer says to show it, unless this account had
-             the card last time. -->
-        <Border x:Name="LinkedCard" Style="{StaticResource ContentBorderStyle}" Padding="18" Visibility="Collapsed">
-          <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="10">
-              <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf0c1;" FontSize="12"
-                        Foreground="#66FFFFFF" VerticalAlignment="Center" />
-              <TextBlock Text="{loc:Str Key=Linked_Heading}" FontSize="15" FontWeight="SemiBold"
-                         Foreground="White" VerticalAlignment="Center" />
-            </StackPanel>
-
-            <TextBlock Text="{loc:Str Key=Linked_Intro}"
-                       FontSize="12" Foreground="#99FFFFFF" TextWrapping="Wrap" />
-
-            <!-- Until the first list arrives. It is about as high as the three rows that take its place. -->
-            <Grid x:Name="LinkedLoading" Height="136" Visibility="Collapsed">
-              <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <ctl:RecordSpinner x:Name="LinkedLoader" Width="44" Height="44" HorizontalAlignment="Center" />
-                <TextBlock Text="{loc:Str Key=Linked_Loading}" FontSize="12" Foreground="#99FFFFFF"
-                           HorizontalAlignment="Center" />
-              </StackPanel>
-            </Grid>
-
-            <StackPanel x:Name="LinkedRows" Spacing="16" />
-
-            <!-- The list could not be read. A list that could not be read is never shown as "Not linked". -->
-            <TextBlock x:Name="LinkedNote" FontSize="12" Foreground="#99FFFFFF"
-                       TextWrapping="Wrap" Visibility="Collapsed" />
-            <Button x:Name="LinkedRetryButton" Click="OnLinkedRetry"
-                    Style="{StaticResource GlassButtonStyle}"
-                    HorizontalAlignment="Left" Visibility="Collapsed">
-              <StackPanel Orientation="Horizontal" Spacing="8">
-                <FontIcon Style="{StaticResource FaIcon}" Glyph="&#xf021;" FontSize="11"
-                          VerticalAlignment="Center" />
-                <TextBlock Text="{loc:Str Key=Linked_Retry}" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-          </StackPanel>
-        </Border>
+        <!-- Linked storage: Dropbox and OneDrive accounts whose music rpm plays from where it is. The
+             server decides who may link, so the card is hidden until its answer says to show it, unless
+             this account had the card last time. The setup's cloud step shows the same card. -->
+        <settings:LinkedStorageCard x:Name="LinkedCard" Place="Settings" />
 
         <!-- What went wrong, in full. The deck's chip says only that a track did not go through. A
              failure's own words run to four lines, and four lines under every row of a batch make a

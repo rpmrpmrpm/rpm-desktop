@@ -6,7 +6,7 @@ using RPM.Desktop.Strings;
 namespace RPM.Desktop.Presentation.Setup.Steps;
 
 /// <summary>
-/// Step five: the view the library opens in, picked from a picture of each. The library header's three
+/// The layout step: the view the library opens in, picked from a picture of each. The library header's three
 /// view keys switch between them later, and the Settings page holds the same choice.
 /// </summary>
 public sealed partial class WizardLayoutStep : UserControl
@@ -20,7 +20,7 @@ public sealed partial class WizardLayoutStep : UserControl
     public WizardLayoutStep()
     {
         InitializeComponent();
-        Kicker.Text = WizardSteps.Kicker(6);
+        Kicker.Text = WizardSteps.Kicker(7);
 
         _layout = new WizardChoices<LibraryViewMode>(Layouts, _settings.LibraryView);
         _layout.Add(LibraryViewMode.Wall, Loc.Get("Library_ViewGrid"), Loc.Get("Wizard_LayoutWallDesc"),

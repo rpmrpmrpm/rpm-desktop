@@ -14,8 +14,8 @@ using RPM.Desktop.Services.Shell;
 namespace RPM.Desktop.Presentation.Setup;
 
 /// <summary>
-/// The setup wizard: the language and country, the account, the music folder, the first music, how rpm looks, how the
-/// library opens, and finish.
+/// The setup wizard: the language and country, the account, the music folder, the first music, the cloud, how rpm
+/// looks, how the library opens, and finish.
 ///
 /// <para><b>Which step it opens on is not this page's decision.</b> <see cref="OpeningScreen.Choose"/>
 /// makes it, and the shell passes the answer in as the navigation parameter. So one place knows what a
@@ -82,9 +82,10 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
             }
 
             _outcome = new Steps.ImportOutcome(0, 0, Skipped: true);
-            Show(WizardStep.Look);
+            Show(AfterImport());
         };
 
+        CloudStep.Finished += (_, _) => Show(WizardStep.Look);
         LookStep.Finished += (_, _) => Show(WizardStep.Layout);
         LayoutStep.Finished += (_, _) =>
         {
@@ -316,7 +317,7 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
         if (FolderStep.AdoptedMusic)
         {
             _adopted = true;
-            Show(WizardStep.Look);
+            Show(AfterImport());
             return;
         }
 
@@ -339,8 +340,14 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
             return;
         }
 
-        Show(WizardStep.Look);
+        Show(AfterImport());
     }
+
+    /// <summary>The step after the music is in: the cloud for a signed-in account, and the look otherwise.
+    /// The cloud and linked storage need an account. Asked at the moment of moving on, so an account signed
+    /// in or out since the account step counts.</summary>
+    private static WizardStep AfterImport() =>
+        App.Services.GetRequiredService<Services.Account.AuthService>().IsLoggedIn ? WizardStep.Cloud : WizardStep.Look;
 
     /// <summary>Whether the supporter ask has been made. It is made once.</summary>
     private bool _asked;
@@ -358,6 +365,7 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
             WizardStep.Account => AccountStep,
             WizardStep.Folder => FolderStep,
             WizardStep.Import => ImportStep,
+            WizardStep.Cloud => CloudStep,
             WizardStep.Look => LookStep,
             WizardStep.Layout => LayoutStep,
             _ => DoneStep,
@@ -370,6 +378,10 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
             LookStep.Arrived();
         if (step is WizardStep.Account)
             AccountStep.Arrived();
+        if (step is WizardStep.Cloud)
+            CloudStep.Arrived();
+        else
+            CloudStep.Left();
 
         // The arriving step reads its own state, rather than being handed it. A screen that is given its
         // contents at push time shows only what was true then.
@@ -404,7 +416,7 @@ public sealed partial class WizardPage : Microsoft.UI.Xaml.Controls.Page
         _up = next;
         var turn = ++_turn;
 
-        foreach (var step in new FrameworkElement[] { RegionStep, AccountStep, FolderStep, ImportStep, LookStep, LayoutStep, DoneStep })
+        foreach (var step in new FrameworkElement[] { RegionStep, AccountStep, FolderStep, ImportStep, CloudStep, LookStep, LayoutStep, DoneStep })
             if (step != leaving && step != next)
                 step.Visibility = Visibility.Collapsed;
 
@@ -471,7 +483,8 @@ public enum WizardStep
     Account = 1,
     Folder = 2,
     Import = 3,
-    Look = 4,
-    Layout = 5,
-    Done = 6,
+    Cloud = 4,
+    Look = 5,
+    Layout = 6,
+    Done = 7,
 }

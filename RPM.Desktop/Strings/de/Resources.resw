@@ -12778,6 +12778,18 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Alle Songs in Zeilen und Spalten, zum Sortieren und Bearbeiten.</value>
     <comment>Setup wizard step 5, under the Data table picture.</comment>
   </data>
+  <data name="Wizard_CloudTitle" xml:space="preserve">
+    <value>Deine Musik in der Cloud</value>
+    <comment>Setup wizard, the cloud step heading. The step after the import, shown only to a signed-in account: the sync mode and linked storage.</comment>
+  </data>
+  <data name="Wizard_CloudBody" xml:space="preserve">
+    <value>Lade deine Musik in die rpm-Cloud hoch, um sie auf deinem Handy, deinem Fernseher und im Browser zu hören. Musik, die du in Dropbox oder OneDrive hast, kannst du verknüpfen, und rpm spielt sie dort ab, wo sie liegt. Du kannst das jederzeit in den Einstellungen ändern.</value>
+    <comment>Setup wizard, the cloud step: the line under the heading, over the rpm cloud card and the Linked storage card.</comment>
+  </data>
+  <data name="Wizard_CloudSyncHint" xml:space="preserve">
+    <value>Wähle, welche Musik rpm von diesem Computer hochlädt.</value>
+    <comment>Setup wizard, the cloud step: the line under the rpm cloud storage heading, over the three sync choices (Cloud_ModeNone, Cloud_ModeSelected, Cloud_ModeAll).</comment>
+  </data>
   <data name="Wizard_RoomOriginalDesc" xml:space="preserve">
     <value>Sanfte Lichter, die mit der Musik treiben und pulsieren.</value>
     <comment>Pegasus's Original room animation, one line under its name (setup wizard and Display settings).</comment>
@@ -13166,6 +13178,26 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
   <data name="Web_QualityDetail" xml:space="preserve">
     <value>Das Original ist genau so, wie es hochgeladen wurde. Eine niedrigere Bitrate braucht weniger Daten.</value>
     <comment>Web app, Settings, Sound: under Streaming quality, what the choices do.</comment>
+  </data>
+  <data name="Web_SetupPhonesTitle" xml:space="preserve">
+    <value>Hol dir rpm aufs Handy</value>
+    <comment>Web app setup, the phone step after the import: heading.</comment>
+  </data>
+  <data name="Web_SetupPhonesBody" xml:space="preserve">
+    <value>Installiere die rpm-App auf deinem iPhone oder Android-Handy und melde dich mit diesem Konto an. Die Musik, die du hier hochlädst, kannst du dort auch hören.</value>
+    <comment>Web app setup, the phone step: the line under the heading, over the App Store and Google Play codes.</comment>
+  </data>
+  <data name="Web_SetupPhonesIos" xml:space="preserve">
+    <value>Für iPhone</value>
+    <comment>Web app setup, the phone step: under the App Store button.</comment>
+  </data>
+  <data name="Web_SetupPhonesAndroid" xml:space="preserve">
+    <value>Für Android</value>
+    <comment>Web app setup, the phone step: under the Google Play button.</comment>
+  </data>
+  <data name="Web_SetupPhonesScan" xml:space="preserve">
+    <value>Scanne einen Code mit der Kamera deines Handys, um den App-Store zu öffnen.</value>
+    <comment>Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show.</comment>
   </data>
   <data name="AddMusic_OtherApp" xml:space="preserve">
     <value>Aus einer anderen App</value>

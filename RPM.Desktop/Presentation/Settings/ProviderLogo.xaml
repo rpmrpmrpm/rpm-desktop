@@ -1,0 +1,42 @@
+<UserControl x:Class="RPM.Desktop.Presentation.Settings.ProviderLogo"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             IsHitTestVisible="False">
+
+  <!-- The logo of a storage provider. The code shows the one for ProviderLogo.Logo. Used by the folder
+       picker's title band and by the rows of the linked storage card. The shapes are also in the web app
+       (src/design/images/linked); change both. -->
+  <Grid>
+    <Viewbox x:Name="DropboxLogo" Visibility="Collapsed">
+      <Canvas Width="36" Height="32">
+        <Path x:Name="DropboxMark" Canvas.Left="6" Canvas.Top="4" Fill="#0061FE"
+              Data="M6 1.807L0 5.629l6 3.822 6.001-3.822L6 1.807zM18 1.807l-6 3.822 6 3.822 6-3.822-6-3.822zM0 13.274l6 3.822 6.001-3.822L6 9.452l-6 3.822zM18 9.452l-6 3.822 6 3.822 6-3.822-6-3.822zM6 18.371l6.001 3.822 6-3.822-6-3.822L6 18.371z"/>
+      </Canvas>
+    </Viewbox>
+    <Viewbox x:Name="OneDriveLogo" Visibility="Collapsed">
+      <Canvas Width="70" Height="46">
+        <Path Data="M57 44H15A13 13 0 0 1 13.3 18.1A19 19 0 0 1 49.5 14A14.5 14.5 0 0 1 57 44Z">
+          <Path.Fill>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+              <GradientStop Color="#28A8EA" Offset="0"/>
+              <GradientStop Color="#0F78D4" Offset="1"/>
+            </LinearGradientBrush>
+          </Path.Fill>
+        </Path>
+        <Path Data="M57 44H24L45 25A14.5 14.5 0 0 1 57 44Z" Fill="#0A5FAE" Opacity="0.55"/>
+      </Canvas>
+    </Viewbox>
+    <Viewbox x:Name="GoogleDriveLogo" Visibility="Collapsed">
+      <Canvas Width="99.3" Height="84">
+        <Canvas Canvas.Left="6" Canvas.Top="3">
+          <Path Fill="#0066DA" Data="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z"/>
+          <Path Fill="#00AC47" Data="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z"/>
+          <Path Fill="#EA4335" Data="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z"/>
+          <Path Fill="#00832D" Data="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z"/>
+          <Path Fill="#2684FC" Data="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z"/>
+          <Path Fill="#FFBA00" Data="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z"/>
+        </Canvas>
+      </Canvas>
+    </Viewbox>
+  </Grid>
+</UserControl>

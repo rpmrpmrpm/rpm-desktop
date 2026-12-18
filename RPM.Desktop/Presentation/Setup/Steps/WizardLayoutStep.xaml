@@ -4,7 +4,7 @@
              xmlns:ctl="using:RPM.Desktop.Presentation.Controls"
              xmlns:loc="using:RPM.Desktop.Strings">
 
-  <!-- Step five: the view the library opens in. Three tiles, each a picture of the library in that
+  <!-- The layout step: the view the library opens in. Three tiles, each a picture of the library in that
        view, so the choice is made by looking.
 
        Centred, as the first step is: the heading, its line and the tiles are one group in the middle of

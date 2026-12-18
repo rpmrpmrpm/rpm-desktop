@@ -417,6 +417,17 @@ public sealed partial class SettingsService
     }
 
     /// <summary>
+    /// The user picked <paramref name="mode"/>, in the cloud settings or in setup. What a full store did to
+    /// the mode is forgotten first (see <see cref="SyncAllPausedByFull"/>), so the choice is never put back
+    /// over later. Setting the mode raises <see cref="Changed"/>, and the cloud engine rewrites its queue.
+    /// </summary>
+    public void ChooseCloudMode(CloudSyncMode mode)
+    {
+        SyncAllPausedByFull = false;
+        CloudMode = mode;
+    }
+
+    /// <summary>
     /// Whether "all my music" was the standing instruction when the cloud filled up.
     ///
     /// <para>When the store runs out, the mode drops to the user's own selection (see

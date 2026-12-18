@@ -71,6 +71,7 @@
       <steps:WizardAccountStep x:Name="AccountStep" Visibility="Collapsed"/>
       <steps:WizardFolderStep x:Name="FolderStep" Visibility="Collapsed"/>
       <steps:WizardImportStep x:Name="ImportStep" Visibility="Collapsed"/>
+      <steps:WizardCloudStep  x:Name="CloudStep"  Visibility="Collapsed"/>
       <steps:WizardLookStep   x:Name="LookStep"   Visibility="Collapsed"/>
       <steps:WizardLayoutStep x:Name="LayoutStep" Visibility="Collapsed"/>
       <steps:WizardDoneStep   x:Name="DoneStep"   Visibility="Collapsed"/>
