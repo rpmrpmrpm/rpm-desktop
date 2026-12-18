@@ -13196,8 +13196,16 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <comment>Web app setup, the phone step: under the Google Play button.</comment>
   </data>
   <data name="Web_SetupPhonesScan" xml:space="preserve">
-    <value>Scan a code with your phone's camera to open the store.</value>
-    <comment>Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show.</comment>
+    <value>Scan the code with your phone's camera to open the store.</value>
+    <comment>Web app setup, the phone step: under the QR code of the phone that is picked. Hidden on a phone screen, where only the store buttons show.</comment>
+  </data>
+  <data name="Web_SetupPhonesPickIphone" xml:space="preserve">
+    <value>iPhone</value>
+    <comment>Web app setup, the phone step on a computer: the switch that shows the App Store code.</comment>
+  </data>
+  <data name="Web_SetupPhonesPickAndroid" xml:space="preserve">
+    <value>Android</value>
+    <comment>Web app setup, the phone step on a computer: the switch that shows the Google Play code.</comment>
   </data>
   <data name="AddMusic_OtherApp" xml:space="preserve">
     <value>From another app</value>

@@ -13197,7 +13197,15 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   </data>
   <data name="Web_SetupPhonesScan" xml:space="preserve">
     <value>用手机相机扫描二维码，即可打开应用商店。</value>
-    <comment>Web app setup, the phone step: under the two QR codes. Hidden on a phone screen, where only the store buttons show.</comment>
+    <comment>Web app setup, the phone step: under the QR code of the phone that is picked. Hidden on a phone screen, where only the store buttons show.</comment>
+  </data>
+  <data name="Web_SetupPhonesPickIphone" xml:space="preserve">
+    <value>iPhone</value>
+    <comment>Web app setup, the phone step on a computer: the switch that shows the App Store code.</comment>
+  </data>
+  <data name="Web_SetupPhonesPickAndroid" xml:space="preserve">
+    <value>安卓</value>
+    <comment>Web app setup, the phone step on a computer: the switch that shows the Google Play code.</comment>
   </data>
   <data name="AddMusic_OtherApp" xml:space="preserve">
     <value>从其他应用导入</value>
