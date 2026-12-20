@@ -11614,6 +11614,26 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>La connexion n'a pas été terminée dans votre navigateur. Réessayez.</value>
     <comment>Sign-in dialog error: Google or Apple sign-in was opened in the browser and not finished within 3 minutes.</comment>
   </data>
+  <data name="Login_New" xml:space="preserve">
+    <value>Nouveau sur rpm ?</value>
+    <comment>Web sign-in card: the line over the Create account button.</comment>
+  </data>
+  <data name="Login_Show" xml:space="preserve">
+    <value>Afficher</value>
+    <comment>Web sign-in and sign-up cards: the button in the password field that shows the password as text.</comment>
+  </data>
+  <data name="Login_Hide" xml:space="preserve">
+    <value>Masquer</value>
+    <comment>Web sign-in and sign-up cards: the same button while the password is shown; it hides it again.</comment>
+  </data>
+  <data name="Login_ShowPassword" xml:space="preserve">
+    <value>Afficher le mot de passe</value>
+    <comment>Web sign-in and sign-up cards: what a screen reader says for the Show button in the password field.</comment>
+  </data>
+  <data name="Login_HidePassword" xml:space="preserve">
+    <value>Masquer le mot de passe</value>
+    <comment>Web sign-in and sign-up cards: what a screen reader says for the Hide button in the password field.</comment>
+  </data>
   <data name="Cloud_SyncStopped" xml:space="preserve">
     <value>Synchronisation interrompue. {0}</value>
     <comment>Cloud settings status line. {0} is the reason, one of the Fault_ sentences.</comment>
@@ -13001,6 +13021,66 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="SignUp_Failed" xml:space="preserve">
     <value>Impossible de créer le compte. Veuillez réessayer.</value>
     <comment>Sign-up window: any other failure.</comment>
+  </data>
+  <data name="SignUp_Intro" xml:space="preserve">
+    <value>Un seul compte pour rpm sur votre ordinateur, votre téléphone, votre TV et le web.</value>
+    <comment>Web sign-up card: the line under the title.</comment>
+  </data>
+  <data name="SignUp_OrEmail" xml:space="preserve">
+    <value>ou avec votre e-mail</value>
+    <comment>Web sign-up card: the divider between the Apple and Google buttons and the email form.</comment>
+  </data>
+  <data name="SignUp_RuleLength" xml:space="preserve">
+    <value>8 caractères ou plus</value>
+    <comment>Web sign-up card: one rule of the password checklist under the password field. It is ticked while the password meets it.</comment>
+  </data>
+  <data name="SignUp_RuleUpper" xml:space="preserve">
+    <value>Une majuscule</value>
+    <comment>Web sign-up card: one rule of the password checklist.</comment>
+  </data>
+  <data name="SignUp_RuleLower" xml:space="preserve">
+    <value>Une minuscule</value>
+    <comment>Web sign-up card: one rule of the password checklist.</comment>
+  </data>
+  <data name="SignUp_RuleNumber" xml:space="preserve">
+    <value>Un chiffre</value>
+    <comment>Web sign-up card: one rule of the password checklist.</comment>
+  </data>
+  <data name="SignUp_RuleDone" xml:space="preserve">
+    <value>(fait)</value>
+    <comment>Web sign-up card: read by screen readers after a checklist rule the password meets.</comment>
+  </data>
+  <data name="SignUp_RuleNotYet" xml:space="preserve">
+    <value>(pas encore)</value>
+    <comment>Web sign-up card: read by screen readers after a checklist rule the password does not meet yet.</comment>
+  </data>
+  <data name="SignUp_Agree" xml:space="preserve">
+    <value>En créant un compte, vous acceptez les {0} et la {1}.</value>
+    <comment>Web sign-up card, under the Create account button. {0} is the link Shell_Terms, {1} is the link Shell_Privacy.</comment>
+  </data>
+  <data name="SignUp_HaveAccount" xml:space="preserve">
+    <value>Vous avez déjà un compte ?</value>
+    <comment>Web sign-up card, at the bottom, before the Sign in link.</comment>
+  </data>
+  <data name="SignUp_CheckEmail" xml:space="preserve">
+    <value>Consultez vos e-mails</value>
+    <comment>Web sign-up card, the code step: the heading.</comment>
+  </data>
+  <data name="SignUp_CodeSentTo" xml:space="preserve">
+    <value>Nous avons envoyé un code à 6 chiffres à {0}.</value>
+    <comment>Web sign-up card, the code step, under the heading. {0} is the email address, shown in bold.</comment>
+  </data>
+  <data name="SignUp_WrongAddress" xml:space="preserve">
+    <value>Mauvaise adresse ?</value>
+    <comment>Web sign-up card, the code step: the words before the Change email link.</comment>
+  </data>
+  <data name="SignUp_ChangeEmail" xml:space="preserve">
+    <value>Modifier l'e-mail</value>
+    <comment>Web sign-up card, the code step: the link back to the form, with what was typed kept, to correct the address.</comment>
+  </data>
+  <data name="SignUp_NoEmail" xml:space="preserve">
+    <value>Pas d'e-mail ? Regardez dans vos spams.</value>
+    <comment>Web sign-up card, the code step: the line over the Send a new code link.</comment>
   </data>
   <data name="Wizard_AccountSignUp" xml:space="preserve">
     <value>S'inscrire à rpm</value>
