@@ -14683,4 +14683,16 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>This file format does not play on this device.</value>
     <comment>Playback message on the phone and TV apps for a linked track whose file format the device does not decode (for example WMA). rpm has no other copy of a linked file to play instead.</comment>
   </data>
+  <data name="Upload_BackgroundTitle" xml:space="preserve">
+    <value>Uploading to rpm cloud</value>
+    <comment>iPhone: title of the system progress notice while rpm uploads music from the phone and the app is not on the screen (iOS 26 and later).</comment>
+  </data>
+  <data name="Upload_BackgroundCount" xml:space="preserve">
+    <value>{0} of {1} tracks</value>
+    <comment>iPhone: line under Upload_BackgroundTitle in the system progress notice. {0} tracks done, {1} in total.</comment>
+  </data>
+  <data name="Upload_PlaylistLabel" xml:space="preserve">
+    <value>this phone</value>
+    <comment>Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name.</comment>
+  </data>
 </root>
