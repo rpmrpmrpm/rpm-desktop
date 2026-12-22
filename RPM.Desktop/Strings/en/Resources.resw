@@ -14711,6 +14711,30 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>Songs you bought and songs synced from a computer</value>
     <comment>Phone apps: line under Upload_LibraryTile, saying what the music library holds.</comment>
   </data>
+  <data name="Upload_LibraryUnreadable" xml:space="preserve">
+    <value>The music library could not be read.</value>
+    <comment>Phone apps: on Upload_LibraryTile and in the upload picker when reading the phone's music library failed. Shown with Rpm_Library_Retry in the picker.</comment>
+  </data>
+  <data name="Upload_LibraryNoSongs" xml:space="preserve">
+    <value>The music library on this phone has no songs.</value>
+    <comment>Phone apps, upload picker: the Albums and Songs tabs when the phone's music library has no songs at all.</comment>
+  </data>
+  <data name="Upload_NoPlaylists" xml:space="preserve">
+    <value>The music library on this phone has no playlists.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when the music library has no playlists.</comment>
+  </data>
+  <data name="Upload_PlaylistsUnreadable" xml:space="preserve">
+    <value>The playlists could not be read.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when reading the music library's playlists failed.</comment>
+  </data>
+  <data name="Upload_FilesUnreadable" xml:space="preserve">
+    <value>The picked files could not be opened.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the files or folders picked with the system's file picker could not be opened.</comment>
+  </data>
+  <data name="Upload_FilesNone" xml:space="preserve">
+    <value>None of the picked files can be uploaded.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the picked files and folders hold no audio that rpm cloud can store.</comment>
+  </data>
   <data name="Upload_LibraryAccess" xml:space="preserve">
     <value>rpm needs access to your music library to see what can be uploaded.</value>
     <comment>Phone apps: on Upload_LibraryTile before the person has allowed access to the music library.</comment>

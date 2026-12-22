@@ -14711,6 +14711,30 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Gekaufte Songs und Songs, die von einem Computer synchronisiert wurden</value>
     <comment>Phone apps: line under Upload_LibraryTile, saying what the music library holds.</comment>
   </data>
+  <data name="Upload_LibraryUnreadable" xml:space="preserve">
+    <value>Die Musikmediathek konnte nicht gelesen werden.</value>
+    <comment>Phone apps: on Upload_LibraryTile and in the upload picker when reading the phone's music library failed. Shown with Rpm_Library_Retry in the picker.</comment>
+  </data>
+  <data name="Upload_LibraryNoSongs" xml:space="preserve">
+    <value>Die Musikmediathek auf diesem Telefon enthält keine Songs.</value>
+    <comment>Phone apps, upload picker: the Albums and Songs tabs when the phone's music library has no songs at all.</comment>
+  </data>
+  <data name="Upload_NoPlaylists" xml:space="preserve">
+    <value>Die Musikmediathek auf diesem Telefon enthält keine Playlists.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when the music library has no playlists.</comment>
+  </data>
+  <data name="Upload_PlaylistsUnreadable" xml:space="preserve">
+    <value>Die Playlists konnten nicht gelesen werden.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when reading the music library's playlists failed.</comment>
+  </data>
+  <data name="Upload_FilesUnreadable" xml:space="preserve">
+    <value>Die ausgewählten Dateien konnten nicht geöffnet werden.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the files or folders picked with the system's file picker could not be opened.</comment>
+  </data>
+  <data name="Upload_FilesNone" xml:space="preserve">
+    <value>Keine der ausgewählten Dateien kann hochgeladen werden.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the picked files and folders hold no audio that rpm cloud can store.</comment>
+  </data>
   <data name="Upload_LibraryAccess" xml:space="preserve">
     <value>rpm braucht Zugriff auf deine Musikmediathek, um zu sehen, was hochgeladen werden kann.</value>
     <comment>Phone apps: on Upload_LibraryTile before the person has allowed access to the music library.</comment>

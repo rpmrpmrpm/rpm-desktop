@@ -14711,6 +14711,30 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>你购买的歌曲和从电脑同步的歌曲</value>
     <comment>Phone apps: line under Upload_LibraryTile, saying what the music library holds.</comment>
   </data>
+  <data name="Upload_LibraryUnreadable" xml:space="preserve">
+    <value>无法读取音乐资料库。</value>
+    <comment>Phone apps: on Upload_LibraryTile and in the upload picker when reading the phone's music library failed. Shown with Rpm_Library_Retry in the picker.</comment>
+  </data>
+  <data name="Upload_LibraryNoSongs" xml:space="preserve">
+    <value>这台手机的音乐资料库中没有歌曲。</value>
+    <comment>Phone apps, upload picker: the Albums and Songs tabs when the phone's music library has no songs at all.</comment>
+  </data>
+  <data name="Upload_NoPlaylists" xml:space="preserve">
+    <value>这台手机的音乐资料库中没有播放列表。</value>
+    <comment>Phone apps, upload picker: the Playlists tab when the music library has no playlists.</comment>
+  </data>
+  <data name="Upload_PlaylistsUnreadable" xml:space="preserve">
+    <value>无法读取播放列表。</value>
+    <comment>Phone apps, upload picker: the Playlists tab when reading the music library's playlists failed.</comment>
+  </data>
+  <data name="Upload_FilesUnreadable" xml:space="preserve">
+    <value>无法打开所选文件。</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the files or folders picked with the system's file picker could not be opened.</comment>
+  </data>
+  <data name="Upload_FilesNone" xml:space="preserve">
+    <value>所选文件都无法上传。</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the picked files and folders hold no audio that rpm cloud can store.</comment>
+  </data>
   <data name="Upload_LibraryAccess" xml:space="preserve">
     <value>rpm 需要访问你的音乐资料库，才能查看可以上传的内容。</value>
     <comment>Phone apps: on Upload_LibraryTile before the person has allowed access to the music library.</comment>

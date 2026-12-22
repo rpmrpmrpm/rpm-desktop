@@ -14711,6 +14711,30 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>Canciones que compraste y canciones sincronizadas desde un ordenador</value>
     <comment>Phone apps: line under Upload_LibraryTile, saying what the music library holds.</comment>
   </data>
+  <data name="Upload_LibraryUnreadable" xml:space="preserve">
+    <value>No se pudo leer la biblioteca de música.</value>
+    <comment>Phone apps: on Upload_LibraryTile and in the upload picker when reading the phone's music library failed. Shown with Rpm_Library_Retry in the picker.</comment>
+  </data>
+  <data name="Upload_LibraryNoSongs" xml:space="preserve">
+    <value>La biblioteca de música de este teléfono no tiene canciones.</value>
+    <comment>Phone apps, upload picker: the Albums and Songs tabs when the phone's music library has no songs at all.</comment>
+  </data>
+  <data name="Upload_NoPlaylists" xml:space="preserve">
+    <value>La biblioteca de música de este teléfono no tiene listas de reproducción.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when the music library has no playlists.</comment>
+  </data>
+  <data name="Upload_PlaylistsUnreadable" xml:space="preserve">
+    <value>No se pudieron leer las listas de reproducción.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when reading the music library's playlists failed.</comment>
+  </data>
+  <data name="Upload_FilesUnreadable" xml:space="preserve">
+    <value>No se pudieron abrir los archivos elegidos.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the files or folders picked with the system's file picker could not be opened.</comment>
+  </data>
+  <data name="Upload_FilesNone" xml:space="preserve">
+    <value>Ninguno de los archivos elegidos se puede subir.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the picked files and folders hold no audio that rpm cloud can store.</comment>
+  </data>
   <data name="Upload_LibraryAccess" xml:space="preserve">
     <value>rpm necesita acceso a tu biblioteca de música para ver qué se puede subir.</value>
     <comment>Phone apps: on Upload_LibraryTile before the person has allowed access to the music library.</comment>

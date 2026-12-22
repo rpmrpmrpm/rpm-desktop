@@ -14711,6 +14711,30 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Titres achetés et titres synchronisés depuis un ordinateur</value>
     <comment>Phone apps: line under Upload_LibraryTile, saying what the music library holds.</comment>
   </data>
+  <data name="Upload_LibraryUnreadable" xml:space="preserve">
+    <value>La bibliothèque musicale n'a pas pu être lue.</value>
+    <comment>Phone apps: on Upload_LibraryTile and in the upload picker when reading the phone's music library failed. Shown with Rpm_Library_Retry in the picker.</comment>
+  </data>
+  <data name="Upload_LibraryNoSongs" xml:space="preserve">
+    <value>La bibliothèque musicale de ce téléphone ne contient aucun titre.</value>
+    <comment>Phone apps, upload picker: the Albums and Songs tabs when the phone's music library has no songs at all.</comment>
+  </data>
+  <data name="Upload_NoPlaylists" xml:space="preserve">
+    <value>La bibliothèque musicale de ce téléphone ne contient aucune playlist.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when the music library has no playlists.</comment>
+  </data>
+  <data name="Upload_PlaylistsUnreadable" xml:space="preserve">
+    <value>Les playlists n'ont pas pu être lues.</value>
+    <comment>Phone apps, upload picker: the Playlists tab when reading the music library's playlists failed.</comment>
+  </data>
+  <data name="Upload_FilesUnreadable" xml:space="preserve">
+    <value>Les fichiers choisis n'ont pas pu être ouverts.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the files or folders picked with the system's file picker could not be opened.</comment>
+  </data>
+  <data name="Upload_FilesNone" xml:space="preserve">
+    <value>Aucun des fichiers choisis ne peut être envoyé.</value>
+    <comment>Phone apps, Add music sheet: on Upload_FilesTile when the picked files and folders hold no audio that rpm cloud can store.</comment>
+  </data>
   <data name="Upload_LibraryAccess" xml:space="preserve">
     <value>rpm a besoin d'accéder à votre bibliothèque musicale pour voir ce qui peut être envoyé.</value>
     <comment>Phone apps: on Upload_LibraryTile before the person has allowed access to the music library.</comment>
