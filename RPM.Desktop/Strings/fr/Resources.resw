@@ -14691,6 +14691,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>{0} pistes sur {1}</value>
     <comment>iPhone: line under Upload_BackgroundTitle in the system progress notice. {0} tracks done, {1} in total.</comment>
   </data>
+  <data name="Upload_BackgroundLocked" xml:space="preserve">
+    <value>Reprend quand vous ouvrez rpm</value>
+    <comment>iPhone, the system's background task for the upload: its subtitle when the phone is locked and the task ends. The upload goes on when rpm is opened.</comment>
+  </data>
   <data name="Upload_PlaylistLabel" xml:space="preserve">
     <value>ce téléphone</value>
     <comment>Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name.</comment>
@@ -14894,10 +14898,6 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
   <data name="Upload_WaitingService" xml:space="preserve">
     <value>Le cloud rpm ne répond pas. L'envoi reprendra dès qu'il répondra.</value>
     <comment>Phone apps, upload strip: rpm cloud failed on every try; the upload asks again by itself.</comment>
-  </data>
-  <data name="Upload_Continuing" xml:space="preserve">
-    <value>Reprise là où l'envoi s'était arrêté</value>
-    <comment>Phone apps, upload strip: the app was opened again and the upload goes on from the track it stopped at.</comment>
   </data>
   <data name="Upload_StorageFullShort" xml:space="preserve">
     <value>Le stockage cloud rpm est plein</value>

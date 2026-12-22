@@ -14691,6 +14691,10 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>{0} von {1} Titeln</value>
     <comment>iPhone: line under Upload_BackgroundTitle in the system progress notice. {0} tracks done, {1} in total.</comment>
   </data>
+  <data name="Upload_BackgroundLocked" xml:space="preserve">
+    <value>Geht weiter, wenn du rpm öffnest</value>
+    <comment>iPhone, the system's background task for the upload: its subtitle when the phone is locked and the task ends. The upload goes on when rpm is opened.</comment>
+  </data>
   <data name="Upload_PlaylistLabel" xml:space="preserve">
     <value>dieses Telefon</value>
     <comment>Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name.</comment>
@@ -14894,10 +14898,6 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
   <data name="Upload_WaitingService" xml:space="preserve">
     <value>Die rpm-Cloud antwortet nicht. Der Upload geht weiter, sobald sie antwortet.</value>
     <comment>Phone apps, upload strip: rpm cloud failed on every try; the upload asks again by itself.</comment>
-  </data>
-  <data name="Upload_Continuing" xml:space="preserve">
-    <value>Wird dort fortgesetzt, wo er aufgehört hat</value>
-    <comment>Phone apps, upload strip: the app was opened again and the upload goes on from the track it stopped at.</comment>
   </data>
   <data name="Upload_StorageFullShort" xml:space="preserve">
     <value>Der rpm-Cloud-Speicher ist voll</value>

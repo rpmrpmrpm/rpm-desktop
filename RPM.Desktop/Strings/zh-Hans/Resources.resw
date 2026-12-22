@@ -14691,6 +14691,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>{0}/{1} 首曲目</value>
     <comment>iPhone: line under Upload_BackgroundTitle in the system progress notice. {0} tracks done, {1} in total.</comment>
   </data>
+  <data name="Upload_BackgroundLocked" xml:space="preserve">
+    <value>打开 rpm 后继续</value>
+    <comment>iPhone, the system's background task for the upload: its subtitle when the phone is locked and the task ends. The upload goes on when rpm is opened.</comment>
+  </data>
   <data name="Upload_PlaylistLabel" xml:space="preserve">
     <value>此手机</value>
     <comment>Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name.</comment>
@@ -14894,10 +14898,6 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
   <data name="Upload_WaitingService" xml:space="preserve">
     <value>rpm 云端没有响应。恢复响应后将继续上传。</value>
     <comment>Phone apps, upload strip: rpm cloud failed on every try; the upload asks again by itself.</comment>
-  </data>
-  <data name="Upload_Continuing" xml:space="preserve">
-    <value>正在从中断处继续</value>
-    <comment>Phone apps, upload strip: the app was opened again and the upload goes on from the track it stopped at.</comment>
   </data>
   <data name="Upload_StorageFullShort" xml:space="preserve">
     <value>rpm 云存储空间已满</value>
