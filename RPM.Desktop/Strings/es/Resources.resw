@@ -14951,6 +14951,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>Listo ({0})</value>
     <comment>Phone apps, upload sheet: heading over the tracks that are in rpm cloud, with their number.</comment>
   </data>
+  <data name="Upload_WaitingHeading" xml:space="preserve">
+    <value>En espera ({0})</value>
+    <comment>Phone apps, upload sheet: heading over the tracks that are still to be uploaded, with their number.</comment>
+  </data>
   <data name="Upload_Uploaded" xml:space="preserve">
     <value>Subida</value>
     <comment>Phone apps, upload sheet: state of a track that was uploaded. The other state is Web_ImportAlreadyThere.</comment>

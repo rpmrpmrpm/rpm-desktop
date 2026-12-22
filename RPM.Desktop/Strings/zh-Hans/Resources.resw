@@ -14951,6 +14951,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>已完成（{0}）</value>
     <comment>Phone apps, upload sheet: heading over the tracks that are in rpm cloud, with their number.</comment>
   </data>
+  <data name="Upload_WaitingHeading" xml:space="preserve">
+    <value>等待中（{0}）</value>
+    <comment>Phone apps, upload sheet: heading over the tracks that are still to be uploaded, with their number.</comment>
+  </data>
   <data name="Upload_Uploaded" xml:space="preserve">
     <value>已上传</value>
     <comment>Phone apps, upload sheet: state of a track that was uploaded. The other state is Web_ImportAlreadyThere.</comment>
