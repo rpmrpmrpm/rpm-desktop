@@ -3261,6 +3261,10 @@
   <data name="Rpm_Playback_Failed" xml:space="preserve">
     <value>播放失败。</value>
   </data>
+  <data name="Rpm_Playback_TryLater" xml:space="preserve">
+    <value>播放失败。请稍后再试。</value>
+    <comment>Now playing status on the phone: the player tried the track for a while (rpm or the network kept failing) and stopped trying. Play tries again.</comment>
+  </data>
   <data name="Rpm_Playback_Unreachable" xml:space="preserve">
     <value>曲目不可用，正在重试。</value>
     <comment>Now playing status: the track was accepted but nothing behind the head clip ever arrived.</comment>

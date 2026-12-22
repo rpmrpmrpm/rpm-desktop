@@ -3261,6 +3261,10 @@
   <data name="Rpm_Playback_Failed" xml:space="preserve">
     <value>Error de reproducción.</value>
   </data>
+  <data name="Rpm_Playback_TryLater" xml:space="preserve">
+    <value>Error de reproducción. Inténtalo de nuevo más tarde.</value>
+    <comment>Now playing status on the phone: the player tried the track for a while (rpm or the network kept failing) and stopped trying. Play tries again.</comment>
+  </data>
   <data name="Rpm_Playback_Unreachable" xml:space="preserve">
     <value>Pista no disponible, reintentando.</value>
     <comment>Now playing status: the track was accepted but nothing behind the head clip ever arrived.</comment>
