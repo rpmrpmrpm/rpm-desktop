@@ -14695,4 +14695,312 @@ The decade ended on two very different triumphs. Six, a pop concert staged by th
     <value>this phone</value>
     <comment>Phone apps: added in parentheses after the name of a playlist uploaded from the phone when rpm cloud already has a playlist with that name, for example 'Road trip (this phone)'. Lowercase, because it follows the name.</comment>
   </data>
+  <data name="Upload_SetupTitle" xml:space="preserve">
+    <value>Add your music</value>
+    <comment>Phone apps, welcome: title of the step that offers to upload the music on the phone to rpm cloud.</comment>
+  </data>
+  <data name="Upload_SetupLine" xml:space="preserve">
+    <value>Upload the music on this phone to rpm cloud, and it plays on all your devices.</value>
+    <comment>Phone apps, welcome: line under Upload_SetupTitle.</comment>
+  </data>
+  <data name="Upload_LibraryTile" xml:space="preserve">
+    <value>Music on this phone</value>
+    <comment>Phone apps: the phone's music library as a source to upload from. On the welcome step, the Add music sheet and the upload strip. Never name the platform.</comment>
+  </data>
+  <data name="Upload_LibraryTileLine" xml:space="preserve">
+    <value>Songs you bought and songs synced from a computer</value>
+    <comment>Phone apps: line under Upload_LibraryTile, saying what the music library holds.</comment>
+  </data>
+  <data name="Upload_LibraryAccess" xml:space="preserve">
+    <value>rpm needs access to your music library to see what can be uploaded.</value>
+    <comment>Phone apps: on Upload_LibraryTile before the person has allowed access to the music library.</comment>
+  </data>
+  <data name="Upload_AllowAccess" xml:space="preserve">
+    <value>Allow access</value>
+    <comment>Phone apps: key on Upload_LibraryTile that asks the system for access to the music library, or opens the app's settings when access was refused.</comment>
+  </data>
+  <data name="Upload_TracksSize" xml:space="preserve">
+    <value>{0} tracks ({1})</value>
+    <comment>Phone apps: tracks that can be uploaded and their size, on the welcome step and in the picker's footer. {0} is the number of tracks, {1} a size such as 6.2 GB.</comment>
+  </data>
+  <data name="Upload_TracksSizeOne" xml:space="preserve">
+    <value>1 track ({0})</value>
+    <comment>Phone apps: Upload_TracksSize for one track. {0} is its size.</comment>
+  </data>
+  <data name="Upload_ProtectedCount" xml:space="preserve">
+    <value>{0} tracks are from Apple Music and can't be uploaded.</value>
+    <comment>iPhone only: on Upload_LibraryTile, the songs of an Apple Music subscription, which no app can read.</comment>
+  </data>
+  <data name="Upload_ProtectedCountOne" xml:space="preserve">
+    <value>1 track is from Apple Music and can't be uploaded.</value>
+    <comment>iPhone only: Upload_ProtectedCount for one track.</comment>
+  </data>
+  <data name="Upload_NotDownloadedCount" xml:space="preserve">
+    <value>{0} tracks are not downloaded to this phone. Download them in the Music app, and rpm offers to upload them.</value>
+    <comment>iPhone only: on Upload_LibraryTile, songs of the person's cloud music library that are not on the phone. 'the Music app' is Apple's Music app.</comment>
+  </data>
+  <data name="Upload_NotDownloadedCountOne" xml:space="preserve">
+    <value>1 track is not downloaded to this phone. Download it in the Music app, and rpm offers to upload it.</value>
+    <comment>iPhone only: Upload_NotDownloadedCount for one track.</comment>
+  </data>
+  <data name="Upload_OpenMusic" xml:space="preserve">
+    <value>Open Music</value>
+    <comment>iPhone only: key beside Upload_NotDownloadedCount that opens Apple's Music app.</comment>
+  </data>
+  <data name="Upload_FilesTile" xml:space="preserve">
+    <value>Other music on this phone</value>
+    <comment>Phone apps: audio files the person picks with the system's file picker, as a source to upload from. Never name the platform.</comment>
+  </data>
+  <data name="Upload_FilesTileLine" xml:space="preserve">
+    <value>Downloads and other audio files, for example from Bandcamp or a USB drive</value>
+    <comment>Phone apps: line under Upload_FilesTile.</comment>
+  </data>
+  <data name="Upload_UsedAfter" xml:space="preserve">
+    <value>{0} of {1} used after this upload</value>
+    <comment>Phone apps, welcome: rpm cloud storage after the picked music is uploaded. {0} and {1} are sizes such as 6.2 GB and 25 GB.</comment>
+  </data>
+  <data name="Upload_ContinuesLine" xml:space="preserve">
+    <value>The upload continues while you finish setting up, and when you leave the app.</value>
+    <comment>Phone apps, welcome: line above the upload key.</comment>
+  </data>
+  <data name="Upload_UploadCount" xml:space="preserve">
+    <value>Upload {0} tracks</value>
+    <comment>Phone apps, welcome: the primary key that starts the upload.</comment>
+  </data>
+  <data name="Upload_UploadCountOne" xml:space="preserve">
+    <value>Upload 1 track</value>
+    <comment>Phone apps, welcome: Upload_UploadCount for one track.</comment>
+  </data>
+  <data name="Upload_Upload" xml:space="preserve">
+    <value>Upload</value>
+    <comment>Phone apps: key that starts an upload to rpm cloud, in the picker and on the new-music card.</comment>
+  </data>
+  <data name="Upload_PickAll" xml:space="preserve">
+    <value>All</value>
+    <comment>Phone apps, upload picker: key that ticks everything in the list shown. A press, not a sentence.</comment>
+  </data>
+  <data name="Upload_SpinWaitingLine" xml:space="preserve">
+    <value>Your first song is on its way to rpm cloud. When it is in, press play, and we'll show you around the player while it plays.</value>
+    <comment>Phone apps, welcome, last step: line under the title while the person's first song is still being uploaded.</comment>
+  </data>
+  <data name="Upload_SpinWaitingCover" xml:space="preserve">
+    <value>Your first song is almost ready</value>
+    <comment>Phone apps, welcome, last step: under the progress ring where the cover shows once the song is in.</comment>
+  </data>
+  <data name="Upload_AddMusic" xml:space="preserve">
+    <value>Add music</value>
+    <comment>Phone apps: title of the Add music sheet, the collection's + key, and the key on the empty collection.</comment>
+  </data>
+  <data name="Upload_CanBeUploaded" xml:space="preserve">
+    <value>{0} tracks can be uploaded</value>
+    <comment>Phone apps, Add music sheet: line under Upload_LibraryTile.</comment>
+  </data>
+  <data name="Upload_CanBeUploadedOne" xml:space="preserve">
+    <value>1 track can be uploaded</value>
+    <comment>Phone apps, Add music sheet: Upload_CanBeUploaded for one track.</comment>
+  </data>
+  <data name="Upload_ComputerLine" xml:space="preserve">
+    <value>To upload a whole library from a computer, install rpm there and sign in with this account.</value>
+    <comment>Phone apps, Add music sheet: line pointing to rpm on a computer.</comment>
+  </data>
+  <data name="Upload_GetForComputer" xml:space="preserve">
+    <value>Get rpm for your computer</value>
+    <comment>Phone apps, Add music sheet: key that opens the rpm website's download page.</comment>
+  </data>
+  <data name="Upload_TabAlbums" xml:space="preserve">
+    <value>Albums</value>
+    <comment>Phone apps, upload picker: tab of the library's albums.</comment>
+  </data>
+  <data name="Upload_TabPlaylists" xml:space="preserve">
+    <value>Playlists</value>
+    <comment>Phone apps, upload picker: tab of the library's playlists.</comment>
+  </data>
+  <data name="Upload_TabSongs" xml:space="preserve">
+    <value>Songs</value>
+    <comment>Phone apps, upload picker: tab of every song.</comment>
+  </data>
+  <data name="Upload_NameCount" xml:space="preserve">
+    <value>{0}, {1} tracks</value>
+    <comment>Phone apps: a name and a number of tracks. In the upload picker {0} is an album's artist; on the upload strip it is the source, such as Upload_LibraryTile.</comment>
+  </data>
+  <data name="Upload_NameCountOne" xml:space="preserve">
+    <value>{0}, 1 track</value>
+    <comment>Phone apps: Upload_NameCount for one track.</comment>
+  </data>
+  <data name="Upload_CannotCount" xml:space="preserve">
+    <value>{0} tracks can't be uploaded: {1} are from Apple Music, {2} are not downloaded to this phone.</value>
+    <comment>iPhone only, upload picker: row that explains the songs that are left out. Shown when both kinds are there; otherwise Upload_ProtectedCount or Upload_NotDownloadedCount.</comment>
+  </data>
+  <data name="Upload_AlbumsPicked" xml:space="preserve">
+    <value>{0} albums picked</value>
+    <comment>Phone apps, upload picker footer: albums with every track ticked.</comment>
+  </data>
+  <data name="Upload_AlbumsPickedOne" xml:space="preserve">
+    <value>1 album picked</value>
+    <comment>Phone apps, upload picker footer: Upload_AlbumsPicked for one album.</comment>
+  </data>
+  <data name="Upload_Arriving" xml:space="preserve">
+    <value>Your music is being uploaded. Albums appear here as their tracks finish.</value>
+    <comment>Phone apps: the empty collection while an upload from the phone runs and no track is in yet.</comment>
+  </data>
+  <data name="Upload_EmptyPhone" xml:space="preserve">
+    <value>Nothing here yet. Add music from this phone, or upload your library from rpm on your computer.</value>
+    <comment>Phone apps: the album wall when the person's own collection has no music, above an Add music key. The TV apps keep Rpm_Library_Empty.</comment>
+  </data>
+  <data name="Upload_AlbumProgress" xml:space="preserve">
+    <value>{0} of {1} tracks</value>
+    <comment>Phone apps, album wall: second line of an album whose tracks are still being uploaded. {0} uploaded, {1} picked.</comment>
+  </data>
+  <data name="Upload_AlbumProgressOne" xml:space="preserve">
+    <value>{0} of 1 track</value>
+    <comment>Phone apps, album wall: Upload_AlbumProgress when one track of the album was picked.</comment>
+  </data>
+  <data name="Upload_TapToContinue" xml:space="preserve">
+    <value>Tap play to continue</value>
+    <comment>Phone apps, upload strip: second line while the person has paused the upload.</comment>
+  </data>
+  <data name="Upload_WaitingWifi" xml:space="preserve">
+    <value>Waiting for Wi-Fi</value>
+    <comment>Phone apps, upload strip: the phone is on mobile data and uploads over mobile data are off.</comment>
+  </data>
+  <data name="Upload_WaitingNetwork" xml:space="preserve">
+    <value>Waiting for a connection</value>
+    <comment>Phone apps, upload strip: the phone is offline.</comment>
+  </data>
+  <data name="Upload_WaitingService" xml:space="preserve">
+    <value>rpm cloud is not answering. The upload continues when it does.</value>
+    <comment>Phone apps, upload strip: rpm cloud failed on every try; the upload asks again by itself.</comment>
+  </data>
+  <data name="Upload_Continuing" xml:space="preserve">
+    <value>Continuing where it stopped</value>
+    <comment>Phone apps, upload strip: the app was opened again and the upload goes on from the track it stopped at.</comment>
+  </data>
+  <data name="Upload_StorageFullShort" xml:space="preserve">
+    <value>rpm cloud storage is full</value>
+    <comment>Phone apps, upload strip: first line when the next track does not fit in rpm cloud.</comment>
+  </data>
+  <data name="Upload_FailedTap" xml:space="preserve">
+    <value>{0} could not be uploaded. Tap to see why.</value>
+    <comment>Phone apps, upload strip: second line when the upload finished and some tracks failed. {0} is the number of tracks.</comment>
+  </data>
+  <data name="Upload_FailedTapOne" xml:space="preserve">
+    <value>1 could not be uploaded. Tap to see why.</value>
+    <comment>Phone apps, upload strip: Upload_FailedTap for one track.</comment>
+  </data>
+  <data name="Upload_SizeLeft" xml:space="preserve">
+    <value>{0} of {1}, about {2} left</value>
+    <comment>Phone apps, upload sheet: sizes sent and to send, and the time left. {0} and {1} are sizes such as 2.1 GB, {2} a time such as 35 minutes.</comment>
+  </data>
+  <data name="Upload_SizeOf" xml:space="preserve">
+    <value>{0} of {1}</value>
+    <comment>Phone apps, upload sheet: Upload_SizeLeft before the time left is known. {0} and {1} are sizes.</comment>
+  </data>
+  <data name="Upload_Stop" xml:space="preserve">
+    <value>Stop upload</value>
+    <comment>Phone apps, upload sheet: key that stops the upload, and the key that confirms it.</comment>
+  </data>
+  <data name="Upload_StopAsk" xml:space="preserve">
+    <value>Stop the upload?</value>
+    <comment>Phone apps, upload sheet: title of the question after Upload_Stop.</comment>
+  </data>
+  <data name="Upload_StopAskLine" xml:space="preserve">
+    <value>Tracks that are in rpm cloud stay there. The others are not uploaded.</value>
+    <comment>Phone apps, upload sheet: line under Upload_StopAsk.</comment>
+  </data>
+  <data name="Upload_MobileData" xml:space="preserve">
+    <value>Upload on mobile data</value>
+    <comment>Phone apps: switch in the upload sheet and in Settings under rpm cloud. Off by default.</comment>
+  </data>
+  <data name="Upload_MobileDataOff" xml:space="preserve">
+    <value>Off: the upload waits for Wi-Fi.</value>
+    <comment>Phone apps: line under Upload_MobileData while it is off.</comment>
+  </data>
+  <data name="Upload_Now" xml:space="preserve">
+    <value>Now</value>
+    <comment>Phone apps, upload sheet: heading over the track being uploaded.</comment>
+  </data>
+  <data name="Upload_CouldNot" xml:space="preserve">
+    <value>Could not be uploaded ({0})</value>
+    <comment>Phone apps, upload sheet: heading over the tracks that failed, with their number.</comment>
+  </data>
+  <data name="Upload_DoneCount" xml:space="preserve">
+    <value>Done ({0})</value>
+    <comment>Phone apps, upload sheet: heading over the tracks that are in rpm cloud, with their number.</comment>
+  </data>
+  <data name="Upload_Uploaded" xml:space="preserve">
+    <value>Uploaded</value>
+    <comment>Phone apps, upload sheet: state of a track that was uploaded. The other state is Web_ImportAlreadyThere.</comment>
+  </data>
+  <data name="Upload_KnownCount" xml:space="preserve">
+    <value>{0} were already in your collection.</value>
+    <comment>Phone apps, upload sheet when the upload finished: tracks that were not uploaded because rpm cloud held them.</comment>
+  </data>
+  <data name="Upload_KnownCountOne" xml:space="preserve">
+    <value>1 was already in your collection.</value>
+    <comment>Phone apps, upload sheet: Upload_KnownCount for one track.</comment>
+  </data>
+  <data name="Upload_ReasonCount" xml:space="preserve">
+    <value>{0} ({1})</value>
+    <comment>Phone apps, upload sheet: a reason for failing and the number of tracks, for example 'Audio could not be read (7)'.</comment>
+  </data>
+  <data name="Upload_AndMore" xml:space="preserve">
+    <value>and {0} more</value>
+    <comment>Phone apps, upload sheet: after the first titles of a group of failed tracks.</comment>
+  </data>
+  <data name="Upload_ChannelsLine" xml:space="preserve">
+    <value>rpm can't convert the channel layout of these files.</value>
+    <comment>Phone apps, upload sheet: line under the Cloud_FailChannels group.</comment>
+  </data>
+  <data name="Upload_TryAgainLine" xml:space="preserve">
+    <value>These can be tried again.</value>
+    <comment>Phone apps, upload sheet: line under a group of failed tracks that can be tried again, above Rpm_Library_Retry.</comment>
+  </data>
+  <data name="Upload_ShowInCollection" xml:space="preserve">
+    <value>Show in collection</value>
+    <comment>Phone apps, upload sheet when the upload finished: key that closes the sheet and opens the collection.</comment>
+  </data>
+  <data name="Upload_WaitingCount" xml:space="preserve">
+    <value>{0} tracks are waiting.</value>
+    <comment>Phone apps, upload sheet when rpm cloud storage is full: tracks not uploaded yet.</comment>
+  </data>
+  <data name="Upload_WaitingCountOne" xml:space="preserve">
+    <value>1 track is waiting.</value>
+    <comment>Phone apps, upload sheet: Upload_WaitingCount for one track.</comment>
+  </data>
+  <data name="Upload_SupporterStorage" xml:space="preserve">
+    <value>Supporters choose their storage, from 100 GB for €5 / $5 a month. The upload continues as soon as there is room.</value>
+    <comment>Phone apps, upload sheet when rpm cloud storage is full: line on the supporter card under Supporter_PerkStorageRange. Prices include VAT, as Supporter_PriceFrom.</comment>
+  </data>
+  <data name="Upload_GetMoreStorage" xml:space="preserve">
+    <value>Get more storage</value>
+    <comment>Phone apps, upload sheet when rpm cloud storage is full: key that opens the supporter sheet.</comment>
+  </data>
+  <data name="Upload_ChooseWhat" xml:space="preserve">
+    <value>Choose what to upload</value>
+    <comment>Phone apps, upload sheet when rpm cloud storage is full: key that opens the picker with the waiting tracks ticked.</comment>
+  </data>
+  <data name="Upload_NewTracks" xml:space="preserve">
+    <value>{0} new tracks on this phone</value>
+    <comment>Phone apps, new-music card: title. New tracks are songs on the phone that are not in rpm cloud and that rpm has not asked about.</comment>
+  </data>
+  <data name="Upload_NewTracksOne" xml:space="preserve">
+    <value>1 new track on this phone</value>
+    <comment>Phone apps, new-music card: Upload_NewTracks for one track.</comment>
+  </data>
+  <data name="Upload_NewOneAlbum" xml:space="preserve">
+    <value>{0}, {1} ({2})</value>
+    <comment>Phone apps, new-music card: line under the title when the new tracks are from one album. {0} album, {1} artist, {2} size.</comment>
+  </data>
+  <data name="Upload_NewMoreAlbums" xml:space="preserve">
+    <value>{0}, {1}, and {2} more albums ({3})</value>
+    <comment>Phone apps, new-music card: line under the title. {0} first album, {1} its artist, {2} other albums, {3} size.</comment>
+  </data>
+  <data name="Upload_NewMoreAlbumsOne" xml:space="preserve">
+    <value>{0}, {1}, and 1 more album ({2})</value>
+    <comment>Phone apps, new-music card: Upload_NewMoreAlbums with one other album. {0} first album, {1} its artist, {2} size.</comment>
+  </data>
+  <data name="Upload_NewWithoutAsking" xml:space="preserve">
+    <value>Upload new music without asking</value>
+    <comment>Phone apps: switch on the new-music card and in Settings under rpm cloud. Off by default.</comment>
+  </data>
 </root>
