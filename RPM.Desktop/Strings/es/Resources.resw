@@ -10990,6 +10990,10 @@ La década terminó con dos triunfos muy distintos. Six, un concierto pop protag
     <value>Descodifica los archivos ALAC, AC-3 y E-AC-3 que se reproducen desde un ordenador de tu red doméstica.</value>
     <comment>About screen, Android app: what FFmpeg, as built into the Android app is used for.</comment>
   </data>
+  <data name="Credits_FfmpegUpload_Use" xml:space="preserve">
+    <value>Lee la música que subes a la nube de rpm y codifica la copia que transmite la nube de rpm.</value>
+    <comment>About screen, iPhone and Android phone apps: what FFmpeg in the media module, which reads the music the phone uploads, is used for.</comment>
+  </data>
   <data name="Credits_Guava_Use" xml:space="preserve">
     <value>Utilidades sobre las que se basa Media3.</value>
     <comment>About screen, Android app: what Guava is used for.</comment>

@@ -10990,6 +10990,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>解码从家庭网络中的电脑播放的 ALAC、AC-3 和 E-AC-3 文件。</value>
     <comment>About screen, Android app: what FFmpeg, as built into the Android app is used for.</comment>
   </data>
+  <data name="Credits_FfmpegUpload_Use" xml:space="preserve">
+    <value>读取你上传到 rpm 云端的音乐，并编码 rpm 云端用于串流的副本。</value>
+    <comment>About screen, iPhone and Android phone apps: what FFmpeg in the media module, which reads the music the phone uploads, is used for.</comment>
+  </data>
   <data name="Credits_Guava_Use" xml:space="preserve">
     <value>Media3 所依赖的工具库。</value>
     <comment>About screen, Android app: what Guava is used for.</comment>
