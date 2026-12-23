@@ -4099,6 +4099,38 @@
     <value>You unlocked the {0} badge</value>
     <comment>Phone notifications page: a badge was unlocked. {0} is the badge's name.</comment>
   </data>
+  <data name="Rpm_Notify_BadgeNew" xml:space="preserve">
+    <value>You unlocked a new badge</value>
+    <comment>Push notification: the reader unlocked a badge. The push cannot name the badge, so this line is generic.</comment>
+  </data>
+  <data name="Rpm_Push_Card" xml:space="preserve">
+    <value>Notifications</value>
+    <comment>Phone Settings, General: title of the card that turns push notifications on.</comment>
+  </data>
+  <data name="Rpm_Push_Switch" xml:space="preserve">
+    <value>Feed notifications</value>
+    <comment>Phone Settings, Notifications card: the switch that turns push notifications for the Feed on or off.</comment>
+  </data>
+  <data name="Rpm_Push_Detail" xml:space="preserve">
+    <value>Replies, mentions, friend requests, your friends' reviews and new badges.</value>
+    <comment>Phone Settings, Notifications card: the line under the switch that lists what is sent.</comment>
+  </data>
+  <data name="Rpm_Push_Denied_iOS" xml:space="preserve">
+    <value>Notifications for rpm are off in iOS Settings.</value>
+    <comment>iPhone Settings, Notifications card: shown when the system does not allow rpm to send notifications.</comment>
+  </data>
+  <data name="Rpm_Push_Denied_Android" xml:space="preserve">
+    <value>Notifications for rpm are off in Android settings.</value>
+    <comment>Android Settings, Notifications card: shown when the system does not allow rpm to send notifications.</comment>
+  </data>
+  <data name="Rpm_Push_OpenSettings" xml:space="preserve">
+    <value>Open Settings</value>
+    <comment>Phone Settings, Notifications card: button that opens the system's notification settings for rpm.</comment>
+  </data>
+  <data name="Rpm_Push_Channel" xml:space="preserve">
+    <value>Feed</value>
+    <comment>Android: the name of the notification channel for Feed notifications, shown in Android settings.</comment>
+  </data>
   <data name="BadgeUnlocked_Title" xml:space="preserve">
     <value>New badge unlocked!</value>
     <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name.</comment>

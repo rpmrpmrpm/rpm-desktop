@@ -4099,6 +4099,38 @@
     <value>Has desbloqueado la insignia {0}</value>
     <comment>Phone notifications page: a badge was unlocked. {0} is the badge's name.</comment>
   </data>
+  <data name="Rpm_Notify_BadgeNew" xml:space="preserve">
+    <value>Has desbloqueado una insignia nueva</value>
+    <comment>Push notification: the reader unlocked a badge. The push cannot name the badge, so this line is generic.</comment>
+  </data>
+  <data name="Rpm_Push_Card" xml:space="preserve">
+    <value>Notificaciones</value>
+    <comment>Phone Settings, General: title of the card that turns push notifications on.</comment>
+  </data>
+  <data name="Rpm_Push_Switch" xml:space="preserve">
+    <value>Notificaciones de Novedades</value>
+    <comment>Phone Settings, Notifications card: the switch that turns push notifications for the Feed on or off.</comment>
+  </data>
+  <data name="Rpm_Push_Detail" xml:space="preserve">
+    <value>Respuestas, menciones, solicitudes de amistad, reseñas de tus amigos e insignias nuevas.</value>
+    <comment>Phone Settings, Notifications card: the line under the switch that lists what is sent.</comment>
+  </data>
+  <data name="Rpm_Push_Denied_iOS" xml:space="preserve">
+    <value>Las notificaciones de rpm están desactivadas en los Ajustes de iOS.</value>
+    <comment>iPhone Settings, Notifications card: shown when the system does not allow rpm to send notifications.</comment>
+  </data>
+  <data name="Rpm_Push_Denied_Android" xml:space="preserve">
+    <value>Las notificaciones de rpm están desactivadas en los ajustes de Android.</value>
+    <comment>Android Settings, Notifications card: shown when the system does not allow rpm to send notifications.</comment>
+  </data>
+  <data name="Rpm_Push_OpenSettings" xml:space="preserve">
+    <value>Abrir Ajustes</value>
+    <comment>Phone Settings, Notifications card: button that opens the system's notification settings for rpm.</comment>
+  </data>
+  <data name="Rpm_Push_Channel" xml:space="preserve">
+    <value>Novedades</value>
+    <comment>Android: the name of the notification channel for Feed notifications, shown in Android settings.</comment>
+  </data>
   <data name="BadgeUnlocked_Title" xml:space="preserve">
     <value>¡Nueva insignia desbloqueada!</value>
     <comment>Phones: the celebration shown when the reader's collection unlocks a new profile badge: a gold medal spins in, then the badge's name on its pill. Its title, over the badge's name.</comment>
