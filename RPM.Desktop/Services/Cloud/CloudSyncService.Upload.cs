@@ -379,16 +379,16 @@ public sealed partial class CloudSyncService
 
         try
         {
-            if (AlbumArt.ForFile(path, pictureFolder) is not { } cover)
-                return;
-
-            if (await _cloud.UploadAlbumArtAsync(albumKey, cover, ct))
-                _log.LogInformation("[Cloud] Album art for {Album} ({Source}, {Bytes} bytes)",
-                    sidecar.Album, cover.Source, cover.Bytes.Length);
-            else
-                _log.LogInformation(
-                    "[Cloud] No album art worth storing for {Album} — {Bytes} bytes from {Source}",
-                    sidecar.Album, cover.Bytes.Length, cover.Source);
+            if (AlbumArt.ForFile(path, pictureFolder) is { } cover)
+            {
+                if (await _cloud.UploadAlbumArtAsync(albumKey, cover, ct))
+                    _log.LogInformation("[Cloud] Album art for {Album} ({Source}, {Bytes} bytes)",
+                        sidecar.Album, cover.Source, cover.Bytes.Length);
+                else
+                    _log.LogInformation(
+                        "[Cloud] No album art worth storing for {Album} — {Bytes} bytes from {Source}",
+                        sidecar.Album, cover.Bytes.Length, cover.Source);
+            }
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -396,6 +396,38 @@ public sealed partial class CloudSyncService
             // treated as a failed upload. It is never silent, because an album with no cover in the cloud
             // would otherwise leave no trace at all.
             _log.LogWarning(ex, "[Cloud] Could not store album art for {Album}", sidecar.Album);
+        }
+
+        await UploadDiscLabelAsync(pictureFolder, sidecar, ct);
+    }
+
+    /// <summary>
+    /// Puts the album's disc label (disc.png in the album folder) in the cloud, with the cover.
+    ///
+    /// <para>It must be sent here and not left to <see cref="RepairAlbumArtAsync"/>. The line above adds
+    /// the album to <c>_artDone</c>, and the repair pass skips every album in that set. So in the run that
+    /// uploads a new album, the repair pass never looks at its disc label. The repair pass is not run again
+    /// in that session unless more music uploads, so the phone would show the plain disc until the app
+    /// restarts.</para>
+    /// </summary>
+    private async Task UploadDiscLabelAsync(string? pictureFolder, TagSidecar sidecar, CancellationToken ct)
+    {
+        if (pictureFolder is not { Length: > 0 } || !Directory.Exists(pictureFolder))
+            return;
+
+        try
+        {
+            if (AlbumArt.DiscForFolder(pictureFolder) is not { } disc)
+                return;
+
+            var discKey = AlbumArt.DiscKeyForTrack(sidecar.AlbumArtist, sidecar.Artist, sidecar.Album);
+            if (await _cloud.UploadAlbumArtAsync(discKey, disc, ct))
+                _log.LogInformation("[Cloud] Disc label for {Album} ({Bytes} bytes)",
+                    sidecar.Album, disc.Bytes.Length);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _log.LogWarning(ex, "[Cloud] Could not store the disc label for {Album}", sidecar.Album);
         }
     }
 
