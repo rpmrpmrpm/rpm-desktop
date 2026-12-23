@@ -1079,13 +1079,13 @@ public sealed partial class RpmCommunityClient(HttpClient http, Func<Cancellatio
     private static string PostPath(string ownerId, string postId)
         => $"profiles/{Uri.EscapeDataString(ownerId)}/posts/{Uri.EscapeDataString(postId)}";
 
-    /// <summary>Every reply under a post, oldest first. See <see cref="RpmReplyTree"/>. Needs no token.</summary>
     /// <summary>One post by its ids, on anybody's page and however old: the post a notification names.
     /// Null when the post is gone: deleted, on another owner's page, or hidden because the reader and the
     /// owner block each other. A failure is thrown, so it is never read as a post that is gone.</summary>
     public Task<RpmPost?> GetPostAsync(string ownerId, string postId, CancellationToken ct = default)
         => SendAsync<RpmPost>(HttpMethod.Get, PostPath(ownerId, postId), null, false, ct);
 
+    /// <summary>Every reply under a post, oldest first. See <see cref="RpmReplyTree"/>. Needs no token.</summary>
     public async Task<IReadOnlyList<RpmReply>> GetRepliesAsync(
         string ownerId, string postId, CancellationToken ct = default)
         => (await SendAsync<RpmReplies>(HttpMethod.Get, PostPath(ownerId, postId) + "/replies", null, false, ct))
