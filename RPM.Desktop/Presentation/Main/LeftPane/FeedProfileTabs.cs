@@ -721,7 +721,7 @@ internal sealed class FeedFavorites
         var row = new Grid { ColumnSpacing = 10 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        row.Children.Add(FeedRecommend.Logo(wire.Favicon, SongCover));
+        row.Children.Add(FeedRecommend.Logo(wire.ToStation(), SongCover));
         var names = Names(wire.Name, wire.Country ?? "", null);
         Grid.SetColumn(names, 1);
         row.Children.Add(names);

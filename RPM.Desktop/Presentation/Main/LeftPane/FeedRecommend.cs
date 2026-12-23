@@ -2,9 +2,9 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Media.Imaging;
 using RPM.Core.Cloud;
 using RPM.Core.Models;
+using RPM.Desktop.Presentation.Main.LeftPane.Models;
 using Windows.Foundation;
 
 namespace RPM.Desktop.Presentation.Main.LeftPane;
@@ -181,7 +181,7 @@ internal static class FeedRecommend
         if (recommend.Station is { } station)
         {
             cover = null;
-            picture = Logo(station.Favicon, Edge);
+            picture = Logo(station.ToStation(), Edge);
         }
         else
         {
@@ -234,7 +234,15 @@ internal static class FeedRecommend
 
     /// <summary>A station's logo on the dark well the radio pane draws, or the antenna while it has none or
     /// it does not load.</summary>
-    internal static FrameworkElement Logo(string? favicon, double edge)
+    /// <remarks>
+    /// <para><b>The logo is the one the radio pane shows for the station</b>
+    /// (<see cref="RadioStationItem.LogoForAsync(RPM.Core.Radio.RadioStation)"/>): rpm's own copy first, then the
+    /// directory's addresses. The favicon stored with a recommendation or a favourite is only the directory's
+    /// address when it was sent, and it is empty for many stations that rpm has a logo for.</para>
+    /// <para><paramref name="station"/> is null for a row that names nothing playable. That row keeps the
+    /// antenna.</para>
+    /// </remarks>
+    internal static FrameworkElement Logo(RPM.Core.Radio.RadioStation? station, double edge)
     {
         var frame = new Grid
         {
@@ -248,19 +256,26 @@ internal static class FeedRecommend
         };
         var mark = FeedCards.Glyph(Antenna, edge * 0.36, FeedCards.White(0x44));
         frame.Children.Add(mark);
-        if (Uri.TryCreate(favicon, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http"))
-        {
-            var image = new Image
-            {
-                Stretch = Stretch.Uniform,
-                Margin = new Thickness(4),
-                Source = new BitmapImage(uri) { DecodePixelWidth = (int)(edge * 2) },
-            };
-            image.ImageOpened += (_, _) => mark.Visibility = Visibility.Collapsed;
-            image.ImageFailed += (_, _) => image.Visibility = Visibility.Collapsed;
-            frame.Children.Add(image);
-        }
+        if (station is not null)
+            _ = WearLogoAsync(frame, mark, station);
         return frame;
+    }
+
+    /// <summary>Puts the station's logo in <paramref name="frame"/> over the antenna, once it is found. A
+    /// station with no logo, or one that could not be fetched now, keeps the antenna.</summary>
+    private static async Task WearLogoAsync(Grid frame, FrameworkElement mark, RPM.Core.Radio.RadioStation station)
+    {
+        var asked = await RadioStationItem.LogoForAsync(station);
+        if (!asked.Answers(out var found, out _) || found.Picture is null)
+            return;
+
+        frame.Children.Add(new Image
+        {
+            Source = found.Picture,
+            Stretch = Stretch.Uniform,
+            Margin = new Thickness(4),
+        });
+        mark.Visibility = Visibility.Collapsed;
     }
 
     // ── what a press does ──
