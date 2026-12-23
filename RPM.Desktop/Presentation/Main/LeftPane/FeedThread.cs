@@ -89,14 +89,14 @@ internal sealed class FeedThread
         await ReadRepliesAsync();
     }
 
-    /// <summary>The post, when the thread was opened from a notification that carries only its ids: looked
-    /// for on the first page of its owner's feed, which holds their newest posts.</summary>
+    /// <summary>The post, when the thread was opened from a notification that carries only its ids: read
+    /// by those ids, however old it is. Null when it is gone or cannot be read; the thread then shows the
+    /// replies without the post.</summary>
     private async Task<RpmPost?> FindPostAsync()
     {
         try
         {
-            var page = await Community.GetPersonFeedAsync(_ownerId, null, RpmCommunityClient.LongestPersonFeedPage);
-            return page?.Known.Select(i => i.Post).FirstOrDefault(p => p?.PostId == _postId);
+            return await Community.GetPostAsync(_ownerId, _postId);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or RpmCommunityRejectedException)
         {
