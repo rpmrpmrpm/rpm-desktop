@@ -14543,6 +14543,10 @@ La décennie s'achève sur deux triomphes très différents. Six, concert pop me
     <value>Un dossier choisi n'a pas pu être lu. Rien n'a été retiré.</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
+  <data name="Linked_NoFolders" xml:space="preserve">
+    <value>Aucun dossier sélectionné : rpm n'ajoute pas de musique depuis {0}.</value>
+    <comment>Cloud settings, Linked storage card: a linked account with no folders selected, so nothing is read from it. {0} is the provider (Dropbox, OneDrive). The Folders button beside it opens the folder picker.</comment>
+  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>Le stockage lié n'a pas pu être chargé.</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>

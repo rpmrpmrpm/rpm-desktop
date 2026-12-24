@@ -14543,6 +14543,10 @@ Manu Chao定下了基调。2001年发行、收录“Me gustas tú”的Próxima 
     <value>无法读取所选的一个文件夹。没有移除任何内容。</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
+  <data name="Linked_NoFolders" xml:space="preserve">
+    <value>未选择文件夹，rpm 不会从 {0} 添加音乐。</value>
+    <comment>Cloud settings, Linked storage card: a linked account with no folders selected, so nothing is read from it. {0} is the provider (Dropbox, OneDrive). The Folders button beside it opens the folder picker.</comment>
+  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>无法加载关联的存储。</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>

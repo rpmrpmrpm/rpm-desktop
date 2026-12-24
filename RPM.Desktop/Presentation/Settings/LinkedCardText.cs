@@ -32,7 +32,8 @@ public enum LinkedMark
     /// <summary>Linked and readable.</summary>
     Linked,
 
-    /// <summary>Linked, and something needs the person: sign in again, or a folder could not be read.</summary>
+    /// <summary>Linked, and something needs the person: sign in again, select folders, or a folder could not be
+    /// read.</summary>
     Warning,
 }
 
@@ -161,9 +162,13 @@ public static class LinkedCardText
             case "needs-signin":
                 var signIn = entry.State == "needs-signin";
                 var count = TrackCount(entry.TrackCount);
+                // An account with no folders adds no music, which the count alone does not say. A scan result is
+                // about folders that were chosen, so it is not said once there are none.
                 Sentence? warning = signIn
                     ? Sentence.Of("Linked_SignInAgain", name)
-                    : entry.LastScanResult is "folder-gone" or "folder-empty" ? Sentence.Of("Linked_FolderUnreadable") : null;
+                    : entry.Folders.Count == 0
+                        ? Sentence.Of("Linked_NoFolders", name)
+                        : entry.LastScanResult is "folder-gone" or "folder-empty" ? Sentence.Of("Linked_FolderUnreadable") : null;
                 return new(
                     name, Sentence.Of("Linked_LinkedAs", entry.AccountName ?? ""),
                     entry.Scanning ? Sentence.Of("Linked_Scanning", count) : count,
@@ -377,6 +382,16 @@ public sealed class LinkedFolderChoice
         var inside = _ticked.Where(f => LinkedPickerText.IsInside(f.Path, outer.Path)).ToList();
         return [.. inside.Where(f => !inside.Any(other => LinkedPickerText.IsInside(f.Path, other.Path)))];
     }
+
+    /// <summary>
+    /// Whether Save may send the choice. With nothing ticked and nothing saved, Save would send the same empty
+    /// choice and add no music, so it waits for a ticked folder. With folders saved, nothing ticked is how a
+    /// person removes all of them, and Save asks first (<see cref="Question"/>). The same rule is in the web
+    /// app's <c>canSave</c>; change both.
+    /// </summary>
+    /// <param name="saved">The folders saved for the account when the picker opened.</param>
+    public static bool CanSave(IReadOnlyList<LinkedFolder> ticked, IReadOnlyList<LinkedFolder> saved) =>
+        ticked.Count > 0 || saved.Count > 0;
 
     /// <summary>What Save asks before it sends, or null to send at once.</summary>
     /// <param name="removed">Each folder no longer ticked, with how many tracks the library holds from

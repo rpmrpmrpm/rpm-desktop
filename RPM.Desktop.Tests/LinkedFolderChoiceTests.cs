@@ -210,6 +210,24 @@ public class LinkedFolderChoiceTests
         Assert.Null(LinkedFolderChoice.Question(choice.Ticked, [], allTracks: 0, "OneDrive"));
     }
 
+    /// <summary>Saving nothing for an account with no folders saved would add no music, so Save waits for a
+    /// ticked folder. With folders saved, nothing ticked removes them all, after a question.</summary>
+    [Fact]
+    public void Nothing_ticked_is_saved_only_for_an_account_with_folders_saved()
+    {
+        Assert.False(LinkedFolderChoice.CanSave([], []));
+        Assert.True(LinkedFolderChoice.CanSave([Music], []));
+        Assert.True(LinkedFolderChoice.CanSave([], [Music]));
+        Assert.True(LinkedFolderChoice.CanSave([Music], [Music]));
+
+        var fresh = new LinkedFolderChoice([], []);
+        Assert.False(LinkedFolderChoice.CanSave(fresh.Ticked, []));
+        Assert.True(fresh.Select(Folder("/Music")));
+        Assert.True(LinkedFolderChoice.CanSave(fresh.Ticked, []));
+        Assert.True(fresh.Deselect(Folder("/Music")));
+        Assert.False(LinkedFolderChoice.CanSave(fresh.Ticked, []));
+    }
+
     /// <summary>A read that failed is said once, at the top. The tree is left out when its top level could
     /// not be read, so the same error is not said twice.</summary>
     [Fact]

@@ -14543,6 +14543,10 @@ Das Jahrzehnt endete mit zwei sehr unterschiedlichen Triumphen. Six, ein Popkonz
     <value>Ein ausgewählter Ordner konnte nicht gelesen werden. Es wurde nichts entfernt.</value>
     <comment>Cloud settings, Linked storage card: the last scan found a chosen folder gone or empty and stopped.</comment>
   </data>
+  <data name="Linked_NoFolders" xml:space="preserve">
+    <value>Kein Ordner ausgewählt, deshalb fügt rpm keine Musik aus {0} hinzu.</value>
+    <comment>Cloud settings, Linked storage card: a linked account with no folders selected, so nothing is read from it. {0} is the provider (Dropbox, OneDrive). The Folders button beside it opens the folder picker.</comment>
+  </data>
   <data name="Linked_LoadFailed" xml:space="preserve">
     <value>Der verknüpfte Speicher konnte nicht geladen werden.</value>
     <comment>Cloud settings, Linked storage card: the list could not be read.</comment>

@@ -165,6 +165,10 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     /// <summary>Set while Save counts the folders it removes and sends the list. The foot says so.</summary>
     private bool _saving;
 
+    /// <summary>Set from a click on Save until that save ends, also while its question waits. Save is off for
+    /// that time (<see cref="ShowSave"/>).</summary>
+    private bool _saveRunning;
+
     private LinkedFoldersDialog(LinkedStorageService service, LinkedSourceEntry entry)
     {
         _service = service;
@@ -181,6 +185,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         AccountText.Visibility = Shown(!string.IsNullOrEmpty(entry.AccountName));
         SelectedHeading.Text = Loc.Get("Linked_Selected").ToUpper(CultureInfo.CurrentCulture);
         AllFoldersHeading.Text = Loc.Get("Linked_AllFolders").ToUpper(CultureInfo.CurrentCulture);
+        ShowSave();
 
         this.WhenFirstLoaded((_, _) =>
         {
@@ -452,7 +457,10 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
 
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
-        SaveButton.IsEnabled = false;
+        if (_saveRunning || !LinkedFolderChoice.CanSave(_choice.Ticked, _entry.Folders))
+            return;
+        _saveRunning = true;
+        ShowSave();
         _notice = null;
         Saving(true);
         try
@@ -498,7 +506,8 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
         }
         finally
         {
-            SaveButton.IsEnabled = true;
+            _saveRunning = false;
+            ShowSave();
             Saving(false);
         }
     }
@@ -524,6 +533,12 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => Hide();
+
+    /// <summary>Save is off while a save runs, and while nothing is ticked for an account with no folders saved,
+    /// because that save would add no music (<see cref="LinkedFolderChoice.CanSave"/>). The foot says why
+    /// (Linked_ReadsNone).</summary>
+    private void ShowSave() =>
+        SaveButton.IsEnabled = !_saveRunning && LinkedFolderChoice.CanSave(_choice.Ticked, _entry.Folders);
 
     // ── drawing ───────────────────────────────────────────────────────
 
@@ -557,6 +572,7 @@ public sealed partial class LinkedFoldersDialog : ContentDialog
             Paint(row);
         ShowPane(chosen);
         ShowTotal();
+        ShowSave();
     }
 
     /// <summary>The line at the top when a read failed, the tree when its top level could be read, and the

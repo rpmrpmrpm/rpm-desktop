@@ -216,6 +216,61 @@ public class LinkedCardTextTests
         Assert.Equal(Sentence.Of("Linked_TrackCount", 12), row.Count);
     }
 
+    [Fact]
+    public void An_account_with_no_folders_says_it_adds_no_music_and_offers_its_folders()
+    {
+        var row = LinkedCardText.For(Entry(tracks: 0) with { Folders = [] }, "dropbox");
+
+        Assert.Equal(Sentence.Of("Linked_LinkedAs", "Ann"), row.Status);
+        Assert.Equal(Sentence.Of("Linked_TrackCount", 0), row.Count);
+        Assert.Equal(Sentence.Of("Linked_NoFolders", "Dropbox"), row.Warning);
+        Assert.Equal(LinkedMark.Warning, row.Mark);
+        Assert.True(row.CanChooseFolders);
+        Assert.True(row.CanUnlink);
+        Assert.False(row.CanRefresh);
+        Assert.Equal(
+            Sentence.Of("Linked_NoFolders", "OneDrive"),
+            LinkedCardText.For(Entry(provider: "onedrive") with { Folders = [] }, "onedrive").Warning);
+    }
+
+    [Fact]
+    public void No_folders_is_said_while_the_last_tracks_are_removed_and_before_an_old_scan_result()
+    {
+        Assert.Equal(
+            Sentence.Of("Linked_NoFolders", "Dropbox"),
+            LinkedCardText.For(Entry(scanning: true) with { Folders = [] }, "dropbox").Warning);
+        Assert.Equal(
+            Sentence.Of("Linked_NoFolders", "Dropbox"),
+            LinkedCardText.For(Entry(lastScan: "folder-gone") with { Folders = [] }, "dropbox").Warning);
+    }
+
+    [Fact]
+    public void Sign_in_again_is_said_before_no_folders_which_wait_for_the_sign_in()
+    {
+        var row = LinkedCardText.For(Entry(state: "needs-signin") with { Folders = [] }, "dropbox");
+
+        Assert.Equal(Sentence.Of("Linked_SignInAgain", "Dropbox"), row.Warning);
+        Assert.False(row.CanChooseFolders);
+    }
+
+    [Fact]
+    public void No_folders_is_said_to_an_account_that_may_no_longer_link()
+    {
+        var (_, row) = Assert.Single(LinkedCardText.Rows([Entry() with { Folders = [] }], LinkAccess.Refused));
+
+        Assert.Equal(Sentence.Of("Linked_NoFolders", "Dropbox"), row.Warning);
+        Assert.False(row.CanChooseFolders);
+    }
+
+    [Fact]
+    public void An_account_with_folders_has_no_warning()
+    {
+        var row = LinkedCardText.For(Entry(), "dropbox");
+
+        Assert.Null(row.Warning);
+        Assert.Equal(LinkedMark.Linked, row.Mark);
+    }
+
     [Theory]
     [InlineData("folder-gone")]
     [InlineData("folder-empty")]
@@ -299,8 +354,10 @@ public class LinkedCardTextTests
             foreach (var tracks in new[] { 1, 5 })
             foreach (var scanning in new[] { true, false })
             foreach (var held in new[] { 0, 1, 3 })
+            foreach (var folders in new[] { true, false })
             {
-                var row = LinkedCardText.For(Entry(state, provider, tracks: tracks, scanning: scanning, lastScan: scan), provider, held);
+                var entry = Entry(state, provider, tracks: tracks, scanning: scanning, lastScan: scan);
+                var row = LinkedCardText.For(folders ? entry : entry with { Folders = [] }, provider, held);
                 phrases.AddRange([row.Status, .. new[] { row.Count, row.Warning, row.Held }.OfType<Sentence>()]);
             }
         }
