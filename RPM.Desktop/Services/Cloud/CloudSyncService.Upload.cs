@@ -364,7 +364,7 @@ public sealed partial class CloudSyncService
     private const int ArtRepairPerRun = 25;
 
     /// <summary>
-    /// Makes the head clips and the default rendition for tracks uploaded before either existed.
+    /// Makes the free rate for tracks that were uploaded without it.
     ///
     /// <para>
     /// A few per run, at the end of a sync, on the machine that already holds the originals and already has
@@ -372,8 +372,8 @@ public sealed partial class CloudSyncService
     /// second. That is a cost for audio that is already on a disk here.
     /// </para>
     ///
-    /// <para>Best effort and silent. A track with no clip plays as normal, but starts a little more slowly.
-    /// The server has already recorded that it wants one.</para>
+    /// <para>Best effort and silent. A track with no stored rendition plays as normal: the server encodes it
+    /// while it streams.</para>
     ///
     /// <para>The mirror records which tracks are done (<c>renditions_utc_ticks</c>). So a library that is
     /// already caught up finds nothing to do here, and the deck stays quiet. Progress that was kept only in
@@ -511,7 +511,7 @@ public sealed partial class CloudSyncService
             }
             catch (Exception ex)
             {
-                // Best-effort work. A track with no head clip still plays normally. The row records the
+                // Best-effort work. A track with no rendition still plays normally. The row records the
                 // failure, and the log records it, but nothing else changes.
                 _log.LogWarning(ex, "[Cloud] Could not make renditions for {Path}", relativePath);
 

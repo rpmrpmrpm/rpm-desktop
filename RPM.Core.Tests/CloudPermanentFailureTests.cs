@@ -57,7 +57,7 @@ public class CloudPermanentFailureTests : IDisposable
         return _db.Query(Path.GetFileNameWithoutExtension(relativePath))[0];
     }
 
-    /// <summary>A track in the cloud with no head clip: what the catch-up pass looks for.</summary>
+    /// <summary>A track in the cloud with no rendition: what the catch-up pass looks for.</summary>
     private LibraryTrack Synced(string relativePath)
     {
         var track = Add(relativePath);

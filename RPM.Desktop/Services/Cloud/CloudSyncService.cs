@@ -789,7 +789,7 @@ public sealed partial class CloudSyncService : IDisposable
 
                 await RepairAlbumArtAsync(db, ct);
 
-                // Head clips are a transcode per track, run by ffmpeg on the user's own machine. This is
+                // A rendition is a transcode per track, run by ffmpeg on the user's own machine. This is
                 // cloud work like any other, so it must show on the job list. Otherwise a quiet library
                 // could sit encoding with nothing on screen to say so.
                 if (!batch && db.CloudTracksWithLocalFiles(1).Count > 0)
@@ -798,11 +798,11 @@ public sealed partial class CloudSyncService : IDisposable
                     batch = true;
                 }
 
-                // The head clips are checked the same way. A library uploaded before they existed has none.
+                // The renditions are checked the same way. A library can have been uploaded without them.
                 // This machine is the cheapest place to make them.
-                using (var clips = await _sweep.Next(ct))
+                using (var renditions = await _sweep.Next(ct))
                 {
-                    if (!clips.Go)
+                    if (!renditions.Go)
                         return;
                 }
 

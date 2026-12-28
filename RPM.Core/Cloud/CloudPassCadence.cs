@@ -5,7 +5,7 @@ namespace RPM.Core.Cloud;
 ///
 /// <para>
 /// A sync run does five things besides sending audio: it writes the playlists again, repairs the
-/// album art, makes the head clips that the server is owed, reconciles the catalogue, and frees the
+/// album art, makes the renditions that are missing, reconciles the catalogue, and frees the
 /// disk. None of them is triggered by having something to upload (a retagged album produces no
 /// upload at all). None of them may run on every kick either, because the queue is kicked on every
 /// library change, and a rename typed one letter at a time is a change for each keystroke.

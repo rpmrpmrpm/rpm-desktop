@@ -178,12 +178,12 @@ public sealed partial class AudioEngine : IDisposable
 
     /// <summary>
     /// Where a source passed in from outside can be reopened, if there is such a place. This is the
-    /// presigned URL of a cloud track that started from its head clip.
+    /// file, or the presigned URL of a streamed track, that <see cref="QueueNext"/> was given.
     ///
     /// <para>A source passed in from outside cannot normally be sought. A DJ mix has no file to reopen,
-    /// and a decoder cannot start at "half an hour into the set". A streamed track is different. The
-    /// clip is only the first few seconds of a recording, and ffmpeg can open that recording at any
-    /// offset. So the seek bar keeps working, and a seek opens the full stream.</para>
+    /// and a decoder cannot start at "half an hour into the set". A track opened early for a gapless
+    /// change is different: ffmpeg can open the same recording again at any offset. So the seek bar
+    /// keeps working.</para>
     /// </summary>
     private string? _seekVia;
 

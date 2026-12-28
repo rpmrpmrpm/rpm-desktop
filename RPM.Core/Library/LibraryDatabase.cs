@@ -190,7 +190,7 @@ public sealed record LibraryTrack
     public string? CloudError { get; init; }
 
     /// <summary>
-    /// Why this track is in the cloud but not complete there. Today that means a head clip that will
+    /// Why this track is in the cloud but not complete there. Today that means a rendition that will
     /// not encode. Null when nothing is wrong.
     ///
     /// <para>A separate field from <see cref="CloudError"/> because the two mean opposite things for
@@ -443,7 +443,7 @@ public sealed partial class LibraryDatabase : IDisposable
     /// v15 = + plays / last_played_utc_ticks: what has actually been listened to. Not on disk, and
     ///      deliberately not a tag: a play is something the listener did, not a property of the
     ///      file. Written by NoteListen alone and, like added_utc_ticks, never changed by an upsert.
-    /// v16 = + renditions_utc_ticks: when this machine last made the cloud's head clip and free rate
+    /// v16 = + renditions_utc_ticks: when this machine last made the cloud's free rate rendition
     ///      for the track. It is the one piece of cloud work that leaves no other trace, so without
     ///      it the work could never be known to be finished; see NoteRenditions.
     /// v17 = + album_meta.catno / released: the catalogue number and release date from the linked
@@ -546,10 +546,10 @@ public sealed partial class LibraryDatabase : IDisposable
     ///      reason: it is the person's answer, and track_analysis is a cache that is discarded
     ///      whole whenever the analyser version changes. 1 on every existing row (no answer given).
     /// v41 = + tracks.cloud_partial_error: why a track that IS in the cloud is not complete there.
-    ///      The head clip is a transcode on this machine, and a file that it cannot encode (for
+    ///      A rendition is a transcode on this machine, and a file that it cannot encode (for
     ///      example thirty channels mixed down to stereo) fails silently and is picked up again by
     ///      every later run. Kept apart from cloud_error because the two are different facts:
-    ///      cloud_error means the music is not up there, and this means it is, without its clip.
+    ///      cloud_error means the music is not up there, and this means it is, without its rendition.
     ///      Null on every existing row.
     /// v43 = + the listen table: what was played, when, and whether it counted. tracks.plays says
     ///      how often but never when, so lists with a time window ("on repeat", "late night", "you
@@ -1536,8 +1536,8 @@ public sealed partial class LibraryDatabase : IDisposable
             AddColumnIfMissing("tracks", "last_played_utc_ticks", "INTEGER NOT NULL DEFAULT 0");
         }
 
-        // v16: when this machine last made the cloud's renditions (the head clip and the free rate)
-        // for a track. Without it, "which tracks still need renditions" has no answer that outlives the
+        // v16: when this machine last made the cloud's rendition (the free rate) for a
+        // track. Without it, "which tracks still need renditions" has no answer that outlives the
         // process, and every launch would encode and upload the same oldest tracks again. Zero on
         // every existing row: a mirror cannot know what it was never told, so a library catches up
         // once, ten tracks a run, and then stops.
@@ -1743,7 +1743,7 @@ public sealed partial class LibraryDatabase : IDisposable
             AddColumnIfMissing("tracks", "bpm_octave", "REAL NOT NULL DEFAULT 1");
 
         // v41: why a track that is in the cloud is not complete there. Null on every existing row,
-        // including the ones this is about: a file whose head clip will not encode fails quietly
+        // including the ones this is about: a file whose rendition will not encode fails quietly
         // from the day it is uploaded, and the first run after the upgrade writes down why and
         // stops asking.
         //
@@ -3509,7 +3509,7 @@ public sealed partial class LibraryDatabase : IDisposable
     }
 
     /// <summary>
-    /// This machine has made the cloud's renditions for the track: the head clip and the free rate.
+    /// This machine has made the cloud's rendition for the track: the free rate.
     ///
     /// <para>Separate from <see cref="MarkSynced"/> because the two are separate pieces of work that
     /// can happen years apart: a track uploaded before renditions existed is Synced with none, and a
@@ -3996,8 +3996,7 @@ public sealed partial class LibraryDatabase : IDisposable
 
     /// <summary>
     /// Tracks that are in the cloud, still on this disk, and have no renditions on record, oldest
-    /// first. They are used to make the head clips and free rate for a library that was uploaded
-    /// before they existed.
+    /// first. They are used to make the free rate for a library that was uploaded without it.
     ///
     /// <para>The machine that holds the originals is by far the cheapest place to do this: it has
     /// ffmpeg, and the time is not paid for by the second.</para>

@@ -264,7 +264,7 @@ public enum AlbumCloudBadge
     /// <summary>
     /// In the cloud, but something about it could not be finished: a yellow cloud.
     ///
-    /// <para>At present this is a head clip that will not encode. The music is in the store and plays
+    /// <para>At present this is a rendition that will not encode. The music is in the store and plays
     /// from it, which is why this is not <see cref="Failed"/>. Telling someone that their backed-up
     /// track is not backed up is worse than saying nothing.</para>
     /// </summary>

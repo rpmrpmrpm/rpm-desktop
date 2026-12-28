@@ -56,12 +56,13 @@ public static class CloudLayout
     /// that overran and lost it must not release the one that took over.</summary>
     public const string LeaseHolderAttribute = "leaseBy";
 
-    /// <summary>A rendition, or the head clip that is a track's first seconds.</summary>
+    /// <summary>A rendition, or a head clip (see <see cref="HeadClip"/>).</summary>
     public static string RenditionKey(string sha256, int kilobits) =>
         kilobits == HeadClip ? $"head/{sha256}.m4a" : $"rate/{kilobits}/{sha256}.m4a";
 
-    /// <summary>The head clip's stand-in rate. It is not on the ladder, because it is three seconds long
-    /// and not a rendition. It lives in the same place and is made by the same pass.</summary>
+    /// <summary>The stand-in rate of a head clip: the first three seconds of a track as a file of its own.
+    /// The apps do not make or play one. Installed apps still send them and may ask for them, so the store
+    /// accepts and keeps a clip, but the want list does not hold one (<see cref="IsWantable"/>).</summary>
     public const int HeadClip = -1;
 
     /// <summary>
@@ -86,14 +87,15 @@ public static class CloudLayout
     /// </summary>
     public const int Analysis = -3;
 
-    /// <summary>Everything a rendition may be, so neither side can invent a path.</summary>
+    /// <summary>Everything that may be uploaded as a rendition, so neither side can invent a path.</summary>
     public static bool IsRenditionRate(int kilobits) =>
         kilobits == HeadClip || AudioLadder.IsOnTheLadder(kilobits);
 
-    /// <summary>Everything the want list may hold: the renditions, and the two passes that are not
-    /// renditions at all.</summary>
+    /// <summary>Everything the want list may hold: the rates on the ladder, and the two passes that are not
+    /// renditions at all. Not a head clip: the transcoder does not make one, so a want for it would stay on
+    /// the list for ever.</summary>
     public static bool IsWantable(int kilobits) =>
-        kilobits == Loudness || kilobits == Analysis || IsRenditionRate(kilobits);
+        kilobits == Loudness || kilobits == Analysis || AudioLadder.IsOnTheLadder(kilobits);
 
     // ── the queue's index ─────────────────────────────────────────────────────────────────────
     //

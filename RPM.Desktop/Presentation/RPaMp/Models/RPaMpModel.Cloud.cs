@@ -11,10 +11,9 @@ namespace RPM.Desktop.Presentation.RPaMp.Models;
 /// </para>
 ///
 /// <para>
-/// Two things make this work like a local library. The first seconds of a streamed track are already on this disk
-/// (the head clip), so the sound starts at once and the stream opens behind it. The following track is opened before
-/// it is needed and handed to the engine. So a record with two sides that run together still runs together. The
-/// look-ahead makes the second part free: the URL has been signed by the time the change comes.
+/// Two things make this work like a local library. The URLs of the next tracks are signed before they are needed,
+/// so a streamed track starts as soon as the decoder has opened it. The following track is opened before it is
+/// needed and handed to the engine. So a record with two sides that run together still runs together.
 /// </para>
 /// </summary>
 public sealed partial class RPaMpModel
@@ -40,7 +39,7 @@ public sealed partial class RPaMpModel
     /// </summary>
     private const double ArmSeconds = 12;
 
-    /// <summary>How far ahead of the playhead URLs are signed and head clips fetched. About one record's worth: enough
+    /// <summary>How far ahead of the playhead URLs are signed. About one record's worth: enough
     /// that skipping forward through an album never waits, and not so much that a queue such as "shuffle everything"
     /// asks the store for about a thousand tracks.</summary>
     private const int WarmAhead = 8;

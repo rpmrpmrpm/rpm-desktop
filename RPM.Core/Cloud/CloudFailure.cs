@@ -27,7 +27,7 @@ public readonly record struct CloudFailureKind(string MessageKey, bool Permanent
 public static class CloudFailure
 {
     /// <summary>More channels than a stereo downmix can be derived for, such as a surround or Atmos
-    /// download. ffmpeg will not guess a matrix for thirty channels with no layout, so the head clip
+    /// download. ffmpeg will not guess a matrix for thirty channels with no layout, so a rendition
     /// cannot be made from this file at all.</summary>
     public const string Channels = "Cloud_FailChannels";
 

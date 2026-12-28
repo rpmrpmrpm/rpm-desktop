@@ -4,22 +4,18 @@ using System.Text.RegularExpressions;
 namespace RPM.Fingerprint;
 
 /// <summary>
-/// The renditions a blob is served as, and the head clip that lets playback start at once.
+/// The renditions a blob is served as.
 ///
 /// <para>
-/// Both come from one pass and are parts of the same feature. A <em>head clip</em> is the first few
-/// seconds of a track, small enough that every track on an album can be kept in memory, so that
-/// skipping through a record starts each track at once, not only the next two. A
-/// <em>rendition</em> is the whole track at a chosen rate, so that a phone on a weak connection can
+/// A <em>rendition</em> is the whole track at a chosen rate, so that a phone on a weak connection can
 /// play the album, and so that lossless can be a paid plan feature.
 /// </para>
 ///
 /// <para>
-/// AAC-LC in a faststart MP4, for both. Not because it is the best codec per bit (Opus is), but
-/// because it is the only codec that iOS, Android, browsers and Chromecast all decode natively, and
-/// this audio must play on all four. Faststart moves the <c>moov</c> atom to the front of the file,
-/// so a decoder can start on the first bytes instead of after the last. A head clip depends on this:
-/// an ordinary MP4 with its index at the end cannot be decoded from a prefix.
+/// AAC-LC in a faststart MP4. Not because it is the best codec per bit (Opus is), but because it is
+/// the only codec that iOS, Android, browsers and Chromecast all decode natively, and this audio must
+/// play on all four. Faststart moves the <c>moov</c> atom to the front of the file, so a player can
+/// start on the first bytes instead of after the last.
 /// </para>
 ///
 /// <para>
@@ -30,27 +26,6 @@ namespace RPM.Fingerprint;
 /// </summary>
 public static partial class Transcoding
 {
-    /// <summary>
-    /// The first <see cref="AudioLadder.HeadSeconds"/> of a track, as bytes ready to be stored and played.
-    /// </summary>
-    /// <param name="path">The canonical blob, or any file ffmpeg can read.</param>
-    public static byte[] Head(string path)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(path);
-
-        var to = Path.Combine(Path.GetTempPath(), $"gr-head-{Guid.NewGuid():N}.m4a");
-
-        try
-        {
-            Run(path, to, AudioLadder.HeadKilobits, AudioLadder.HeadSeconds);
-            return File.ReadAllBytes(to);
-        }
-        finally
-        {
-            Delete(to);
-        }
-    }
-
     /// <summary>The whole track at one rate on the ladder, written to <paramref name="to"/>.</summary>
     public static void Rendition(string path, string to, int kilobits)
     {
@@ -60,7 +35,7 @@ public static partial class Transcoding
         if (!AudioLadder.IsOnTheLadder(kilobits))
             throw new ArgumentOutOfRangeException(nameof(kilobits), kilobits, "not a rate on the ladder");
 
-        Run(path, to, kilobits, seconds: 0);
+        Run(path, to, kilobits);
     }
 
     /// <summary>The whole track at one rate, as bytes. This is what the uploader PUTs.</summary>
@@ -222,7 +197,7 @@ public static partial class Transcoding
     private static async Task PipeAsync(
         string from, Stream to, string adts, int kilobits, double startingAt, CancellationToken ct)
     {
-        var psi = Encode(from, kilobits, seconds: 0, startingAt);
+        var psi = Encode(from, kilobits, startingAt);
 
         // ADTS, not MP4, and stdout, not a path. See LiveAsync.
         psi.ArgumentList.Add("-f"); psi.ArgumentList.Add("adts");
@@ -306,9 +281,8 @@ public static partial class Transcoding
     /// listener. A flag that differed between them would give two different files under one
     /// key.</para>
     /// </summary>
-    /// <param name="seconds">How much to encode, or zero for all of it.</param>
     /// <param name="startingAt">Which second to begin at, or zero for the start of the track.</param>
-    private static ProcessStartInfo Encode(string path, int kilobits, double seconds, double startingAt = 0)
+    private static ProcessStartInfo Encode(string path, int kilobits, double startingAt)
     {
         var psi = new ProcessStartInfo
         {
@@ -333,15 +307,9 @@ public static partial class Transcoding
 
         psi.ArgumentList.Add("-i"); psi.ArgumentList.Add(path);
 
-        if (seconds > 0)
-        {
-            psi.ArgumentList.Add("-t");
-            psi.ArgumentList.Add(seconds.ToString("F2", CultureInfo.InvariantCulture));
-        }
-
-        // The audio only, and nothing copied from the source: no cover art in a clip that should be
-        // about 36 KB, and no tags, because a rendition is keyed by content hash and shared between
-        // users who must not get each other's metadata.
+        // The audio only, and nothing copied from the source: no cover art, because the apps load the
+        // cover from its own address, and no tags, because a rendition is keyed by content hash and
+        // shared between users who must not get each other's metadata.
         psi.ArgumentList.Add("-map"); psi.ArgumentList.Add("0:a:0");
         psi.ArgumentList.Add("-map_metadata"); psi.ArgumentList.Add("-1");
         psi.ArgumentList.Add("-vn");
@@ -351,19 +319,17 @@ public static partial class Transcoding
         psi.ArgumentList.Add("-ac"); psi.ArgumentList.Add("2");
 
         // Always 44.1 kHz. A rendition at the 96 kHz of a master would be several times larger with
-        // no difference a phone speaker can play, and the head clip must have the same sample rate
-        // as the stream that follows it.
+        // no difference a phone speaker can play.
         psi.ArgumentList.Add("-ar"); psi.ArgumentList.Add("44100");
 
         return psi;
     }
 
-    private static void Run(string path, string to, int kilobits, double seconds)
+    private static void Run(string path, string to, int kilobits)
     {
-        var psi = Encode(path, kilobits, seconds);
+        var psi = Encode(path, kilobits, startingAt: 0);
 
-        // The index at the front. This is the setting that makes a prefix of the file playable,
-        // which the head clip needs.
+        // The index at the front. A player can then start before the whole file has arrived.
         psi.ArgumentList.Add("-movflags"); psi.ArgumentList.Add("+faststart");
 
         psi.ArgumentList.Add("-f"); psi.ArgumentList.Add("mp4");
@@ -391,8 +357,8 @@ public static partial class Transcoding
     ///
     /// <para>An MP4 is a flat list of boxes, each a four-byte big-endian length and a four-byte name.
     /// Reading the top level is enough: if <c>moov</c> comes before <c>mdat</c>, a decoder can start
-    /// on the first bytes of the file, and a head clip works. If not, the clip cannot be decoded
-    /// until its last byte arrives, and head clips do not work.</para>
+    /// on the first bytes of the file. If not, the file cannot be decoded until its last byte
+    /// arrives.</para>
     /// </summary>
     public static bool StartsFast(ReadOnlySpan<byte> file)
     {

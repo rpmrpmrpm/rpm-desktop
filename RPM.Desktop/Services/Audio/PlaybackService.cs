@@ -925,8 +925,8 @@ public sealed partial class PlaybackService : IDisposable
     /// <b>One pipeline, on purpose.</b> A streamed track goes through <see cref="Play"/> exactly as a file
     /// does. ffmpeg opens a presigned URL as happily as a path, with ranges and all. So a streamed track
     /// keeps everything that depends on ordinary playback: the record on the deck, the artwork, the ticker,
-    /// the visualiser, a working scrubber, and the Cast handoff. A separate path that started from a short
-    /// head clip would save a few hundred milliseconds, but it would lose all of those features.
+    /// the visualiser, a working scrubber, and the Cast handoff. A separate path for streams would
+    /// lose all of those features.
     /// </para>
     ///
     /// <para>What makes it quick is the look-ahead rather than a clip: the URL of the next few tracks is

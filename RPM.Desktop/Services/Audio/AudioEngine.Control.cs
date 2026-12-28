@@ -207,9 +207,8 @@ public sealed partial class AudioEngine
     /// speaker. Playback continues from that position, and the readout shows it.
     /// </param>
     /// <param name="path">
-    /// The track this source is, when it is a track. This is the library path of a cloud track started
-    /// from its head clip. Code that checks "is this the row that is playing?" compares against this
-    /// path. Without it, a streamed track plays with no row lit and no artwork shown.
+    /// The track this source is, when it is a track, as the library identifies it. Code that checks "is
+    /// this the row that is playing?" compares against this path. Without it, a streamed track plays with no row lit and no artwork shown.
     /// </param>
     /// <param name="seekVia">
     /// Where the same recording can be opened at another offset. For a streamed track this is the
@@ -661,9 +660,8 @@ public sealed partial class AudioEngine
         // A mix has no file that can be reopened at another offset, so seeking it is not possible. A
         // source with no file and no seek address cannot be seeked either.
         //
-        // A cloud track started from its head clip can be seeked. The clip is the start of a recording
-        // behind a URL, and the seek opens that URL at the new position. From then on the track plays
-        // as a normal decode.
+        // A track that was opened early for a gapless change can be seeked. The seek opens its file or its
+        // URL again at the new position. From then on the track plays as a normal decode.
         if (!isFile && seekVia is null) return;
 
         // A seek opens a new decoder, and it must use the same source as the first one. A cloud track

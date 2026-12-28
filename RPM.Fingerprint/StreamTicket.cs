@@ -47,8 +47,7 @@ public sealed record StreamTicket(string Sha256, int Kilobits)
         ArgumentException.ThrowIfNullOrWhiteSpace(sha256);
         ArgumentException.ThrowIfNullOrWhiteSpace(secret);
 
-        // The head clip is not served this way (it is three seconds and is sent as bytes), and the
-        // original is not transcoded at all, so neither is valid on a ticket that means "run an
+        // The original is not transcoded at all, so it is not valid on a ticket that means "run an
         // encoder for this".
         if (!AudioLadder.IsOnTheLadder(kilobits))
             throw new ArgumentOutOfRangeException(nameof(kilobits), kilobits, "not a rate on the ladder");

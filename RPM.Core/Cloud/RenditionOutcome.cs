@@ -1,9 +1,9 @@
 namespace RPM.Core.Cloud;
 
-/// <summary>What came of making a track's renditions: the head clip and the free rate.</summary>
+/// <summary>What came of making a track's rendition at the free rate.</summary>
 public enum RenditionOutcome
 {
-    /// <summary>Both renditions were uploaded. This is written down, so the track is never encoded
+    /// <summary>The rendition was uploaded. This is written down, so the track is never encoded
     /// again.</summary>
     Made,
 

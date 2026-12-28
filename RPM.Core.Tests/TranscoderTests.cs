@@ -5,7 +5,7 @@ using RPM.Fingerprint;
 namespace RPM.Core.Tests;
 
 /// <summary>
-/// The renditions and the head clips. The rate arithmetic is pure and always runs. The encoding
+/// The renditions. The rate arithmetic is pure and always runs. The encoding
 /// tests make real files with ffmpeg and are skipped without it, like <c>CanonicalAudioTests</c>:
 /// a fixture could not prove the one property that matters, which is that the index is at the
 /// front of the file.
@@ -103,34 +103,6 @@ public class TranscoderTests
     // ── the encoding itself ──
 
     [Fact]
-    public void Makes_a_head_clip_that_can_be_decoded_from_its_first_bytes()
-    {
-        if (!FfmpegAvailable) return;
-
-        var source = Tone(seconds: 12);
-        if (source is null) return;
-
-        try
-        {
-            var clip = Transcoding.Head(source);
-
-            Assert.NotEmpty(clip);
-
-            // The property the whole feature rests on: the index is at the front, so a decoder can start on
-            // the first bytes rather than after the last.
-            Assert.True(Transcoding.StartsFast(clip), "the clip's moov atom is not at the front");
-
-            // And it is small. Three seconds at 96 k is about 36 KB; the assertion is loose enough
-            // for container overhead and tight enough to catch a whole track being encoded.
-            Assert.InRange(clip.Length, 10_000, 120_000);
-        }
-        finally
-        {
-            File.Delete(source);
-        }
-    }
-
-    [Fact]
     public void Makes_a_rendition_of_the_whole_track()
     {
         if (!FfmpegAvailable) return;
@@ -148,8 +120,7 @@ public class TranscoderTests
 
             Assert.True(Transcoding.StartsFast(made));
 
-            // Twelve seconds at 128 k is about 190 KB, several times the head clip. This is the
-            // point: this one is the whole track.
+            // Twelve seconds at 128 k is about 190 KB, so the whole track is in it.
             Assert.InRange(made.Length, 100_000, 400_000);
         }
         finally
@@ -171,7 +142,7 @@ public class TranscoderTests
         {
             // Silently producing nothing would leave a library with tracks that will not play and no record
             // of why.
-            Assert.ThrowsAny<InvalidOperationException>(() => Transcoding.Head(nonsense));
+            Assert.ThrowsAny<InvalidOperationException>(() => Transcoding.RenditionBytes(nonsense, 128));
         }
         finally
         {

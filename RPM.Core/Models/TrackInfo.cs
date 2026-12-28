@@ -281,7 +281,7 @@ public sealed record TrackInfo
     public bool IsLinked => CloudProvider is not null;
 
     /// <summary>
-    /// Why this track is in the cloud without everything it should have, for example a head clip
+    /// Why this track is in the cloud without everything it should have, for example a rendition
     /// that could not be encoded. Null when nothing is wrong.
     ///
     /// <para>Stored on the track for the same reason as <see cref="CloudState"/>: the mark on a

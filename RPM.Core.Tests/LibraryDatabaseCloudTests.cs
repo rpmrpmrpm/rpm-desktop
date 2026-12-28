@@ -926,7 +926,7 @@ public class LibraryDatabaseCloudTests : IDisposable
         Assert.Equal(AlbumCloudBadge.None, after.Badge);
     }
 
-    // ── renditions: the head clip and the free tier bitrate, made on this machine ──
+    // ── renditions: the free tier bitrate, made on this machine ──
 
     /// <summary>A synced track with the audio still on disk: the input of the catch-up pass.</summary>
     private LibraryTrack AddSyncedWithId(string relativePath, string rpmId, long syncedAt = 1)

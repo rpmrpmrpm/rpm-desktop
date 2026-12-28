@@ -65,13 +65,13 @@ public class CloudLayoutTests
     /// to read this blob".
     /// </summary>
     [Fact]
-    public void The_want_list_holds_the_renditions_and_the_measuring_pass_that_is_not_one()
+    public void The_want_list_holds_the_rates_and_the_measuring_pass_that_is_not_one()
     {
         Assert.True(CloudLayout.IsWantable(CloudLayout.Loudness));
-        Assert.True(CloudLayout.IsWantable(CloudLayout.HeadClip));
         foreach (var rate in AudioLadder.Rates)
             Assert.True(CloudLayout.IsWantable(rate));
 
+        Assert.False(CloudLayout.IsWantable(CloudLayout.HeadClip));         // nothing makes one
         Assert.False(CloudLayout.IsWantable(AudioLadder.Original));
         Assert.False(CloudLayout.IsWantable(160));
     }
@@ -95,15 +95,6 @@ public class CloudLayoutTests
         // not an edit.
         Assert.Equal("rpm-user-audio", CloudLayout.Bucket);
         Assert.Equal("RpmBlobs", CloudLayout.BlobsTable);
-    }
-
-    /// <summary>The head clip is made at the bottom of the ladder, so the join into the real stream is
-    /// a rung the player already knows how to ask for.</summary>
-    [Fact]
-    public void The_head_clip_is_encoded_at_a_rate_the_ladder_has()
-    {
-        Assert.Contains(AudioLadder.HeadKilobits, AudioLadder.Rates);
-        Assert.Equal(AudioLadder.HeadKilobits, AudioLadder.Rates.Min());
     }
 
     // ── the queue's index ─────────────────────────────────────────────────────────────────────────

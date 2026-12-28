@@ -81,8 +81,7 @@ public class PlaybackFailureTests
     [Fact]
     public void A_record_that_stopped_before_it_started_was_never_reached()
     {
-        // The head clip is three seconds and it comes off the phone's own disk, so everything up to
-        // here can play without a single byte of the record having arrived.
+        // A connection that fails right after it opens can still have delivered a few seconds.
         Assert.Equal(PlaybackFailure.Unreachable, PlaybackFailures.Ended(0));
         Assert.Equal(PlaybackFailure.Unreachable, PlaybackFailures.Ended(2.5));
         Assert.Equal(PlaybackFailure.Unreachable, PlaybackFailures.Ended(PlaybackFailures.Started));

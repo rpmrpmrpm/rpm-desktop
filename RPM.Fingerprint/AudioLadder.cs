@@ -26,17 +26,6 @@ public static class AudioLadder
     /// <summary>The untranscoded file. What a plan sells.</summary>
     public const int Original = 0;
 
-    /// <summary>How much of a track a head clip holds. Three seconds covers the first moment of playback
-    /// and the two network round trips behind it. At <see cref="HeadKilobits"/> that is about 36 KB. The
-    /// head clips for a twenty-track album cost less than a tenth of the data in the start of one FLAC
-    /// track.</summary>
-    public const double HeadSeconds = 3;
-
-    /// <summary>The head clip's rate. It is deliberately the bottom of the ladder. It plays for three
-    /// seconds while the real stream opens behind it, and the join is inaudible because what follows
-    /// is the same recording.</summary>
-    public const int HeadKilobits = 96;
-
     /// <summary>Whether a rate is one that gets made. Anything else is a caller inventing numbers.</summary>
     public static bool IsOnTheLadder(int kilobits) => Array.IndexOf(Rates, kilobits) >= 0;
 

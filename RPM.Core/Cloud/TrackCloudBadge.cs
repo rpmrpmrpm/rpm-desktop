@@ -58,7 +58,7 @@ public static class TrackCloudBadge
         // will reach it, and for this track the queue has already tried.
         CloudState.Error when !CloudRetrySchedule.MayTryAgain(attempts) => AlbumCloudBadge.Failed,
 
-        // Up there, but missing something: the head clip that would not encode. This is checked before
+        // Up there, but missing something: the rendition that would not encode. This is checked before
         // Synced, because the track is synced too. A plain white cloud would hide the missing part.
         CloudState.Synced when partialError is { Length: > 0 } => AlbumCloudBadge.Incomplete,
 

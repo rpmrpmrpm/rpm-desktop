@@ -323,9 +323,9 @@ public sealed partial class RpmCloudClient(
     HttpClient http, HttpClient storage, Func<CancellationToken, Task<string?>> accessTokenProvider)
 {
     /// <summary>What the server said about the user's storage after an upload.</summary>
-    /// <param name="Renditions">Whether the head clip and the free rate were made and stored as part of
-    /// this upload. False does not mean that the upload failed. The track is in the cloud either way. It
-    /// only means that the catch-up pass should come back for them.</param>
+    /// <param name="Renditions">Whether the free rate was made and stored as part of this upload. False
+    /// does not mean that the upload failed. The track is in the cloud either way. It only means that the
+    /// catch-up pass should come back for it.</param>
     public sealed record UploadOutcome(CloudQuota Quota, bool Deduplicated, bool Renditions);
 
     public async Task<CloudQuota> GetQuotaAsync(CancellationToken ct = default)
@@ -796,42 +796,13 @@ public sealed partial class RpmCloudClient(
                     addedAtUnix),
                 RpmCloudJson.Default.UploadCompleteRequest), ct);
 
-        // The renditions come last, and they are best-effort. A track is in the cloud once complete has
-        // answered. Everything below only makes the track start faster and stream smaller. A failure here
-        // must not undo an upload that worked.
+        // The rendition comes last, and it is best-effort. A track is in the cloud once complete has
+        // answered. A stored rendition only means that the server does not encode it at the first stream.
+        // A failure here must not undo an upload that worked.
         var renditions = await MakeRenditionsAsync(rpmId, canonical.Path, ct);
 
         return new UploadOutcome(quota, deduplicated, renditions.Outcome == RenditionOutcome.Made);
     }
-
-    /// <summary>
-    /// The first seconds of each of these tracks, keyed by RPM id.
-    ///
-    /// <para>One call is made for a whole album, not one per track. The head start is only useful if it
-    /// is already there when the track is chosen. Twenty round trips are too slow for that. A track with
-    /// no clip yet is simply absent from the answer, and the server notes that it wants one.</para>
-    /// </summary>
-    public async Task<IReadOnlyDictionary<string, byte[]>> GetHeadClipsAsync(
-        IReadOnlyList<string> rpmIds, CancellationToken ct = default)
-    {
-        ArgumentNullException.ThrowIfNull(rpmIds);
-
-        var clips = new Dictionary<string, byte[]>(StringComparer.Ordinal);
-        if (rpmIds.Count == 0) return clips;
-
-        var answer = await SendAsync<HeadClipsResponse>(
-            HttpMethod.Post, "cloud/heads",
-            JsonContent.Create(new RpmIdsRequest(rpmIds), RpmCloudJson.Default.RpmIdsRequest), ct);
-
-        foreach (var clip in answer.Clips ?? [])
-            if (clip.Audio is { Length: > 0 } audio)
-                clips[clip.RpmId] = Convert.FromBase64String(audio);
-
-        return clips;
-    }
-
-    /// <summary>How many head clips may be asked for at once. This is the server's own cap.</summary>
-    public const int MostHeadClips = 50;
 
     /// <summary>How many tracks one verify request may name. This is the server's own cap.</summary>
     public const int MostVerified = 200;
@@ -912,23 +883,15 @@ public sealed partial class RpmCloudClient(
         [property: System.Text.Json.Serialization.JsonPropertyName("ready")] int Ready,
         [property: System.Text.Json.Serialization.JsonPropertyName("queued")] int Queued);
 
-    private sealed record HeadClipsResponse(
-        [property: System.Text.Json.Serialization.JsonPropertyName("clips")]
-        IReadOnlyList<HeadClipEntry>? Clips);
-
-    private sealed record HeadClipEntry(
-        [property: System.Text.Json.Serialization.JsonPropertyName("rpmId")] string RpmId,
-        [property: System.Text.Json.Serialization.JsonPropertyName("audio")] string? Audio);
-
     /// <summary>
-    /// Makes and uploads the head clip and the default rendition for a track that has just landed.
+    /// Makes and uploads the free rate for a track that has just landed.
     ///
     /// <para>This is done here, not on the server. The machine doing this already has ffmpeg, and it
     /// already has the audio decoded and hashed. It does not pay for each second of work. The same work
     /// on the server would cost a bill for every track.</para>
     ///
-    /// <para>When the blob was deduplicated onto a file that somebody else uploaded, and the renditions
-    /// already exist, the work is skipped. The server says so by refusing the slot. Remaking them would
+    /// <para>When the blob was deduplicated onto a file that somebody else uploaded, and the rendition
+    /// already exists, the work is skipped. The server says so by refusing the slot. Remaking it would
     /// re-encode the same audio to the same bytes.</para>
     /// </summary>
     /// <returns>What happened. The caller acts on it. <see cref="RenditionOutcome.Made"/> is written down
@@ -941,7 +904,6 @@ public sealed partial class RpmCloudClient(
     {
         try
         {
-            await SendRenditionAsync(rpmId, path, Rendition.Head, ct);
             await SendRenditionAsync(rpmId, path, AudioLadder.FreeKilobits, ct);
             return new(RenditionOutcome.Made);
         }
@@ -958,8 +920,8 @@ public sealed partial class RpmCloudClient(
         // failed, and the caller has nothing to write down about it.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            // A track with no head clip plays exactly as before, only slower to start. That is not worth
-            // failing a sync over, and the server has already noted that it wants one.
+            // A track with no stored rendition still plays: the server encodes it while it streams. That is
+            // not worth failing a sync over.
             //
             // The message is returned with the answer, not only written to stderr. Then the caller can
             // classify it (CloudFailure.Classify, MarkCloudPartial). Without the message, every ffmpeg
@@ -969,21 +931,12 @@ public sealed partial class RpmCloudClient(
         }
     }
 
-    /// <summary>The head clip's stand-in rate, matching the server's. It is not on the ladder, because the
-    /// head clip is three seconds long, not a rendition.</summary>
-    public static class Rendition
-    {
-        public const int Head = -1;
-    }
-
     private async Task SendRenditionAsync(string rpmId, string path, int rate, CancellationToken ct)
     {
         var slot = await SendAsync<RenditionUploadResponse>(
             HttpMethod.Get, $"cloud/rendition/{rpmId}/upload?rate={rate}", null, ct);
 
-        var made = rate == Rendition.Head
-            ? Transcoding.Head(path)
-            : Transcoding.RenditionBytes(path, rate);
+        var made = Transcoding.RenditionBytes(path, rate);
 
         await PutBytesAsync(slot.Url, made, "audio/mp4", checksumBase64: null, ct);
 
@@ -2653,7 +2606,6 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(ErrorReportResponse))]
     [JsonSerializable(typeof(UploadInitResponse))]
     [JsonSerializable(typeof(ProveResponse))]
-    [JsonSerializable(typeof(HeadClipsResponse))]
     [JsonSerializable(typeof(VerifyResponse))]
     [JsonSerializable(typeof(TranscodeResponse))]
     [JsonSerializable(typeof(RenditionUploadResponse))]

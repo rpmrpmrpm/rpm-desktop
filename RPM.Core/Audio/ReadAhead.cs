@@ -9,14 +9,14 @@ namespace RPM.Core.Audio;
 /// then waiting on a network round trip, and what comes out is a gap.
 /// </para>
 ///
-/// <para>The join of a head start shows this most clearly. Nothing reads the socket between the response
-/// headers arriving and the clip running dry. So the kernel takes what fits in its receive window, and then
-/// the sender stops. Three seconds later the join asks for three seconds of audio at once (half a megabyte
-/// of FLAC), and pays for whatever the window would not hold, inline, in silence.
+/// <para>A track that is opened before it is needed shows this most clearly. Nothing reads the socket between
+/// the response headers arriving and the first read. So the kernel takes what fits in its receive window, and
+/// then the sender stops. The first read then asks for several seconds of audio at once (half a megabyte of
+/// FLAC is three seconds), and waits for whatever the window would not hold, in silence.
 /// </para>
 ///
 /// <para>So one thread has the job of staying further along than the decoder, and the decoder reads from a
-/// ring that this thread fills. This is a common design, and it does more than fix the join.
+/// ring that this thread fills. This is a common design, and it does more than fix the start.
 /// <see cref="Seconds"/> of audio in hand are <see cref="Seconds"/> of network trouble that the listener
 /// never hears.
 /// </para>
@@ -28,8 +28,8 @@ public sealed class ReadAhead : Stream
 {
     /// <summary>How much audio is kept in hand, in seconds.
     ///
-    /// <para>This number decides what a hiccup costs. Ten seconds covers the join of a head start three
-    /// times over, and a ride in a lift between two wifi access points. It is short enough that a record
+    /// <para>This number decides what a hiccup costs. Ten seconds covers a slow start and
+    /// a ride in a lift between two wifi access points. It is short enough that a record
     /// skipped after ten seconds has not already fetched a minute of itself over somebody's data
     /// plan.</para>
     /// </summary>

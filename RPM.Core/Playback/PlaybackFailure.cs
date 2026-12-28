@@ -41,8 +41,8 @@ public enum PlaybackFailure
     /// is failing for a short time.</summary>
     Store,
 
-    /// <summary>The record never really started: it was accepted, it produced the head clip or less, and
-    /// then it stopped. Whatever was supposed to be behind it never arrived.</summary>
+    /// <summary>The record never really started: it was accepted, it played for a few seconds or not at
+    /// all, and then it stopped.</summary>
     Unreachable,
 
     /// <summary>The record was playing and stopped part way through. The bytes were coming and then they
@@ -91,9 +91,8 @@ public static class PlaybackFailures
     /// <para>
     /// How far the record got is what tells the two apart. The difference matters, because each one means
     /// something different to the listener. A record that stopped after a couple of seconds never really
-    /// started. The head clip played, but the stream behind it never came. That points to the store or the
-    /// account, and trying again is the answer. A record that stopped two minutes in was arriving well
-    /// until it stopped. That is almost always a tunnel.
+    /// started. That points to the store or the account, and trying again is the answer. A record that
+    /// stopped two minutes in was arriving well until it stopped. That is almost always a tunnel.
     /// </para>
     /// </summary>
     /// <param name="heardSeconds">How much of the record was actually played.</param>
@@ -103,11 +102,10 @@ public static class PlaybackFailures
     /// <summary>
     /// How much of a record counts as having started.
     ///
-    /// <para>The head clip and a little more. Everything up to here can be played out of a file that was
-    /// already on the phone before a single byte of the record arrived, so it says nothing at all about
-    /// whether the record itself was reachable.</para>
+    /// <para>In seconds. A connection that fails right after it opens can still have delivered this much,
+    /// so a record that stops within it counts as one that could not be reached.</para>
     /// </summary>
-    public const double Started = Fingerprint.AudioLadder.HeadSeconds + 1;
+    public const double Started = 4;
 
     /// <summary>The resource key a head shows for this failure, or null for the ones that are not worth
     /// saying. Keeps the mapping in one place rather than in a switch on every screen.</summary>

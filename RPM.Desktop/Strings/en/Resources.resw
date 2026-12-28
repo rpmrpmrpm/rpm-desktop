@@ -3267,7 +3267,7 @@
   </data>
   <data name="Rpm_Playback_Unreachable" xml:space="preserve">
     <value>Track unavailable, retrying.</value>
-    <comment>Now playing status: the track was accepted but nothing behind the head clip ever arrived.</comment>
+    <comment>Now playing status: the track was accepted but it stopped within the first seconds or never played.</comment>
   </data>
   <data name="Rpm_Playback_Dropped" xml:space="preserve">
     <value>Connection dropped, retrying.</value>
