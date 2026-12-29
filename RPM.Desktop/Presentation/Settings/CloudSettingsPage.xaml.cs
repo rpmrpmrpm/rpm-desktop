@@ -1,4 +1,5 @@
 using RPM.Core.Cloud;
+using RPM.Core.Library;
 using RPM.Desktop.Presentation.Controls;
 using RPM.Desktop.Presentation.Dialogs;
 using RPM.Desktop.Services;
@@ -376,7 +377,8 @@ public sealed partial class CloudSettingsPage : Page
         var gone = _cloud.OffloadedHere();
         if (!gone.Any) return;
 
-        var free = FreeSpace(_library.Root);
+        // Zero means "unknown" here, not "no space".
+        var free = _library.Root is { } root ? DiskRoom.FreeBytes(root) ?? 0 : 0;
 
         var body = new StackPanel { Spacing = 10 };
         body.Children.Add(new TextBlock
@@ -412,20 +414,6 @@ public sealed partial class CloudSettingsPage : Page
         RenderOffload();
         await _cloud.RestoreOffloadedHereAsync();
         RenderOffload();
-    }
-
-    /// <summary>Free space on the drive the library is on. Zero when it cannot be read. Zero means
-    /// "unknown", not "no space".</summary>
-    private static long FreeSpace(string? root)
-    {
-        try
-        {
-            return root is { Length: > 0 } ? new DriveInfo(Path.GetPathRoot(root)!).AvailableFreeSpace : 0;
-        }
-        catch
-        {
-            return 0;
-        }
     }
 
     /// <summary>Clears the failure backoff on the failed tracks and lets the queue try them

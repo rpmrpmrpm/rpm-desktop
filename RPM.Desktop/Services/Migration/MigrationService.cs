@@ -302,17 +302,7 @@ public sealed partial class MigrationService : IDisposable
         [.. _library.Db.Query().Select(t => new KnownSong(t.Artist ?? "", t.Album ?? "", t.Title ?? "", t.DurationSeconds))]);
 
     /// <summary>Free bytes on the disk the library is on, or null when it cannot be read.</summary>
-    public long? FreeDiskBytes()
-    {
-        try
-        {
-            return _library.Root is { } root ? new DriveInfo(Path.GetPathRoot(Path.GetFullPath(root))!).AvailableFreeSpace : null;
-        }
-        catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
+    public long? FreeDiskBytes() => _library.Root is { } root ? DiskRoom.FreeBytes(root) : null;
 
     public async Task<(long Used, long Quota, bool Unlimited)?> CloudSpaceAsync(CancellationToken ct)
     {
