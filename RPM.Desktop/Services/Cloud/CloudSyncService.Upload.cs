@@ -13,7 +13,7 @@ namespace RPM.Desktop.Services.Cloud;
 public sealed partial class CloudSyncService
 {
     /// <summary>What the uploads of one run share.</summary>
-    private sealed class UploadRun(RpmCloudClient cloud, Func<CloudSpace> space, CancellationToken ct) : IDisposable
+    private sealed partial class UploadRun(RpmCloudClient cloud, Func<CloudSpace> space, CancellationToken ct) : IDisposable
     {
         public UploadLanes Lanes { get; } = new(TimeProvider.System);
         public UploadRoom Room { get; } = new(space);
