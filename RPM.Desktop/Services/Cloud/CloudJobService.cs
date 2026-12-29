@@ -153,9 +153,11 @@ public sealed partial class CloudJobRow : INotifyPropertyChanged
 public sealed class CloudJobService
 {
     private readonly LibraryService _library;
-    private readonly DispatcherQueue _dispatcher;
 
-    /// <summary>Rows by track, so a report from one of the three upload workers finds its row without a
+    /// <summary>Runs a report on the UI thread. See <see cref="OnUi"/>.</summary>
+    private readonly Action<Action> _onUi;
+
+    /// <summary>Rows by track, so a report from one of the uploads finds its row without a
     /// scan. It holds every track the batch has touched, not only the ones in <see cref="Working"/>,
     /// because a track that is taken up again keeps its row.</summary>
     private readonly Dictionary<long, CloudJobRow> _byTrack = [];
@@ -170,9 +172,21 @@ public sealed class CloudJobService
     private CloudOp _preparing = CloudOp.Upload;
 
     public CloudJobService(LibraryService library, DispatcherQueue dispatcher)
+        : this(library, report =>
+        {
+            if (dispatcher.HasThreadAccess)
+                report();
+            else
+                dispatcher.TryEnqueue(() => report());
+        })
+    {
+    }
+
+    /// <param name="onUi">Runs one report. The reports must run one at a time, in the order they came.</param>
+    internal CloudJobService(LibraryService library, Action<Action> onUi)
     {
         _library = library;
-        _dispatcher = dispatcher;
+        _onUi = onUi;
     }
 
     /// <summary>
@@ -408,7 +422,7 @@ public sealed class CloudJobService
 
     /// <summary>
     /// Puts a row in the list, or takes it out, from the stage it is at now. The answer depends only on the
-    /// row's own stage, never on which report came before. So reports from the three workers can arrive in
+    /// row's own stage, never on which report came before. So reports from several uploads can arrive in
     /// any order and the list still holds exactly the rows that are being worked on.
     /// </summary>
     internal static void Place(IList<CloudJobRow> working, CloudJobRow row)
@@ -445,14 +459,8 @@ public sealed class CloudJobService
         }
     }
 
-    /// <summary>The engine reports from three upload workers at once, off the UI thread. Everything here
+    /// <summary>The engine reports from several uploads at once, off the UI thread. Everything here
     /// touches an ObservableCollection that the chip is bound to, so all of it is marshalled to the UI
     /// thread.</summary>
-    private void OnUi(Action work)
-    {
-        if (_dispatcher.HasThreadAccess)
-            work();
-        else
-            _dispatcher.TryEnqueue(() => work());
-    }
+    private void OnUi(Action work) => _onUi(work);
 }

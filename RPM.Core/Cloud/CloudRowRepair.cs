@@ -1,47 +1,5 @@
 namespace RPM.Core.Cloud;
 
-/// <summary>What came of making a track's rendition at the free rate.</summary>
-public enum RenditionOutcome
-{
-    /// <summary>The rendition was uploaded. This is written down, so the track is never encoded
-    /// again.</summary>
-    Made,
-
-    /// <summary>Something went wrong, and may not go wrong next time: a network that dropped, a file
-    /// ffmpeg could not read, or a signed URL that expired during the upload. Nothing is written down,
-    /// and the track is offered again on the next run.
-    /// </summary>
-    Failed,
-
-    /// <summary>
-    /// The account has no track under this id, so there is nothing to attach a rendition to.
-    ///
-    /// <para>This has its own outcome because retrying cannot fix it. The id is the track's name in the
-    /// store. A row that says Synced while the store has never heard of it lies about where the music
-    /// is. It is picked for renditions on every run, encodes a file, gets a 404, and writes nothing
-    /// down. Then it comes back on the next run, and on every run after that.
-    /// <c>CloudSyncService.CatchUpRenditionsAsync</c> puts the row back in the queue, so the track is
-    /// actually uploaded.</para>
-    /// </summary>
-    NotInTheCloud,
-}
-
-/// <summary>What came of making a track's renditions, and, when something refused, what it said.
-///
-/// <para>The words matter as much as the outcome. <see cref="RenditionOutcome.Failed"/> covers both a
-/// network that dropped and a file that ffmpeg will never encode. Only the message tells them apart
-/// (<c>CloudFailure.Classify</c>). Without the message, the caller would have to treat every failure as
-/// worth another try. One damaged file would then be read again on every launch, for as long as the
-/// app stayed installed.</para>
-/// </summary>
-/// <param name="Said">The tool's or the server's own words. They are not translated and are not meant
-/// for showing to users. Null when nothing went wrong.</param>
-/// <param name="FullError">Everything known about the failure (<see
-/// cref="CloudFailure.InFull(Exception)"/>), for the log and for a report. Null when nothing went
-/// wrong.</param>
-public readonly record struct RenditionResult(
-    RenditionOutcome Outcome, string? Said = null, string? FullError = null);
-
 /// <summary>
 /// What a library should do about a row the store does not recognise.
 ///
@@ -63,16 +21,30 @@ public static class CloudRowRepair
     /// </summary>
     public const int MostPerRun = 5;
 
+    /// <summary>What the store gives as the reason when the account has no track under an id. It is the
+    /// server's word (<c>cloud/verify</c>).</summary>
+    private const string NoRow = "no row";
+
+    /// <summary>
+    /// Whether the store said that the account has no track under this id.
+    ///
+    /// <para>This is a stronger answer than "not everything is there". The id is the track's name in the
+    /// store, so asking again cannot give another answer. A row that says Synced while the store has never
+    /// heard of it shows a record as backed up that is not.</para>
+    /// </summary>
+    /// <param name="verdict">The store's answer about the track, or null when it gave none. No answer is not
+    /// a denial.</param>
+    public static bool Denied(CloudVerification? verdict) => verdict is { Ok: false, Reason: NoRow };
+
     /// <summary>Whether a row that claims to be in the cloud has just been contradicted by the store
     /// itself, so it has to be put back in the queue.
     /// </summary>
     /// <param name="state">What the row says about itself.</param>
-    /// <param name="outcome">What the store said when asked about this exact track.</param>
+    /// <param name="verdict">What the store said when asked about this exact track.</param>
     /// <param name="alreadyPutBack">How many rows this run has already put right. Past
     /// <see cref="MostPerRun"/>, nothing more is changed. See there.</param>
-    public static bool BelongsBackInTheQueue(
-        CloudState state, RenditionOutcome outcome, int alreadyPutBack = 0)
-        => outcome == RenditionOutcome.NotInTheCloud
+    public static bool BelongsBackInTheQueue(CloudState state, CloudVerification? verdict, int alreadyPutBack)
+        => Denied(verdict)
            && state == CloudState.Synced
            && alreadyPutBack < MostPerRun;
 

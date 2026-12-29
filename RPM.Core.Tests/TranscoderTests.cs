@@ -136,17 +136,19 @@ public class TranscoderTests
         if (!FfmpegAvailable) return;
 
         var nonsense = Path.Combine(Path.GetTempPath(), $"gr-test-{Guid.NewGuid():N}.flac");
+        var to = Path.ChangeExtension(nonsense, ".m4a");
         File.WriteAllText(nonsense, "this is not a song");
 
         try
         {
             // Silently producing nothing would leave a library with tracks that will not play and no record
             // of why.
-            Assert.ThrowsAny<InvalidOperationException>(() => Transcoding.RenditionBytes(nonsense, 128));
+            Assert.ThrowsAny<InvalidOperationException>(() => Transcoding.Rendition(nonsense, to, 128));
         }
         finally
         {
             File.Delete(nonsense);
+            File.Delete(to);
         }
     }
 

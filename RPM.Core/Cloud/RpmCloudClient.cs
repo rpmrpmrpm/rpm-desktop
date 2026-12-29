@@ -306,7 +306,7 @@ public sealed record CloudPlaylist(
 /// <summary>
 /// The desktop's half of the cloud store.
 ///
-/// <para>An upload is deliberately not one call. The client asks first (<see cref="UploadAsync"/> →
+/// <para>An upload is deliberately not one call. The client asks first (<see cref="SendUploadAsync"/> →
 /// <c>init</c>). The server answers in one of two ways. Either nobody has these bytes, so send them. Or
 /// somebody already has them, so prove that you have them too. The second answer is what stops a hash
 /// from being a key to a stranger's music. It is also why uploading a track that ten thousand other
@@ -322,12 +322,6 @@ public sealed record CloudPlaylist(
 public sealed partial class RpmCloudClient(
     HttpClient http, HttpClient storage, Func<CancellationToken, Task<string?>> accessTokenProvider)
 {
-    /// <summary>What the server said about the user's storage after an upload.</summary>
-    /// <param name="Renditions">Whether the free rate was made and stored as part of this upload. False
-    /// does not mean that the upload failed. The track is in the cloud either way. It only means that the
-    /// catch-up pass should come back for it.</param>
-    public sealed record UploadOutcome(CloudQuota Quota, bool Deduplicated, bool Renditions);
-
     public async Task<CloudQuota> GetQuotaAsync(CancellationToken ct = default)
         => await SendAsync<CloudQuota>(HttpMethod.Get, "cloud/quota", null, ct);
 
@@ -725,19 +719,29 @@ public sealed partial class RpmCloudClient(
         }
     }
 
-    /// <summary>Puts one track in the cloud. <paramref name="canonical"/> is the tag-stripped blob (see
+    /// <summary>Sends one track to the store. <paramref name="canonical"/> is the tag-stripped blob (see
     /// <see cref="CanonicalAudio"/>), and <paramref name="sidecar"/> holds the user's own tags. The
     /// caller owns both, and keeps the canonical file alive until this returns, because answering a
     /// challenge needs to read it.
+    ///
+    /// <para>The track is not in the account yet when this returns. <see cref="ConfirmUploadsAsync"/> puts it
+    /// there, and it takes only what this method gave.</para>
     /// </summary>
-    public async Task<UploadOutcome> UploadAsync(
+    /// <param name="sent">Told how many bytes of the audio have gone, while they go. For audio the store had
+    /// already, it is told the whole size at once.</param>
+    public async Task<SentUpload> SendUploadAsync(
         string rpmId,
         CanonicalFile canonical,
         TagSidecar sidecar,
         long originalSizeBytes,
         long addedAtUnix,
-        CancellationToken ct = default)
+        Action<long> sent,
+        CancellationToken ct)
     {
+        ArgumentNullException.ThrowIfNull(canonical);
+        ArgumentNullException.ThrowIfNull(sidecar);
+        ArgumentNullException.ThrowIfNull(sent);
+
         var init = await SendAsync<UploadInitResponse>(HttpMethod.Post, "cloud/upload/init",
             JsonContent.Create(
                 new UploadInitRequest(
@@ -764,44 +768,64 @@ public sealed partial class RpmCloudClient(
             // A challenge can only be answered with all three of its parts. If one is missing, the server
             // has sent an answer that this client cannot act on. So it is reported as that, and it is not
             // sent back up as a null. The server would then refuse it, for a reason that looks different.
-            if (init is not { ChallengeId: { } challengeId, Nonce: { } sent, Ranges: { } asked })
+            if (init is not { ChallengeId: { } challengeId, Nonce: { } nonceBase64, Ranges: { } asked })
                 throw new CloudRejectedException(
                     "The upload challenge arrived without its id, nonce or ranges.");
 
-            var nonce = Convert.FromBase64String(sent);
+            var nonce = Convert.FromBase64String(nonceBase64);
             var ranges = asked.Select(r => (r.Offset, r.Length)).ToList();
             var answers = await CanonicalAudio.AnswerChallengeAsync(canonical.Path, nonce, ranges, ct);
 
             await SendAsync<ProveResponse>(HttpMethod.Post, "cloud/upload/prove",
                 JsonContent.Create(
                     new ProveRequest(challengeId, answers), RpmCloudJson.Default.ProveRequest), ct);
+            sent(canonical.SizeBytes);
         }
         else
         {
-            await PutFileAsync(init.BlobUrl!, canonical.Path, init.ChecksumSha256, ct);
+            await PutFileAsync(init.BlobUrl!, canonical.Path, init.ChecksumSha256, sent, ct);
         }
 
-        // The catalogue fields are sent with complete, not init. Init can be answered from a blob that
-        // somebody else uploaded. But complete is what writes this user's row, and these are their tags.
-        var quota = await SendAsync<CloudQuota>(HttpMethod.Post, "cloud/upload/complete",
+        // The catalogue fields are sent with the confirmation, not with init. Init can be answered from a
+        // blob that somebody else uploaded. The confirmation is what writes this user's row, and these are
+        // their tags.
+        return new SentUpload(deduplicated, new UploadCompleteRequest(
+            rpmId,
+            canonical.Sha256,
+            sidecar.RelativePath,
+            sidecar.Title,
+            sidecar.Artist,
+            sidecar.Album,
+            TagsFrom(sidecar),
+            addedAtUnix,
+            // The service makes the 128 kbit/s copy. This computer encodes nothing for an upload.
+            WantsRendition: true));
+    }
+
+    /// <summary>How many uploads one confirmation may name. This is the server's own cap.</summary>
+    public const int MostConfirmed = 25;
+
+    /// <summary>Puts uploads in the account, at most <see cref="MostConfirmed"/> in one request. The answer
+    /// has a status for each, in the same order, because one of them can be refused while the others are
+    /// added.
+    ///
+    /// <para>Safe to send again when no answer came: a track that is in the account already gives the same
+    /// answer, and its size is not counted twice. Call it through <see cref="UploadConfirmations"/>, which
+    /// does that.</para>
+    /// </summary>
+    public async Task<ConfirmedUploads> ConfirmUploadsAsync(
+        IReadOnlyList<SentUpload> uploads, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(uploads);
+
+        var answer = await SendAsync<ConfirmedUploads>(HttpMethod.Post, "cloud/upload/complete/batch",
             JsonContent.Create(
-                new UploadCompleteRequest(
-                    rpmId,
-                    canonical.Sha256,
-                    sidecar.RelativePath,
-                    sidecar.Title,
-                    sidecar.Artist,
-                    sidecar.Album,
-                    TagsFrom(sidecar),
-                    addedAtUnix),
-                RpmCloudJson.Default.UploadCompleteRequest), ct);
+                new UploadCompleteBatchRequest([.. uploads.Select(u => u.Request)]),
+                RpmCloudJson.Default.UploadCompleteBatchRequest), ct);
 
-        // The rendition comes last, and it is best-effort. A track is in the cloud once complete has
-        // answered. A stored rendition only means that the server does not encode it at the first stream.
-        // A failure here must not undo an upload that worked.
-        var renditions = await MakeRenditionsAsync(rpmId, canonical.Path, ct);
-
-        return new UploadOutcome(quota, deduplicated, renditions.Outcome == RenditionOutcome.Made);
+        return answer is { Items: not null, Quota: not null }
+            ? answer
+            : throw new CloudRejectedException("The confirmation names no uploads.");
     }
 
     /// <summary>How many tracks one verify request may name. This is the server's own cap.</summary>
@@ -882,73 +906,6 @@ public sealed partial class RpmCloudClient(
         [property: System.Text.Json.Serialization.JsonPropertyName("kilobits")] int Kilobits,
         [property: System.Text.Json.Serialization.JsonPropertyName("ready")] int Ready,
         [property: System.Text.Json.Serialization.JsonPropertyName("queued")] int Queued);
-
-    /// <summary>
-    /// Makes and uploads the free rate for a track that has just landed.
-    ///
-    /// <para>This is done here, not on the server. The machine doing this already has ffmpeg, and it
-    /// already has the audio decoded and hashed. It does not pay for each second of work. The same work
-    /// on the server would cost a bill for every track.</para>
-    ///
-    /// <para>When the blob was deduplicated onto a file that somebody else uploaded, and the rendition
-    /// already exists, the work is skipped. The server says so by refusing the slot. Remaking it would
-    /// re-encode the same audio to the same bytes.</para>
-    /// </summary>
-    /// <returns>What happened. The caller acts on it. <see cref="RenditionOutcome.Made"/> is written down
-    /// (LibraryDatabase.NoteRenditions), so the track is never encoded again. <see
-    /// cref="RenditionOutcome.NotInTheCloud"/> means that a row has to be put right. See there. <see
-    /// cref="RenditionOutcome.Failed"/> carries the words that were said, because a caller that decides
-    /// whether to ask again has nothing else to decide on.</returns>
-    public async Task<RenditionResult> MakeRenditionsAsync(
-        string rpmId, string path, CancellationToken ct = default)
-    {
-        try
-        {
-            await SendRenditionAsync(rpmId, path, AudioLadder.FreeKilobits, ct);
-            return new(RenditionOutcome.Made);
-        }
-        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound)
-        {
-            // The account has no track under this id. Retrying cannot fix that, because the id is the
-            // track's name in the store. So this is said plainly, and the caller corrects the row.
-            // Otherwise the same file would be encoded and would hit the same 404 on every run, for as
-            // long as the app is installed.
-            Console.Error.WriteLine($"[cloud] renditions for {rpmId}: the account has no such track");
-            return new(RenditionOutcome.NotInTheCloud);
-        }
-        // Cancellation is passed on, not caught. A sync that the user stopped is not a rendition that
-        // failed, and the caller has nothing to write down about it.
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            // A track with no stored rendition still plays: the server encodes it while it streams. That is
-            // not worth failing a sync over.
-            //
-            // The message is returned with the answer, not only written to stderr. Then the caller can
-            // classify it (CloudFailure.Classify, MarkCloudPartial). Without the message, every ffmpeg
-            // refusal looks like a dropped connection, and a damaged file stays in the catch-up queue.
-            Console.Error.WriteLine($"[cloud] renditions for {rpmId}: {ex.Message}");
-            return new(RenditionOutcome.Failed, ex.Message, CloudFailure.InFull(ex));
-        }
-    }
-
-    private async Task SendRenditionAsync(string rpmId, string path, int rate, CancellationToken ct)
-    {
-        var slot = await SendAsync<RenditionUploadResponse>(
-            HttpMethod.Get, $"cloud/rendition/{rpmId}/upload?rate={rate}", null, ct);
-
-        var made = Transcoding.RenditionBytes(path, rate);
-
-        await PutBytesAsync(slot.Url, made, "audio/mp4", checksumBase64: null, ct);
-
-        // Only the server decides that a rendition exists. It checks the object with a HEAD request before
-        // it believes the upload.
-        await SendAsync<object>(HttpMethod.Post, $"cloud/rendition/{rpmId}?rate={rate}", null, ct);
-    }
-
-    private sealed record RenditionUploadResponse(
-        [property: System.Text.Json.Serialization.JsonPropertyName("url")] string Url,
-        [property: System.Text.Json.Serialization.JsonPropertyName("expiresInSeconds")] int ExpiresInSeconds,
-        [property: System.Text.Json.Serialization.JsonPropertyName("kilobits")] int Kilobits);
 
     /// <summary>Where to play a cloud track from. The URL is handed straight to ffmpeg, which speaks
     /// HTTP and byte ranges. So a streamed track seeks like a local one.
@@ -2123,17 +2080,14 @@ public sealed partial class RpmCloudClient(
     /// <summary>Streams the file to S3 rather than reading it into memory. A lossless album track is
     /// tens of megabytes, and a library holds thousands of them.
     /// </summary>
-    /// <remarks>Content-Length is set explicitly. Without a known length, .NET falls back to chunked transfer
-    /// encoding, which macOS's SecureTransport handles badly (a Win32Exception 14 from SslStream). A
-    /// FileStream has a length, so it can be streamed, but only if the length is stated.
-    /// </remarks>
-    private async Task PutFileAsync(string url, string path, string? checksumBase64, CancellationToken ct)
+    private async Task PutFileAsync(
+        string url, string path, string? checksumBase64, Action<long> sent, CancellationToken ct)
     {
-        await using var file = File.OpenRead(path);
-
-        using var req = new HttpRequestMessage(HttpMethod.Put, url) { Content = new StreamContent(file) };
+        using var req = new HttpRequestMessage(HttpMethod.Put, url)
+        {
+            Content = new RPM.Core.Net.FileBody(path, sent),
+        };
         req.Content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-        req.Content.Headers.ContentLength = file.Length;
 
         // Part of the presigned signature. S3 checks the body against it and rejects a mismatch. So wrong
         // bytes can never land under a hash that other people will de-duplicate onto.
@@ -2169,7 +2123,12 @@ public sealed partial class RpmCloudClient(
         // S3 answers in XML. Its message is the only thing that tells a signature problem apart from a
         // checksum problem.
         var body = await resp.Content.ReadAsStringAsync(ct);
-        throw new CloudRejectedException($"S3 refused the upload ({(int)resp.StatusCode}): {body}");
+        var said = $"S3 refused the upload ({(int)resp.StatusCode}): {body}";
+
+        // "Too busy" is not about these bytes, so it keeps its status and does not read as a rejection.
+        throw RPM.Core.Net.TransientHttp.SaysNotNow(resp.StatusCode)
+            ? new HttpRequestException(said, null, resp.StatusCode)
+            : new CloudRejectedException(said);
     }
 
     /// <summary>The stream route's reason in a refusal's body, or null for any other body.</summary>
@@ -2464,7 +2423,7 @@ public sealed partial class RpmCloudClient(
 
     private sealed record ProveRequest(string ChallengeId, IReadOnlyList<string> Answers);
 
-    private sealed record UploadCompleteRequest(
+    internal sealed record UploadCompleteRequest(
         string RpmId,
         string Sha256,
         string? RelativePath,
@@ -2473,7 +2432,11 @@ public sealed partial class RpmCloudClient(
         string? Album,
         CloudTrackTags Tags,
         // When the track joined the library (unix seconds). 0 lets the server use its own time.
-        long AddedAt);
+        long AddedAt,
+        // Whether the server makes the 128 kbit/s copy.
+        bool WantsRendition);
+
+    private sealed record UploadCompleteBatchRequest(IReadOnlyList<UploadCompleteRequest> Items);
 
     private sealed record TranscodeRequest(IReadOnlyList<string> RpmIds, int Kilobits);
 
@@ -2575,7 +2538,7 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(MeasureRequest))]
     [JsonSerializable(typeof(UploadInitRequest))]
     [JsonSerializable(typeof(ProveRequest))]
-    [JsonSerializable(typeof(UploadCompleteRequest))]
+    [JsonSerializable(typeof(UploadCompleteBatchRequest))]
     [JsonSerializable(typeof(TranscodeRequest))]
     [JsonSerializable(typeof(DeviceRequest))]
     [JsonSerializable(typeof(ShareRequest))]
@@ -2608,7 +2571,7 @@ public sealed partial class RpmCloudClient(
     [JsonSerializable(typeof(ProveResponse))]
     [JsonSerializable(typeof(VerifyResponse))]
     [JsonSerializable(typeof(TranscodeResponse))]
-    [JsonSerializable(typeof(RenditionUploadResponse))]
+    [JsonSerializable(typeof(ConfirmedUploads))]
     [JsonSerializable(typeof(UrlResponse))]
     [JsonSerializable(typeof(DevicesResponse))]
     [JsonSerializable(typeof(CloudShares))]

@@ -926,7 +926,7 @@ public class LibraryDatabaseCloudTests : IDisposable
         Assert.Equal(AlbumCloudBadge.None, after.Badge);
     }
 
-    // ── renditions: the free tier bitrate, made on this machine ──
+    // ── renditions: the free tier bitrate, made by the server when it is asked ──
 
     /// <summary>A synced track with the audio still on disk: the input of the catch-up pass.</summary>
     private LibraryTrack AddSyncedWithId(string relativePath, string rpmId, long syncedAt = 1)
@@ -950,7 +950,7 @@ public class LibraryDatabaseCloudTests : IDisposable
     }
 
     /// <summary>The result is stored so that it is kept when the app closes. A set held only in memory
-    /// would make every launch encode and upload the same oldest tracks again.</summary>
+    /// would make every launch ask for the same oldest tracks again.</summary>
     [Fact]
     public void A_track_that_has_renditions_is_not_asked_for_again_in_the_next_session()
     {
@@ -974,19 +974,17 @@ public class LibraryDatabaseCloudTests : IDisposable
         Assert.Equal(["gid-b"], due.Select(t => t.RpmId));
     }
 
-    /// <summary>A failed rendition writes nothing, so the next run tries the track again. This is why
-    /// the client reports whether the upload succeeded rather than ignoring a failure.</summary>
+    /// <summary>A request that failed writes nothing, so the next run asks for the track again.</summary>
     [Fact]
-    public void A_track_whose_renditions_failed_is_still_due()
+    public void A_track_whose_request_failed_is_still_due()
     {
         AddSyncedWithId("a.mp3", "gid-a");
 
-        // Nothing written: what the service does when MakeRenditionsAsync returns false.
+        // Nothing written: what the service does when the store did not take the request.
         Assert.Single(_db.CloudTracksWithLocalFiles(10));
     }
 
-    /// <summary>Only tracks whose audio is still on disk can be encoded again, and only tracks with
-    /// an id have a name in the cloud to store them under.</summary>
+    /// <summary>The server is asked by id, so a track without one cannot be asked for.</summary>
     [Fact]
     public void A_track_with_no_rpm_id_is_never_asked_for()
     {
@@ -996,8 +994,8 @@ public class LibraryDatabaseCloudTests : IDisposable
         Assert.Empty(_db.CloudTracksWithLocalFiles(10));
     }
 
-    /// <summary>Renditions are made by this machine from a file it has; they are not read from the
-    /// file. So a retag, which rebuilds the row from disk, must not queue the track again.</summary>
+    /// <summary>That the renditions were asked for is not written in the file. So a retag, which rebuilds
+    /// the row from disk, must not queue the track again.</summary>
     [Fact]
     public void An_upsert_cannot_forget_that_renditions_were_made()
     {

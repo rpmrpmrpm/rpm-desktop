@@ -29,11 +29,20 @@ public static class Wire
     /// </summary>
     private const int PerHost = 8;
 
+    /// <summary>The same limit for the storage service. The uploads alone can use
+    /// <see cref="RPM.Core.Cloud.UploadLanes.Most"/> connections. The rest is for what is read from there at
+    /// the same time: the track that plays, and covers.</summary>
+    private const int PerStorageHost = RPM.Core.Cloud.UploadLanes.Most + 4;
+
     /// <summary>How long an unused connection stays in the pool before it is closed. Two minutes is long
     /// enough to cover a person reading one screen and moving to the next. Each closed connection causes
     /// the <see cref="IOException"/> described on <c>PerHost</c>, so a longer idle time means fewer of
     /// them.</summary>
     private static readonly TimeSpan IdleFor = TimeSpan.FromMinutes(2);
+
+    /// <summary>How much longer than the request's own allowance the client waits before giving up on it
+    /// entirely. Room for the queue and the measurement, and no more.</summary>
+    private static readonly TimeSpan Slack = TimeSpan.FromSeconds(60);
 
     /// <summary>
     /// A socket handler with the connection budget set. It is the ONLY way one is made in this app.
@@ -45,17 +54,16 @@ public static class Wire
     /// <see cref="GatedStream"/>, <see cref="Outside"/> and <see cref="OutsideRetrying"/>. Staying on this
     /// LAN is <see cref="LocalSockets"/>, whose name says that it is ungated.
     /// </remarks>
-    /// <summary>How much longer than the request's own allowance the client waits before giving up on it
-    /// entirely. Room for the queue and the measurement, and no more.</summary>
-    private static readonly TimeSpan Slack = TimeSpan.FromSeconds(60);
-
+    /// <param name="perHost">The most connections to one host: <c>PerHost</c>, or <c>PerStorageHost</c> for
+    /// the storage service.</param>
     private static SocketsHttpHandler Budget(
+        int perHost,
         System.Net.Security.SslClientAuthenticationOptions? ssl = null,
         TimeSpan? connectTimeout = null)
     {
         var handler = new SocketsHttpHandler
         {
-            MaxConnectionsPerServer = PerHost,
+            MaxConnectionsPerServer = perHost,
             PooledConnectionIdleTimeout = IdleFor,
         };
 
@@ -81,7 +89,7 @@ public static class Wire
     /// them.</remarks>
     public static SocketsHttpHandler LocalSockets(
         System.Net.Security.SslClientAuthenticationOptions? ssl = null,
-        TimeSpan? connectTimeout = null) => Budget(ssl, connectTimeout);
+        TimeSpan? connectTimeout = null) => Budget(PerHost, ssl, connectTimeout);
 
     /// <summary>The gate, around a pipeline built elsewhere, such as a cache above the sockets. Fit it
     /// outermost, so that a refusal never reaches the retries.</summary>
@@ -93,7 +101,7 @@ public static class Wire
 
     /// <summary>The gate over a plain budgeted socket handler: what a caller that only wants "a way out"
     /// should ask for, so that neither the gate nor the budget can be forgotten.</summary>
-    public static HttpMessageHandler GatedSockets() => Gate(Budget());
+    public static HttpMessageHandler GatedSockets() => Gate(Budget(PerHost));
 
     /// <summary>
     /// A way out for a caller that keeps one response open for hours, such as an internet radio stream. It
@@ -104,7 +112,7 @@ public static class Wire
     /// station falls through to the next reconnect rather than hanging the tune.</param>
     public static HttpMessageHandler GatedStream(TimeSpan connectTimeout)
     {
-        var handler = Budget(connectTimeout: connectTimeout);
+        var handler = Budget(PerHost, connectTimeout: connectTimeout);
         handler.AllowAutoRedirect = true;
         handler.MaxAutomaticRedirections = 5;
         handler.PooledConnectionIdleTimeout = Timeout.InfiniteTimeSpan;
@@ -116,13 +124,13 @@ public static class Wire
     /// <param name="where">Which service, as a <see cref="Destination"/>. A plain string would let a caller
     /// aim a client at this app's own API without the key.</param>
     public static HttpClient Outside(Destination where, TimeSpan timeout) =>
-        Build(where, timeout, Gate(Budget(), timeout));
+        Build(where, timeout, Gate(Budget(PerHost), timeout));
 
     /// <summary>The same, but it also retries the answers that are not real answers. See
     /// <see cref="TransientRetryHandler"/>. This is for the app's own service, whose edge has several ways
     /// of saying "not now".</summary>
     public static HttpClient OutsideRetrying(Destination where, TimeSpan timeout) =>
-        Build(where, timeout, Gate(new TransientRetryHandler(Budget()), timeout));
+        Build(where, timeout, Gate(new TransientRetryHandler(Budget(PerHost)), timeout));
 
     /// <summary>
     /// A client for the storage service's presigned addresses: uploads, and downloads of what was uploaded.
@@ -140,8 +148,8 @@ public static class Wire
     /// previous one.</para>
     ///
     /// <para>A pool that closes its idle connections earlier avoids that, but each connection it closes
-    /// aborts the read that was waiting on it, and that throws several exceptions inside .NET. Uploads are
-    /// a few seconds apart (each track is transcoded first), so nearly every upload paid for one. Measured
+    /// aborts the read that was waiting on it, and that throws several exceptions inside .NET. On one
+    /// connection, uploads are a few seconds apart, so nearly every upload would pay for one. Measured
     /// against S3: five requests four seconds apart threw 38 IOExceptions with a 3-second idle pool, and
     /// none with this header. Nothing fails, but under a debugger every throw stops the runtime, and a
     /// burst of them stopped the whole app for seconds while it uploaded.</para>
@@ -150,7 +158,8 @@ public static class Wire
     /// </remarks>
     public static HttpClient Storage(TimeSpan timeout)
     {
-        var client = Build(Destination.Unaddressed, timeout, Gate(new TransientRetryHandler(Budget()), timeout));
+        var client = Build(
+            Destination.Unaddressed, timeout, Gate(new TransientRetryHandler(Budget(PerStorageHost)), timeout));
         client.DefaultRequestHeaders.ConnectionClose = true;
         return client;
     }

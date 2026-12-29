@@ -35,14 +35,19 @@ public sealed record CloudSyncStatus(
 /// the work survives the app being closed halfway through a hundred gigabytes of uploads. Nothing here
 /// holds a list in memory that a crash would lose.</para>
 ///
-/// <para>Three uploads run at once. More would not go faster on a typical home connection. It would make
-/// the app's own playback stutter, and a background upload must never do that.</para>
+/// <para>How many tracks are sent at once follows the speed of the connection. See
+/// <see cref="UploadLanes"/>. The work on this computer (reading a file and writing its tag-free copy) stays
+/// at <see cref="CopiesAtOnce"/> at a time, because more would make the app's own playback stutter, and a
+/// background upload must never do that.</para>
 /// </summary>
 public sealed partial class CloudSyncService : IDisposable
 {
-    /// <summary>Enough to saturate a home connection without starving playback of disk and CPU.</summary>
-    private const int Concurrency = 3;
+    /// <summary>How many tag-free copies are made at once for the uploads.</summary>
+    private const int CopiesAtOnce = 3;
 
+    /// <summary>How many tracks are downloaded at once. Enough to fill a home connection without starving
+    /// playback of disk and CPU.</summary>
+    private const int DownloadsAtOnce = 3;
 
     private readonly LibraryService _library;
     private readonly AuthService _auth;
@@ -63,8 +68,10 @@ public sealed partial class CloudSyncService : IDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     /// <summary>Albums whose cover has already been handled in this run. A record with sixteen tracks then
-    /// needs one cover upload, not sixteen.</summary>
-    private readonly HashSet<string> _artDone = new(StringComparer.Ordinal);
+    /// needs one cover upload, not sixteen. Only the keys are used. Several uploads add to it at
+    /// once.</summary>
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _artDone =
+        new(StringComparer.Ordinal);
 
     /// <summary>Album folders whose pictures have already been handled in this run. A folder holds one
     /// cover.jpg. That file is both the source of the album's cover and the record of when it last changed
@@ -73,6 +80,9 @@ public sealed partial class CloudSyncService : IDisposable
     private readonly HashSet<string> _artFolders = new(StringComparer.OrdinalIgnoreCase);
     private CancellationTokenSource? _cts;
     private Task? _worker;
+
+    /// <summary>The run in progress, or the last one. Done when there was none.</summary>
+    internal Task RunEnded => _worker ?? Task.CompletedTask;
 
     /// <summary>Whether this session has already asked the server which album covers it holds. See
     /// <see cref="RepairAlbumArtAsync"/>.</summary>
@@ -131,7 +141,28 @@ public sealed partial class CloudSyncService : IDisposable
         Changed?.Invoke();
     }
 
-    private CloudSyncStatus _status = CloudSyncStatus.Idle;
+    /// <summary>
+    /// The status, which several uploads and the menus change at the same time.
+    ///
+    /// <para>A change is worked out from the status as it is at that moment, under a lock. Reading the status
+    /// and writing a changed copy back in two steps would lose what another thread wrote in
+    /// between.</para>
+    /// </summary>
+    private sealed class LiveStatus
+    {
+        private readonly Lock _gate = new();
+        private volatile CloudSyncStatus _now = CloudSyncStatus.Idle;
+
+        public CloudSyncStatus Now => _now;
+
+        public void Change(Func<CloudSyncStatus, CloudSyncStatus> change)
+        {
+            lock (_gate)
+                _now = change(_now);
+        }
+    }
+
+    private readonly LiveStatus _live = new();
 
     /// <summary>The mode that the queue was last brought in line with. <see
     /// cref="SettingsService.Changed"/> fires for every setting. This field is how a real mode change is
@@ -162,7 +193,7 @@ public sealed partial class CloudSyncService : IDisposable
     /// </summary>
     public event Action<string>? AlbumArtChanged;
 
-    public CloudSyncStatus Status => _status;
+    public CloudSyncStatus Status => _live.Now;
 
     /// <summary>Whether anything may still be sent up. This is true when there is room left, unlimited
     /// room, or a storage limit that nobody has read yet. An unread limit refuses nothing. See <see
@@ -173,11 +204,11 @@ public sealed partial class CloudSyncService : IDisposable
     /// quota read, an upload that lands, a record that leaves the cloud, or a support purchase. So a view
     /// that already follows that event follows this value too.</para>
     /// </summary>
-    public bool CanUpload => !_status.Space.IsFull;
+    public bool CanUpload => !Status.Space.IsFull;
 
     /// The reverse of <see cref="CanUpload"/>. It suits places that read better that way, mainly the
     /// badges. There, "stopped" is what a queued track has to show about itself.
-    public bool UploadsStopped => _status.Space.IsFull;
+    public bool UploadsStopped => Status.Space.IsFull;
 
     public CloudSyncService(
         LibraryService library,
@@ -378,6 +409,10 @@ public sealed partial class CloudSyncService : IDisposable
     /// over the collection that replaced it.</summary>
     private volatile LibraryDatabase? _runningFor;
 
+    /// <summary>Whether the network gate lets a request out now. A test replaces it.</summary>
+    internal Func<CancellationToken, ValueTask<bool>> NetworkAllows { get; init; } =
+        ct => RPM.Core.Net.NetworkReach.Shared.AllowAsync(ct);
+
     /// <summary>Brings the queue in line with the current mode and starts working through it. Safe to call
     /// often. A run that is already under way keeps going.
     /// </summary>
@@ -415,7 +450,7 @@ public sealed partial class CloudSyncService : IDisposable
         // starts while the network is unreachable. A run that starts offline costs a quota round trip, a
         // transcode and a failed PUT for each track, and all of them end where they began. When the network
         // comes back, a kick starts this again. See the app's network listener.
-        if (!await RPM.Core.Net.NetworkReach.Shared.AllowAsync(CancellationToken.None)) return;
+        if (!await NetworkAllows(CancellationToken.None)) return;
 
         await _gate.WaitAsync();
         try
@@ -441,7 +476,7 @@ public sealed partial class CloudSyncService : IDisposable
             //
             // Not while the store is full. The queue exists, but none of it can go anywhere. A chip that
             // spins over work that cannot start would claim that the app is doing something it is not.
-            var early = !_status.Space.IsFull && db.CountByCloudState(CloudState.Queued) > 0;
+            var early = !Status.Space.IsFull && db.CountByCloudState(CloudState.Queued) > 0;
             if (early)
                 _jobs.StartBatch(CloudOp.Upload);
 
@@ -488,7 +523,7 @@ public sealed partial class CloudSyncService : IDisposable
 
         // Nothing in the queue goes anywhere while the store is full. The run that frees room kicks the
         // queue.
-        if (_status.Space.IsFull) return;
+        if (Status.Space.IsFull) return;
 
         var now = DateTime.UtcNow.Ticks;
         if (db.NextCloudRetryTicks(now) is not { } due) return;
@@ -574,7 +609,7 @@ public sealed partial class CloudSyncService : IDisposable
         _artRepairChecked = false;
         _playlistsPushed = false;
         _lastCatalogPass = DateTime.MinValue;
-        _status = CloudSyncStatus.Idle;
+        _live.Change(_ => CloudSyncStatus.Idle);
 
         if (_library.IsOpen)
         {
@@ -661,7 +696,7 @@ public sealed partial class CloudSyncService : IDisposable
                 break;   // Everything is wanted, so nothing in the queue is out of place.
         }
 
-        _status = _status with { LastError = null };
+        _live.Change(s => s with { LastError = null });
         _library.NotifyChanged();
 
         if (mode != CloudSyncMode.None)
@@ -718,45 +753,56 @@ public sealed partial class CloudSyncService : IDisposable
             // full library out of date, and unplayable on the phone. Only the charged audio stops. That is
             // the whole meaning of "full".
             var noted = false;
-            if (_status.Space.IsFull)
+            if (Status.Space.IsFull)
                 noted = NoteStorageFull();
 
-            while (!_status.Space.IsFull && !ct.IsCancellationRequested)
-            {
-                // The query itself leaves out tracks that have used up their attempts. See
-                // QueryDueForUpload.
-                var due = db.QueryDueForUpload(DateTime.UtcNow.Ticks, limit: Concurrency * 4);
-
-                if (due.Count == 0) break;
-
-                Report(running: true, db);
-
-                // The batch is open by the time a track is touched, whatever the early count said.
-                if (!batch)
+            using (var run = new UploadRun(_cloud, () => Status.Space, ct))
+                await LaneRun.RunAsync<LibraryTrack>(run.Lanes, async (under, token) =>
                 {
-                    _jobs.StartBatch(CloudOp.Upload);
-                    batch = true;
-                }
-                // Work is taken twelve tracks at a time. The job list must know how many are still queued.
-                _jobs.Expect(db.CountByCloudState(CloudState.Queued));
-                uploadedSomething = true;
+                    // Nothing new once the store is full. The tracks under way still finish.
+                    if (Status.Space.IsFull)
+                        return null;
 
-                using var slots = new SemaphoreSlim(Concurrency, Concurrency);
-                var running = due.Select(async track =>
-                {
-                    if (!await Cancellable.WaitAsync(slots, ct))
-                        return;
-                    try { await UploadOneAsync(db, track, ct); }
-                    finally { slots.Release(); }
-                });
+                    // Read again for every track, so a track that was taken out of the queue in the meantime
+                    // is not sent. The query leaves out tracks that have used up their attempts. See
+                    // QueryDueForUpload.
+                    var track = db.QueryDueForUpload(DateTime.UtcNow.Ticks, limit: under.Count + 1)
+                        .FirstOrDefault(t => !under.Contains(t.Id));
+                    if (track is null)
+                        return null;
 
-                await Task.WhenAll(running);
-            }
+                    // The gate is asked before any work is spent on the track. While it refuses, the work
+                    // would end in a request that is never sent. The answer is held for some seconds, so
+                    // asking for every track costs nothing. The track has not been started, so it is still in
+                    // the queue.
+                    if (!await NetworkAllows(token))
+                        throw new CloudOfflineException();
+
+                    Report(running: true, db);
+
+                    // The batch is open by the time a track is touched, whatever the early count said.
+                    if (!batch)
+                    {
+                        _jobs.StartBatch(CloudOp.Upload);
+                        batch = true;
+                    }
+
+                    // The job list must know how many are still queued behind the ones that were taken up. A
+                    // track that was taken up is not in this count, because UploadOneAsync changes its state
+                    // before its first await.
+                    _jobs.Expect(db.CountByCloudState(CloudState.Queued));
+                    uploadedSomething = true;
+                    return (track.Id, track);
+                }, track => UploadOneAsync(db, track, run, ct), TimeProvider.System, ct);
+
+            // Paused, or the app is closing. The queue is in the database; it will pick up again.
+            if (ct.IsCancellationRequested)
+                return;
 
             // The store filled up during the pass. The loop stops itself when an upload reports that the
             // store is full. This line tells the user the same thing. It is said once per run. A store that
             // was already full when the run started was handled above.
-            if (_status.Space.IsFull && !noted)
+            if (Status.Space.IsFull && !noted)
                 NoteStorageFull();
 
             // The playlists are written again, so that they point at music the cloud holds. An order that
@@ -778,9 +824,8 @@ public sealed partial class CloudSyncService : IDisposable
             {
                 _artRepairChecked = true;
 
-                // Asked again here, not only at the top. By now the pass may have run for minutes. The two
-                // sub-passes below are the expensive part. The art repair reads every offloaded album. The
-                // rendition catch-up runs an ffmpeg transcode for each track on the user's own machine.
+                // Asked again here, not only at the top. By now the pass may have run for minutes, and the
+                // art repair is expensive: it reads every offloaded album.
                 using (var repair = await _sweep.Next(ct))
                 {
                     if (!repair.Go)
@@ -788,25 +833,7 @@ public sealed partial class CloudSyncService : IDisposable
                 }
 
                 await RepairAlbumArtAsync(db, ct);
-
-                // A rendition is a transcode per track, run by ffmpeg on the user's own machine. This is
-                // cloud work like any other, so it must show on the job list. Otherwise a quiet library
-                // could sit encoding with nothing on screen to say so.
-                if (!batch && db.CloudTracksWithLocalFiles(1).Count > 0)
-                {
-                    _jobs.StartBatch(CloudOp.Upload);
-                    batch = true;
-                }
-
-                // The renditions are checked the same way. A library can have been uploaded without them.
-                // This machine is the cheapest place to make them.
-                using (var renditions = await _sweep.Next(ct))
-                {
-                    if (!renditions.Go)
-                        return;
-                }
-
-                await CatchUpRenditionsAsync(db, ct);
+                await AskForRenditionsAsync(db, ct);
             }
 
             // The track names, the folders they are filed in, and the file details.
@@ -843,7 +870,7 @@ public sealed partial class CloudSyncService : IDisposable
             // zeroes. Writing those zeroes over the last quota reading would turn a known full store into
             // an unknown one. An unknown store reads as "room, probably" everywhere else.
             if (ex.QuotaBytes > 0)
-                _status = _status with { UsedBytes = ex.UsedBytes, QuotaBytes = ex.QuotaBytes };
+                _live.Change(s => s with { UsedBytes = ex.UsedBytes, QuotaBytes = ex.QuotaBytes });
 
             NoteStorageFull();
         }
@@ -857,7 +884,7 @@ public sealed partial class CloudSyncService : IDisposable
         catch (Exception ex)
         {
             _log.LogError(ex, "[Cloud] Sync stopped");
-            _status = _status with { LastError = new CloudTrouble.SyncStopped(Faults.Note("cloud", "sync pass", ex)) };
+            _live.Change(s => s with { LastError = new CloudTrouble.SyncStopped(Faults.Note("cloud", "sync pass", ex)) });
         }
         finally
         {
@@ -896,9 +923,9 @@ public sealed partial class CloudSyncService : IDisposable
     {
         _log.LogInformation(
             "[Cloud] Storage is full ({Used} of {Quota}) — nothing more is being sent up",
-            _status.UsedBytes, _status.QuotaBytes);
+            Status.UsedBytes, Status.QuotaBytes);
 
-        _status = _status with { LastError = new CloudTrouble.StorageFull() };
+        _live.Change(s => s with { LastError = new CloudTrouble.StorageFull() });
 
         if (CloudFullPolicy.WhenFull(_settings.CloudMode) is var fallback && fallback != _settings.CloudMode)
         {
@@ -929,7 +956,7 @@ public sealed partial class CloudSyncService : IDisposable
         if (!_settings.SyncAllPausedByFull) return;
 
         long? toUpload = _library.IsOpen ? _library.Db.AllMusicBytesToUpload() : null;
-        if (!CloudFullPolicy.ShouldRestoreAll(_settings.SyncAllPausedByFull, _status.Space, toUpload, _settings.CloudMode))
+        if (!CloudFullPolicy.ShouldRestoreAll(_settings.SyncAllPausedByFull, Status.Space, toUpload, _settings.CloudMode))
             return;
 
         _log.LogInformation("[Cloud] All music fits in the cloud storage now: putting all music back on");

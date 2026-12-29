@@ -223,6 +223,14 @@ public sealed partial class SettingsService
 
     private Model _model = new(null);
 
+    public SettingsService()
+    {
+    }
+
+    /// <summary>For a test: these settings, and a change of them is never written to this computer's
+    /// settings file.</summary>
+    internal SettingsService(Model model) => (_model, _mayWrite) = (model, false);
+
     /// <summary>False when the settings file is there but could not be read at startup. In that case the
     /// session runs on defaults and writes nothing, so the user's file is still there on the next launch.
     /// See RPM.Core.Files.StoreFile.</summary>

@@ -61,14 +61,18 @@ public static class Cancellable
         => DelayAsync(TimeSpan.FromMilliseconds(milliseconds), ct);
 
     /// <summary>Waits out the delay. False when the token cancelled first.</summary>
-    public static async Task<bool> DelayAsync(TimeSpan delay, CancellationToken ct)
+    public static Task<bool> DelayAsync(TimeSpan delay, CancellationToken ct)
+        => DelayAsync(delay, TimeProvider.System, ct);
+
+    /// <summary>Waits out the delay on the given clock. False when the token cancelled first.</summary>
+    public static async Task<bool> DelayAsync(TimeSpan delay, TimeProvider clock, CancellationToken ct)
     {
         if (ct.IsCancellationRequested)
             return false;
 
         if (!ct.CanBeCanceled)
         {
-            await Task.Delay(delay).ConfigureAwait(false);
+            await Task.Delay(delay, clock).ConfigureAwait(false);
             return true;
         }
 
@@ -77,7 +81,7 @@ public static class Cancellable
         // random, and a cancelled wait could report success. The timer is stopped below instead, after
         // the race has been decided.
         using var stop = new CancellationTokenSource();
-        var elapsed = Task.Delay(delay, stop.Token);
+        var elapsed = Task.Delay(delay, clock, stop.Token);
 
         if (await Finished(elapsed, ct).ConfigureAwait(false))
             return true;
@@ -86,6 +90,14 @@ public static class Cancellable
         // state. Nobody awaits it, so no exception is built to describe that state.
         stop.Cancel();
         return false;
+    }
+
+    /// <summary>Waits for the task to end. False when the token cancelled first. How the task ended is not
+    /// read: a task that failed gives true, and nothing is thrown for it.</summary>
+    public static Task<bool> WaitAsync(Task work, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(work);
+        return Finished(work, ct);
     }
 
     /// <summary>Takes the gate. False when the token cancelled first. In that case nothing was taken, and

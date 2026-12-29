@@ -119,6 +119,17 @@ public class WireTests
         }
     }
 
+    /// <summary>With fewer connections than uploads, some uploads would wait for the others inside the
+    /// client, and the speed measured for that many uploads would be wrong.</summary>
+    [Fact]
+    public void The_storage_client_has_a_connection_for_every_upload_and_some_for_playback()
+    {
+        using var storage = Wire.Storage(TimeSpan.FromSeconds(30));
+
+        var sockets = Pipeline(storage).OfType<SocketsHttpHandler>().Single();
+        Assert.True(sockets.MaxConnectionsPerServer > RPM.Core.Cloud.UploadLanes.Most);
+    }
+
     /// <summary>
     /// The LAN door is ungated, and that is why it has its own name: a peer's library is reachable on
     /// a network whose internet connection is down, and putting it behind the gate would take shared

@@ -51,8 +51,7 @@ public sealed record StoredCopy(string RpmId, string? Release, int TrackNumber, 
 ///
 /// <para>
 /// Nothing ever corrects such a row. The catalogue pass skips ids that the listing does not contain
-/// ("not in the cloud: not this job"), so the library keeps showing the album as safe. The only
-/// symptom is the rendition pass encoding the same files and getting a 404 on every run. So the
+/// ("not in the cloud: not this job"), so the library keeps showing the album as safe. So the
 /// store is asked, now, about the exact id being adopted.
 /// </para>
 /// </summary>

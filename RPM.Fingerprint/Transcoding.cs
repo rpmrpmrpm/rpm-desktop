@@ -19,9 +19,8 @@ namespace RPM.Fingerprint;
 /// </para>
 ///
 /// <para>
-/// Next to <see cref="ToolPaths"/>, not in RPM.Core, because two very different programs run it: the
-/// desktop, which makes renditions while it uploads, and the transcoding Lambda, which makes the ones
-/// no desktop can make. Neither may bring in the other's dependencies.
+/// Next to <see cref="ToolPaths"/>, not in RPM.Core, because the server's transcoder runs it. That
+/// program must not bring in the desktop app's dependencies.
 /// </para>
 /// </summary>
 public static partial class Transcoding
@@ -36,22 +35,6 @@ public static partial class Transcoding
             throw new ArgumentOutOfRangeException(nameof(kilobits), kilobits, "not a rate on the ladder");
 
         Run(path, to, kilobits);
-    }
-
-    /// <summary>The whole track at one rate, as bytes. This is what the uploader PUTs.</summary>
-    public static byte[] RenditionBytes(string path, int kilobits)
-    {
-        var to = Path.Combine(Path.GetTempPath(), $"gr-rate-{Guid.NewGuid():N}.m4a");
-
-        try
-        {
-            Rendition(path, to, kilobits);
-            return File.ReadAllBytes(to);
-        }
-        finally
-        {
-            Delete(to);
-        }
     }
 
     /// <summary>

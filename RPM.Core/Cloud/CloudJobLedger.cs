@@ -53,11 +53,11 @@ public enum CloudSummary
 /// is over.
 ///
 /// <para>
-/// It is separate from the chip itself because none of it is drawing. The engine reports from three
-/// upload workers at once and from menus that overlap them. Every rule here exists because one of
-/// those paths broke the ring: a wave of twelve filling it and starting again, a removal ending a
-/// batch while an upload was still running, a retry adding a second row for one track, and a pause
-/// logging a failure that the user caused on purpose.
+/// It is separate from the chip itself because none of it is drawing. The engine reports from several
+/// uploads at once and from menus that overlap them. Every rule here keeps one of those paths from
+/// breaking the ring: the first tracks filling it while the rest still wait, a removal ending a batch
+/// while an upload is still running, a retry adding a second row for one track, and a pause logging a
+/// failure that the user caused on purpose.
 /// </para>
 ///
 /// <para>Not thread-safe, on purpose: the chip marshals every report onto the one thread its list is
@@ -135,9 +135,9 @@ public sealed class CloudJobLedger
     /// <summary>
     /// How much of what was asked for is done, from 0 to 1, counted in tracks.
     ///
-    /// <para>It is measured against everything the batch expects, not against the current wave. The
-    /// engine takes up tracks twelve at a time, so a two-hundred-track album would otherwise fill the
-    /// ring, declare itself done and start again, sixteen times.</para>
+    /// <para>It is measured against everything the batch expects, not against the tracks taken up so far.
+    /// The engine takes up a few tracks at a time, so the ring would otherwise be nearly full from the
+    /// first tracks on.</para>
     /// </summary>
     public double Fraction { get; private set; }
 
@@ -286,8 +286,8 @@ public sealed class CloudJobLedger
         if (_openBatches > 0) return false;
 
         // Note what is NOT here: EndBatch's shortcut "an empty list is never worth a chip". An empty list
-        // means something different on this path. A pause can land while three tracks are inside ffmpeg.
-        // All three go back in the queue, and the list is empty again. Removing the chip then would leave
+        // means something different on this path. A pause can land before the first tracks have ended.
+        // All of them go back in the queue, and the list is empty again. Removing the chip then would leave
         // the engine in a state that only the user can leave, and would remove the only button that
         // leaves it. A paused chip stays visible whether or not anything finished first.
         Phase = CloudBatchPhase.Paused;
@@ -320,9 +320,8 @@ public sealed class CloudJobLedger
     /// Works out the ring and the line under it again.
     ///
     /// <para>It does NOT decide that the batch is over. When every row is done, it only means that no
-    /// worker is in the middle of a file. Between two waves of an upload that is true for a moment, and
-    /// a chip that treated it as the end would announce twelve tracks done, fade out, and start again
-    /// on the thirteenth.</para>
+    /// track is under way. Between two tracks of an upload that is true for a moment, and a chip that
+    /// treated it as the end would fade out and start again on the next track.</para>
     /// </summary>
     private void Recount()
     {

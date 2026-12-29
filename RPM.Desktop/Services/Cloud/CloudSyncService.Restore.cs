@@ -68,9 +68,7 @@ public sealed partial class CloudSyncService
         _jobs.Expect(wanted.Count);
         try
         {
-            // This is the same three lanes that uploads use, and for the same reason: enough to fill a home
-            // connection, but not so many that playback runs short of disk and CPU.
-            using var slots = new SemaphoreSlim(Concurrency, Concurrency);
+            using var slots = new SemaphoreSlim(DownloadsAtOnce, DownloadsAtOnce);
             await Task.WhenAll(wanted.Select(async track =>
             {
                 if (!await Cancellable.WaitAsync(slots, ct))
@@ -342,12 +340,12 @@ public sealed partial class CloudSyncService
                 MarkLeaving(folder, null, leaving: false);
         }
 
-        _status = _status with
+        _live.Change(s => s with
         {
             LastError = firstFailure is null
                 ? null
                 : new CloudTrouble.TracksNotRemoved(failed, going.Count, Faults.Read(firstFailure)),
-        };
+        });
 
         await RefreshQuotaAsync(CancellationToken.None);
         Changed?.Invoke();
@@ -458,12 +456,12 @@ public sealed partial class CloudSyncService
                 kept.Count, what);
         }
 
-        _status = _status with
+        _live.Change(s => s with
         {
             LastError = firstFailure is null
                 ? null
                 : new CloudTrouble.TracksNotRemoved(failed, tracks.Count, Faults.Read(firstFailure)),
-        };
+        });
 
         await RefreshQuotaAsync(CancellationToken.None);
         _library.NotifyChanged();

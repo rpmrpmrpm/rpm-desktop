@@ -48,7 +48,9 @@ internal static class Loc
     /// WinUI's loader throws a COMException ("NamedResource Not Found") for a missing key, and some
     /// call sites run on a task nobody awaits, where that throw reaches the finalizer and takes the
     /// process down. A key rendered as its own name on screen is the intended failure: visible, and
-    /// survivable.
+    /// survivable. Uno's loader reads the app's settings folder for the language, and throws a
+    /// TypeInitializationException in a process that has no app, such as a test. The answer is the key
+    /// there too.
     /// </summary>
     public static string Get(string key)
     {
@@ -60,7 +62,7 @@ internal static class Loc
 #endif
             return _loader.GetString(key);
         }
-        catch (System.Runtime.InteropServices.COMException)
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or TypeInitializationException)
         {
             return key;
         }

@@ -78,12 +78,12 @@ public sealed partial class CloudSyncService
             Changed?.Invoke();
         }
 
-        _status = _status with
+        _live.Change(s => s with
         {
             LastError = failed == 0
                 ? null
                 : new CloudTrouble.BringBackFailed(failed, wanted.Count),
-        };
+        });
 
         Changed?.Invoke();
         return (restored, failed);

@@ -2,16 +2,57 @@
 using RPM.Core.Cloud;
 using RPM.Core.Files;
 using RPM.Core.Library;
+using RPM.Core.Threading;
 
 namespace RPM.Desktop.Services.Cloud;
 
 /// <summary>
-/// Sends the collection up: one track at a time, its album art beside it, the renditions the server
-/// still owes, and the repairs that a half-finished earlier run left behind.
+/// Sends the collection up: each track with its album art, the renditions the server still owes, and the
+/// repairs that a half-finished earlier run left behind.
 /// </summary>
 public sealed partial class CloudSyncService
 {
-    private async Task UploadOneAsync(LibraryDatabase db, LibraryTrack track, CancellationToken ct)
+    /// <summary>What the uploads of one run share.</summary>
+    private sealed class UploadRun(RpmCloudClient cloud, Func<CloudSpace> space, CancellationToken ct) : IDisposable
+    {
+        public UploadLanes Lanes { get; } = new(TimeProvider.System);
+        public UploadRoom Room { get; } = new(space);
+        public UploadConfirmations Confirmations { get; } = new(cloud.ConfirmUploadsAsync, TimeProvider.System, ct);
+
+        /// <summary>Taken while a tag-free copy is made. The copies use the disk and the processor of this
+        /// computer, so they do not grow with the number of lanes.</summary>
+        public SemaphoreSlim Copies { get; } = new(CopiesAtOnce, CopiesAtOnce);
+
+        public void Dispose() => Copies.Dispose();
+    }
+
+    /// <summary>The tracks that are being sent, in the order they started. Only
+    /// <see cref="ShowSending"/> touches it, under the lock of the status.</summary>
+    private readonly List<(long Id, string Title)> _sending = [];
+
+    /// <summary>Adds a track to the ones being sent, or takes it out. The status names the one that started
+    /// last.</summary>
+    private void ShowSending(LibraryTrack track, bool sending)
+    {
+        _live.Change(s =>
+        {
+            _sending.RemoveAll(t => t.Id == track.Id);
+            if (sending)
+                _sending.Add((track.Id, track.Title ?? track.FileName));
+            return s with { CurrentTitle = _sending.Count > 0 ? _sending[^1].Title : null };
+        });
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Sends one track, from the file on this computer to a row in the account.
+    ///
+    /// <para>A failure of this track only is written on its row and does not leave this method. What leaves
+    /// it stops the whole run: a pause, a full store, and a line that is down.</para>
+    /// </summary>
+    /// <remarks>The state of the row changes before the first await. The run's loop counts the queue after
+    /// this method has given control back, and must not count this track again.</remarks>
+    private async Task UploadOneAsync(LibraryDatabase db, LibraryTrack track, UploadRun run, CancellationToken ct)
     {
         // The run's own library, not whichever library is open when this track is reached. A key belongs to
         // the mirror it was read from. Looking it up in a library that has since changed in the settings
@@ -59,40 +100,16 @@ public sealed partial class CloudSyncService
         // file that changed while ffmpeg read it gives a copy that is not the file.
         var stamp = FileStamp.Of(path);
 
-        // This check comes before any work is spent on the track. Three uploads run at once, so the upload
-        // that fills the store is often not the last one started. The other two are already inside ffmpeg.
-        // Without this check, each would finish a full transcode and then be refused a moment later. The
-        // run ends as soon as the store is full, and this is where that is detected.
-        if (_status.Space.IsFull)
-            throw new CloudQuotaExceededException(_status.UsedBytes, _status.QuotaBytes);
-
-        // The gate is asked before any work is spent on the track, for the same reason. While it refuses,
-        // a transcode would end in a request that is never sent. The answer is held for some seconds, so
-        // asking per track costs nothing. The track has not been started, so it is still in the queue.
-        if (!await RPM.Core.Net.NetworkReach.Shared.AllowAsync(ct))
-            throw new CloudOfflineException();
-
-        var workingDir = Path.Combine(Path.GetTempPath(), "rpm-cloud");
         CanonicalFile? canonical = null;
-
+        db.SetCloudState(track.Id, CloudState.Uploading);
         _jobs.Begin(track.Id, CloudOp.Upload, track.Title ?? track.FileName, track.Album);
+        ShowSending(track, sending: true);
 
         try
         {
-            db.SetCloudState(track.Id, CloudState.Uploading);
-            _status = _status with { CurrentTitle = track.Title ?? track.FileName };
-            Changed?.Invoke();
-
             // Both halves are made here, from the file as it is now: the anonymous audio that everyone
             // shares, and the tags that belong only to this user.
-            //
-            // The chip is told which of the two is happening, not one word for both. They can be minutes
-            // apart on a large FLAC, and they fail for different reasons. A transcode that stalls is a
-            // fault on this machine, and an upload that stalls is a fault on the connection. The fractions
-            // are the split between the two steps. They are not measured, because neither step reports its
-            // own progress.
-            _jobs.Stage(track.Id, CloudStage.Transcoding, 0.15);
-            canonical = await CanonicalAudio.CreateAsync(path, workingDir, ct);
+            canonical = await CopyForUploadAsync(track, path, run, ct);
 
             // Written while it was read. The copy may be torn, and its hash would name audio that nobody
             // has. Discard it (the finally block deletes it) and try again once the write is over.
@@ -101,16 +118,6 @@ public sealed partial class CloudSyncService
                 Defer(db, track, "changed while it was being read");
                 return;
             }
-
-            // The second limit: a store with room, but not room for this track. The run stops here rather
-            // than sending it. The server would refuse the same bytes at "complete", after the upload,
-            // having used the user's connection for all of it.
-            //
-            // This is not a per-track skip. A track that does not fit means the queue has reached the
-            // limit. Walking the rest of the library to find a smaller track is the same wasted pass under
-            // another name. Room is checked again on the next run, when the numbers are fresh.
-            if (!_status.Space.Fits(canonical.SizeBytes))
-                throw new CloudQuotaExceededException(_status.UsedBytes, _status.QuotaBytes);
 
             // The account may already hold this exact recording, stored by another of the user's installs.
             // The same CD ripped on two machines gives the same canonical audio. Storing it again would add
@@ -123,6 +130,16 @@ public sealed partial class CloudSyncService
                 return;
             }
 
+            // The second limit: a store with room, but not room for this track beside the ones under way. The
+            // run stops here rather than sending it. The server would refuse the track at the confirmation,
+            // after the upload, having used the user's connection for all of it.
+            //
+            // This is not a per-track skip. A track that does not fit means the queue has reached the
+            // limit. Walking the rest of the library to find a smaller track is the same wasted pass under
+            // another name. Room is checked again on the next run, when the numbers are fresh.
+            using var place = await run.Room.ReserveAsync(canonical.SizeBytes, ct)
+                ?? throw new OperationCanceledException(ct);
+
             // The file's own tags (with the row's edits, for a file rpm writes no tags into), plus the one
             // mark that the file cannot carry: whether the listener has made this song a favourite. That
             // mark belongs to the row. The sidecar is the private part of the upload, so a library rebuilt
@@ -131,35 +148,38 @@ public sealed partial class CloudSyncService
                 .WithFavorite(track.IsFavorite, track.FavoritedUtcTicks);
 
             _jobs.Stage(track.Id, CloudStage.Uploading, 0.55);
-            var outcome = await _cloud.UploadAsync(
-                track.RpmId!, canonical, sidecar, new FileInfo(path).Length, PlayClock.Seconds(track.AddedUtcTicks), ct);
+            var sent = await _cloud.SendUploadAsync(
+                track.RpmId!, canonical, sidecar, new FileInfo(path).Length, PlayClock.Seconds(track.AddedUtcTicks),
+                run.Lanes.Sent, ct);
+            var quota = await run.Confirmations.ConfirmAsync(sent);
+
+            // What the store says it holds now. This is the number that the next track is measured against,
+            // so it is written before the room of this track is given back.
+            _live.Change(s => s with
+            {
+                UsedBytes = quota.UsedBytes,
+                QuotaBytes = quota.QuotaBytes,
+                Unlimited = quota.Unlimited,
+            });
+            place.Dispose();
+
+            // Before the row says Synced. An import into the cloud alone deletes the file as soon as it says
+            // so, and the cover can be inside the file.
+            await UploadAlbumArtAsync(path, PictureFolder(db, track), sidecar, ct);
 
             db.MarkSynced(track.Id, canonical.Sha256, canonical.SizeBytes, DateTime.UtcNow.Ticks);
 
-            // The upload makes the renditions as its last step. Recording that here stops the catch-up pass
-            // from picking up a track that never needs it. Without this, every track the app has ever
-            // uploaded would be queued to be encoded again on a later run.
-            if (outcome.Renditions)
-                db.NoteRenditions(track.Id, DateTime.UtcNow.Ticks);
+            // The confirmation asked for the 128 kbit/s copy, so the catch-up pass has nothing to ask.
+            db.NoteRenditions(track.Id, DateTime.UtcNow.Ticks);
 
-            await UploadAlbumArtAsync(path, PictureFolder(db, track), sidecar, ct);
-
-            // What the store says it holds now. This is the number that the next track is measured against.
-            _status = _status with
-            {
-                UsedBytes = outcome.Quota.UsedBytes,
-                QuotaBytes = outcome.Quota.QuotaBytes,
-                Unlimited = outcome.Quota.Unlimited,
-            };
-
-            if (outcome.Deduplicated)
+            if (sent.Deduplicated)
                 _log.LogInformation("[Cloud] Already in the store, linked not uploaded: {Path}", track.RelativePath);
 
             // The local file stays where it is. An upload is a second copy, never a move. rpm does not
             // remove the user's music, and a track that is in both places costs only disk space.
             _jobs.Complete(track.Id, canonical.SizeBytes);
         }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             db.SetCloudState(track.Id, CloudState.Queued);   // Paused mid-flight: back in the line.
             _jobs.Abandon(track.Id);                         // Neither done nor refused: not kept as history.
@@ -193,6 +213,10 @@ public sealed partial class CloudSyncService
 
             _log.LogWarning(ex, "[Cloud] Upload failed: {Path}", track.RelativePath);
 
+            // Too much at once can be the cause, so fewer tracks are sent at the same time from here on.
+            if (RPM.Core.Net.TransientHttp.GotNoAnswer(ex))
+                run.Lanes.NoAnswer();
+
             // What the user sees and what the queue does next are two different readings of the same
             // failure. The row stores a short message for the user, not the exception text. Exception text
             // would put ffmpeg's error output in front of a user who asked for their music to be backed up.
@@ -212,8 +236,35 @@ public sealed partial class CloudSyncService
             if (canonical is not null)
                 try { File.Delete(canonical.Path); } catch { }
 
-            _status = _status with { CurrentTitle = null };
-            Changed?.Invoke();
+            ShowSending(track, sending: false);
+        }
+    }
+
+    /// <summary>
+    /// Makes the tag-free copy of a track, when it is its turn. The caller owns the copy and deletes it.
+    ///
+    /// <para>The chip is told that this step is happening, apart from the upload. They can be minutes apart
+    /// on a large FLAC, and they fail for different reasons. A copy that stalls is a fault on this machine,
+    /// and an upload that stalls is a fault on the connection. The fractions are the split between the two
+    /// steps. They are not measured.</para>
+    /// </summary>
+    private async Task<CanonicalFile> CopyForUploadAsync(
+        LibraryTrack track, string path, UploadRun run, CancellationToken ct)
+    {
+        if (!await Cancellable.WaitAsync(run.Copies, ct))
+            throw new OperationCanceledException(ct);
+        try
+        {
+            // The store can fill up while this track waits for its turn. The copy would be made for nothing.
+            if (Status.Space.IsFull)
+                throw new CloudQuotaExceededException(Status.UsedBytes, Status.QuotaBytes);
+
+            _jobs.Stage(track.Id, CloudStage.Transcoding, 0.15);
+            return await CanonicalAudio.CreateAsync(path, Path.Combine(Path.GetTempPath(), "rpm-cloud"), ct);
+        }
+        finally
+        {
+            run.Copies.Release();
         }
     }
 
@@ -270,8 +321,7 @@ public sealed partial class CloudSyncService
         // old. Adopting marks the track as in the cloud without sending a byte. So a stale answer would
         // write a row that says "backed up" about music the store does not have. Nothing corrects that
         // afterwards, because the catalogue pass skips ids that the listing does not contain. The library
-        // would show the record as safe for ever. The only symptom would be the rendition pass encoding the
-        // same files into a 404 on every run.
+        // would show the record as safe for ever.
         _jobs.Stage(track.Id, CloudStage.Verifying, 0.5);
 
         var stamped = track with { RpmId = theirs, ContentHash = sha256 };
@@ -324,7 +374,7 @@ public sealed partial class CloudSyncService
 
         // Checked per run, not per session. A user who fixes a cover and syncs again should see it
         // replaced.
-        if (!_artDone.Add(albumKey))
+        if (!_artDone.TryAdd(albumKey, true))
             return;
 
         try
@@ -363,180 +413,122 @@ public sealed partial class CloudSyncService
     /// </summary>
     private const int ArtRepairPerRun = 25;
 
+    /// <summary>How many tracks the store is asked about in one run. That is five requests to check them and
+    /// five to ask for their renditions. A larger library is caught up over a few runs.</summary>
+    private const int RenditionsPerRun = 1000;
+
     /// <summary>
-    /// Makes the free rate for tracks that were uploaded without it.
+    /// Asks the store to make the free rate for tracks that were uploaded without it.
     ///
-    /// <para>
-    /// A few per run, at the end of a sync, on the machine that already holds the originals and already has
-    /// ffmpeg. The alternative would be a cloud function that transcodes the whole library and bills by the
-    /// second. That is a cost for audio that is already on a disk here.
-    /// </para>
+    /// <para>The store is asked first whether it has each track, because a row can say Synced about a track
+    /// that the account does not have. Such a row is put right (<see cref="PutBackDenied"/>).</para>
     ///
     /// <para>Best effort and silent. A track with no stored rendition plays as normal: the server encodes it
-    /// while it streams.</para>
+    /// while it streams. A request that fails writes nothing down, and the next run asks again.</para>
     ///
     /// <para>The mirror records which tracks are done (<c>renditions_utc_ticks</c>). So a library that is
-    /// already caught up finds nothing to do here, and the deck stays quiet. Progress that was kept only in
-    /// memory would be lost when the app closes, and every launch would encode the same tracks
-    /// again.</para>
+    /// already caught up sends no request here.</para>
     /// </summary>
-    private async Task CatchUpRenditionsAsync(LibraryDatabase db, CancellationToken ct)
+    private async Task AskForRenditionsAsync(LibraryDatabase db, CancellationToken ct)
     {
         if (!_auth.IsLoggedIn) return;
 
-        // Counted separately, because they mean different things in the log: what this run encoded, what it
-        // tried and could not encode, and what turned out not to be in the cloud at all. One shared count
-        // would be misleading, because a run that made nothing could still report a number.
-        var made = 0;
-        var refused = 0;
-        var forGood = 0;
+        var rows = db.CloudTracksWithLocalFiles(RenditionsPerRun);
+        if (rows.Count == 0) return;
+
+        try
+        {
+            var verdicts = await _cloud.VerifyAsync([.. rows.Select(r => r.RpmId)], ct);
+
+            // A track the store gave no answer about is in neither list, so nothing is written about it.
+            var answered = rows.Where(r => verdicts.ContainsKey(r.RpmId)).ToList();
+            var denied = answered.Where(r => CloudRowRepair.Denied(verdicts[r.RpmId])).ToList();
+            var asked = answered.Where(r => !CloudRowRepair.Denied(verdicts[r.RpmId])).ToList();
+
+            var (ready, queued) = await _cloud.RequestTranscodeAsync(
+                [.. asked.Select(r => r.RpmId)], RPM.Fingerprint.AudioLadder.FreeKilobits, ct);
+            foreach (var row in asked)
+                db.NoteRenditions(row.Id, DateTime.UtcNow.Ticks);
+
+            if (asked.Count > 0)
+                _log.LogInformation(
+                    "[Cloud] Asked for the renditions of {Count} tracks: {Ready} are there, {Queued} will be made",
+                    asked.Count, ready, queued);
+
+            if (denied.Count > 0)
+                PutBackDenied(db, denied, verdicts);
+        }
+        catch (Exception ex) when (!ct.IsCancellationRequested)
+        {
+            _log.LogWarning(ex, "[Cloud] Could not ask for renditions");
+        }
+    }
+
+    /// <summary>
+    /// Puts right the rows that say the cloud has a track, when the store says that the account has none
+    /// under that id. Left alone, the library goes on showing a record as backed up that is not.
+    ///
+    /// <para>Two very different things look like this. Either the account holds this exact audio under
+    /// another name (a row whose id drifted, which is put right without saying anything about the account),
+    /// or it has never heard of the audio at all (which is where the ceiling and the warning below belong).
+    /// The run's own catalogue tells them apart. A hash index that is minutes old can only be wrong in the
+    /// cheap direction. The upload path asks the store about the id before it takes it over, so a stale "yes"
+    /// costs one upload, not a wrong row.</para>
+    /// </summary>
+    private void PutBackDenied(
+        LibraryDatabase db,
+        IReadOnlyList<(long Id, string RpmId, string RelativePath, string? Title, string? Album, string? ContentHash)> rows,
+        IReadOnlyDictionary<string, CloudVerification> verdicts)
+    {
         var putBack = 0;
         var denied = 0;
         var renamed = 0;
-        var tried = 0;
 
-        // This is what happens when a rendition fails. Read what was said. Show the user the short
-        // sentence, not ffmpeg's output. If the same bytes through the same encoder can only give the same
-        // answer, write that on the row, so this pass never asks again. This is shared, because the refusal
-        // arrives in two ways: as an answer from the client, or as an exception thrown from around it.
-        // Treating the two differently is how one of them went unrecorded.
-        void Refuse(long trackId, string relativePath, string? said, string? fullError)
+        _jobs.StartBatch(CloudOp.Upload);
+        try
         {
-            var failure = CloudFailure.Classify(said);
-            var sentence = Loc.Get(failure.MessageKey);
-
-            if (failure.Permanent)
+            foreach (var (id, rpmId, relativePath, title, album, contentHash) in rows)
             {
-                db.MarkCloudPartial(trackId, sentence);
+                // The row as it is now. A row without its file has nothing to upload again.
+                if (db.FindById(id) is not { } row || !File.Exists(db.Files.PathOf(row)))
+                    continue;
+
+                _jobs.Begin(id, CloudOp.Upload, title ?? Path.GetFileName(relativePath), album);
+
+                if (CloudRowRepair.ExplainedByTheCatalog(rpmId, _mirror.KnownId(contentHash)))
+                {
+                    // Put back where it was before anybody offered it. The queue takes it from there if it
+                    // still belongs, and the upload takes over the id that the store has.
+                    db.SetCloudState(id, CloudRowRepair.PutBackAs);
+                    _jobs.Fail(id, Loc.Get("Cloud_TrackNotInCloud"),
+                        $"The store holds this audio under {_mirror.KnownId(contentHash)}, not under {rpmId}.");
+                    _log.LogWarning(
+                        "[Cloud] {Path} is in the cloud under {Theirs}, not under {RpmId} which " +
+                        "this row asked about — back in the line, and the upload takes that id over",
+                        relativePath, _mirror.KnownId(contentHash), rpmId);
+                    renamed++;
+                    continue;
+                }
+
+                denied++;
+                _jobs.Fail(id, Loc.Get("Cloud_TrackNotInCloud"), $"The store has no track under {rpmId}.");
+
+                // Past the ceiling, the rows are left exactly as they are until somebody has looked. This many
+                // denials in one run is not a handful of bad rows. See CloudRowRepair.MostPerRun.
+                if (!CloudRowRepair.BelongsBackInTheQueue(row.CloudState, verdicts[rpmId], putBack))
+                    continue;
+
+                db.SetCloudState(id, CloudRowRepair.PutBackAs);
                 _log.LogWarning(
-                    "[Cloud] {Path} cannot be given renditions and will not be asked again: {Said}",
-                    relativePath, said);
-                forGood++;
+                    "[Cloud] {Path} said it was in the cloud, but the account has no track under {RpmId} — it goes back in the line",
+                    relativePath, rpmId);
+                putBack++;
             }
-
-            _jobs.Fail(trackId, sentence, fullError);
-            refused++;
         }
-
-        foreach (var (id, rpmId, relativePath, title, album, contentHash)
-                 in db.CloudTracksWithLocalFiles(RenditionsPerRun * 4))
+        finally
         {
-            if (ct.IsCancellationRequested || tried >= RenditionsPerRun) break;
-
-            var path = db.Files.PathOf(relativePath);
-            if (!File.Exists(path)) continue;
-
-            // Named as what it is, on the track it belongs to. Transcoding is a step of putting a track in
-            // the cloud, so it belongs on that track's row, not in silence that the user has to guess at.
-            _jobs.Begin(id, CloudOp.Upload, title ?? Path.GetFileName(relativePath), album);
-            _jobs.Stage(id, CloudStage.Transcoding, 0.3);
-            try
-            {
-                // Written down only on success, and in the mirror rather than in a field of this service. A
-                // value kept only in memory would be lost when the process exits. Every launch would then
-                // re-encode and re-upload the same oldest tracks.
-                var result = await _cloud.MakeRenditionsAsync(rpmId, path, ct);
-                var outcome = result.Outcome;
-
-                if (outcome == RenditionOutcome.Made)
-                {
-                    db.NoteRenditions(id, DateTime.UtcNow.Ticks);
-                    _jobs.Complete(id);
-                    made++;
-                }
-                else if (outcome == RenditionOutcome.NotInTheCloud)
-                {
-                    // The row says the cloud has this track, and the store, asked about that exact id, says
-                    // it does not. Left alone, it is encoded into the same 404 on every run, and the
-                    // library goes on showing a record as backed up that is not.
-                    //
-                    // Two very different things look like this from here. The run's own catalogue tells
-                    // them apart. Either the account holds this exact audio under another name (a row whose
-                    // id drifted, which is put right without saying anything about the account), or it has
-                    // never heard of the audio at all (which is where the ceiling and the warning below
-                    // belong). A hash index that is minutes old can only be wrong in the cheap direction.
-                    // The upload path asks the store about the id before it takes it over, so a stale "yes"
-                    // costs one upload, not a wrong row.
-                    var underAnotherName =
-                        CloudRowRepair.ExplainedByTheCatalog(rpmId, _mirror.KnownId(contentHash));
-
-                    if (underAnotherName
-                        || CloudRowRepair.BelongsBackInTheQueue(CloudState.Synced, outcome, putBack))
-                    {
-                        // Put back where it was before anybody offered it. The queue takes it from there if
-                        // it still belongs, and the upload takes over the id that the store has.
-                        db.SetCloudState(id, CloudRowRepair.PutBackAs);
-                        _jobs.Fail(id, Loc.Get("Cloud_TrackNotInCloud"), underAnotherName
-                            ? $"The store holds this audio under {_mirror.KnownId(contentHash)}, not under {rpmId}."
-                            : $"The store has no track under {rpmId}.");
-
-                        if (underAnotherName)
-                        {
-                            _log.LogWarning(
-                                "[Cloud] {Path} is in the cloud under {Theirs}, not under {RpmId} which " +
-                                "this row asked about — back in the line, and the upload takes that id over",
-                                relativePath, _mirror.KnownId(contentHash), rpmId);
-                            renamed++;
-                        }
-                        else
-                        {
-                            _log.LogWarning(
-                                "[Cloud] {Path} said it was in the cloud, but the account has no track under {RpmId} — it goes back in the line",
-                                relativePath, rpmId);
-                            putBack++;
-                            denied++;
-                        }
-                    }
-                    else
-                    {
-                        // Past the ceiling. This many denials in one run is not a handful of bad rows. The
-                        // rows are left exactly as they are until somebody has looked. See
-                        // CloudRowRepair.MostPerRun.
-                        denied++;
-                        _jobs.Fail(id, Loc.Get("Cloud_TrackNotInCloud"), $"The store has no track under {rpmId}.");
-                    }
-                }
-                else
-                {
-                    // Nothing was made. Whether that is worth another run depends on what was said, not on
-                    // how the answer got here. A dropped connection is tried again next time. A file that
-                    // ffmpeg refuses is written down and let go of.
-                    Refuse(id, relativePath, result.Said, result.FullError);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-                _jobs.Abandon(id);
-                throw;
-            }
-            catch (Exception ex)
-            {
-                // Best-effort work. A track with no rendition still plays normally. The row records the
-                // failure, and the log records it, but nothing else changes.
-                _log.LogWarning(ex, "[Cloud] Could not make renditions for {Path}", relativePath);
-
-                // Written on the track when the file itself is what the encoder refused. An example is
-                // thirty channels asked down to stereo, or audio that will not decode. That takes the track
-                // off this pass for good (see LibraryDatabase.CloudTracksWithLocalFiles). The same bytes
-                // through the same ffmpeg always give the same answer. Asking again at every launch would
-                // re-encode the same bad file over and over.
-                //
-                // A dropped connection is different. It is left alone and tried again on the next run.
-                Refuse(id, relativePath, ex.Message, CloudFailure.InFull(ex));
-            }
-            tried++;
+            _jobs.EndBatch();
         }
-
-        if (made > 0)
-            _log.LogInformation("[Cloud] Made renditions for {Count} of the {Tried} tracks tried", made, tried);
-
-        // The two kinds of refusal are logged apart. A permanent refusal would otherwise repeat the same
-        // line on every run, and that looks like a new fault.
-        if (refused > 0)
-            _log.LogInformation(
-                "[Cloud] {Count} tracks could not be given renditions this run " +
-                "({ForGood} of them for good, {Again} to be tried again)",
-                refused, forGood, refused - forGood);
 
         if (putBack > 0)
             _log.LogWarning(
@@ -552,11 +544,11 @@ public sealed partial class CloudSyncService
                 renamed);
 
         // The account is the cause, not the rows. This is said loudly, and the response is to do nothing.
-        // Re-uploading a whole collection because the store answered 404 to everything is the one outcome
+        // Re-uploading a whole collection because the store answered "no" to everything is the one outcome
         // to avoid, even more than a stale row.
         if (CloudRowRepair.SomethingIsWrongWithTheAccount(denied))
         {
-            _status = _status with { LastError = new CloudTrouble.ManyTracksMissing() };
+            _live.Change(s => s with { LastError = new CloudTrouble.ManyTracksMissing() });
             _log.LogError(
                 "[Cloud] The store says it holds none of {Count} tracks this library believes are up there. " +
                 "Nothing more has been changed — this is an account or a connection, not a row",
@@ -564,12 +556,6 @@ public sealed partial class CloudSyncService
             Changed?.Invoke();
         }
     }
-
-    /// <summary>How many tracks get renditions per sync run. Encoding uses real CPU on the user's own
-    /// machine, and this runs behind their music. A handful per run catches a library up over a few
-    /// sessions. That is soon enough for something that only makes playback start faster.
-    /// </summary>
-    private const int RenditionsPerRun = 10;
 
     /// <summary>How many rows are reconciled per sync run. This is five requests' worth of catalogue rows.
     /// It is enough for an ordinary library to be caught up in one run. The cap stops a first run over a
@@ -1052,7 +1038,7 @@ public sealed partial class CloudSyncService
                 break;
 
             var key = AlbumArt.KeyForTrack(albumArtist, artist, album);
-            if (!_artDone.Add(key))
+            if (!_artDone.TryAdd(key, true))
                 continue;
 
             // The track's file holds the embedded cover. The album's folder in the library holds the folder

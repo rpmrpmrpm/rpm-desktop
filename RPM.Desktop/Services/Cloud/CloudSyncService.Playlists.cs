@@ -85,7 +85,7 @@ public sealed partial class CloudSyncService
                 catch (Exception ex)
                 {
                     _log.LogWarning(ex, "[Cloud] Could not remove the playlist {Id} from the cloud", cloudId);
-                    _status = _status with { LastError = new CloudTrouble.PlaylistNotRemoved(Faults.Note("cloud", "removing a playlist", ex)) };
+                    _live.Change(s => s with { LastError = new CloudTrouble.PlaylistNotRemoved(Faults.Note("cloud", "removing a playlist", ex)) });
                 }
             }
 
@@ -222,7 +222,7 @@ public sealed partial class CloudSyncService
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _log.LogWarning(ex, "[Cloud] Could not store the playlist {Name}", name);
-            _status = _status with { LastError = new CloudTrouble.PlaylistNotStored(name, Faults.Note("cloud", "storing a playlist", ex)) };
+            _live.Change(s => s with { LastError = new CloudTrouble.PlaylistNotStored(name, Faults.Note("cloud", "storing a playlist", ex)) });
             Changed?.Invoke();
         }
     }
@@ -301,12 +301,12 @@ public sealed partial class CloudSyncService
         try
         {
             var quota = await _cloud.GetQuotaAsync(ct);
-            _status = _status with
+            _live.Change(s => s with
             {
                 UsedBytes = quota.UsedBytes,
                 QuotaBytes = quota.QuotaBytes,
                 Unlimited = quota.Unlimited,
-            };
+            });
 
             // The store answering at all is also the moment the app learns the ceiling has been lifted.
             // That is the one thing that puts "all my music" back.
@@ -314,8 +314,8 @@ public sealed partial class CloudSyncService
 
             // A store with room again is no longer full, and the message that said it was full must go too.
             // The queue picks up on the next pass, and nothing else would clear the line.
-            if (!_status.Space.IsFull && _status.LastError is CloudTrouble.StorageFull)
-                _status = _status with { LastError = null };
+            if (!Status.Space.IsFull && Status.LastError is CloudTrouble.StorageFull)
+                _live.Change(s => s with { LastError = null });
 
             Changed?.Invoke();
         }
@@ -327,12 +327,9 @@ public sealed partial class CloudSyncService
 
     private void Report(bool running, LibraryDatabase db)
     {
-        _status = _status with
-        {
-            Running = running,
-            Pending = db.CountByCloudState(CloudState.Queued),
-            Failed = db.CountByCloudState(CloudState.Error),
-        };
+        var pending = db.CountByCloudState(CloudState.Queued);
+        var failed = db.CountByCloudState(CloudState.Error);
+        _live.Change(s => s with { Running = running, Pending = pending, Failed = failed });
         Changed?.Invoke();
     }
 }

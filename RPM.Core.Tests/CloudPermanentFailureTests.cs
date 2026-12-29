@@ -7,10 +7,9 @@ namespace RPM.Core.Tests;
 /// <summary>
 /// A track the cloud cannot finish is recorded and then not tried again.
 ///
-/// <para>Both halves matter. Without the record, the catch-up pass finds the same file on every run
-/// and reads it through ffmpeg again at every launch (for example a thirty-channel master). The
-/// record is a sentence a person can read. The track is not tried again until the file itself
-/// changes.</para>
+/// <para>Both halves matter. Without the record, the catch-up pass would ask for the same file on every
+/// run (for example a thirty-channel master, which no encoder makes a rendition of). The record is a
+/// sentence a person can read. The track is not tried again until the file itself changes.</para>
 /// </summary>
 public class CloudPermanentFailureTests : IDisposable
 {
@@ -58,6 +57,19 @@ public class CloudPermanentFailureTests : IDisposable
     }
 
     /// <summary>A track in the cloud with no rendition: what the catch-up pass looks for.</summary>
+    /// <summary>Marks a row the way an earlier version of the app did, when the encoder on this computer
+    /// refused the file. The app still reads the mark, and clears it when the file changes.</summary>
+    private static void MarkPartial(LibraryDatabase db, long trackId, string reason)
+    {
+        using var connection = new SqliteConnection($"Data Source={db.DatabasePath}");
+        connection.Open();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "UPDATE tracks SET cloud_partial_error = $e WHERE id = $id";
+        cmd.Parameters.AddWithValue("$e", reason);
+        cmd.Parameters.AddWithValue("$id", trackId);
+        Assert.Equal(1, cmd.ExecuteNonQuery());
+    }
+
     private LibraryTrack Synced(string relativePath)
     {
         var track = Add(relativePath);
@@ -150,23 +162,6 @@ public class CloudPermanentFailureTests : IDisposable
         Assert.True(failure.Permanent);
     }
 
-    /// <summary>
-    /// The message must reach the caller. <c>MakeRenditionsAsync</c> catches the encoder's refusal and
-    /// returns an outcome. The outcome must carry what ffmpeg said, or the caller has nothing to
-    /// classify and treats a file ffmpeg can never read as a short network outage.
-    /// </summary>
-    [Fact]
-    public void A_refusal_carries_what_was_said()
-    {
-        var result = new RenditionResult(RenditionOutcome.Failed,
-            "ffmpeg could not transcode to 128k: Invalid data found when processing input");
-
-        Assert.True(CloudFailure.Classify(result.Said).Permanent);
-
-        // And a success says nothing, because nothing was refused.
-        Assert.Null(new RenditionResult(RenditionOutcome.Made).Said);
-    }
-
     // ── and then let go of ──
 
     /// <summary>
@@ -179,7 +174,7 @@ public class CloudPermanentFailureTests : IDisposable
         var track = Synced("Artist/Album/surround.m4a");
         Assert.Single(_db.CloudTracksWithLocalFiles(10));
 
-        _db.MarkCloudPartial(track.Id, "Too many audio channels");
+        MarkPartial(_db, track.Id, "Too many audio channels");
 
         Assert.Empty(_db.CloudTracksWithLocalFiles(10));
     }
@@ -190,7 +185,7 @@ public class CloudPermanentFailureTests : IDisposable
     public void The_track_is_still_in_the_cloud()
     {
         var track = Synced("Artist/Album/surround2.m4a");
-        _db.MarkCloudPartial(track.Id, "Too many audio channels");
+        MarkPartial(_db, track.Id, "Too many audio channels");
 
         var after = _db.Query("surround2")[0];
         Assert.Equal(CloudState.Synced, after.CloudState);
@@ -224,7 +219,7 @@ public class CloudPermanentFailureTests : IDisposable
     public void New_bytes_earn_a_fresh_go()
     {
         var track = Synced("Artist/Album/rerip.m4a");
-        _db.MarkCloudPartial(track.Id, "Too many audio channels");
+        MarkPartial(_db, track.Id, "Too many audio channels");
         _db.MarkCloudAttemptFailed(track.Id, "Upload failed", CloudRetrySchedule.NeverAgainTicks(DateTime.UtcNow));
 
         // The file was replaced: sync upserts it with the size and time it now has.
@@ -247,7 +242,7 @@ public class CloudPermanentFailureTests : IDisposable
     public void A_retag_leaves_the_refusal_where_it_is()
     {
         var track = Synced("Artist/Album/retag.m4a");
-        _db.MarkCloudPartial(track.Id, "Too many audio channels");
+        MarkPartial(_db, track.Id, "Too many audio channels");
 
         // Same bytes, new title.
         _db.Upsert(Track("Artist/Album/retag.m4a") with
@@ -286,7 +281,7 @@ public class CloudPermanentFailureTests : IDisposable
     public void Asking_again_does_not_un_upload_a_synced_track()
     {
         var track = Synced("Artist/Album/asked2.m4a");
-        _db.MarkCloudPartial(track.Id, "Too many audio channels");
+        MarkPartial(_db, track.Id, "Too many audio channels");
 
         _db.ClearCloudFailure(track.Id);
 
@@ -463,7 +458,7 @@ public class CloudPermanentFailureTests : IDisposable
         // The read path that crashed the window, and the query that stopped the sync.
         _ = reopened.CloudTracksWithLocalFiles(5);
 
-        reopened.MarkCloudPartial(track.Id, "Too many audio channels");
+        MarkPartial(reopened, track.Id, "Too many audio channels");
         Assert.Equal("Too many audio channels", reopened.Query("old")[0].CloudPartialError);
     }
 }

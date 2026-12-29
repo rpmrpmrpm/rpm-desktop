@@ -178,6 +178,20 @@ public static class TransientHttp
     /// request was, and <see cref="Replay"/> is the only thing that answers that.</remarks>
     public static bool SaysNotNow(HttpStatusCode status) => NeverArrived(status) || ItThrew(status);
 
+    /// <summary>
+    /// Whether a request ended without an answer about what was sent: the line failed, the request ran out
+    /// of time, or the service said "not now". For a caller that knows its request is safe to send twice, or
+    /// that sends less at once when this happens.
+    /// </summary>
+    /// <remarks>A refusal by the app's own gate (<see cref="OnlineGateHandler"/>) has the status 503 as well.
+    /// A caller that can meet one checks for it first: nothing was sent then.</remarks>
+    public static bool GotNoAnswer(Exception failure) => failure switch
+    {
+        HttpRequestException { StatusCode: { } status } => SaysNotNow(status),
+        HttpRequestException => true,
+        _ => LooksLikeTheLine(failure),
+    };
+
     /// <summary>The statuses that mean the request never reached the service. Safe to send again whatever
     /// it was.</summary>
     private static bool NeverArrived(HttpStatusCode status) =>

@@ -8,10 +8,10 @@ namespace RPM.Core.Tests;
 ///
 /// <para>
 /// Causes: an id re-stamped after the upload, a track deleted from another install, a library opened
-/// under a different account. The rendition catch-up picks rows that are Synced and have no
-/// renditions recorded. Without a repair, such a row is encoded, refused with a 404, recorded as
-/// nothing, and picked again on the next run, for the life of the installation. The log fills, the
-/// CPU is busy, and the record keeps showing as backed up when it is not.
+/// under a different account. The pass that asks for renditions checks the rows that are Synced and have
+/// none recorded. Without a repair, such a row is denied, recorded as nothing, and asked about again on
+/// the next run, for the life of the installation, and the record keeps showing as backed up when it is
+/// not.
 /// </para>
 /// </summary>
 public class CloudRowRepairTests : IDisposable
@@ -32,20 +32,26 @@ public class CloudRowRepairTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
+    /// <summary>What the server answers for an id the account has no track under.</summary>
+    private static readonly CloudVerification NoRow = new("gid", Ok: false, Reason: "no row");
+
     [Fact]
     public void The_store_denying_a_track_it_should_have_puts_the_row_back_in_the_line()
-        => Assert.True(CloudRowRepair.BelongsBackInTheQueue(CloudState.Synced, RenditionOutcome.NotInTheCloud));
+        => Assert.True(CloudRowRepair.BelongsBackInTheQueue(CloudState.Synced, NoRow, alreadyPutBack: 0));
 
-    /// <summary>Any failure that may succeed next time leaves the row alone: the track is offered again
-    /// on the next run, which is what "best effort" means here.</summary>
-    [Theory]
-    [InlineData(RenditionOutcome.Made)]
-    [InlineData(RenditionOutcome.Failed)]
-    public void A_failure_that_might_pass_next_time_changes_no_rows(RenditionOutcome outcome)
-        => Assert.False(CloudRowRepair.BelongsBackInTheQueue(CloudState.Synced, outcome));
+    /// <summary>Any other answer leaves the row alone: the track is there, a part of it is missing, or the
+    /// store said nothing about it.</summary>
+    [Fact]
+    public void Any_other_answer_changes_no_rows()
+    {
+        Assert.False(CloudRowRepair.BelongsBackInTheQueue(CloudState.Synced, new("gid", Ok: true), alreadyPutBack: 0));
+        Assert.False(CloudRowRepair.BelongsBackInTheQueue(
+            CloudState.Synced, new("gid", Ok: false, Reason: "no sidecar"), alreadyPutBack: 0));
+        Assert.False(CloudRowRepair.BelongsBackInTheQueue(CloudState.Synced, verdict: null, alreadyPutBack: 0));
+    }
 
     /// <summary>
-    /// Only a row that CLAIMS to be up there is contradicted by a 404. A track that was never uploaded
+    /// Only a row that CLAIMS to be up there is contradicted by a denial. A track that was never uploaded
     /// has nothing to repair, and one that is only in the cloud must never be silently demoted: its
     /// file is not on this disk, and "Local" would be a row pointing at nothing.
     /// </summary>
@@ -56,11 +62,11 @@ public class CloudRowRepairTests : IDisposable
     [InlineData(CloudState.CloudOnly)]
     [InlineData(CloudState.Error)]
     public void Only_a_row_that_says_it_is_synced_is_put_right(CloudState state)
-        => Assert.False(CloudRowRepair.BelongsBackInTheQueue(state, RenditionOutcome.NotInTheCloud));
+        => Assert.False(CloudRowRepair.BelongsBackInTheQueue(state, NoRow, alreadyPutBack: 0));
 
     /// <summary>
     /// A few rows the store does not know is a library with a few bad ids in it. A whole run of them
-    /// is different: it means the account is signed in as somebody else, or an API answers 404 to
+    /// is different: it means the account is signed in as somebody else, or an API that denies
     /// everything. Then the repair would demote every row in the collection and upload it all again.
     /// The loop cannot tell these two cases apart on its own.
     /// </summary>
@@ -68,10 +74,10 @@ public class CloudRowRepairTests : IDisposable
     public void A_run_stops_putting_rows_right_once_it_has_seen_too_many()
     {
         Assert.True(CloudRowRepair.BelongsBackInTheQueue(
-            CloudState.Synced, RenditionOutcome.NotInTheCloud, alreadyPutBack: CloudRowRepair.MostPerRun - 1));
+            CloudState.Synced, NoRow, alreadyPutBack: CloudRowRepair.MostPerRun - 1));
 
         Assert.False(CloudRowRepair.BelongsBackInTheQueue(
-            CloudState.Synced, RenditionOutcome.NotInTheCloud, alreadyPutBack: CloudRowRepair.MostPerRun));
+            CloudState.Synced, NoRow, alreadyPutBack: CloudRowRepair.MostPerRun));
     }
 
     /// <summary>

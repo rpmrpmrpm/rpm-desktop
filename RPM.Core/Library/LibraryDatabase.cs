@@ -190,13 +190,13 @@ public sealed record LibraryTrack
     public string? CloudError { get; init; }
 
     /// <summary>
-    /// Why this track is in the cloud but not complete there. Today that means a rendition that will
-    /// not encode. Null when nothing is wrong.
+    /// Why this track is in the cloud but not complete there: its rendition will not encode. Null when
+    /// nothing is wrong. Only a mirror from a version that encoded on this computer has one, because the
+    /// server makes the renditions.
     ///
     /// <para>A separate field from <see cref="CloudError"/> because the two mean opposite things for
     /// the music: a track with this one IS in the store and plays from it. It also takes the track
-    /// off the rendition catch-up, so the reason is recorded once and the file is not encoded again
-    /// at every launch.</para>
+    /// off the rendition catch-up, because the server's encoder refuses the same file.</para>
     /// </summary>
     public string? CloudPartialError { get; init; }
 
@@ -443,9 +443,9 @@ public sealed partial class LibraryDatabase : IDisposable
     /// v15 = + plays / last_played_utc_ticks: what has actually been listened to. Not on disk, and
     ///      deliberately not a tag: a play is something the listener did, not a property of the
     ///      file. Written by NoteListen alone and, like added_utc_ticks, never changed by an upsert.
-    /// v16 = + renditions_utc_ticks: when this machine last made the cloud's free rate rendition
-    ///      for the track. It is the one piece of cloud work that leaves no other trace, so without
-    ///      it the work could never be known to be finished; see NoteRenditions.
+    /// v16 = + renditions_utc_ticks: when the cloud's free rate rendition was made for the track, or
+    ///      asked for. Nothing else on the row tells it, so without it the store would be asked about
+    ///      the same tracks on every run; see NoteRenditions.
     /// v17 = + album_meta.catno / released: the catalogue number and release date from the linked
     ///      Discogs release. Tags carry a year at best, and the catalogue number is what RPM's shared
     ///      album entry uses to match a pressing. They are kept so the lookup is not repeated on
@@ -546,11 +546,10 @@ public sealed partial class LibraryDatabase : IDisposable
     ///      reason: it is the person's answer, and track_analysis is a cache that is discarded
     ///      whole whenever the analyser version changes. 1 on every existing row (no answer given).
     /// v41 = + tracks.cloud_partial_error: why a track that IS in the cloud is not complete there.
-    ///      A rendition is a transcode on this machine, and a file that it cannot encode (for
-    ///      example thirty channels mixed down to stereo) fails silently and is picked up again by
-    ///      every later run. Kept apart from cloud_error because the two are different facts:
-    ///      cloud_error means the music is not up there, and this means it is, without its rendition.
-    ///      Null on every existing row.
+    ///      Some files cannot be encoded to a rendition (for example thirty channels mixed down to
+    ///      stereo). Without a record, every later run would ask for the rendition again. Kept apart
+    ///      from cloud_error because the two are different facts: cloud_error means the music is not
+    ///      up there, and this means it is, without its rendition. Null on every existing row.
     /// v43 = + the listen table: what was played, when, and whether it counted. tracks.plays says
     ///      how often but never when, so lists with a time window ("on repeat", "late night", "you
     ///      played this every day last spring") cannot be answered from it, and a counter cannot
@@ -1536,11 +1535,10 @@ public sealed partial class LibraryDatabase : IDisposable
             AddColumnIfMissing("tracks", "last_played_utc_ticks", "INTEGER NOT NULL DEFAULT 0");
         }
 
-        // v16: when this machine last made the cloud's rendition (the free rate) for a
-        // track. Without it, "which tracks still need renditions" has no answer that outlives the
-        // process, and every launch would encode and upload the same oldest tracks again. Zero on
-        // every existing row: a mirror cannot know what it was never told, so a library catches up
-        // once, ten tracks a run, and then stops.
+        // v16: when the cloud's rendition (the free rate) was made or asked for. Without it, "which
+        // tracks still need renditions" has no answer that outlives the process, and every launch would
+        // ask for the same oldest tracks again. Zero on every existing row: a mirror cannot know what it
+        // was never told, so a library catches up once, some tracks a run, and then stops.
         if (version < 16)
             AddColumnIfMissing("tracks", "renditions_utc_ticks", "INTEGER NOT NULL DEFAULT 0");
 
@@ -1742,10 +1740,7 @@ public sealed partial class LibraryDatabase : IDisposable
         if (version < 40)
             AddColumnIfMissing("tracks", "bpm_octave", "REAL NOT NULL DEFAULT 1");
 
-        // v41: why a track that is in the cloud is not complete there. Null on every existing row,
-        // including the ones this is about: a file whose rendition will not encode fails quietly
-        // from the day it is uploaded, and the first run after the upgrade writes down why and
-        // stops asking.
+        // v41: why a track that is in the cloud is not complete there. Null on every existing row.
         //
         // Unguarded, unlike the steps above it. The version stamp is written at the end of this
         // method, so it records that the steps RAN, not that they all took effect. A mirror left by
@@ -3509,13 +3504,12 @@ public sealed partial class LibraryDatabase : IDisposable
     }
 
     /// <summary>
-    /// This machine has made the cloud's rendition for the track: the free rate.
+    /// The store has this track's rendition at the free rate, or has been asked to make it.
     ///
-    /// <para>Separate from <see cref="MarkSynced"/> because the two are separate pieces of work that
-    /// can happen years apart: a track uploaded before renditions existed is Synced with none, and a
-    /// catch-up pass makes them later. It is recorded because encoding takes minutes of CPU time,
-    /// and without a record the work could never be known to be finished. It is called only when the
-    /// work succeeded. A failure leaves the row for the next run.</para>
+    /// <para>Separate from <see cref="MarkSynced"/> because a track can be Synced without one: it was
+    /// uploaded by a version that did not ask for it, and a catch-up pass asks later. Without a record,
+    /// that pass would ask about the same tracks on every run. It is called only when the store took the
+    /// request. A request that failed leaves the row for the next run.</para>
     /// </summary>
     public void NoteRenditions(long trackId, long atUtcTicks)
     {
@@ -3710,26 +3704,6 @@ public sealed partial class LibraryDatabase : IDisposable
             while (reader.Read())
                 results.Add(ReadTrack(reader));
             return results;
-        }
-    }
-
-    /// <summary>
-    /// Records that the track is in the cloud but something about it could not be finished, and takes
-    /// it off the pass that keeps trying; see <see cref="CloudTracksWithLocalFiles"/>.
-    ///
-    /// <para>The music is not touched. A track marked here is <see cref="CloudState.Synced"/> before
-    /// and after, plays from the store, and counts as backed up everywhere that counts.</para>
-    /// </summary>
-    /// <param name="reason">Human-readable and already localised: it is shown to the user as it is.</param>
-    public void MarkCloudPartial(long trackId, string reason)
-    {
-        using (_gate.Take())
-        {
-            using var cmd = _connection.CreateCommand();
-            cmd.CommandText = "UPDATE tracks SET cloud_partial_error = $e WHERE id = $id";
-            cmd.Parameters.AddWithValue("$e", reason);
-            cmd.Parameters.AddWithValue("$id", trackId);
-            cmd.ExecuteNonQuery();
         }
     }
 
@@ -3996,15 +3970,12 @@ public sealed partial class LibraryDatabase : IDisposable
 
     /// <summary>
     /// Tracks that are in the cloud, still on this disk, and have no renditions on record, oldest
-    /// first. They are used to make the free rate for a library that was uploaded without it.
-    ///
-    /// <para>The machine that holds the originals is by far the cheapest place to do this: it has
-    /// ffmpeg, and the time is not paid for by the second.</para>
+    /// first. The store is asked to make the free rate for them.
     ///
     /// <para>The <c>renditions_utc_ticks = 0</c> test is what makes this finish. Without it, the
     /// answer to "what still needs renditions" would be every synced track for ever, and each run of
-    /// the app would encode and upload the same oldest ten again. <see cref="NoteRenditions"/> is
-    /// what takes a row out of this list.</para>
+    /// the app would ask for the same oldest tracks again. <see cref="NoteRenditions"/> is what takes a
+    /// row out of this list.</para>
     /// </summary>
     public IReadOnlyList<(long Id, string RpmId, string RelativePath, string? Title, string? Album,
         string? ContentHash)> CloudTracksWithLocalFiles(int limit)
@@ -4022,9 +3993,8 @@ public sealed partial class LibraryDatabase : IDisposable
                 WHERE cloud_state = {(int)CloudState.Synced}
                   AND rpm_id IS NOT NULL AND rpm_id <> ''
                   AND renditions_utc_ticks = 0
-                  -- Asked once. A file the encoder has already refused is not going to encode on the
-                  -- next run either, and leaving it here is what made one bad track re-read itself at
-                  -- every launch for the life of the install. It comes back if its bytes change.
+                  -- A file that the encoder on this computer refused is refused by the store's encoder
+                  -- as well. It comes back if its bytes change.
                   AND cloud_partial_error IS NULL
                 ORDER BY cloud_synced_utc_ticks
                 LIMIT $limit

@@ -205,6 +205,44 @@ public class TransientRetryHandlerTests
         Assert.Equal(1, endpoint.Attempts);
     }
 
+    /// <summary>A file is read from the disk again for every attempt, so its size does not matter and
+    /// nothing of it is held in memory.</summary>
+    [Fact]
+    public async Task AFileIsSentAgainWhateverItsSize()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"rpm-body-{Guid.NewGuid():N}.bin");
+        await File.WriteAllTextAsync(path, new string('a', (int)TransientRetryHandler.MaxReplayableBytes) + "end");
+        try
+        {
+            var endpoint = new Endpoint(HttpStatusCode.ServiceUnavailable, HttpStatusCode.OK);
+            using var http = Client(endpoint);
+            long sent = 0;
+            var request = new HttpRequestMessage(HttpMethod.Put, "https://example.test/upload")
+            {
+                Content = new FileBody(path, bytes => sent += bytes),
+            };
+            request.Content.Headers.ContentType = new("application/octet-stream");
+
+            using var response = await http.SendAsync(request);
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.Equal(2, endpoint.Attempts);
+            var length = new FileInfo(path).Length;
+            Assert.All(endpoint.Sent, attempt =>
+            {
+                Assert.Equal(length, attempt.Body!.Length);
+                Assert.EndsWith("end", attempt.Body, StringComparison.Ordinal);
+                Assert.Equal(length, attempt.Message.Content!.Headers.ContentLength);
+                Assert.Equal("application/octet-stream", attempt.Message.Content.Headers.ContentType!.MediaType);
+            });
+            Assert.Equal(2 * length, sent);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
     [Fact]
     public async Task ABodyThatWillNotSayHowLongItIsIsSentTheOnce()
     {
