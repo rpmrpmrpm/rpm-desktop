@@ -68,11 +68,13 @@ public class MigrationRunTests : IDisposable
 
     private static SourceLibrary Library(SourceKind kind, params SourceTrack[] tracks) => new(kind, "lib-1", "MusicBee", tracks, [], []);
 
-    private MigrationRun Run(SourceLibrary library, MigrationDestination destination, IMediaServer? server = null)
+    private MigrationRun Run(SourceLibrary library, MigrationDestination destination, IMediaServer? server = null, int staged = 24, long? free = 1L << 40)
     {
         var record = _db.OpenMigration(library, destination);
         return new MigrationRun(_db, library, record, Rules, server, _cloud, _staging)
         {
+            MaxStaged = staged,
+            FreeBytes = () => free,
             LibraryChanged = () => _rowsAtNotice.Add(_db.Query().Count),
             Hash = TestAudio.HashSamples,
             Now = () => _clock,
@@ -630,7 +632,7 @@ public class MigrationRunTests : IDisposable
     }
 
     [Fact]
-    public async Task Cloud_only_never_holds_more_than_three_files()
+    public async Task Cloud_only_never_holds_more_files_than_it_may()
     {
         var server = new FakeServer();
         var tracks = Enumerable.Range(1, 8).Select(i => Remote($"j{i}", "Record", $"Song {i}", (uint)i)).ToArray();
@@ -638,10 +640,153 @@ public class MigrationRunTests : IDisposable
         foreach (var t in tracks) server.Add(t);
         using var uploads = new FakeUploader(_db, _root, delay: TimeSpan.FromMilliseconds(30), staging: _staging);
 
-        await Run(library, MigrationDestination.CloudOnly, server).RunAsync(Quiet, CancellationToken.None);
+        await Run(library, MigrationDestination.CloudOnly, server, staged: 2).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(8, Record(library).Counts().Imported);
+        Assert.InRange(uploads.MostFilesSeen, 1, 6);   // two waiting for the cloud, four from the server
+    }
+
+    [Theory]
+    [InlineData(MigrationRun.Reserve - 1)]
+    [InlineData(null)]
+    public async Task Cloud_only_on_a_full_disk_holds_three_files_and_downloads_one_at_a_time(long? free)
+    {
+        var server = new FakeServer { Takes = TimeSpan.FromMilliseconds(5) };
+        var tracks = Enumerable.Range(1, 8).Select(i => Remote($"j{i}", "Record", $"Song {i}", (uint)i)).ToArray();
+        var library = Library(SourceKind.Jellyfin, tracks);
+        foreach (var t in tracks) server.Add(t);
+        using var uploads = new FakeUploader(_db, _root, delay: TimeSpan.FromMilliseconds(30), staging: _staging);
+
+        await Run(library, MigrationDestination.CloudOnly, server, free: free).RunAsync(Quiet, CancellationToken.None);
 
         Assert.Equal(8, Record(library).Counts().Imported);
         Assert.InRange(uploads.MostFilesSeen, 1, 4);   // three waiting for the cloud, one being downloaded
+        Assert.Equal(1, server.MostAtOnce);
+    }
+
+    // ── files that download ahead ──
+
+    [Fact]
+    public async Task Files_download_four_at_a_time_across_albums_and_are_filed_in_order()
+    {
+        var server = new FakeServer { Takes = TimeSpan.FromMilliseconds(40) };
+        var tracks = Enumerable.Range(1, 12).Select(i => Remote($"j{i:00}", $"Record {(i + 1) / 2}", $"Song {i:00}", (uint)i)).ToArray();
+        var library = Library(SourceKind.Jellyfin, tracks);
+        foreach (var t in tracks) server.Add(t);
+        // The first of each four is the slowest, so the others are ready before it.
+        server.Slow = key => int.Parse(key[1..]) % 4 == 1;
+
+        var end = await Run(library, MigrationDestination.ThisComputer, server).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(RunEnd.Finished, end);
+        Assert.Equal(4, server.MostAtOnce);
+        Assert.Equal(12, server.Opens);
+        Assert.Equal(tracks.Select(t => t.Title), _db.Query().OrderBy(t => t.Id).Select(t => t.Title));
+        Assert.Empty(Directory.GetFiles(_staging));
+    }
+
+    [Fact]
+    public async Task The_same_song_under_two_ids_downloaded_at_the_same_time_is_filed_once()
+    {
+        var server = new FakeServer { Takes = TimeSpan.FromMilliseconds(20) };
+        var library = Library(SourceKind.Jellyfin, Remote("j1", "Record", "One"), Remote("j2", "Record", "One"));
+        foreach (var t in library.Tracks) server.Add(t);
+
+        await Run(library, MigrationDestination.ThisComputer, server).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(2, server.MostAtOnce);
+        Assert.Single(_db.Query());
+        Assert.Equal(new MigrationCounts(2, 1, 1, 0, 0), Record(library).Counts());
+        Assert.Empty(Directory.GetFiles(_staging));
+    }
+
+    [Fact]
+    public async Task Files_ahead_that_got_no_answer_cost_one_wait_together()
+    {
+        // The first four downloads find no server. It is back for the fifth.
+        var server = new FakeServer { Unreachable = 4 };
+        var tracks = Enumerable.Range(1, 6).Select(i => Remote($"j{i}", "Record", $"Song {i}", (uint)i)).ToArray();
+        var library = Library(SourceKind.Jellyfin, tracks);
+        foreach (var t in tracks) server.Add(t);
+        var waits = 0;
+        var before = _clock;
+
+        var end = await Run(library, MigrationDestination.ThisComputer, server)
+            .RunAsync(new SyncProgress(p => { if (p.Stage == MigrationStage.Waiting) waits++; }), CancellationToken.None);
+
+        Assert.Equal(RunEnd.Finished, end);
+        Assert.Equal(6, Record(library).Counts().Imported);
+        Assert.Equal(1, waits);
+        Assert.Equal(TimeSpan.FromSeconds(5).Ticks, _clock - before);
+        Assert.Equal(10, server.Opens);
+    }
+
+    [Fact]
+    public async Task A_sign_in_that_expires_on_a_file_ahead_stops_the_run_at_that_file()
+    {
+        var server = new FakeServer { ExpiredFor = key => key == "j3" };
+        var tracks = Enumerable.Range(1, 6).Select(i => Remote($"j{i}", "Record", $"Song {i}", (uint)i)).ToArray();
+        var library = Library(SourceKind.Jellyfin, tracks);
+        foreach (var t in tracks) server.Add(t);
+
+        var end = await Run(library, MigrationDestination.ThisComputer, server).RunAsync(Quiet, CancellationToken.None);
+
+        Assert.Equal(RunEnd.SignInExpired, end);
+        Assert.Equal(2, Record(library).Counts().Imported);
+        Assert.Equal(["j3", "j4", "j5", "j6"], Record(library).Due(_clock, 10).Select(r => r.SourceId).Order());
+        Assert.Empty(Directory.GetFiles(_staging));
+    }
+
+    [Fact]
+    public async Task A_pause_stops_the_downloads_and_deletes_the_files_nobody_took()
+    {
+        // The first file never ends. The three after it are whole and wait for their turn.
+        var server = new FakeServer { Never = key => key == "j1" };
+        var tracks = Enumerable.Range(1, 6).Select(i => Remote($"j{i}", "Record", $"Song {i}", (uint)i)).ToArray();
+        var library = Library(SourceKind.Jellyfin, tracks);
+        foreach (var t in tracks) server.Add(t);
+        using var stop = new CancellationTokenSource();
+
+        var run = Run(library, MigrationDestination.ThisComputer, server).RunAsync(Quiet, stop.Token);
+        for (var i = 0; i < 1000 && (!Directory.Exists(_staging) || Directory.GetFiles(_staging, "*.wav").Length < 3); i++)
+            await Task.Delay(5);
+        Assert.Equal(3, Directory.GetFiles(_staging, "*.wav").Length);
+        await stop.CancelAsync();
+
+        Assert.Equal(RunEnd.Paused, await run.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal(4, server.Opens);
+        Assert.Empty(Directory.GetFiles(_staging));
+        Assert.Equal(6, Record(library).Due(_clock, 10).Count);
+    }
+
+    [Fact]
+    public async Task A_file_that_was_taken_is_not_downloaded_again_when_the_disk_has_room_later()
+    {
+        var server = new FakeServer();
+        var tracks = Enumerable.Range(1, 6).Select(i => Remote($"j{i}", "Record", $"Song {i}", (uint)i)).ToArray();
+        foreach (var t in tracks) server.Add(t);
+        var room = false;
+        await using (var downloads = new DownloadsAhead(server, _staging, tracks, 4, _ => room, CancellationToken.None))
+        {
+            foreach (var (track, i) in tracks.Select((t, i) => (t, i)))
+            {
+                room = i >= 3;   // no room for a file ahead while the first three are asked for
+                var got = Assert.IsType<Download.Ready>(await downloads.TakeAsync(track, (RemoteFile)track.File));
+                File.Delete(got.Path);
+            }
+        }
+
+        Assert.Equal(6, server.Opens);
+        Assert.Empty(Directory.GetFiles(_staging));
+    }
+
+    [Fact]
+    public void The_free_space_is_that_of_the_folder_s_own_disk()
+    {
+        Assert.True(DiskRoom.FreeBytes(_root) > 0);
+        Assert.Null(DiskRoom.FreeBytes(OperatingSystem.IsWindows() ? "1:\\nowhere" : Path.Combine(_root, "not", "there")));
+        foreach (var drive in DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed && d.TotalSize > 0))
+            Assert.InRange(DiskRoom.FreeBytes(drive.RootDirectory.FullName) ?? -1, 0, drive.TotalSize);
     }
 
     [Fact]
@@ -931,23 +1076,48 @@ public class MigrationRunTests : IDisposable
         public int Unreachable { get; set; }
         /// <summary>Every open throws an error nothing expects.</summary>
         public bool Breaks { get; init; }
+        /// <summary>The files that a sign-in is refused for.</summary>
+        public Func<string, bool> ExpiredFor { get; init; } = _ => false;
+        /// <summary>The files that never arrive.</summary>
+        public Func<string, bool> Never { get; init; } = _ => false;
+        /// <summary>How long an open takes, and the files that take three times as long.</summary>
+        public TimeSpan Takes { get; init; }
+        public Func<string, bool> Slow { get; set; } = _ => false;
+        public int MostAtOnce;
         public int Opens;
+        private int _now;
         public SourceKind Kind => SourceKind.Jellyfin;
         public void Add(SourceTrack track) => _files[((RemoteFile)track.File).Key] = TestAudio.Wav(1, track.SourceId.GetHashCode() & 0xff);
         public Task<SourceLibrary> ReadAsync(IProgress<int> found, CancellationToken ct) => throw new NotSupportedException();
-        public Task<Stream> OpenAsync(RemoteFile file, CancellationToken ct)
+        public async Task<Stream> OpenAsync(RemoteFile file, CancellationToken ct)
         {
-            Interlocked.Increment(ref Opens);
-            if (Expired) throw new MediaServerSignInExpired();
-            if (Unreachable-- > 0) throw new HttpRequestException("Connection refused", new System.Net.Sockets.SocketException(61));
-            if (Breaks) throw new InvalidOperationException("Something nobody expected.");
-            var bytes = _files[file.Key];
-            if (ShortOnce)
+            lock (_files)
             {
-                ShortOnce = false;
-                bytes = bytes[..(bytes.Length / 2)];
+                Opens++;
+                if (Expired || ExpiredFor(file.Key)) throw new MediaServerSignInExpired();
+                if (Unreachable-- > 0) throw new HttpRequestException("Connection refused", new System.Net.Sockets.SocketException(61));
+                if (Breaks) throw new InvalidOperationException("Something nobody expected.");
+                MostAtOnce = Math.Max(MostAtOnce, ++_now);
             }
-            return Task.FromResult<Stream>(new MemoryStream(bytes));
+            try
+            {
+                if (Never(file.Key)) await Task.Delay(Timeout.Infinite, ct);
+                await Task.Delay(Slow(file.Key) ? 3 * Takes : Takes, ct);
+            }
+            finally
+            {
+                lock (_files) _now--;
+            }
+            lock (_files)
+            {
+                var bytes = _files[file.Key];
+                if (ShortOnce)
+                {
+                    ShortOnce = false;
+                    bytes = bytes[..(bytes.Length / 2)];
+                }
+                return new MemoryStream(bytes);
+            }
         }
     }
 

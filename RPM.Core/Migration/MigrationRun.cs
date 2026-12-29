@@ -131,6 +131,10 @@ public sealed record LandedAlbum(string Title, string Artist, string Folder);
 /// <see cref="CloudState.Synced"/>, never before. No more than <see cref="MaxStaged"/> such files wait at
 /// once, so the disk never holds the library.</para>
 ///
+/// <para>Files from a media server download a few at a time (<see cref="DownloadsAhead"/>). Everything after
+/// the download is done for one track at a time, in the order of the albums, so two entries of the same song
+/// are never filed next to each other: the second one finds the first in the library.</para>
+///
 /// <para>The run never moves, renames or deletes a file of the other app. The only file it deletes is a
 /// copy it downloaded itself. A file kept where it is gets tags written into it only with
 /// <see cref="MigrationDestination.KeepWhereTheyAre"/>.</para>
@@ -154,8 +158,25 @@ public sealed class MigrationRun(
     /// <summary>How often the run looks at the cloud while it waits for uploads.</summary>
     internal TimeSpan PollInterval { get; init; } = TimeSpan.FromSeconds(2);
 
-    /// <summary>The most downloaded files that wait for the cloud at once in a cloud-only import.</summary>
-    internal int MaxStaged { get; init; } = 3;
+    /// <summary>The most downloaded files that wait for the cloud at once in a cloud-only import. Twice what
+    /// the upload sends at the same time, so the upload does not wait for this run.</summary>
+    internal int MaxStaged { get; init; } = 2 * UploadLanes.Most;
+
+    /// <summary>The most files that wait for the cloud when the disk is nearly full (<see cref="Reserve"/>).
+    /// </summary>
+    private const int MaxStagedOnAFullDisk = 3;
+
+    /// <summary>The most files that download at the same time.</summary>
+    internal int MaxDownloads { get; init; } = 4;
+
+    /// <summary>The bytes that stay free on this computer's disk. A cloud-only import is what a person with a
+    /// full disk chooses, so it must not fill the disk with files that wait. With less than this free, or
+    /// when the free space cannot be read, one file downloads at a time and three wait.</summary>
+    internal const long Reserve = 1_000_000_000;
+
+    /// <summary>The free bytes on the disk of the library folder, which the staging folder is on too; null
+    /// when they cannot be read.</summary>
+    internal Func<long?> FreeBytes { get; init; } = () => DiskRoom.FreeBytes(rules.Root);
 
     /// <summary>The name shown in brackets on a playlist renamed because rpm already had one of that
     /// name. The source's name unless the caller gives a translated label (playlist files).</summary>
@@ -244,8 +265,7 @@ public sealed class MigrationRun(
 
     private async Task<RunEnd> RunCoreAsync(IProgress<MigrationProgress> progress, CancellationToken ct)
     {
-
-        CleanStaging();
+        DownloadsAhead.Clean(stagingRoot);
         record.AddFound(library.Tracks.Select(t => t.SourceId));
         record.ReopenFailed();
         CountThrough();
@@ -290,6 +310,12 @@ public sealed class MigrationRun(
                     continue;
                 }
 
+                // The order is the order of the loop below: album by album, each in the order of its card.
+                await using var downloads = new DownloadsAhead(
+                    server, stagingRoot,
+                    albums.SelectMany(AlbumCard.InTrackOrder).Where(t => due.Contains(t.SourceId) && NeedsDownload(t)),
+                    MaxDownloads, bytes => FreeBytes() - bytes >= Reserve, ct);
+
                 foreach (var album in albums)
                 {
                     var work = album.Where(t => due.Contains(t.SourceId)).ToList();
@@ -313,7 +339,7 @@ public sealed class MigrationRun(
                         }
                     }
 
-                    var stopped = await AlbumAsync(album, work, progress, ct);
+                    var stopped = await AlbumAsync(album, work, downloads, progress, ct);
                     LibraryTouched();
                     if (stopped is { } end)
                         return Stop(end, progress);
@@ -393,7 +419,8 @@ public sealed class MigrationRun(
     /// <summary>Imports the tracks in <paramref name="work"/>, which are the tracks of
     /// <paramref name="album"/> that are due, in the order of the album card.</summary>
     private async Task<RunEnd?> AlbumAsync(
-        IReadOnlyList<SourceTrack> album, IReadOnlyList<SourceTrack> work, IProgress<MigrationProgress> progress, CancellationToken ct)
+        IReadOnlyList<SourceTrack> album, IReadOnlyList<SourceTrack> work, DownloadsAhead downloads,
+        IProgress<MigrationProgress> progress, CancellationToken ct)
     {
         var plays = new List<LibraryDatabase.TrackPlayRow>();
         var added = new List<(string RpmId, long AddedAtUnix)>();
@@ -413,7 +440,7 @@ public sealed class MigrationRun(
                     ct.ThrowIfCancellationRequested();
                     _card.Working = track.SourceId;
                     Report(progress, MigrationStage.Tracks);
-                    var step = await TrackAsync(track, plays, added, ct);
+                    var step = await TrackAsync(track, downloads, plays, added, ct);
                     if (!step.Again)
                         _card.Working = null;
                     Settle(track.SourceId);
@@ -446,7 +473,8 @@ public sealed class MigrationRun(
     }
 
     private async Task<Step> TrackAsync(
-        SourceTrack track, List<LibraryDatabase.TrackPlayRow> plays, List<(string, long)> added, CancellationToken ct)
+        SourceTrack track, DownloadsAhead downloads, List<LibraryDatabase.TrackPlayRow> plays, List<(string, long)> added,
+        CancellationToken ct)
     {
         string path;
         var staged = false;
@@ -461,26 +489,27 @@ public sealed class MigrationRun(
                 path = onDisk;
                 break;
 
-            // A media server's file that this computer can read where it is, imported with "keep files in their
-            // current location": taken from there, not downloaded.
-            case RemoteFile { ServerPath: { } serverPath } when Filing.LeavesFile() && LocalPaths.Find(serverPath) is { } onServer:
+            case RemoteFile when OnThisComputer(track) is { } onServer:
                 path = onServer;
                 break;
 
             case RemoteFile remote:
                 if (record.Destination == MigrationDestination.CloudOnly && await WaitForRoomAsync(ct) is { } blocked)
                     return blocked;
-                switch (await DownloadAsync(track, remote, ct))
+                switch (await downloads.TakeAsync(track, remote))
                 {
-                    case Downloaded d:
-                        path = d.Path;
+                    case Download.Ready ready:
+                        path = ready.Path;
                         staged = true;
                         break;
-                    case RunEnd end:
-                        return end;
-                    case NoAnswer:
+                    case Download.NoAnswer:
                         return new Step(Again: true);
+                    case Download.SignInExpired:
+                        return RunEnd.SignInExpired;
+                    case Download.DiskFull:
+                        return RunEnd.DiskFull;
                     default:
+                        record.NoteFailure(track.SourceId, MigrationReason.ReadFailed, Now());
                         return Step.Next;
                 }
                 break;
@@ -613,72 +642,12 @@ public sealed class MigrationRun(
 
     // ── files ──
 
-    private sealed record Downloaded(string Path);
+    /// <summary>A media server's file that this computer can read where it is, imported with "keep files in
+    /// their current location": taken from there, not downloaded. Null for any other track.</summary>
+    private string? OnThisComputer(SourceTrack track) =>
+        track.File is RemoteFile { ServerPath: { } serverPath } && Filing.LeavesFile() ? LocalPaths.Find(serverPath) : null;
 
-    /// <summary>The server gave no answer at all: it is switched off, asleep, or the network is down.</summary>
-    private sealed record NoAnswer;
-
-    /// <summary>The file in the staging folder, or the end of the run, or null when the track was noted
-    /// as failed. A download is written to a <c>.part</c> file and renamed only when its length is the
-    /// size the server gave, so a stop never leaves half a file under the real name.</summary>
-    private async Task<object?> DownloadAsync(SourceTrack track, RemoteFile remote, CancellationToken ct)
-    {
-        if (server is null)
-            throw new InvalidOperationException("A media server track needs the server to download it.");
-
-        Directory.CreateDirectory(stagingRoot);
-        var name = StagedName(track.SourceId) + remote.Extension;
-        var final = Path.Combine(stagingRoot, name);
-        var part = final + ".part";
-        if (File.Exists(final) && (remote.Size <= 0 || new FileInfo(final).Length == remote.Size))
-            return new Downloaded(final);
-
-        try
-        {
-            await using (var source = await server.OpenAsync(remote, ct))
-            await using (var target = File.Create(part))
-                await source.CopyToAsync(target, ct);
-
-            if (remote.Size > 0 && new FileInfo(part).Length != remote.Size)
-            {
-                TryDelete(part);
-                record.NoteFailure(track.SourceId, MigrationReason.ReadFailed, Now());
-                return null;
-            }
-            File.Move(part, final, overwrite: true);
-            return new Downloaded(final);
-        }
-        catch (MediaServerSignInExpired)
-        {
-            TryDelete(part);
-            return RunEnd.SignInExpired;
-        }
-        catch (Exception e) when (Unanswered(e, ct))
-        {
-            TryDelete(part);
-            return new NoAnswer();
-        }
-        catch (IOException e) when (OrganizeApplier.IsDiskFull(e))
-        {
-            TryDelete(part);
-            return RunEnd.DiskFull;
-        }
-        catch (Exception e) when (e is HttpRequestException or IOException)
-        {
-            TryDelete(part);
-            record.NoteFailure(track.SourceId, MigrationReason.ReadFailed, Now());
-            return null;
-        }
-    }
-
-    /// <summary>A request that got no answer from the server: no connection, or no reply in time. A
-    /// reply with an error status is an answer, and counts against the track.</summary>
-    private static bool Unanswered(Exception e, CancellationToken ct) => e switch
-    {
-        HttpRequestException { StatusCode: null } => true,
-        TaskCanceledException when !ct.IsCancellationRequested => true,   // HttpClient's timeout
-        _ => false,
-    };
+    private bool NeedsDownload(SourceTrack track) => track.File is RemoteFile && OnThisComputer(track) is null;
 
     /// <summary>Waits until every downloaded file of this import has reached the cloud and been swept.
     /// Returns why it cannot, when the cloud cannot take them.</summary>
@@ -697,14 +666,15 @@ public sealed class MigrationRun(
         }
     }
 
-    /// <summary>Waits while <see cref="MaxStaged"/> downloaded files wait for the cloud. Returns why the
-    /// run must stop, when the cloud cannot take them.</summary>
+    /// <summary>Waits while <see cref="MaxStaged"/> downloaded files wait for the cloud, or fewer when the
+    /// disk is nearly full. Returns why the run must stop, when the cloud cannot take them.</summary>
     private async Task<RunEnd?> WaitForRoomAsync(CancellationToken ct)
     {
         while (true)
         {
             Sweep();
-            if (record.Rows(MigrationTrackState.Downloaded).Count < MaxStaged)
+            var waiting = record.Rows(MigrationTrackState.Downloaded).Count;
+            if (waiting < Math.Min(MaxStaged, MaxStagedOnAFullDisk) || waiting < MaxStaged && FreeBytes() >= Reserve)
                 return null;
             if (UploadsBlocked() is { } blocked)
                 return blocked;
@@ -834,14 +804,6 @@ public sealed class MigrationRun(
         }
     }
 
-    private void CleanStaging()
-    {
-        if (!Directory.Exists(stagingRoot))
-            return;
-        foreach (var part in Directory.EnumerateFiles(stagingRoot, "*.part"))
-            TryDelete(part);
-    }
-
     // ── small rules ──
 
     /// <summary>
@@ -900,9 +862,6 @@ public sealed class MigrationRun(
             return;
         TryDelete(db.Files.InFolder(row.RelativePath));
     }
-
-    private static string StagedName(string sourceId) =>
-        Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(sourceId)))[..24];
 
     private static void TryDelete(string path)
     {
