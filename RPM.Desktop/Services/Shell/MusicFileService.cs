@@ -165,6 +165,9 @@ public sealed class MusicFileService
     /// <summary>
     /// Listens, for the life of the process, for files handed over by a later launch, and gives each
     /// batch to <paramref name="play"/> on the pipe's own thread.
+    ///
+    /// <para>Only one process can hold the pipe. While another copy of rpm holds it, this one tries again at
+    /// growing intervals (<see cref="NextRetry"/>) and logs the failure once, not on every try.</para>
     /// </summary>
     public static void Listen(Action<IReadOnlyList<string>> play)
     {
@@ -173,12 +176,16 @@ public sealed class MusicFileService
 
         _ = Task.Run(async () =>
         {
+            var retry = FirstRetry;
+            string? logged = null;
             while (true)
             {
                 try
                 {
                     await using var pipe = new NamedPipeServerStream(
                         PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+                    retry = FirstRetry;
+                    logged = null;
                     await pipe.WaitForConnectionAsync();
                     using var reader = new StreamReader(pipe);
 
@@ -192,12 +199,22 @@ public sealed class MusicFileService
                 }
                 catch (Exception e)
                 {
-                    RPM.Core.Diagnostics.Said.Line("open", $"hand-over failed: {e.Message}");
-                    await Task.Delay(1000);
+                    if (e.Message != logged)
+                        RPM.Core.Diagnostics.Said.Line("open", $"hand-over failed: {e.Message}");
+                    logged = e.Message;
+                    await Task.Delay(retry);
+                    retry = NextRetry(retry);
                 }
             }
         });
     }
+
+    internal static readonly TimeSpan FirstRetry = TimeSpan.FromSeconds(1);
+    internal static readonly TimeSpan LongestRetry = TimeSpan.FromSeconds(30);
+
+    /// <summary>The wait after <paramref name="current"/>: twice as long, up to <see cref="LongestRetry"/>.</summary>
+    internal static TimeSpan NextRetry(TimeSpan current) =>
+        current * 2 < LongestRetry ? current * 2 : LongestRetry;
 
     /// <summary>Plays <paramref name="files"/> in the player, in the order given, replacing the queue.
     /// The tags are read off the thread that asked.</summary>

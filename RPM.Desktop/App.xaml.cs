@@ -1276,6 +1276,10 @@ public partial class App : Application
             // EndRun), so nothing here may depend on the window still being shown.
             EndRun();
 
+            // On Windows the exit below can wait for the graphics driver and never finish. See ExitDeadline.
+            if (OperatingSystem.IsWindows())
+                try { RPM.Desktop.Services.Shell.ExitDeadline.Start(); } catch { }
+
             // Then the app is asked to exit, because closing the window does not always end the process.
             //
             // The comment at the top of this handler says that a window close does not end the process on
