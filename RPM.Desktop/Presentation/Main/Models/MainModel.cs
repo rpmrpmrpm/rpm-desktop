@@ -654,9 +654,10 @@ public sealed partial class MainModel : INotifyPropertyChanged, IDisposable
             SetStatus(Loc.Get("Library_Syncing"));
             result = await _library.SyncAsync();
         }
-        catch
+        catch (Exception ex)
         {
-            // The mirror stays as it was. The next open retries.
+            // The next open tries again.
+            RPM.Core.Diagnostics.Scope.Said("library", $"the library sync stopped: {ex.GetType().Name}: {ex.Message}");
         }
         finally
         {

@@ -667,6 +667,77 @@ public class LibrarySynchronizerTests : IDisposable
     }
 
     [Fact]
+    public void A_restored_file_at_the_path_of_another_cloud_track_leaves_both_tracks_as_they_are()
+    {
+        // One album that is in the cloud twice, under two folder names. The file is at the first path and
+        // carries the id of the second.
+        var first = Offload("Artist/Album (Deluxe)/01 - first.mp3");
+        var second = Offload("Artist/Album Deluxe/01 - second.mp3");
+        var file = Touch("Artist/Album (Deluxe)/01 - first.mp3", "restored");
+        _ids[file] = second.RpmId!;
+        Touch("Artist/Other/02 - new.mp3");
+
+        var result = Sync();
+
+        Assert.Equal(0, result.Moved);
+        Assert.Equal(1, result.Added);                       // the pass went on after that file
+        Assert.Equal(3, _db.Count);
+        var here = _db.FindByRelativePath("Artist/Album (Deluxe)/01 - first.mp3")!;
+        Assert.Equal(first.Id, here.Id);
+        Assert.Equal(first.RpmId, here.RpmId);               // its name in the store is not replaced
+        Assert.Equal(CloudState.CloudOnly, here.CloudState);
+        var there = _db.FindByRelativePath("Artist/Album Deluxe/01 - second.mp3")!;
+        Assert.Equal(second.Id, there.Id);
+        Assert.Equal(second.RpmId, there.RpmId);
+        Assert.Equal(CloudState.CloudOnly, there.CloudState);
+        Assert.Equal(second.RpmId, _ids[file]);              // nothing is written into the file
+
+        // The next pass finds nothing to do, so the views do not read the library again.
+        var again = Sync();
+        Assert.Equal(0, again.Added + again.Updated + again.Removed + again.Moved);
+    }
+
+    [Fact]
+    public void A_restored_file_at_the_path_of_a_local_track_does_not_stop_the_pass()
+    {
+        var offloaded = Offload("Artist/Album/01 - cloud.mp3");
+        Touch("Artist/Album/02 - local.mp3");
+        Sync();
+        var local = _db.FindByRelativePath("Artist/Album/02 - local.mp3")!;
+
+        // The local track's file is replaced by a copy of the cloud track's file.
+        var file = Touch("Artist/Album/02 - local.mp3", "replaced");
+        _ids[file] = offloaded.RpmId!;
+        Touch("Artist/Other/03 - new.mp3");
+
+        var result = Sync();
+
+        Assert.Equal(1, result.Added);
+        Assert.Equal(3, _db.Count);
+        var kept = _db.FindByRelativePath("Artist/Album/02 - local.mp3")!;
+        Assert.Equal(local.Id, kept.Id);
+        Assert.Equal(local.RpmId, kept.RpmId);
+        Assert.Equal(CloudState.CloudOnly, _db.FindByRelativePath("Artist/Album/01 - cloud.mp3")!.CloudState);
+
+        var again = Sync();
+        Assert.Equal(0, again.Added + again.Updated + again.Removed + again.Moved);
+    }
+
+    [Fact]
+    public void A_different_file_at_the_path_of_a_cloud_only_track_is_not_shown_as_backed_up()
+    {
+        Offload("Artist/Album/01 - a.mp3");
+        var file = Touch("Artist/Album/01 - a.mp3", "a different recording");
+        _ids[file] = RpmTag.New();
+
+        Sync();
+
+        var row = _db.FindByRelativePath("Artist/Album/01 - a.mp3")!;
+        Assert.Equal(_ids[file], row.RpmId);
+        Assert.Equal(CloudState.Local, row.CloudState);
+    }
+
+    [Fact]
     public void An_offloaded_row_does_not_swallow_an_unrelated_new_file()
     {
         Offload("Artist/Album/01 - a.mp3");

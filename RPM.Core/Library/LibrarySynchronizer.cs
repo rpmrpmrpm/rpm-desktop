@@ -434,6 +434,21 @@ public static class LibrarySynchronizer
             if (RpmTag.IsId(id) && offloadedById.TryGetValue(id!, out var offloadedAt)
                 && !offloadedAt.Equals(track.RelativePath, StringComparison.OrdinalIgnoreCase))
             {
+                // Another track already has this path: an album that is in the cloud twice, under two folder
+                // names, with its files in one of the two folders. Two rows cannot have one path, and the
+                // row that is there may not take the id, because its own id can be its name in the store
+                // (see CloudName). Which of the two the file belongs to is not known here. So both rows and
+                // the file stay as they are, and the pass goes on.
+                if (known.TryGetValue(track.RelativePath, out var holds))
+                {
+                    reappeared.Remove(holds.Id);
+                    arrived.Remove(holds.Id);
+                    if (RPM.Core.Diagnostics.Scope.On)
+                        RPM.Core.Diagnostics.Scope.Said(
+                            "sync", $"left as it is: {track.RelativePath} carries the id of {offloadedAt}");
+                    continue;
+                }
+
                 db.Move(offloadedAt, track);
                 reappeared.Add(known[offloadedAt].Id);
                 offloadedById.Remove(id!);
@@ -458,6 +473,13 @@ public static class LibrarySynchronizer
 
             if (RpmTag.IsId(id))
                 claimed[id!] = track.RelativePath;
+
+            // A different file at the path of a cloud-only row. The upsert makes the row a local one, under the
+            // id of this file (see LibraryDatabase.Upsert). It is not the store's copy come home, so the row
+            // may not be marked as Synced below: this file has never been uploaded.
+            if (known.TryGetValue(track.RelativePath, out var before)
+                && !string.Equals(before.RpmId, track.RpmId, StringComparison.Ordinal))
+                reappeared.Remove(before.Id);
 
             upserts.Add(track);
             if (known.ContainsKey(track.RelativePath)) updated++; else added++;
